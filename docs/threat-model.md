@@ -26,6 +26,8 @@ Initial version. To be completed in phase 1, component by component.
 | Phone theft or loss | Physical access | Keys protected by the device enclave and local biometrics; revocation from another device |
 | Supply-chain attacker | Injects code into dependencies or binaries | Reproducible builds, 3-of-5 signatures, `cargo-deny`, two-person review |
 | Faulty cryptographic implementation | Bugs or timing leaks | NIST vectors, cross-testing, crypto agility, audit |
+| Address collision searcher (with a quantum computer) | Finds two key pairs with the same 20-byte address (about 2^80 work) | Cannot take over an existing account (needs a preimage, about 2^160 work for SHA-256 even with Grover); revisit when the chain allows longer addresses (ADR 0007) |
+| Signature replay across object types | Reuses a valid signature from one kind of object as another | One FIPS 204 context string per object type (spec/01 §4) |
 
 ## Out of scope (declared limits)
 

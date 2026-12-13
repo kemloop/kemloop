@@ -8,7 +8,8 @@ use aes_gcm::Aes256Gcm;
 use hkdf::Hkdf;
 use ml_kem::{DecapsulationKey, MlKem768};
 use oqs::kem::{Algorithm, Kem};
-use pq_crypto::{envelope, hazmat, PublicKey, SecretKey};
+use oqs::sig::{Algorithm as SigAlgorithm, Sig};
+use pq_crypto::{envelope, hazmat, IdentityKey, PublicKey, SecretKey, Signature, VerifyingKey};
 use serde_json::Value;
 use sha2::Sha256;
 use sha3::{Digest, Sha3_256};
@@ -116,5 +117,39 @@ fn rustcrypto_rebuilds_the_published_envelopes() {
 
         let sk = SecretKey::from_seed(&seed);
         assert_eq!(envelope::open(&sk, &env, &ad).unwrap(), pt, "{name}");
+    }
+}
+
+fn liboqs_sig() -> Sig {
+    oqs::init();
+    Sig::new(SigAlgorithm::MlDsa65).expect("liboqs built without ML-DSA-65")
+}
+
+/// pq-crypto signs; liboqs verifies (empty context, as on the chain).
+#[test]
+fn liboqs_verifies_pq_crypto_signatures() {
+    let sig = liboqs_sig();
+    for i in 0..ROUNDS {
+        let id = IdentityKey::generate().unwrap();
+        let msg = vec![i as u8; i * 7];
+        let s = id.sign(&msg, b"").unwrap();
+        let vk = id.verifying_key();
+        let pk = sig.public_key_from_bytes(vk.as_raw()).unwrap();
+        let so = sig.signature_from_bytes(s.as_bytes()).unwrap();
+        sig.verify(&msg, so, pk).unwrap();
+    }
+}
+
+/// liboqs signs; pq-crypto verifies.
+#[test]
+fn pq_crypto_verifies_liboqs_signatures() {
+    let sig = liboqs_sig();
+    for i in 0..ROUNDS {
+        let (pk, sk) = sig.keypair().unwrap();
+        let msg = vec![i as u8; i * 5 + 1];
+        let s = sig.sign(&msg, &sk).unwrap();
+        let vk = VerifyingKey::from_raw(pk.as_ref()).unwrap();
+        vk.verify(&msg, b"", &Signature::from_bytes(s.as_ref()).unwrap())
+            .unwrap();
     }
 }

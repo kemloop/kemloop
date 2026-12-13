@@ -28,8 +28,11 @@ A reader MUST reject an object whose magic it does not expect, and MUST report (
 | `KLPE` | Envelope (content encrypted to one recipient) | [02](02-envelope.md) |
 | `KLPK` | Encryption public key | [02](02-envelope.md) |
 | `KLSK` | Encryption secret key (local storage only, never sent) | [02](02-envelope.md) |
-| `KLRC` | Delivery receipt (reserved) | [03](03-packets-and-receipts.md) |
-| `KLAT` | Attestation (reserved) | [04](04-attestations.md) |
+| `KLVK` | Identity (signature) public key | [01](01-identities-and-addresses.md) |
+| `KLIK` | Identity (signature) secret key (local storage only, never sent) | [01](01-identities-and-addresses.md) |
+| `KLFR` | Packet fragment | [03](03-packets-and-receipts.md) |
+| `KLRC` | Delivery receipt | [03](03-packets-and-receipts.md) |
+| `KLAT` | Attestation | [04](04-attestations.md) |
 
 ## Algorithm suite registry
 
@@ -38,11 +41,13 @@ A reader MUST reject an object whose magic it does not expect, and MUST report (
 | `0x0000` | Reserved, never valid | — |
 | `0x0001` | ML-KEM-768 + HKDF-SHA256 + AES-256-GCM, single-shot | Stable, implemented |
 | `0x0002` | ML-KEM-768 + HKDF-SHA256 + AES-256-GCM, chunked streaming (large files) | Reserved, not specified |
-| `0x0101` | ML-DSA-65 signatures (FIPS 204) | Reserved, phase 1 |
+| `0x0101` | ML-DSA-65 signatures (FIPS 204), pure mode | Stable, implemented |
 | `0x0201` | SLH-DSA-SHA2-128s signatures (FIPS 205), long-lived (releases, genesis) | Reserved, phase 1 [O] parameter set |
+
+| `0x0301` | Reed-Solomon over GF(2^16) (Leopard, systematic) + BLAKE3 Merkle tree over 1 KiB blocks | Draft, implemented (phase 1) |
 
 Identifiers are never reused for different algorithms. New entries are added through a PRP.
 
 ## Digests
 
-Per ADR 0005: SHA3-256 for every digest that appears in the protocol or on the chain (addresses, receipts, attestations, fingerprints). BLAKE3 only inside fragment Merkle trees and proofs of retention.
+Per ADR 0005: SHA3-256 for every digest that appears in the protocol or on the chain (addresses, receipts, attestations, fingerprints). BLAKE3 only inside fragment Merkle trees and proofs of retention. Exception: account addresses use SHA-256 because the chain defines them (ADR 0007).
