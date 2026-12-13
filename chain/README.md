@@ -49,13 +49,14 @@ Left out on purpose in phase 1: authz, feegrant, vesting, epochs, IBC (relayers 
 
 ## Build and test
 
-Everything is in the Nix dev shell (`nix develop`), or install Go 1.26.11 or newer.
+Everything is in the Nix dev shell (`nix develop`), or install Go 1.26.12 or newer.
 
 ```sh
 cd chain
 go build -o build/kemloopd ./cmd/kemloopd    # or: nix build .#kemloopd (reproducible)
 go test ./...                                # module tests + a 4-validator ML-DSA network
 go vet ./...
+scripts/govulncheck.sh                       # needs govulncheck; known exceptions in govulncheck-ignore.txt
 ```
 
 The tests check, among other things, that:
