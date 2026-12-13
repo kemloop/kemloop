@@ -30,6 +30,10 @@ Initial version. To be completed in phase 1, component by component.
 | Active attacker impersonating a mailbox node (with a future quantum computer) | Forges the classical Ed25519 transport identity of a node | Gains nothing stored: fragments, receipts and attestations are end-to-end encrypted or ML-DSA-signed; worst case is denial of service. Binding node ids to ML-DSA keys is planned (spec/05 §6) |
 | Signature replay across object types | Reuses a valid signature from one kind of object as another | One FIPS 204 context string per object type (spec/01 §4) |
 
+## Checked by the formal models
+
+[formal/](../formal/README.md) proves, for send and collect against an attacker who controls the network, the mailbox nodes and the chain's inputs: the file stays secret unless the recipient's receive key is stolen before collection (stealing the device afterwards reveals nothing); a file accepted as coming from Alice was sent by Alice, unless her identity key was stolen; a packet is accepted once; a collected attestation on chain means the recipient really collected, unless the recipient's identity key was stolen. The primitives are taken as ideal and metadata is not modelled. The Quint model checks that nodes delete data at expiry and on collection and that packets stay available with the promised number of failed nodes.
+
 ## Out of scope (declared limits)
 
 - Metadata: the network sees who sends to whom and when, until multi-hop routing exists.

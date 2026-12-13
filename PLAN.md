@@ -60,7 +60,7 @@ Size **[V]**: with 100 validators and 6-second blocks, ML-DSA signatures add up 
 | Recovery | **argon2** (RustCrypto), **vsss-rs** (Shamir) | Apache/MIT | Guardians with a 1–3 day delay in a chain module | **[A]** check vsss-rs maintenance |
 | Verifiable credentials | **W3C VC 2.0** with the **`ssi`** library (SpruceID, Rust) | Apache-2.0 | Custom ML-DSA signature suite (no PQ standard for VC yet) | |
 | Roots (on-device reputation) | **petgraph** (personalized PageRank) | MIT | All signal logic | |
-| Economic and spam simulation | **radCAD** / **cadCAD** + **Mesa** (agents) + **NetworkX** | MIT/BSD | Models for fees, issuance, deposits and attacks on Roots | |
+| Economic and spam simulation | Plain Python in the **cadCAD** style (radCAD and cadCAD are unmaintained since 2024), **Mesa** (agents), **NetworkX** | MIT/BSD | Models for fees, issuance, deposits and attacks on Roots | See the decision log, 2026-12-13 |
 | Formal protocol model | **Tamarin Prover** or **ProVerif** (security), **Quint** or **TLA+** (mailbox state machine) | GPL / BSD / Apache | Models | |
 | Many-node network simulation | **Shadow** (network simulator) + `testnet/` with Docker Compose | BSD | Scenarios | |
 | Testing | `proptest`, `cargo-fuzz`, Go tests, public test vectors | MIT/Apache | | |
@@ -131,7 +131,7 @@ Deliverables:
 - `client-core` v0 + `cli`: create identity, send a file, collect, verify.
 - Local chain (`chain/`) with `x/identity` and `x/attestations` in a 4-validator ML-DSA `localnet`.
 - Formal model v0: Tamarin/ProVerif for send and collect; Quint for the mailbox lifecycle (created → held → collected/expired).
-- Economic simulation v0 (radCAD): fees, issuance, node cost.
+- Economic simulation v0: fees, issuance, node cost ([sim/economics](sim/economics/README.md)).
 - Specification v0.1 published with test vectors.
 
 Gate: a file travels from A to B through 5 nodes, survives 2 of them going down, is deleted on collection, and the attestation lands on the chain. The formal model finds no attacks on confidentiality or authenticity.

@@ -111,6 +111,8 @@
             pkgs.pkg-config
             (pkgs.python3.withPackages (ps: [ ps.blake3 ps.cryptography ps.networkx ]))
             pkgs.mdbook
+            pkgs.tamarin-prover # formal/tamarin
+            pkgs.quint          # formal/quint
           ];
         };
 

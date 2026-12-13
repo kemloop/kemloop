@@ -1,0 +1,207 @@
+/*
+ * Kemloop phase 1: send and collect (spec/01 to spec/05).
+ *
+ * What is modelled
+ *   - Identities: long-term ML-DSA-65 signing keys. An address is a hash
+ *     of the public key (ADR 0007), so an address names exactly one key.
+ *   - Receive keys: one-time ML-KEM-768 key pairs, published by the
+ *     recipient, deleted right after one collection (forward secrecy).
+ *   - Envelope (spec/02): a KEM shared secret encrypted to the receive key,
+ *     a key derived from it, and authenticated encryption of the file.
+ *   - Receipt (spec/03): signed by the sender over sender, recipient,
+ *     receive-key fingerprint and packet_id = H(envelope); context string
+ *     'kemloop/receipt/v1'.
+ *   - Collected attestation (spec/04): signed by the recipient over the
+ *     packet_id and H(receipt); context 'kemloop/attestation/v1'.
+ *   - Mailbox nodes and the chain are not trusted for secrecy or
+ *     authenticity: every message goes through the network, which the
+ *     adversary controls (Dolev-Yao). Reed-Solomon fragments are left out:
+ *     they only split the envelope, which the adversary sees whole anyway.
+ *
+ * Abstractions
+ *   - The KEM is modelled as public-key encryption of a fresh secret
+ *     (an IND-CCA KEM gives the same guarantees in this setting).
+ *   - The AEAD is symmetric encryption that cannot be forged or opened
+ *     without the key.
+ *   - ML-DSA-65 is an unforgeable signature (builtin "signing"); context
+ *     strings are tags inside the signed message.
+ *
+ * Run:  tamarin-prover --prove formal/tamarin/send_collect.spthy
+ */
+
+theory KemloopSendCollect
+begin
+
+builtins: hashing, signing, asymmetric-encryption, symmetric-encryption
+
+functions: kdf/2
+
+/* ---------- Identities ---------- */
+
+// Anyone (the adversary too) can create an identity. Its address is H(pk).
+rule Register_Identity:
+    [ Fr(~ltk) ]
+  --[ Identity(h(pk(~ltk)), pk(~ltk)) ]->
+    [ !Ltk(h(pk(~ltk)), ~ltk), !Pk(h(pk(~ltk)), pk(~ltk)), Out(pk(~ltk)) ]
+
+// The adversary may steal any long-term identity key.
+rule Reveal_Ltk:
+    [ !Ltk(A, ltk) ]
+  --[ RevealLtk(A) ]->
+    [ Out(ltk) ]
+
+/* ---------- Receive keys ---------- */
+
+// The recipient makes a one-time receive key and publishes it in
+// x/identity (MsgSetReceiveKeys, signed by the recipient), so senders learn
+// it authentically: !ReceiveKeyPub.
+rule New_Receive_Key:
+    [ !Ltk(B, ltkB), Fr(~rk) ]
+  --[ NewReceiveKey(B, pk(~rk)) ]->
+    [ !ReceiveKey(B, ~rk), !ReceiveKeyPub(B, pk(~rk)), Out(pk(~rk)) ]
+
+// The adversary may steal a receive key from the recipient's device.
+rule Reveal_Receive_Key:
+    [ !ReceiveKey(B, rk) ]
+  --[ RevealReceiveKey(B, pk(rk)) ]->
+    [ Out(rk) ]
+
+// The recipient uses a receive key once and deletes it right after
+// (client-core). Deletion is modelled by two restrictions: a key is used at
+// most once, and it cannot be stolen after it was used, because it no
+// longer exists.
+restriction receive_key_single_use:
+  "All B k #i #j. ReceiveKeyUsed(B, k) @ #i & ReceiveKeyUsed(B, k) @ #j ==> #i = #j"
+
+restriction receive_key_deleted_after_use:
+  "All B k #u #r. ReceiveKeyUsed(B, k) @ #u & RevealReceiveKey(B, k) @ #r ==> #r < #u"
+
+/* ---------- Send ---------- */
+
+// Alice encrypts file ~m to a receive key that Bob published, and signs the
+// receipt.
+rule Send:
+  let
+    ct       = aenc(~ss, rkPub)
+    env      = <ct, senc(~m, kdf(~ss, ct))>
+    pid      = h(env)
+    body     = <'kemloop/receipt/v1', A, pkA, B, h(rkPub), pid>
+    receipt  = <body, sign(body, ltkA)>
+  in
+    [ !Ltk(A, ltkA), !Pk(A, pkA), !ReceiveKeyPub(B, rkPub), Fr(~ss), Fr(~m) ]
+  --[ Sent(A, B, ~m, pid), Secret(A, B, rkPub, ~m) ]->
+    [ Out(env), Out(receipt) ]
+
+/* ---------- Collect ---------- */
+
+// Bob takes a receipt and an envelope from the network (the mailbox
+// nodes), checks the sender's signature, that the packet is the one in the
+// receipt, and that the receipt names his receive key; opens the envelope;
+// deletes the receive key; and signs the collected attestation.
+// The envelope is matched by its shape: an envelope that does not decrypt
+// under the receive key fails the AEAD check and is dropped.
+rule Collect:
+  let
+    ct       = aenc(ss, pk(rk))
+    env      = <ct, senc(m, kdf(ss, ct))>
+    pid      = h(env)
+    body     = <'kemloop/receipt/v1', A, pkA, B, h(pk(rk)), pid>
+    receipt  = <body, sig>
+    abody    = <'kemloop/attestation/v1', 'collected', pid, h(receipt), B>
+  in
+    [ !ReceiveKey(B, rk), !Ltk(B, ltkB), !Pk(A, pkA), In(receipt), In(env) ]
+  --[ Eq(verify(sig, body, pkA), true)
+    , Collected(B, A, m, pid, h(receipt))
+    , ReceiveKeyUsed(B, pk(rk))
+    ]->
+    [ Out(<abody, sign(abody, ltkB)>) ]
+
+/* ---------- Chain: x/attestations ---------- */
+
+// The chain stores a collected attestation if its signature verifies with
+// the key behind the signer's address (x/identity).
+rule Chain_Accept_Attestation:
+  let
+    abody = <'kemloop/attestation/v1', 'collected', pid, rd, B>
+  in
+    [ !Pk(B, pkB), In(<abody, asig>) ]
+  --[ Eq(verify(asig, abody, pkB), true)
+    , ChainRecorded(B, pid, rd)
+    ]->
+    [ ]
+
+restriction Equality:
+  "All x y #i. Eq(x, y) @ #i ==> x = y"
+
+/* ---------- Sanity ---------- */
+
+lemma executable:
+  exists-trace
+  "Ex A B m pid rd #i #j #k.
+      Sent(A, B, m, pid) @ #i & Collected(B, A, m, pid, rd) @ #j
+    & ChainRecorded(B, pid, rd) @ #k
+    & not (Ex X #r. RevealLtk(X) @ #r)
+    & not (Ex X k #r. RevealReceiveKey(X, k) @ #r)"
+
+/* ---------- Confidentiality ---------- */
+
+// The file stays secret unless Bob's receive key was stolen. Neither
+// Alice's nor Bob's long-term key, nor the mailbox nodes, nor the chain
+// can reveal it.
+lemma file_secrecy:
+  "All A B rkPub m #i #k.
+      Secret(A, B, rkPub, m) @ #i & K(m) @ #k
+      ==> Ex #r. RevealReceiveKey(B, rkPub) @ #r"
+
+// Forward secrecy: stealing Bob's device after he collected the file
+// (his long-term key and every receive key still on it) reveals nothing:
+// only a theft of that receive key before the collection does.
+lemma forward_secrecy:
+  "All A B rkPub m pid rd #i #c #k.
+      Secret(A, B, rkPub, m) @ #i & Collected(B, A, m, pid, rd) @ #c
+    & ReceiveKeyUsed(B, rkPub) @ #c & K(m) @ #k
+      ==> Ex #r. RevealReceiveKey(B, rkPub) @ #r & #r < #c"
+
+/* ---------- Authenticity ---------- */
+
+// If Bob accepts file m as coming from Alice, Alice sent exactly that file
+// to Bob, unless Alice's long-term key was stolen.
+lemma sender_authenticity:
+  "All A B m pid rd #j.
+      Collected(B, A, m, pid, rd) @ #j
+      ==> (Ex #i. Sent(A, B, m, pid) @ #i & #i < #j)
+        | (Ex #r. RevealLtk(A) @ #r & #r < #j)"
+
+// Bob collects each packet at most once with a receive key (no replay of
+// an old packet makes him accept it twice).
+lemma no_replay:
+  "All A B m pid rd rd2 #j1 #j2.
+      Collected(B, A, m, pid, rd) @ #j1 & Collected(B, A, m, pid, rd2) @ #j2
+      ==> #j1 = #j2 | (Ex #r. RevealLtk(A) @ #r)"
+
+// A collected attestation on chain means Bob really collected that packet,
+// with that receipt, unless Bob's long-term key was stolen.
+lemma attestation_authenticity:
+  "All B pid rd #k.
+      ChainRecorded(B, pid, rd) @ #k
+      ==> (Ex A m #j. Collected(B, A, m, pid, rd) @ #j & #j < #k)
+        | (Ex #r. RevealLtk(B) @ #r & #r < #k)"
+
+/* ---------- The model is not vacuous ---------- */
+
+// With a stolen receive key the adversary does read the file, so the
+// secrecy lemma depends on that condition.
+lemma attack_with_stolen_receive_key:
+  exists-trace
+  "Ex A B rkPub m #i #r #k.
+      Secret(A, B, rkPub, m) @ #i & RevealReceiveKey(B, rkPub) @ #r & K(m) @ #k"
+
+// With Bob's stolen identity key the adversary can put a false collected
+// attestation on chain, so attestation authenticity depends on it.
+lemma attack_with_stolen_identity_key:
+  exists-trace
+  "Ex B pid rd #k #r.
+      ChainRecorded(B, pid, rd) @ #k & RevealLtk(B) @ #r
+    & not (Ex A m #j. Collected(B, A, m, pid, rd) @ #j)"
+
+end
