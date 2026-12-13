@@ -62,8 +62,10 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
-      - run: pip install "cryptography>=42"
+      - run: pip install "cryptography>=42" "blake3>=1"
       - run: python3 spec/test-vectors/tools/check_envelope.py spec/test-vectors/kemloop/envelope-v1.json
+      # Packet vectors (fragments, Merkle roots, receipt and attestation layout), checked from the spec alone.
+      - run: python3 spec/test-vectors/tools/check_packet.py spec/test-vectors/kemloop/packet-v1.json
 
   deny:
     name: Dependencies (licenses, advisories, sources)

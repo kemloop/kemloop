@@ -11,8 +11,10 @@ Post-quantum cryptography for Kemloop, behind a crypto-agile interface (ADR 0003
 | Encrypt content to a recipient (envelope v1, suite `0x0001`) | ML-KEM-768 + HKDF-SHA256 + AES-256-GCM | [spec/02-envelope.md](../../spec/02-envelope.md) |
 | Key pairs and their encodings (`KLPK`, `KLSK`) | ML-KEM-768, seed-based secret keys | same |
 | Key fingerprints | SHA3-256 | same |
+| Identity keys and signatures (`KLVK`, `KLIK`, suite `0x0101`) | ML-DSA-65 (FIPS 204, pure mode, per-object context strings) via `libcrux-ml-dsa` | [spec/01](../../spec/01-identities-and-addresses.md) |
+| Account addresses (`kem1…`) | SHA-256(public key)[0..20], Bech32, same as the chain | [spec/01](../../spec/01-identities-and-addresses.md), [ADR 0007](../../docs/adr/0007-addresses.md) |
 
-Planned: ML-DSA-65 signatures (phase 1), SLH-DSA release signatures (phase 1), chunked suite for large files.
+Planned: SLH-DSA release signatures, chunked suite for large files.
 
 ```rust
 use pq_crypto::{envelope, SecretKey};

@@ -10,6 +10,8 @@ publish.workspace = true
 
 [dependencies]
 libcrux-ml-kem.workspace = true
+libcrux-ml-dsa.workspace = true
+bech32.workspace = true
 aes-gcm.workspace = true
 hkdf.workspace = true
 sha2.workspace = true

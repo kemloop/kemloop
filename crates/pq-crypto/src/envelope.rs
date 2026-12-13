@@ -111,6 +111,7 @@ pub fn open(
     let suite = parse_prefix(envelope, MAGIC, VERSION)?;
     match suite {
         Suite::MlKem768HkdfSha256Aes256Gcm => {}
+        other => return Err(Error::UnsupportedSuite(other.id())),
     }
     if envelope.len() < OVERHEAD {
         return Err(Error::BadLength);

@@ -5,6 +5,12 @@ All notable changes to this repository are documented here. The format follows [
 ## [Unreleased]
 
 ### Added
+- Phase 1 (specification and local prototype), part A:
+  - `crates/pq-crypto`: ML-DSA-65 identity keys and signatures (`KLVK`, `KLIK`, suite `0x0101`) with `libcrux-ml-dsa`; account addresses (`kem1…`, SHA-256 truncated, Bech32) matching the chain.
+  - NIST ACVP vectors for ML-DSA-65 (`spec/test-vectors/nist-acvp/ml-dsa-65.json`); `extract_acvp.py` gained `ml-kem` and `ml-dsa` subcommands; ML-DSA cross-checks against liboqs.
+  - `crates/packet`: Reed-Solomon fragments (`KLFR`, suite `0x0301`), BLAKE3 Merkle trees, signed receipts (`KLRC`) and attestations (`KLAT`), proofs of retention.
+  - Packet vectors (`spec/test-vectors/kemloop/packet-v1.json`) and an independent checker (`tools/check_packet.py`), run in CI.
+  - `spec/05-mailbox-protocol.md` (draft); ADR 0007 (addresses, accepted).
 - Repository settings applied and documented: Discussions, private vulnerability reporting, Dependabot, secret scanning with push protection, `main` ruleset with required checks and signed commits.
 - Phase 0 (foundations):
   - `crates/pq-crypto`: envelope v1 (ML-KEM-768 + HKDF-SHA256 + AES-256-GCM) with algorithm-version header, seed-based keys, fingerprints, `hazmat` module for test vectors.
@@ -32,6 +38,8 @@ All notable changes to this repository are documented here. The format follows [
 - `CHANGELOG.md` (this file).
 
 ### Changed
+- `spec/00`, `01`, `03`, `04` updated with the phase 1 encodings: new magics `KLVK`, `KLIK`, `KLFR`; suites `0x0101` (now stable) and `0x0301`; address derivation now follows the Cosmos SDK (was a domain-separated SHA3-256 draft).
+- Dev shell and CI install the Python `blake3` package for the packet vector checker.
 - `flake.nix` rewritten: pinned toolchain through `rust-overlay`, reproducible package, checks; `flake-utils` dropped.
 - `deny.toml` extended: source and wildcard checks, documented advisory exception.
 - CI: actions pinned to commit SHAs, `--locked` builds, Go job reads its version from `chain/go.mod`.

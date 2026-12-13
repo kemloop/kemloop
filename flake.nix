@@ -79,7 +79,7 @@
             pkgs.clang
             pkgs.cmake # liboqs (interop tests), rocksdb, aws-lc-rs
             pkgs.pkg-config
-            (pkgs.python3.withPackages (ps: [ ps.cryptography ps.networkx ]))
+            (pkgs.python3.withPackages (ps: [ ps.blake3 ps.cryptography ps.networkx ]))
             pkgs.mdbook
           ];
         };

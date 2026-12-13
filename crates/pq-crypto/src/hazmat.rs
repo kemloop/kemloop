@@ -9,7 +9,7 @@ use libcrux_ml_kem::mlkem768::{self, MlKem768Ciphertext};
 use zeroize::Zeroizing;
 
 use crate::envelope::MLKEM768_CT_LEN;
-use crate::{Error, PublicKey, SecretKey};
+use crate::{Error, IdentityKey, PublicKey, SecretKey, Signature};
 
 /// Raw ML-KEM-768 encapsulation with explicit randomness `m` (FIPS 203, ML-KEM.Encaps_internal).
 pub fn mlkem768_encapsulate_derandomized(
@@ -52,4 +52,20 @@ pub fn seal_derandomized(
     m: [u8; 32],
 ) -> Result<Vec<u8>, Error> {
     crate::envelope::seal_derandomized(recipient, plaintext, associated_data, m)
+}
+
+/// ML-DSA-65 signing with explicit randomness `rnd` (all zeros: deterministic variant).
+pub fn mldsa65_sign_derandomized(
+    key: &IdentityKey,
+    message: &[u8],
+    context: &[u8],
+    rnd: [u8; 32],
+) -> Result<Signature, Error> {
+    key.sign_with_randomness(message, context, rnd)
+}
+
+/// The 4032-byte expanded ML-DSA-65 signing key, for libraries that do not accept the seed.
+pub fn mldsa65_expanded_signing_key(key: &IdentityKey) -> Zeroizing<Vec<u8>> {
+    let _ = key.signing_key();
+    Zeroizing::new(key.expanded().to_vec())
 }

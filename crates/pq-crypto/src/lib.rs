@@ -2,7 +2,11 @@
 //!
 //! Post-quantum building blocks for Kemloop, behind a crypto-agile interface.
 //!
-//! Today this crate implements one algorithm suite, `0x0001`:
+//! It implements two algorithm suites:
+//!
+//! * `0x0101`, **ML-DSA-65** (FIPS 204) signatures for identities, receipts and
+//!   attestations (module [`sign`]), and account [addresses](address);
+//! * `0x0001`, envelopes (module [`envelope`]):
 //!
 //! * **ML-KEM-768** (FIPS 203) to agree on a fresh shared secret with the recipient,
 //! * **HKDF-SHA256** (RFC 5869) to derive an AES key and nonce from that secret,
@@ -30,14 +34,18 @@
 
 #![forbid(unsafe_code)]
 
+pub mod address;
 pub mod envelope;
 mod error;
 pub mod hazmat;
 mod keys;
+pub mod sign;
 mod suite;
 
+pub use address::Address;
 pub use error::Error;
 pub use keys::{PublicKey, SecretKey};
+pub use sign::{IdentityKey, Signature, VerifyingKey};
 pub use suite::Suite;
 
 /// Fills `buf` with bytes from the operating system's secure random number generator.

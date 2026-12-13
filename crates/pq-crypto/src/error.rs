@@ -23,6 +23,10 @@ pub enum Error {
     TooLarge,
     /// The operating system's random number generator failed.
     Randomness,
+    /// A signature did not verify.
+    BadSignature,
+    /// An address is not valid Bech32 with the `kem` prefix and 20 bytes.
+    BadAddress,
 }
 
 impl fmt::Display for Error {
@@ -36,6 +40,8 @@ impl fmt::Display for Error {
             Error::Decryption => write!(f, "decryption failed"),
             Error::TooLarge => write!(f, "plaintext too large for this suite"),
             Error::Randomness => write!(f, "operating system random number generator failed"),
+            Error::BadSignature => write!(f, "signature verification failed"),
+            Error::BadAddress => write!(f, "invalid Kemloop address"),
         }
     }
 }

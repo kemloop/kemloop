@@ -85,6 +85,7 @@ impl PublicKey {
         let suite = parse_prefix(bytes, PUBLIC_KEY_MAGIC, KEY_FORMAT_VERSION)?;
         match suite {
             Suite::MlKem768HkdfSha256Aes256Gcm => Self::from_raw(&bytes[PREFIX_LEN..]),
+            other => Err(Error::UnsupportedSuite(other.id())),
         }
     }
 
@@ -175,6 +176,7 @@ impl SecretKey {
                 seed.zeroize();
                 Ok(key)
             }
+            other => Err(Error::UnsupportedSuite(other.id())),
         }
     }
 }

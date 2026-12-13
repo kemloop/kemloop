@@ -1,6 +1,6 @@
 # 01 — Identities and addresses
 
-Status: **draft v0.1** (2026-12-13). Open for discussion; nothing here is implemented yet.
+Status: **draft v0.1** (2026-12-13). Identity keys, signatures and addresses are implemented in `crates/pq-crypto` (phase 1); batches and device keys are not yet.
 
 ## 1. What an identity is
 
@@ -16,17 +16,16 @@ Encryption uses separate **receive keys**: ML-KEM-768 key pairs ([02](02-envelop
 
 ## 2. Address
 
-The address is the stable name of an identity, derived from its first identity public key:
+The address is the stable name of an identity, derived from its first identity public key exactly as the chain derives account addresses for ML-DSA-65 keys (Cosmos SDK v0.55, `crypto/keys/mldsa65`), see [ADR 0007](../docs/adr/0007-addresses.md):
 
 ```text
-address = SHA3-256("kemloop/address/v1" || 0x00 || suite_id(2) || ml_dsa_public_key)[0..20]
+address = SHA-256(ml_dsa_65_public_key)[0..20]      (raw 1952-byte FIPS 204 key)
 ```
 
-Displayed in Bech32m (BIP 350) with the human-readable part `kem`, e.g. `kem1…`.
+Displayed in Bech32 (BIP 173) with the human-readable part `kem`, e.g. `kem1…`. Implemented by `pq_crypto::Address`.
 
 Open points:
-- **[O]** The chain account address must be the same value. Cosmos SDK v0.55 defines its own derivation for ML-DSA keys **[A, verify in phase 1]**; if it differs, this chapter adopts the SDK's derivation rather than maintaining two.
-- **[O]** 20 bytes (160 bits) gives 80-bit collision resistance against Grover-accelerated search; a 32-byte address may be preferable for a post-quantum network. To be settled with ADR 0001 work.
+- **[O]** 20 bytes (160 bits) gives about 80-bit collision resistance against quantum search. A collision only lets an attacker create two keys with one address; it does not take over an existing account. Revisit if the SDK offers longer addresses.
 - The address does not change when keys rotate: `x/identity` maps it to the current identity key.
 
 ## 3. Receive-key batch
@@ -43,6 +42,16 @@ batch = {
 
 A sender picks an unused key, encrypts with it, and names it in the receipt by its fingerprint. The recipient deletes the secret part after opening, which gives forward secrecy. The canonical encoding is defined with chapter 07 (chain transactions).
 
-## 4. Fingerprints shown to people
+## 4. Key encodings and signatures
+
+| Object | Encoding |
+|---|---|
+| Identity public key | `"KLVK" ‖ 0x01 ‖ 0x0101 ‖ vk(1952)` |
+| Identity secret key | `"KLIK" ‖ 0x01 ‖ 0x0101 ‖ seed ξ(32)` (FIPS 204 key generation seed; local storage only) |
+| Signature | raw 3309-byte ML-DSA-65 signature, pure mode (no pre-hash) |
+
+Every signed object uses its own FIPS 204 context string (`ctx`), so a signature made for one object type can never be replayed as another: `kemloop/receipt/v1`, `kemloop/attestation/v1`, and so on. Chain transactions use the empty context, as CometBFT v0.40 and the Cosmos SDK do. Signing is hedged (fresh randomness) by default; the deterministic variant is used only to check NIST vectors.
+
+## 5. Fingerprints shown to people
 
 Users compare `SHA3-256(identity public key)` as a short code or QR when they meet. Key changes trigger a visible warning in the app.

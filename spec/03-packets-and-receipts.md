@@ -1,53 +1,83 @@
 # 03 — Packets, fragments and receipts
 
-Status: **draft v0.1** (2026-12-13). Open for discussion; implemented in phase 1 by `crates/packet`.
+Status: **draft v0.1** (2026-12-13). Implemented by `crates/packet`; test vectors in `spec/test-vectors/kemloop/packet-v1.json`, checked independently by `spec/test-vectors/tools/check_packet.py`.
 
 ## 1. Packet
 
-A **packet** is one envelope ([02](02-envelope.md)) addressed to one recipient, plus routing metadata that nodes need. Nodes only ever see the encrypted envelope.
+A **packet** is one envelope ([02](02-envelope.md)) addressed to one recipient. Mailbox nodes only ever see the encrypted envelope, cut into fragments.
 
 ```text
 packet_id = SHA3-256(envelope)
 ```
 
-## 2. Fragments
+Single-shot packets are limited to 64 MiB (`MAX_ENVELOPE_LEN`). Larger files will use the streaming envelope (suite `0x0002`, not yet specified).
 
-The envelope is split with a systematic Reed-Solomon erasure code into `n` fragments, any `k` of which rebuild it. Proposed default: `k = 10, n = 16` **[A]**, so up to 6 nodes may fail.
+## 2. Fragments (suite `0x0301`)
+
+The envelope is split with a systematic Reed-Solomon erasure code over GF(2^16) (the Leopard algorithm, as implemented by `reed-solomon-simd`) into `n` fragments, any `k` of which rebuild it. Default `k = 10, n = 16` **[A]**, so up to 6 fragments may be lost.
+
+1. `shard_len = roundup(max(ceil(envelope_len / k), 1), 1024)`: every fragment is a whole number of 1 KiB **blocks**.
+2. The envelope is zero-padded to `k × shard_len` bytes and cut into `k` original shards (fragments `0 … k−1`).
+3. `n − k` recovery shards are computed (fragments `k … n−1`).
+
+Conditions: `1 ≤ k < n ≤ 255`, `1 ≤ envelope_len ≤ 64 MiB`.
+
+### Merkle trees (BLAKE3, ADR 0005)
+
+```text
+leaf(block)  = BLAKE3(0x00 || block)
+node(l, r)   = BLAKE3(0x01 || l || r)
+```
+
+A level with an odd number of nodes carries its last node up unchanged. The prefixes keep leaves and inner nodes apart (as in RFC 6962).
+
+- `fragment_digest(i)` = Merkle root over the blocks of fragment `i`.
+- `fragment_root` = Merkle root over `fragment_digest(0) … fragment_digest(n−1)`.
+
+A node holding fragment `i` can show it belongs to the packet with one short path, and can answer retention challenges about any single block (chapter 05).
+
+### Fragment encoding (`KLFR`)
 
 | Field | Size | Meaning |
 |---|---|---|
+| prefix | 7 | `"KLFR" ‖ 0x01 ‖ 0x0301` |
 | `packet_id` | 32 | Digest of the whole envelope |
 | `index` | 2 | 0 … n−1 |
 | `k`, `n` | 1 + 1 | Code parameters |
-| `data` | variable | Fragment bytes, all fragments padded to the same length |
+| `envelope_len` | 8 | Length before padding |
+| `proof_len` | 1 | Number of hashes in the path |
+| `proof` | 32 × proof_len | Merkle path from `fragment_digest(index)` to `fragment_root`, bottom-up; levels where the node has no sibling are skipped |
+| `data_len` | 4 | Must equal `shard_len` |
+| `data` | data_len | Shard bytes |
 
-Fragment leaves are hashed with BLAKE3 into a Merkle tree (ADR 0005). Its root, `fragment_root`, lets a node prove it holds fragment `i` without sending the whole packet. Proof-of-retention challenges are specified in chapter 05.
+A node accepts a fragment only if it verifies against the `fragment_root` of a valid receipt. The recipient rebuilds the envelope from any `k` verified fragments and checks `SHA3-256(envelope) = packet_id` before opening it.
 
-## 3. Receipt (`KLRC`, reserved)
+## 3. Receipt (`KLRC`, suite `0x0101`)
 
-The **receipt** is the sender's signed statement of what was sent, to whom, and what it costs. It is what the chain sees; it contains no content.
+The **receipt** is the sender's signed statement of what was sent, to whom, and what it pays. It contains no content. It carries the sender's public key so anyone can verify it without the chain.
 
-```text
-receipt = {
-  prefix           "KLRC" || version 0x01 || suite 0x0101 (ML-DSA-65)
-  sender           address
-  recipient        address
-  receive_key      SHA3-256 fingerprint of the receive key used
-  packet_id        32 bytes
-  fragment_root    32 bytes
-  size             u64, envelope length
-  k, n             u8, u8
-  created_at       u64, Unix seconds
-  expires_at       u64, created_at + 72 h by default
-  payment          amount locked for the nodes (format in chapter 07)
-  signature        ML-DSA-65 by the sender over everything above
-}
-```
+| Field | Size | Meaning |
+|---|---|---|
+| prefix | 7 | `"KLRC" ‖ 0x01 ‖ 0x0101` |
+| `sender` | 20 | Sender address ([01](01-identities-and-addresses.md)); MUST match `sender_key` |
+| `sender_key` | 1952 | Sender's ML-DSA-65 public key |
+| `recipient` | 20 | Recipient address |
+| `receive_key` | 32 | SHA3-256 fingerprint of the receive key used for the envelope |
+| `packet_id` | 32 | `SHA3-256(envelope)` |
+| `fragment_root` | 32 | §2 |
+| `envelope_len` | 8 | Bytes |
+| `k`, `n` | 1 + 1 | Code parameters |
+| `created_at` | 8 | Unix seconds |
+| `expires_at` | 8 | Unix seconds; default `created_at + 72 h`; MUST be later than `created_at` |
+| `payment` | 8 | Amount locked for the nodes, smallest token unit (0 until phase 4) |
+| `signature` | 3309 | ML-DSA-65 over all fields above, context `kemloop/receipt/v1` |
 
-The recipient checks, after rebuilding the envelope, that `SHA3-256(envelope) = packet_id` before opening it.
+Total: 5419 bytes. `receipt_digest = SHA3-256(whole receipt including signature)` is how attestations refer to it.
 
 ## Open points
 
-- **[O]** Exact binary encoding (fixed layout as in chapter 02, or a canonical serialization shared with the chain).
-- **[O]** Whether `recipient` appears in clear on the chain, or only a commitment to it (metadata privacy, see threat model).
+- **[O]** Whether `recipient` appears in clear on the chain, or only a commitment to it (metadata privacy, see threat model). In phase 1 it is in clear.
+- **[O]** Whether the chain stores receipts in full or only `receipt_digest` with the sender's key looked up from `x/identity` (saves 1952 bytes per receipt).
 - **[A]** k/n and fragment size limits, to be set with the phase 1 simulation.
+
+Resolved in phase 1: the binary encoding is a fixed big-endian layout like chapter 02 (not a general serialization format), so it is simple to implement and audit in any language.
