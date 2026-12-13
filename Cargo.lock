@@ -502,6 +502,17 @@ checksum = "e0921b3876b3a1df8a1c9f912e7f94342458022c2e84288015893d83c4d62a79"
 [[package]]
 name = "client-core"
 version = "0.0.1"
+dependencies = [
+ "hex",
+ "libp2p",
+ "mailbox-node",
+ "packet",
+ "pq-crypto",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "zeroize",
+]
 
 [[package]]
 name = "cmake"
@@ -1741,8 +1752,12 @@ name = "kemloop-cli"
 version = "0.0.1"
 dependencies = [
  "clap",
+ "client-core",
  "hex",
+ "libp2p",
+ "packet",
  "pq-crypto",
+ "tokio",
 ]
 
 [[package]]

@@ -5,6 +5,7 @@ All notable changes to this repository are documented here. The format follows [
 ## [Unreleased]
 
 ### Added
+- Phase 1, part C: `crates/client-core` v0 (`Account`: identity, one-time receive keys, send, collect with forward secrecy and collection confirmation) and new `kemloop` commands: `identity new|show|export`, `receive-key`, `send`, `collect`, `verify`; `scripts/local-demo.sh` runs the full flow on one machine.
 - Phase 1, part B: `crates/mailbox-node` v0: the `/kemloop/mailbox/1` protocol, a redb store with exact 72-hour expiry and tombstones, acceptance rules, a libp2p node (QUIC with X25519MLKEM768, Kademlia, identify, ping), the `kemloop-mailbox` binary, and a client (placement, fetch, collection, retention challenges). End-to-end test with five local nodes and two failures. `spec/05` completed (placement, acceptance, messages, transport).
 - PRP-0001 (encrypted vault, under discussion) and `docs/business-model.md`.
 - Phase 1 (specification and local prototype), part A:
