@@ -1,22 +1,93 @@
 {
-  description = "Kemloop: reproducible development environment";
+  description = "Kemloop: reproducible development environment and builds";
+
+  # Inputs are pinned by flake.lock. Update them with `nix flake update`
+  # in a dedicated pull request and record it in CHANGELOG.md.
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    flake-utils.url = "github:numtide/flake-utils";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
+    # Provides the exact Rust release named in rust-toolchain.toml,
+    # so Nix, rustup and CI all use the same compiler.
+    rust-overlay = {
+      url = "github:oxalica/rust-overlay";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
-  outputs = { self, nixpkgs, flake-utils }:
-    flake-utils.lib.eachDefaultSystem (system:
-      let pkgs = import nixpkgs { inherit system; };
-      in {
-        devShells.default = pkgs.mkShell {
-          packages = with pkgs; [
-            rustc cargo clippy rustfmt cargo-deny cargo-audit
-            go gopls
-            protobuf buf
-            clang cmake pkg-config   # rocksdb, aws-lc-rs
-            python3 python3Packages.networkx
-            mdbook
+
+  outputs = { self, nixpkgs, rust-overlay }:
+    let
+      systems = [ "x86_64-linux" "aarch64-linux" "x86_64-darwin" "aarch64-darwin" ];
+      forAllSystems = f: nixpkgs.lib.genAttrs systems (system: f system);
+      perSystem = system:
+      let
+        pkgs = import nixpkgs {
+          inherit system;
+          overlays = [ rust-overlay.overlays.default ];
+        };
+        toolchain = pkgs.rust-bin.fromRustupToolchainFile ./rust-toolchain.toml;
+        rustPlatform = pkgs.makeRustPlatform {
+          cargo = toolchain;
+          rustc = toolchain;
+        };
+
+        # Only the files Cargo needs, so documentation edits do not change the build.
+        src = pkgs.lib.fileset.toSource {
+          root = ./.;
+          fileset = pkgs.lib.fileset.unions [
+            ./Cargo.toml
+            ./Cargo.lock
+            ./crates
+            ./spec/test-vectors
           ];
         };
-      });
+
+        kemloop-cli = rustPlatform.buildRustPackage {
+          pname = "kemloop-cli";
+          version = "0.0.1";
+          inherit src;
+          cargoLock.lockFile = ./Cargo.lock;
+          # Build and test only the shipped crates; the liboqs interop tests run in CI.
+          cargoBuildFlags = [ "-p" "kemloop-cli" ];
+          cargoTestFlags = [ "-p" "pq-crypto" "-p" "kemloop-cli" ];
+          meta = {
+            description = "Kemloop command-line tool";
+            homepage = "https://github.com/kemloop/kemloop";
+            license = pkgs.lib.licenses.asl20;
+            mainProgram = "kemloop";
+          };
+        };
+      in {
+        packages = {
+          inherit kemloop-cli;
+          default = kemloop-cli;
+        };
+
+        checks = { inherit kemloop-cli; };
+
+        devShells.default = pkgs.mkShell {
+          packages = [
+            toolchain
+            pkgs.cargo-deny
+            pkgs.cargo-audit
+            pkgs.go
+            pkgs.gopls
+            pkgs.govulncheck
+            pkgs.protobuf
+            pkgs.buf
+            pkgs.clang
+            pkgs.cmake # liboqs (interop tests), rocksdb, aws-lc-rs
+            pkgs.pkg-config
+            (pkgs.python3.withPackages (ps: [ ps.cryptography ps.networkx ]))
+            pkgs.mdbook
+          ];
+        };
+
+        formatter = pkgs.nixpkgs-fmt;
+      };
+      all = forAllSystems perSystem;
+    in {
+      packages = nixpkgs.lib.mapAttrs (_: v: v.packages) all;
+      checks = nixpkgs.lib.mapAttrs (_: v: v.checks) all;
+      devShells = nixpkgs.lib.mapAttrs (_: v: v.devShells) all;
+      formatter = nixpkgs.lib.mapAttrs (_: v: v.formatter) all;
+    };
 }

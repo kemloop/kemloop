@@ -1,9 +1,42 @@
-# cargo-deny: licenses allowed in the core (no AGPL/GPL, see ADR 0004)
+# cargo-deny configuration. Run with `cargo deny check` (CI runs it on every pull request).
+# Every exception below has a reason and a date; review them when dependencies change.
+
+[graph]
+all-features = false
+
 [licenses]
-allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Unicode-3.0", "Zlib", "CC0-1.0", "MPL-2.0", "OpenSSL"]
+# Permissive licenses only in the core: no AGPL/GPL (ADR 0004).
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Unicode-3.0",
+    "Zlib",
+    "CC0-1.0",
+    "MPL-2.0",
+    "OpenSSL",
+]
+unused-allowed-license = "allow"
 
 [advisories]
 yanked = "deny"
+ignore = [
+    # 2026-12-13: proc-macro-error2 is unmaintained. It is a compile-time
+    # dependency of hax-lib-macros, pulled in by libcrux-ml-kem (formal
+    # verification annotations); it is not in the shipped binary and no
+    # maintained replacement is available upstream yet. Re-check when
+    # libcrux-ml-kem is upgraded.
+    { id = "RUSTSEC-2026-0173", reason = "build-time only, via libcrux-ml-kem; no upstream fix yet" },
+]
 
 [bans]
 multiple-versions = "warn"
+wildcards = "deny"
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
