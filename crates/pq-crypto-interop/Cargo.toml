@@ -1,0 +1,27 @@
+[package]
+name = "pq-crypto-interop"
+description = "Cross-implementation tests for pq-crypto (liboqs and RustCrypto). Test-only, never shipped."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+
+[dev-dependencies]
+pq-crypto.workspace = true
+hex.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+# Independent implementations, used only to cross-check pq-crypto (ADR 0003).
+oqs = { version = "0.11", default-features = false, features = ["ml_kem", "vendored"] }
+ml-kem = { version = "0.3", features = ["hazmat"] }
+aes-gcm.workspace = true
+hkdf.workspace = true
+sha2.workspace = true
+sha3.workspace = true
+
+[lints]
+workspace = true

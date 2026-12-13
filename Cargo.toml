@@ -2,6 +2,18 @@
 resolver = "2"
 members = [
     "crates/pq-crypto",
+    "crates/pq-crypto-interop",
+    "crates/packet",
+    "crates/mailbox-node",
+    "crates/client-core",
+    "crates/roots",
+    "crates/recovery",
+    "crates/cli",
+]
+# `pq-crypto-interop` builds liboqs from source (needs cmake and a C compiler),
+# so it is left out of plain `cargo build` / `cargo test` and runs in its own CI job.
+default-members = [
+    "crates/pq-crypto",
     "crates/packet",
     "crates/mailbox-node",
     "crates/client-core",
@@ -13,5 +25,34 @@ members = [
 [workspace.package]
 version = "0.0.1"
 edition = "2021"
-license = "Apache-2.0" # pending decision (ADR 0004)
+rust-version = "1.89"
+license = "Apache-2.0"
+repository = "https://github.com/kemloop/kemloop"
 publish = false
+
+[workspace.dependencies]
+pq-crypto = { path = "crates/pq-crypto" }
+# Formally verified ML-KEM implementation (Cryspen), see ADR 0003.
+libcrux-ml-kem = { version = "0.0.13", default-features = false, features = ["mlkem768"] }
+aes-gcm = { version = "0.11", default-features = false, features = ["aes", "alloc"] }
+hkdf = "0.13"
+sha2 = { version = "0.11", default-features = false }
+sha3 = { version = "0.12", default-features = false }
+getrandom = "0.4"
+zeroize = "1.8"
+hex = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[profile.release]
+# Deterministic, smaller binaries; see docs/reproducible-builds.md.
+codegen-units = 1
+lto = "thin"
+strip = "symbols"
