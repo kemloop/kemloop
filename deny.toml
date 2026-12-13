@@ -30,6 +30,10 @@ ignore = [
     # maintained replacement is available upstream yet. Re-check when
     # libcrux-ml-kem is upgraded.
     { id = "RUSTSEC-2026-0173", reason = "build-time only, via libcrux-ml-kem; no upstream fix yet" },
+    # 2026-12-13: `paste` is unmaintained (no known vulnerability). It is a
+    # proc-macro (compile time only) used by netlink-packet-core, pulled in by
+    # libp2p-quic -> if-watch on Linux. Re-check on every libp2p upgrade.
+    { id = "RUSTSEC-2024-0436", reason = "proc-macro only, via libp2p-quic/if-watch; no vulnerability" },
 ]
 
 [bans]

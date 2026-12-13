@@ -19,8 +19,8 @@ Each line is an issue to create on GitHub with its phase label. Control gates cl
 
 ## Phase 1 — Specification and local prototype
 - [x] `packet`: format, Reed-Solomon, Merkle, receipts (and ML-DSA-65 identities and addresses in `pq-crypto`)
-- [ ] `mailbox-node` v0: libp2p + hybrid QUIC + Kademlia + RocksDB TTL
-- [ ] Retention challenges v0 (proof format done in `packet`; network side with `mailbox-node`)
+- [x] `mailbox-node` v0: libp2p + hybrid QUIC + Kademlia + redb store with 72 h expiry
+- [x] Retention challenges v0 (format in `packet`, served by `mailbox-node`, checked by the client)
 - [ ] `client-core` v0 and `cli`: identity, send, collect, verify
 - [ ] `chain/`: Cosmos SDK app with `x/identity` and `x/attestations`, 4-validator ML-DSA localnet
 - [ ] Tamarin/ProVerif model of send and collect
@@ -66,6 +66,7 @@ Each line is an issue to create on GitHub with its phase label. Control gates cl
 - [ ] Payment privacy decision
 - [ ] Economic simulation v2 with real data
 - [ ] Business and bot API v0
+- [ ] Encrypted vault prototype on testnet (proposed, PRP-0001; compare with existing storage networks first)
 - [ ] **Gate:** profitable nodes in simulation
 
 ## Phase 5 — Audit and mainnet

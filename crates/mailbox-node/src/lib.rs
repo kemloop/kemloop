@@ -1,3 +1,27 @@
-//! Mailbox node daemon: rust-libp2p over QUIC (rustls + aws-lc-rs, X25519MLKEM768 required), Kademlia, gossipsub, RocksDB with a 72-hour TTL, answers to retention challenges and on-chain payouts.
+//! # mailbox-node
+//!
+//! A Kemloop mailbox node stores encrypted fragments for a limited time
+//! (`spec/05-mailbox-protocol.md`):
+//!
+//! * [`protocol`]: the `/kemloop/mailbox/1` messages and their binary encoding;
+//! * [`store`]: the persistent store (`redb`), with an expiry index;
+//! * [`mailbox`]: the rules: what is accepted, served, proven and deleted;
+//! * [`node`]: the libp2p node (QUIC, Kademlia, identify, ping) that serves the protocol;
+//! * [`client`]: what senders and recipients use to place, fetch and confirm packets.
+//!
+//! Nodes only ever see encrypted envelopes. Fragments are deleted when the
+//! recipient attests collection, or when the receipt expires (72 hours by default).
 
 #![forbid(unsafe_code)]
+
+pub mod client;
+pub mod mailbox;
+pub mod net;
+pub mod node;
+pub mod protocol;
+pub mod store;
+
+pub use client::Client;
+pub use mailbox::{Limits, Mailbox};
+pub use node::{Node, NodeConfig};
+pub use protocol::{Request, Response};

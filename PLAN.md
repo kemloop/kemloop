@@ -51,7 +51,7 @@ Size **[V]**: with 100 validators and 6-second blocks, ML-DSA signatures add up 
 | Mailbox discovery | **libp2p-kad** (Kademlia) | MIT | Per-mailbox record keys | |
 | Notifications and broadcast | **libp2p-gossipsub** | MIT | Per-mailbox topics | |
 | Fault tolerance | **reed-solomon-simd** | MIT | k/n parameters | **[A]** e.g. 10 of 16 |
-| Mailbox storage | **RocksDB** (`rust-rocksdb`) with TTL | Apache/GPL dual | Deletion on expiry / on collection | |
+| Mailbox storage | **redb** (pure Rust, crash-safe) with an expiry index; replaced RocksDB in phase 1, see decision log | MIT/Apache-2.0 | Deletion on expiry / on collection | |
 | Merkle trees and digests | **BLAKE3** / **SHA3-256** (RustCrypto `sha3`) | Apache/CC0 | Receipt format | The design said SHA-256 or SHA3-256 **[O]** |
 | 1:1 chat and groups (secure zones) | **OpenMLS** with PQ cipher suites (ML-KEM / hybrid X-Wing, IETF draft `draft-mahy-mls-pq`) | MIT | Integration with mailboxes | MLS rotates keys when a member is removed, which is what secure zones need **[V]** |
 | Chat alternative | Signal's SPQR ratchet | **AGPL-3.0** **[A, verify]** | — | If the project license is MIT/Apache, AGPL forces AGPL; so OpenMLS is preferred and SPQR is used only as a design reference |
@@ -84,7 +84,7 @@ Size **[V]**: with 100 validators and 6-second blocks, ML-DSA signatures add up 
  ┌──────────────────────┐   hybrid QUIC    ┌────────────────────────┐            ┌──────────────────────────────┐
  │ Flutter UI           │  X25519+ML-KEM   │ Kademlia: who holds    │  proofs    │ x/identity (keys, batches)   │
  │ client-core (Rust)   │ ───────────────▶ │ X's mailbox?           │ ─────────▶ │ x/attestations (Merkle roots)│
- │  · pq-crypto         │  RS fragments    │ RocksDB with 72 h TTL  │ of         │ x/mailbox (deposits, payouts)│
+ │  · pq-crypto         │  RS fragments    │ redb, 72 h expiry      │ of         │ x/mailbox (deposits, payouts)│
  │  · OpenMLS (chat)    │ ◀─────────────── │ retention challenges   │ retention  │ x/antispam (first-contact    │
  │  · ML-DSA wallet     │                  └────────────────────────┘            │   deposit, levels)           │
  │  · Roots (local)     │ ───────── ML-DSA-65 signed transactions ─────────────▶ │ x/credentials, x/roots       │
@@ -97,7 +97,7 @@ Lifecycle of a delivery (summary of the design document, with concrete component
 2. The sender encrypts with `pq-crypto` (ML-KEM-768 + AES-256-GCM). For chat, the content is already encrypted by the MLS session.
 3. The sender signs the receipt (packet digest) and locks the payment → `x/mailbox` (and, for a first contact, the deposit → `x/antispam`).
 4. The sender splits the packet with `reed-solomon-simd` and spreads the fragments across the nodes that Kademlia points to.
-5. Nodes store in RocksDB and answer challenges (the hash of a random range, with a Merkle proof).
+5. Nodes store in redb and answer challenges (the hash of a random range, with a Merkle proof).
 6. The recipient downloads, checks the digest against the receipt, decrypts, signs a collection attestation and deletes the one-time key used.
 7. Nodes delete; `x/mailbox` releases the payment. On expiry: nodes delete, get paid for the proven time, and the sender resends.
 
@@ -127,7 +127,7 @@ Exit gate: ADRs approved by the project lead; `pq-crypto` passes cross-checked t
 
 Deliverables:
 - `packet`: format, Reed-Solomon fragmentation, Merkle tree, receipts.
-- `mailbox-node` v0: libp2p + hybrid QUIC + Kademlia + RocksDB with TTL; simple retention challenges.
+- `mailbox-node` v0: libp2p + hybrid QUIC + Kademlia + redb with expiry; simple retention challenges.
 - `client-core` v0 + `cli`: create identity, send a file, collect, verify.
 - Local chain (`chain/`) with `x/identity` and `x/attestations` in a 4-validator ML-DSA `localnet`.
 - Formal model v0: Tamarin/ProVerif for send and collect; Quint for the mailbox lifecycle (created → held → collected/expired).
@@ -177,6 +177,7 @@ Deliverables:
 - Decision on payment privacy vs. traceability **[O]** (starting recommendation: public payments, as in the design, and research privacy later).
 - Economic simulation v2 with real testnet data.
 - API for businesses and bots v0 (scoped keys, signed webhooks) — may move to phase 5.
+- **Proposed:** encrypted vault (PRP-0001): spec, `x/storage` sharing code with `x/mailbox`, testnet prototype; compare first with existing storage networks. Paid launch with mainnet (phase 5).
 
 Gate (the design's second control gate): simulation v2 shows profitable nodes under realistic traffic without relying only on issuance.
 

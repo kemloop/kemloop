@@ -1,0 +1,441 @@
+//! The client side of the mailbox protocol: how a sender places fragments and how a
+//! recipient fetches them and confirms collection (`spec/05-mailbox-protocol.md` §2).
+
+use std::collections::hash_map::Entry;
+use std::collections::{BTreeSet, HashMap};
+
+use futures::StreamExt;
+use libp2p::kad::{self, QueryId, QueryResult};
+use libp2p::request_response::{self, Message, OutboundRequestId};
+use libp2p::swarm::SwarmEvent;
+use libp2p::{identify, identity, Multiaddr, PeerId};
+use packet::{
+    reassemble, Attestation, Challenge, Digest32, Fragment, FragmentParams, RetentionProof,
+    SignedReceipt,
+};
+use sha3::{Digest, Sha3_256};
+use tokio::sync::{mpsc, oneshot};
+
+use crate::net::{self, BehaviourEvent, Role};
+use crate::protocol::{Request, Response};
+
+/// Client errors.
+#[derive(Debug, thiserror::Error)]
+pub enum ClientError {
+    /// No mailbox node is known.
+    #[error("no mailbox nodes reachable")]
+    NoNodes,
+    /// A fragment could not be placed on any node.
+    #[error("fragment {0} could not be stored: {1}")]
+    Placement(u16, String),
+    /// Fewer than k fragments could be fetched.
+    #[error("only {got} of the {need} fragments needed could be fetched")]
+    NotEnoughFragments {
+        /// Fragments fetched.
+        got: usize,
+        /// Fragments needed (k).
+        need: usize,
+    },
+    /// The rebuilt envelope did not match the receipt.
+    #[error(transparent)]
+    Packet(#[from] packet::Error),
+    /// A request failed at the network level.
+    #[error("request failed: {0}")]
+    Network(String),
+    /// The client task stopped.
+    #[error("client stopped")]
+    Stopped,
+}
+
+/// The key a fragment is placed near: `SHA3-256(packet_id ‖ index u16)` (spec/05 §2).
+pub fn placement_key(packet_id: &Digest32, index: u16) -> Vec<u8> {
+    let mut h = Sha3_256::new();
+    h.update(packet_id);
+    h.update(index.to_be_bytes());
+    h.finalize().to_vec()
+}
+
+/// Erasure-code parameters for a network of `nodes` mailbox nodes (spec/05 §2).
+///
+/// With 16 or more nodes: the default `k = 10, n = 16`, one fragment per node, so any
+/// 6 nodes may fail. With fewer, each node holds `m = ceil(16 / nodes)` fragments,
+/// `n = m × nodes`, and the code tolerates `f = max(1, (nodes − 1) / 2)` failed nodes:
+/// `k = n − m × f`. With one node there is no redundancy across nodes.
+pub fn params_for(nodes: usize) -> FragmentParams {
+    if nodes <= 1 || nodes >= 16 {
+        return FragmentParams::default();
+    }
+    let m = 16usize.div_ceil(nodes);
+    let f = ((nodes - 1) / 2).max(1);
+    let n = m * nodes;
+    FragmentParams {
+        k: (n - m * f) as u8,
+        n: n as u8,
+    }
+}
+
+/// Where the fragments of a packet were stored.
+#[derive(Clone, Debug, Default)]
+pub struct Placement {
+    /// `(fragment index, node)` pairs.
+    pub holders: Vec<(u16, PeerId)>,
+}
+
+impl Placement {
+    /// The distinct nodes holding at least one fragment.
+    pub fn nodes(&self) -> BTreeSet<PeerId> {
+        self.holders.iter().map(|(_, p)| *p).collect()
+    }
+}
+
+enum Cmd {
+    Closest(Vec<u8>, oneshot::Sender<Vec<PeerId>>),
+    Request(PeerId, Request, oneshot::Sender<Result<Response, String>>),
+    Peers(oneshot::Sender<Vec<PeerId>>),
+}
+
+/// A connection to the mailbox network. Cheap to clone.
+#[derive(Clone)]
+pub struct Client {
+    peer_id: PeerId,
+    cmd: mpsc::Sender<Cmd>,
+}
+
+impl Client {
+    /// Joins the network through `bootstrap` nodes (`/…/p2p/<peer id>`), with a fresh key.
+    pub async fn connect(bootstrap: &[Multiaddr]) -> Result<Self, ClientError> {
+        Self::connect_with(identity::Keypair::generate_ed25519(), bootstrap).await
+    }
+
+    /// Like [`Client::connect`], with a given libp2p key.
+    pub async fn connect_with(
+        keypair: identity::Keypair,
+        bootstrap: &[Multiaddr],
+    ) -> Result<Self, ClientError> {
+        let peer_id = keypair.public().to_peer_id();
+        let mut swarm = net::build_swarm(keypair, Role::Client);
+        if net::bootstrap(&mut swarm, bootstrap) == 0 {
+            return Err(ClientError::NoNodes);
+        }
+        let (tx, mut rx) = mpsc::channel::<Cmd>(64);
+        let (ready_tx, ready_rx) = oneshot::channel();
+        tokio::spawn(async move {
+            let mut ready = Some(ready_tx);
+            let mut closest: HashMap<QueryId, (oneshot::Sender<Vec<PeerId>>, Vec<PeerId>)> =
+                HashMap::new();
+            let mut requests: HashMap<
+                OutboundRequestId,
+                oneshot::Sender<Result<Response, String>>,
+            > = HashMap::new();
+            loop {
+                tokio::select! {
+                    cmd = rx.recv() => match cmd {
+                        None => break,
+                        Some(Cmd::Closest(key, reply)) => {
+                            let id = swarm.behaviour_mut().kad.get_closest_peers(key);
+                            closest.insert(id, (reply, Vec::new()));
+                        }
+                        Some(Cmd::Request(peer, req, reply)) => {
+                            let id = swarm.behaviour_mut().mailbox.send_request(&peer, req);
+                            requests.insert(id, reply);
+                        }
+                        Some(Cmd::Peers(reply)) => {
+                            let peers = swarm
+                                .behaviour_mut()
+                                .kad
+                                .kbuckets()
+                                .flat_map(|b| {
+                                    b.iter().map(|e| *e.node.key.preimage()).collect::<Vec<_>>()
+                                })
+                                .collect();
+                            let _ = reply.send(peers);
+                        }
+                    },
+                    ev = swarm.select_next_some() => match ev {
+                        SwarmEvent::Behaviour(BehaviourEvent::Kad(
+                            kad::Event::OutboundQueryProgressed { id, result, step, .. },
+                        )) => match result {
+                            QueryResult::Bootstrap(_) => {
+                                if step.last {
+                                    if let Some(r) = ready.take() {
+                                        let _ = r.send(());
+                                    }
+                                }
+                            }
+                            QueryResult::GetClosestPeers(res) => {
+                                let infos = match res {
+                                    Ok(ok) => ok.peers,
+                                    Err(kad::GetClosestPeersError::Timeout { peers, .. }) => peers,
+                                };
+                                if let Some((_, acc)) = closest.get_mut(&id) {
+                                    for p in infos {
+                                        for a in p.addrs {
+                                            swarm.behaviour_mut().kad.add_address(&p.peer_id, a);
+                                        }
+                                        acc.push(p.peer_id);
+                                    }
+                                }
+                                if step.last {
+                                    if let Some((reply, acc)) = closest.remove(&id) {
+                                        let _ = reply.send(acc);
+                                    }
+                                }
+                            }
+                            _ => {}
+                        },
+                        SwarmEvent::Behaviour(BehaviourEvent::Mailbox(ev)) => match ev {
+                            request_response::Event::Message {
+                                message: Message::Response { request_id, response },
+                                ..
+                            } => {
+                                if let Some(r) = requests.remove(&request_id) {
+                                    let _ = r.send(Ok(response));
+                                }
+                            }
+                            request_response::Event::OutboundFailure { request_id, error, .. } => {
+                                if let Some(r) = requests.remove(&request_id) {
+                                    let _ = r.send(Err(error.to_string()));
+                                }
+                            }
+                            _ => {}
+                        },
+                        SwarmEvent::Behaviour(BehaviourEvent::Identify(
+                            identify::Event::Received { peer_id, info, .. },
+                        )) => net::learn(&mut swarm, peer_id, &info),
+                        _ => {}
+                    },
+                }
+            }
+        });
+        // Wait for the first bootstrap round (bounded, so an idle network does not hang).
+        let _ = tokio::time::timeout(std::time::Duration::from_secs(10), ready_rx).await;
+        Ok(Self { peer_id, cmd: tx })
+    }
+
+    /// This client's libp2p peer id.
+    pub fn peer_id(&self) -> PeerId {
+        self.peer_id
+    }
+
+    async fn call<T>(&self, f: impl FnOnce(oneshot::Sender<T>) -> Cmd) -> Result<T, ClientError> {
+        let (tx, rx) = oneshot::channel();
+        self.cmd
+            .send(f(tx))
+            .await
+            .map_err(|_| ClientError::Stopped)?;
+        rx.await.map_err(|_| ClientError::Stopped)
+    }
+
+    /// Mailbox nodes in the local routing table.
+    pub async fn nodes(&self) -> Result<Vec<PeerId>, ClientError> {
+        self.call(Cmd::Peers).await
+    }
+
+    /// Nodes closest to `key`, nearest first (Kademlia distance).
+    pub async fn closest(&self, key: Vec<u8>) -> Result<Vec<PeerId>, ClientError> {
+        let target = kad::KBucketKey::new(key.clone());
+        let mut peers = self.call(|tx| Cmd::Closest(key, tx)).await?;
+        peers.sort_by_key(|p| kad::KBucketKey::from(*p).distance(&target));
+        peers.dedup();
+        Ok(peers)
+    }
+
+    /// Sends one request to one node.
+    pub async fn request(&self, peer: PeerId, req: Request) -> Result<Response, ClientError> {
+        self.call(|tx| Cmd::Request(peer, req, tx))
+            .await?
+            .map_err(ClientError::Network)
+    }
+
+    /// Stores every fragment on the closest node that is not yet over its share
+    /// (`ceil(n / nodes)` fragments), trying the next node on failure.
+    pub async fn send(
+        &self,
+        receipt: &SignedReceipt,
+        fragments: &[Fragment],
+    ) -> Result<Placement, ClientError> {
+        let nodes = self.nodes().await?.len();
+        if nodes == 0 {
+            return Err(ClientError::NoNodes);
+        }
+        let n = fragments.len();
+        let cap = n.div_ceil(nodes.min(n).max(1));
+        let mut load: HashMap<PeerId, usize> = HashMap::new();
+        let mut placement = Placement::default();
+        let rbytes = receipt.to_bytes();
+        for f in fragments {
+            let candidates = self.closest(placement_key(&f.packet_id, f.index)).await?;
+            let mut last = "no candidate node".to_string();
+            let mut done = false;
+            for peer in candidates {
+                if load.get(&peer).copied().unwrap_or(0) >= cap {
+                    continue;
+                }
+                let req = Request::Store {
+                    receipt: rbytes.clone(),
+                    fragment: f.to_bytes(),
+                };
+                match self.request(peer, req).await {
+                    Ok(Response::Ok) => {
+                        *load.entry(peer).or_default() += 1;
+                        placement.holders.push((f.index, peer));
+                        done = true;
+                        break;
+                    }
+                    Ok(other) => last = format!("{other:?}"),
+                    Err(e) => last = e.to_string(),
+                }
+            }
+            if !done {
+                return Err(ClientError::Placement(f.index, last));
+            }
+        }
+        Ok(placement)
+    }
+
+    /// Fetches any `k` fragments of the packet described by `receipt`, rebuilds the
+    /// envelope and checks it against `packet_id`. Also returns every node that
+    /// answered about the packet, to confirm collection to them afterwards.
+    pub async fn fetch(
+        &self,
+        receipt: &SignedReceipt,
+    ) -> Result<(Vec<u8>, BTreeSet<PeerId>), ClientError> {
+        let r = &receipt.receipt;
+        let k = usize::from(r.params.k);
+        let mut got: Vec<Fragment> = Vec::new();
+        let mut seen = BTreeSet::new();
+        let mut asked: HashMap<PeerId, Vec<u16>> = HashMap::new();
+        for index in 0..u16::from(r.params.n) {
+            if got.len() >= k {
+                break;
+            }
+            // Nodes already known to hold this index come first; a DHT lookup is only
+            // needed when none of the nodes asked so far has it.
+            let mut candidates: Vec<PeerId> = asked
+                .iter()
+                .filter(|(_, held)| held.contains(&index))
+                .map(|(p, _)| *p)
+                .collect();
+            if candidates.is_empty() {
+                candidates = self.closest(placement_key(&r.packet_id, index)).await?;
+            }
+            for peer in candidates {
+                // One List per node tells us everything it holds for this packet.
+                if let Entry::Vacant(slot) = asked.entry(peer) {
+                    let held = match self
+                        .request(
+                            peer,
+                            Request::List {
+                                packet_id: r.packet_id,
+                            },
+                        )
+                        .await
+                    {
+                        Ok(Response::Indices(v)) => v,
+                        _ => Vec::new(),
+                    };
+                    if !held.is_empty() {
+                        seen.insert(peer);
+                    }
+                    slot.insert(held);
+                }
+                if !asked[&peer].contains(&index) {
+                    continue;
+                }
+                let req = Request::Fetch {
+                    packet_id: r.packet_id,
+                    index,
+                };
+                if let Ok(Response::Fragment(bytes)) = self.request(peer, req).await {
+                    if let Ok(f) = Fragment::from_bytes(&bytes) {
+                        if f.index == index && f.verify(&r.fragment_root).is_ok() {
+                            got.push(f);
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+        if got.len() < k {
+            return Err(ClientError::NotEnoughFragments {
+                got: got.len(),
+                need: k,
+            });
+        }
+        let envelope = reassemble(&got, &r.packet_id, &r.fragment_root)?;
+        Ok((envelope, seen))
+    }
+
+    /// Sends a `collected` attestation to `nodes`, so they delete the packet.
+    /// Returns how many nodes accepted it.
+    pub async fn confirm(
+        &self,
+        attestation: &Attestation,
+        nodes: impl IntoIterator<Item = PeerId>,
+    ) -> usize {
+        let bytes = attestation.to_bytes();
+        let mut ok = 0;
+        for peer in nodes {
+            let req = Request::Collected {
+                attestation: bytes.clone(),
+            };
+            if matches!(self.request(peer, req).await, Ok(Response::Ok)) {
+                ok += 1;
+            }
+        }
+        ok
+    }
+
+    /// Challenges `peer` to prove it still holds fragment `index`. `Ok(true)` if the
+    /// proof checks against the receipt.
+    pub async fn challenge(
+        &self,
+        peer: PeerId,
+        receipt: &SignedReceipt,
+        index: u16,
+        nonce: [u8; 32],
+    ) -> Result<bool, ClientError> {
+        let r = &receipt.receipt;
+        let c = Challenge {
+            packet_id: r.packet_id,
+            fragment_index: index,
+            nonce,
+        };
+        match self
+            .request(
+                peer,
+                Request::Challenge {
+                    challenge: c.to_bytes(),
+                },
+            )
+            .await?
+        {
+            Response::Proof(p) => Ok(RetentionProof::from_bytes(&p)
+                .and_then(|p| p.verify(&c, &r.fragment_root, r.params, r.envelope_len))
+                .is_ok()),
+            _ => Ok(false),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn params_tolerate_failures() {
+        assert_eq!(params_for(1), FragmentParams::default());
+        assert_eq!(params_for(20), FragmentParams::default());
+        for nodes in 2..16usize {
+            let p = params_for(nodes);
+            p.validate().unwrap();
+            let m = usize::from(p.n).div_ceil(nodes);
+            let f = ((nodes - 1) / 2).max(1);
+            assert!(
+                usize::from(p.n) - m * f >= usize::from(p.k),
+                "{nodes}: {p:?}"
+            );
+        }
+        assert_eq!(params_for(5), FragmentParams { k: 12, n: 20 });
+    }
+}

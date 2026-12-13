@@ -31,7 +31,7 @@ An open, ownerless network for messages, files and payments between people, buil
 | Part | What it does | Technology |
 |---|---|---|
 | **Client** (phone and desktop) | Keys, encrypted chat, sending and collecting, wallet, reputation, recovery | Rust + Flutter, OpenMLS |
-| **Mailbox node** | Holds encrypted fragments for up to 72 h and proves it still holds them | Rust, libp2p over hybrid QUIC, Kademlia, Reed-Solomon, RocksDB |
+| **Mailbox node** | Holds encrypted fragments for up to 72 h and proves it still holds them | Rust, libp2p over hybrid QUIC, Kademlia, Reed-Solomon, redb |
 | **Chain** | Identities, attestations, payments and deposits; never content | Cosmos SDK v0.55 + CometBFT v0.40 with ML-DSA-65 |
 
 ## Repository layout
@@ -41,7 +41,7 @@ An open, ownerless network for messages, files and payments between people, buil
 | `spec/` | Public protocol specification and test vectors | Markdown |
 | `crates/pq-crypto` | Crypto-agile wrapper: ML-KEM, ML-DSA, SLH-DSA, AES-GCM, HKDF | Rust |
 | `crates/packet` | Packet format, Reed-Solomon, Merkle trees, receipts | Rust |
-| `crates/mailbox-node` | Mailbox node: libp2p/hybrid QUIC, Kademlia, RocksDB, proofs of retention | Rust |
+| `crates/mailbox-node` | Mailbox node: libp2p/hybrid QUIC, Kademlia, redb store, proofs of retention | Rust |
 | `crates/client-core` | Client core: identity, OpenMLS, send/collect, wallet | Rust |
 | `crates/roots` | On-device reputation (vouches, gravity, blocks) | Rust |
 | `crates/recovery` | Argon2, Shamir secret sharing, guardians | Rust |
