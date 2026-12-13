@@ -1,8 +1,27 @@
 [package]
 name = "pq-crypto"
+description = "Kemloop crypto-agile wrapper: ML-KEM-768 + HKDF-SHA256 + AES-256-GCM envelopes"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
 publish.workspace = true
 
 [dependencies]
+libcrux-ml-kem.workspace = true
+aes-gcm.workspace = true
+hkdf.workspace = true
+sha2.workspace = true
+sha3.workspace = true
+getrandom.workspace = true
+zeroize.workspace = true
+
+[dev-dependencies]
+hex.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha3.workspace = true
+
+[lints]
+workspace = true
