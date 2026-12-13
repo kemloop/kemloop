@@ -1,0 +1,10 @@
+# Reviewers requested automatically for each path.
+# Changes to cryptography need a reviewer with a cryptography background (GUIDELINES.md §5);
+# add those reviewers here as the team grows.
+*                       @proteuscrypto
+/crates/pq-crypto/      @proteuscrypto
+/spec/                  @proteuscrypto
+/docs/adr/              @proteuscrypto
+/.github/               @proteuscrypto
+/flake.nix              @proteuscrypto
+/flake.lock             @proteuscrypto
