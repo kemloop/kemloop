@@ -111,7 +111,6 @@ Exit check: `kemloopd version` prints the tagged version and commit; two machine
 
 Preconditions (all must be true, recorded in the decision log):
 - External audits completed with no open critical findings.
-- Legal opinion on the token, distribution and exchange.
 - Genesis distribution table published and reviewed publicly for at least 30 days **[A]**.
 - At least 21 independent validators across two or more providers and three or more regions.
 - Incident and key-rotation drills completed on the testnet.

@@ -194,7 +194,7 @@ FAQ: accordion with questions: Is Kemloop free? Who owns Kemloop? Can Kemloop re
 ```
 Build three pages with clear headings and short paragraphs.
 Privacy: this website collects no data, uses no cookies and no analytics. The Kemloop app keeps messages end-to-end encrypted on users' devices; mailbox nodes hold only encrypted pieces for at most 72 hours; the public chain contains public keys, delivery proofs and payments, which are public by design. Contact: privacy@kemloop.com. Add "Last updated" with a date.
-Terms: open-source software provided as is, test network without real-money value, users are responsible for their keys, no warranty. Mark the page with a visible note "Draft, pending legal review".
+Terms: open-source software provided as is, test network without real-money value, users are responsible for their keys, no warranty. Mark the page with a visible note "Draft".
 Brand: show the "Kemloop" wordmark in the primary color on light and dark backgrounds, the color palette with hex values, and simple usage rules.
 Translate to Spanish.
 ```
@@ -210,7 +210,7 @@ Review the whole project and fix anything that breaks these rules: no calls to G
 - [ ] `kemloop/website` repository created and synced with AI Studio
 - [ ] Pages workflow green; custom domain verified; HTTPS enforced
 - [ ] kemloo.com redirects to kemloop.com (301)
-- [ ] Privacy policy and terms published (terms reviewed by a lawyer before mainnet)
+- [ ] Privacy policy and terms published
 - [ ] Download page shows a real release with digests
 - [ ] Lighthouse: performance, accessibility, best practices ≥ 95
 - [ ] No third-party requests (check the browser network tab)
