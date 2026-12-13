@@ -16,7 +16,7 @@ Status: **draft** (2026-12-13). Summarises the original design document and late
 | First-contact anti-spam deposits (forfeited only by spammers) | Unknown senders | Recipients / network | 3–4 | Planned |
 | Business and bot API (scoped keys, signed webhooks) | Companies | Project / operators | 4–5 | Planned |
 | Business nodes (dedicated capacity, service levels) | Companies | Operators | After 5 | Planned |
-| **Encrypted vault**: long-term, end-to-end encrypted storage of a user's files on network nodes; open choice between making automatic download a paid feature (option A) or keeping it free and charging for backup and longer retention (option B), see PRP-0001 §8 | Users who want backup or space off the phone | Vault node operators (and plan operators) | 4 (prototype), 5 (paid launch) | **Proposed**, [PRP-0001](proposals/PRP-0001-encrypted-vault.md) |
+| **Encrypted vault**: long-term, end-to-end encrypted storage of a user's files on network nodes; mixed model decided: small files download automatically for free; large-file automatic download, vault backup and retention beyond 72 h are paid (PRP-0001 §8) | Users who want backup or space off the phone | Vault node operators (and plan operators) | 4 (prototype), 5 (paid launch) | **Proposed**, [PRP-0001](proposals/PRP-0001-encrypted-vault.md) |
 
 ## Open points
 

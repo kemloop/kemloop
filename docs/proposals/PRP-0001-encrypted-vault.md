@@ -56,7 +56,7 @@ The **vault** is an optional, paid service: a person's files are stored long-ter
 
 - The owner can ask nodes to delete (a signed request) and stop paying, but cannot prove a node really deleted. Real deletion is **cryptographic**: the per-file key is destroyed, so leftover copies are useless.
 
-### 8. What is free and what is paid (open decision **[O]**)
+### 8. What is free and what is paid (decided 2026-12-13: mixed model)
 
 Mailbox packets are deleted 72 hours after sending if nobody collects them. Two options for how the vault relates to that, to be chosen by the project lead:
 
@@ -67,7 +67,13 @@ Mailbox packets are deleted 72 hours after sending if nobody collects them. Two 
 | Incentive to pay | Strong: the risk of losing files pushes people to a plan. | Moderate: pay for backup, space and peace of mind. |
 | Risks | Lost family photos and documents feel like a broken app; people may leave for messengers where nothing is lost; complaints and bad reviews. Phones offline for 3 days (travel, no signal) lose messages even when the person did nothing wrong. | Lower conversion to paid plans. |
 
-Either way the app must warn clearly, before 72 hours pass, about packets that are still waiting. Recommendation of the maintainers: **Option B**, possibly with a middle ground (free automatic download of small media over Wi-Fi, paid automatic download of large files), because losing messages in a family chat undermines trust in the whole network.
+**Decision (project lead, 2026-12-13): mixed model.**
+
+- **Free:** the app downloads small files (text, photos and other small media) to the phone automatically, over Wi-Fi by default.
+- **Paid plan:** automatic download of large files, automatic backup of everything to the vault, and packets that wait longer than 72 hours when the phone is offline.
+- The size threshold and the exact plan contents are parameters to set with the phase 4 simulation and user tests **[A]**.
+
+Whatever the plan, the app must warn clearly, before 72 hours pass, about packets that are still waiting. Recommendation of the maintainers: **Option B**, possibly with a middle ground (free automatic download of small media over Wi-Fi, paid automatic download of large files), because losing messages in a family chat undermines trust in the whole network.
 
 ## Compatibility and migration
 
@@ -90,4 +96,4 @@ New, optional service. No change to existing formats; adds a magic (`KLSC`), a c
 - **[O]** Token, ordinary money, or both at launch; who operates the plans.
 - **[A]** Durability target, `k/n`, padding buckets, challenge frequency; to be set with the economic simulation.
 - **[O]** Whether vault and mailbox nodes are the same role or separate roles with separate bonds.
-- **[O]** Free versus paid features: option A (automatic download only with a plan) or option B (automatic download free; backup and longer retention paid), §8.
+- Free versus paid features: **decided**, mixed model (§8); size threshold still to set **[A]**.

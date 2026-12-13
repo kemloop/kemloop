@@ -15,4 +15,4 @@
 | 11 | Should bots pay more than people? | 3 | Decide with testnet data |
 | 12 | Address length (20 or 32 bytes) and derivation shared with Cosmos SDK | 1 | **Derivation decided** (ADR 0007: Cosmos SDK, 20 bytes); longer addresses revisited if the SDK allows |
 | 13 | Binary encoding of receipts and attestations | 1 | **Decided**: fixed big-endian layouts ([spec/03](../spec/03-packets-and-receipts.md)) |
-| 14 | Encrypted vault: automatic download of received files only with a paid plan (A), or free with paid backup and longer retention (B) | 4 | Project lead to choose; see [PRP-0001 §8](proposals/PRP-0001-encrypted-vault.md) |
+| 14 | Encrypted vault: what is free and what is paid | 4 | **Decided**: mixed model (free automatic download of small files; paid large files, backup, retention beyond 72 h); threshold to set; [PRP-0001 §8](proposals/PRP-0001-encrypted-vault.md) |
