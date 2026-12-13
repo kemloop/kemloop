@@ -1,3 +1,12 @@
 # Architecture decision records (ADR)
 
 Each important technical decision has a file `NNNN-title.md` with: context, decision, alternatives and consequences. Status: proposed, accepted, superseded.
+
+| ADR | Title | Status |
+|---|---|---|
+| [0001](0001-chain-cosmos-sdk.md) | Chain on Cosmos SDK v0.55 + CometBFT v0.40 | Accepted |
+| [0002](0002-chat-openmls.md) | Conversations with OpenMLS and PQ suites | Accepted |
+| [0003](0003-rust-crypto.md) | Cryptographic implementations in Rust | Accepted |
+| [0004](0004-license.md) | License: Apache-2.0 | Accepted |
+| [0005](0005-hash.md) | Hash functions: SHA3-256 and BLAKE3 | Accepted |
+| [0006](0006-envelope-format.md) | Envelope format v1 | Accepted |

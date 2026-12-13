@@ -2,7 +2,7 @@
 
 An open, ownerless network for messages, files and payments between people, built on NIST post-quantum cryptography (ML-KEM-768, ML-DSA-65, SLH-DSA). Files travel encrypted and wait in mailboxes that expire after 72 hours; the chain stores only identities, delivery attestations and payments, never content.
 
-> **Status: design and planning.** Only the encryption tool (ML-KEM-768 + AES-256-GCM) exists today, and it has not been independently audited. Do not use this project with real data or real money.
+> **Status: phase 0 (foundations).** The encryption layer (ML-KEM-768 + HKDF-SHA256 + AES-256-GCM, crate `pq-crypto` and the `kemloop` command) is implemented and cross-checked against NIST vectors, liboqs and RustCrypto, but it has **not been independently audited**. Everything else is design. Do not use this project with real data or real money.
 
 ## Documentation: where to start
 
@@ -23,6 +23,8 @@ An open, ownerless network for messages, files and payments between people, buil
 | 13 | [docs/website-plan.md](docs/website-plan.md) | kemloop.com built with Google AI Studio: specs, deployment and prompts |
 | 14 | [GUIDELINES.md](GUIDELINES.md) | Project rules: English only, traceability, commits, documentation |
 | 15 | [docs/decision-log.md](docs/decision-log.md) · [CHANGELOG.md](CHANGELOG.md) | Record of every decision and change |
+| 16 | [docs/reproducible-builds.md](docs/reproducible-builds.md) | How to rebuild a binary and check it is bit-for-bit identical |
+| 17 | [docs/repository-settings.md](docs/repository-settings.md) | GitHub settings that enforce the rules (rulesets, signed commits) |
 
 ## How it works, in three parts
 
@@ -65,11 +67,25 @@ An open, ownerless network for messages, files and payments between people, buil
 Requirements: [Nix](https://nixos.org/download) with flakes enabled, or stable Rust and Go installed manually.
 
 ```sh
-nix develop                 # reproducible environment (Rust, Go, Python, mdBook)
-cargo build --workspace     # build the crates
-cargo test --workspace      # run the tests
-cargo deny check            # check dependency licenses and security advisories
+nix develop                         # reproducible environment (pinned Rust, Go, Python, cargo-deny, mdBook)
+cargo build                         # build the crates
+cargo test                          # unit tests and NIST / Kemloop test vectors
+cargo test -p pq-crypto-interop     # cross-checks against liboqs and RustCrypto (needs cmake, clang)
+cargo deny check                    # dependency licenses, advisories and sources
+nix build .#kemloop-cli             # reproducible build of the command-line tool
 ```
+
+Try the encryption tool:
+
+```sh
+cargo run -p kemloop-cli -- keygen alice
+cargo run -p kemloop-cli -- encrypt --to alice.pk notes.txt notes.txt.klpe
+cargo run -p kemloop-cli -- decrypt --key alice.sk notes.txt.klpe notes.txt
+```
+
+## License
+
+[Apache-2.0](LICENSE). Contributions are accepted under the same license. See also [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 
 Contributions follow [GUIDELINES.md](GUIDELINES.md) and [CONTRIBUTING.md](CONTRIBUTING.md). Vulnerabilities are reported as described in [SECURITY.md](SECURITY.md).
 

@@ -3,16 +3,18 @@
 Each line is an issue to create on GitHub with its phase label. Control gates close each phase.
 
 ## Phase 0 — Foundations
-- [ ] Choose the license (ADR 0004)
-- [ ] Approve ADR 0001 (chain), 0002 (chat), 0003 (crypto), 0005 (hash)
-- [ ] CI: formatting, lint, tests, cargo-deny, govulncheck
-- [ ] Reproducible environment with Nix (`flake.nix`)
-- [ ] Port the encryption tool into `crates/pq-crypto` with a version header
-- [ ] Test vectors cross-checked against liboqs and NIST ACVP
-- [ ] Draft of `spec/`: packet, receipt, attestation, address
-- [ ] Create the `kemloop` GitHub organization, transfer and rename the repository, make it public
+- [x] Choose the license (ADR 0004)
+- [x] Approve ADR 0001 (chain), 0002 (chat), 0003 (crypto), 0005 (hash)
+- [x] CI: formatting, lint, tests, cargo-deny, govulncheck
+- [x] Reproducible environment with Nix (`flake.nix`)
+- [x] Port the encryption tool into `crates/pq-crypto` with a version header
+- [x] Test vectors cross-checked against liboqs and NIST ACVP
+- [x] Draft of `spec/`: packet, receipt, attestation, address
+- [x] Create the `kemloop` GitHub organization, transfer and rename the repository, make it public
 - [ ] Website v1 on kemloop.com (AI Studio → `kemloop/website` → GitHub Pages), kemloo.com redirect
-- [ ] Enable GitHub Discussions, add a code of conduct
+- [x] Add a code of conduct
+- [ ] Enable GitHub Discussions, private vulnerability reporting and the `main` ruleset ([repository-settings.md](repository-settings.md))
+- [ ] Confirm byte compatibility with files made by the original encryption tool
 - [ ] Initial legal consultation
 - [ ] **Gate:** ADRs approved and `pq-crypto` passes the vectors
 

@@ -5,6 +5,18 @@ All notable changes to this repository are documented here. The format follows [
 ## [Unreleased]
 
 ### Added
+- Phase 0 (foundations):
+  - `crates/pq-crypto`: envelope v1 (ML-KEM-768 + HKDF-SHA256 + AES-256-GCM) with algorithm-version header, seed-based keys, fingerprints, `hazmat` module for test vectors.
+  - `kemloop` command (`crates/cli`): `keygen`, `fingerprint`, `encrypt`, `decrypt`. Port of the original encryption tool.
+  - Test vectors: NIST ACVP ML-KEM-768 (`spec/test-vectors/nist-acvp/`) and Kemloop envelope v1 (`spec/test-vectors/kemloop/`), with extraction and OpenSSL check scripts.
+  - `crates/pq-crypto-interop`: cross-checks against liboqs and RustCrypto `ml-kem`.
+  - Specification drafts: `spec/00-conventions.md`, `01-identities-and-addresses.md`, `02-envelope.md` (stable), `03-packets-and-receipts.md`, `04-attestations.md`.
+  - ADR 0006 (envelope format); ADRs 0001–0005 accepted.
+  - `LICENSE` (Apache-2.0), `CODE_OF_CONDUCT.md` (Contributor Covenant 2.1).
+  - CI jobs: crypto cross-checks, OpenSSL vector check, docs, Nix build with bit-for-bit reproducibility check; OpenSSF Scorecard workflow; Dependabot.
+  - `rust-toolchain.toml` (Rust 1.97.0), `flake.lock`, `Cargo.lock`, Nix package `kemloop-cli`.
+  - `.github/CODEOWNERS`, pull request template, bug report template, issue chooser with a private security link.
+  - `docs/reproducible-builds.md`, `docs/repository-settings.md`.
 - Repository moved to `github.com/kemloop/kemloop` and made public.
 - Rebrand to **Kemloop** (domains kemloop.com and kemloo.com; GitHub organization `kemloop`).
 - `docs/architecture.md`: auditable and transparent architecture, with what anyone can verify and how.
@@ -19,6 +31,10 @@ All notable changes to this repository are documented here. The format follows [
 - `CHANGELOG.md` (this file).
 
 ### Changed
+- `flake.nix` rewritten: pinned toolchain through `rust-overlay`, reproducible package, checks; `flake-utils` dropped.
+- `deny.toml` extended: source and wildcard checks, documented advisory exception.
+- CI: actions pinned to commit SHAs, `--locked` builds, Go job reads its version from `chain/go.mod`.
+- Workspace: shared dependencies and lints, `rust-version = 1.89`, deterministic release profile.
 - Entire repository translated to English: documentation, file names, crate names, chain module names, issue templates.
 - Crates renamed: `pq-cripto` → `pq-crypto`, `paquete` → `packet`, `nodo-buzon` → `mailbox-node`, `cliente-nucleo` → `client-core`, `raices` → `roots`, `recuperacion` → `recovery`. 
 - Chain modules renamed: `x/identidad` → `x/identity`, `x/constancias` → `x/attestations`, `x/buzon` → `x/mailbox`, `x/credenciales` → `x/credentials`, `x/raices` → `x/roots`.
