@@ -1,0 +1,71 @@
+# Milestones and issues by phase
+
+Each line is an issue to create on GitHub with its phase label. Control gates close each phase.
+
+## Phase 0 — Foundations
+- [ ] Choose the license (ADR 0004)
+- [ ] Approve ADR 0001 (chain), 0002 (chat), 0003 (crypto), 0005 (hash)
+- [ ] CI: formatting, lint, tests, cargo-deny, govulncheck
+- [ ] Reproducible environment with Nix (`flake.nix`)
+- [ ] Port the encryption tool into `crates/pq-crypto` with a version header
+- [ ] Test vectors cross-checked against liboqs and NIST ACVP
+- [ ] Draft of `spec/`: packet, receipt, attestation, address
+- [ ] Initial legal consultation
+- [ ] **Gate:** ADRs approved and `pq-crypto` passes the vectors
+
+## Phase 1 — Specification and local prototype
+- [ ] `packet`: format, Reed-Solomon, Merkle, receipts
+- [ ] `mailbox-node` v0: libp2p + hybrid QUIC + Kademlia + RocksDB TTL
+- [ ] Retention challenges v0
+- [ ] `client-core` v0 and `cli`: identity, send, collect, verify
+- [ ] `chain/`: Cosmos SDK app with `x/identity` and `x/attestations`, 4-validator ML-DSA localnet
+- [ ] Tamarin/ProVerif model of send and collect
+- [ ] Quint model of the mailbox lifecycle
+- [ ] Economic simulation v0 (radCAD)
+- [ ] Specification v0.1 published with vectors
+- [ ] **Gate:** file A→B through 5 nodes, tolerates 2 failures, deleted on collection, attestation on chain
+
+## Phase 2 — Transport on a testnet and family chat
+- [ ] OpenMLS integration with a PQ suite over mailboxes (1:1 and groups)
+- [ ] Link multiple devices by QR
+- [ ] Flutter Android app: Chats, Settings, QR/link invite, key-change warning
+- [ ] iOS and desktop app
+- [ ] Recovery layers 1 and 2 (devices, Argon2 + Shamir)
+- [ ] Public testnet with 3–5 seed nodes
+- [ ] Load tests with Shadow
+- [ ] Prometheus/Grafana dashboards
+- [ ] Content and node-operator liability policy (legal)
+- [ ] **Gate:** closed group using the chat for 2 months, delivery > 99%
+
+## Phase 3 — Identities, verification and Roots
+- [ ] Complete `x/identity` (key batches, revocation, devices)
+- [ ] In-person QR vouches
+- [ ] `x/credentials` with W3C VC 2.0 (`ssi` + ML-DSA suite)
+- [ ] `crates/roots`: gravity, weighted blocks, decay, 1–100 score
+- [ ] `x/roots`: signed level on chain
+- [ ] `x/antispam`: first-contact deposit and levels
+- [ ] Attack simulations (Mesa + NetworkX)
+- [ ] Recovery layer 3: guardians with a cancellable delay
+- [ ] Chosen solution for counting blocks without revealing who blocked
+- [ ] **Gate:** simulations show that mass spam is not profitable
+
+## Phase 4 — Payments and incentives
+- [ ] `x/mailbox`: deposit on send, payout on proof, bond and slashing
+- [ ] Money screen with payment protections
+- [ ] Issuance and genesis parameters (test tokens)
+- [ ] Payment privacy decision
+- [ ] Economic simulation v2 with real data
+- [ ] Business and bot API v0
+- [ ] **Gate:** profitable nodes in simulation and favorable legal opinion
+
+## Phase 5 — Audit and mainnet
+- [ ] External audits (crypto, mailbox, chain, app)
+- [ ] Bug bounty program
+- [ ] Reproducible build verified by two people
+- [ ] Releases signed with SLH-DSA, 3 of 5
+- [ ] Genesis and distribution published
+- [ ] Legal entity incorporated
+- [ ] Sunset clause for initial control
+- [ ] Anchoring with OpenTimestamps
+- [ ] Initial liquidity (in-network pool or payment in an existing currency)
+- [ ] **Gate:** no open critical findings, incident drill completed

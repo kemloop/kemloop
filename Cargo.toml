@@ -1,0 +1,17 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/pq-crypto",
+    "crates/packet",
+    "crates/mailbox-node",
+    "crates/client-core",
+    "crates/roots",
+    "crates/recovery",
+    "crates/cli",
+]
+
+[workspace.package]
+version = "0.0.1"
+edition = "2021"
+license = "Apache-2.0" # pending decision (ADR 0004)
+publish = false

@@ -1,0 +1,35 @@
+# Threat model (draft)
+
+Initial version. To be completed in phase 1, component by component.
+
+## Assets
+
+| Asset | Required property |
+|---|---|
+| Message and file content | Confidentiality and integrity, including against future quantum computers ("harvest now, decrypt later") |
+| User private keys | Never leave the device unencrypted |
+| Funds | Only the owner can move them |
+| A contact's identity | Detect impersonation and key changes |
+| Chain ledger | Integrity and finality |
+| Published binaries | Match the source code exactly |
+
+## Adversaries
+
+| Adversary | Capability | Main defense |
+|---|---|---|
+| Network observer (today or with a future quantum computer) | Captures all traffic | End-to-end ML-KEM-768 + AES-256-GCM; QUIC channel with X25519MLKEM768 |
+| Malicious mailbox node | Copies fragments, does not delete, does not respond | Encryption (not deletion) protects content; proofs of retention; bond with slashing |
+| Malicious validators (fewer than 1/3) | Try to rewrite or censor | CometBFT BFT consensus |
+| Spammer | Creates accounts and sends in bulk | First-contact deposit, limits for new accounts, Roots |
+| Bot farm | Bots vouch for each other | Gravity over the graph: isolated islands barely count |
+| Social engineering scammer | Deceives victims or guardians | Payment warnings, limits, cancellable delays in recovery |
+| Phone theft or loss | Physical access | Keys protected by the device enclave and local biometrics; revocation from another device |
+| Supply-chain attacker | Injects code into dependencies or binaries | Reproducible builds, 3-of-5 signatures, `cargo-deny`, two-person review |
+| Faulty cryptographic implementation | Bugs or timing leaks | NIST vectors, cross-testing, crypto agility, audit |
+
+## Out of scope (declared limits)
+
+- Metadata: the network sees who sends to whom and when, until multi-hop routing exists.
+- Whatever the recipient stores in plaintext on their device.
+- A device compromised by malware.
+- Simultaneous loss of every device, the recovery passphrase and the guardians.
