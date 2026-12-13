@@ -4,6 +4,7 @@ Chronological record of project-level decisions. Newest first. Each entry states
 
 | Date | Decision | Decided by | Rationale | Details |
 |---|---|---|---|---|
+| 2026-12-13 | Done: GitHub organization `kemloop` created; repository renamed and transferred to `kemloop/kemloop`; made **public**; description and topics set in English | Project lead | Executes the earlier decisions on brand, organization and visibility | https://github.com/kemloop/kemloop |
 | 2026-12-13 | Android app distributed through three channels: direct APK (kemloop.com and GitHub Releases), Google Play and F-Droid; reproducible builds; proposed package name `com.kemloop.app` | Maintainers (package name pending project-lead confirmation) | Reach plus independent verification | [android-release-plan.md](android-release-plan.md) |
 | 2026-12-13 | Website built by the project lead with Google AI Studio, in a separate repository `kemloop/website`, deployed as a static site on GitHub Pages; no analytics, no AI calls at runtime | Project lead (tool); maintainers (hosting) | Auditable static build from public source, no cost, no tracking | [website-plan.md](website-plan.md) |
 | 2026-12-13 | Architecture must be auditable and transparent: reproducible builds, multi-signed releases, infrastructure as code, public genesis, public audits, public status and metrics | Project lead | Nobody should have to trust an operator | [architecture.md](architecture.md) |

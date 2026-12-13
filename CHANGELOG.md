@@ -5,6 +5,7 @@ All notable changes to this repository are documented here. The format follows [
 ## [Unreleased]
 
 ### Added
+- Repository moved to `github.com/kemloop/kemloop` and made public.
 - Rebrand to **Kemloop** (domains kemloop.com and kemloo.com; GitHub organization `kemloop`).
 - `docs/architecture.md`: auditable and transparent architecture, with what anyone can verify and how.
 - `docs/infrastructure.md`: catalog of nodes and services, DNS plan, security baseline, monitoring.
