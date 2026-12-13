@@ -64,6 +64,9 @@
         checks = { inherit kemloop-cli; };
 
         devShells.default = pkgs.mkShell {
+          # Sets LIBCLANG_PATH and the C include paths that bindgen needs to
+          # build liboqs bindings (pq-crypto-interop) independently of the host.
+          nativeBuildInputs = [ pkgs.rustPlatform.bindgenHook ];
           packages = [
             toolchain
             pkgs.cargo-deny

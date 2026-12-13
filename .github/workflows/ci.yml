@@ -44,11 +44,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: rustup show active-toolchain || rustup toolchain install
+      # Runs inside the pinned Nix shell: liboqs bindings are generated with
+      # bindgen, whose output depends on the host libclang. Using the runner's
+      # libclang broke on ubuntu-26.04, so the toolchain comes from flake.lock.
+      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - run: sudo apt-get install -y --no-install-recommends cmake clang
-      - run: cargo clippy -p pq-crypto-interop --all-targets --locked
-      - run: cargo test -p pq-crypto-interop --locked
+      - run: nix develop -c cargo clippy -p pq-crypto-interop --all-targets --locked
+      - run: nix develop -c cargo test -p pq-crypto-interop --locked
 
   vectors-openssl:
     name: Envelope vectors checked with OpenSSL

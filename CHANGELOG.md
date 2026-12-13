@@ -36,6 +36,7 @@ All notable changes to this repository are documented here. The format follows [
 - CI: actions pinned to commit SHAs, `--locked` builds, Go job reads its version from `chain/go.mod`.
 
 ### Fixed
+- Crypto cross-check job failed on the `ubuntu-26.04` runner (bindgen with the host libclang generated broken liboqs bindings); it now runs inside `nix develop`, whose devShell sets up bindgen through `bindgenHook`.
 - CI never ran: `hashFiles()` in a job-level `if` made the workflow file invalid. The Go job now checks for `chain/go.mod` in a step.
 - Workspace: shared dependencies and lints, `rust-version = 1.89`, deterministic release profile.
 - Entire repository translated to English: documentation, file names, crate names, chain module names, issue templates.
