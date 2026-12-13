@@ -1,4 +1,4 @@
-# ML-KEM Network
+# Kemloop
 
 An open, ownerless network for messages, files and payments between people, built on NIST post-quantum cryptography (ML-KEM-768, ML-DSA-65, SLH-DSA). Files travel encrypted and wait in mailboxes that expire after 72 hours; the chain stores only identities, delivery attestations and payments, never content.
 
@@ -16,8 +16,13 @@ An open, ownerless network for messages, files and payments between people, buil
 | 6 | [docs/threat-model.md](docs/threat-model.md) | What is protected, from whom, and how |
 | 7 | [docs/glossary.md](docs/glossary.md) | Project terminology |
 | 8 | [spec/](spec/) | Public protocol specification (in progress) |
-| 9 | [GUIDELINES.md](GUIDELINES.md) | Project rules: English only, traceability, commits, documentation |
-| 10 | [docs/decision-log.md](docs/decision-log.md) · [CHANGELOG.md](CHANGELOG.md) | Record of every decision and change |
+| 9 | [docs/architecture.md](docs/architecture.md) | Auditable and transparent architecture: what anyone can verify, and how |
+| 10 | [docs/infrastructure.md](docs/infrastructure.md) | Every node and service: purpose, size, DNS, security, monitoring |
+| 11 | [docs/chain-deployment.md](docs/chain-deployment.md) | Step-by-step chain runbook: local network, testnet, upgrades, mainnet |
+| 12 | [docs/android-release-plan.md](docs/android-release-plan.md) | APK download, Google Play and F-Droid, step by step |
+| 13 | [docs/website-plan.md](docs/website-plan.md) | kemloop.com built with Google AI Studio: specs, deployment and prompts |
+| 14 | [GUIDELINES.md](GUIDELINES.md) | Project rules: English only, traceability, commits, documentation |
+| 15 | [docs/decision-log.md](docs/decision-log.md) · [CHANGELOG.md](CHANGELOG.md) | Record of every decision and change |
 
 ## How it works, in three parts
 
@@ -44,7 +49,16 @@ An open, ownerless network for messages, files and payments between people, buil
 | `sim/` | Economic, spam and reputation simulations | Python |
 | `formal/` | Formal models (Tamarin/ProVerif, Quint) | — |
 | `testnet/` | Local networks and testnets | Docker / scripts |
+| `infra/` | Infrastructure as code for every public service | OpenTofu / Ansible |
+| `networks/` | Genesis files, parameters and seed lists per chain | JSON / Markdown |
+| `release-keys/` | Public release-signing keys | — |
+| `audits/` | External audit reports | — |
 | `docs/` | ADRs, proposals (PRP), guides | Markdown |
+
+## Links
+
+- Website: https://kemloop.com (in preparation)
+- Website source: https://github.com/kemloop/website (in preparation)
 
 ## Development
 

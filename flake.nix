@@ -1,5 +1,5 @@
 {
-  description = "ML-KEM Network: reproducible development environment";
+  description = "Kemloop: reproducible development environment";
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     flake-utils.url = "github:numtide/flake-utils";

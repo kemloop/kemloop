@@ -10,6 +10,9 @@ Each line is an issue to create on GitHub with its phase label. Control gates cl
 - [ ] Port the encryption tool into `crates/pq-crypto` with a version header
 - [ ] Test vectors cross-checked against liboqs and NIST ACVP
 - [ ] Draft of `spec/`: packet, receipt, attestation, address
+- [ ] Create the `kemloop` GitHub organization, transfer and rename the repository, make it public
+- [ ] Website v1 on kemloop.com (AI Studio → `kemloop/website` → GitHub Pages), kemloo.com redirect
+- [ ] Enable GitHub Discussions, add a code of conduct
 - [ ] Initial legal consultation
 - [ ] **Gate:** ADRs approved and `pq-crypto` passes the vectors
 
@@ -29,9 +32,15 @@ Each line is an issue to create on GitHub with its phase label. Control gates cl
 - [ ] OpenMLS integration with a PQ suite over mailboxes (1:1 and groups)
 - [ ] Link multiple devices by QR
 - [ ] Flutter Android app: Chats, Settings, QR/link invite, key-change warning
+- [ ] Google Play organization account, developer verification, package `com.kemloop.app` registered
+- [ ] Reproducible Android build; signed APK in GitHub Releases; F-Droid submission
+- [ ] Play internal and closed testing (≥ 14 days)
+- [ ] Website download page with digests and verification guide
 - [ ] iOS and desktop app
 - [ ] Recovery layers 1 and 2 (devices, Argon2 + Shamir)
-- [ ] Public testnet with 3–5 seed nodes
+- [ ] Infrastructure as code in `infra/` (OpenTofu + Ansible)
+- [ ] Public testnet with 3–5 seed nodes (`networks/kemloop-testnet-1/`)
+- [ ] Status page, explorer, public metrics, faucet
 - [ ] Load tests with Shadow
 - [ ] Prometheus/Grafana dashboards
 - [ ] Content and node-operator liability policy (legal)

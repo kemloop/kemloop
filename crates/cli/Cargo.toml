@@ -1,10 +1,10 @@
 [package]
-name = "mlkem-cli"
+name = "kemloop-cli"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish.workspace = true
 
 [[bin]]
-name = "mlkem"
+name = "kemloop"
 path = "src/main.rs"

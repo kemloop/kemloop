@@ -1,4 +1,4 @@
-# End-to-end plan: a decentralized post-quantum network for chat and payments
+# Kemloop end-to-end plan: a decentralized post-quantum network for chat and payments
 
 Version 0.1 · December 13, 2026 · based on the design document "Decentralized post-quantum network for data transfer and payments" (December 12, 2026).
 
@@ -245,15 +245,27 @@ Business mode and bank secure zones, full commercial API, metadata privacy with 
 
 ---
 
-## 8. Concrete next steps
+## 8. Step-by-step path to launch
 
-1. Choose the license (Apache-2.0 recommended) **[O]**.
-2. Load the milestones in [docs/milestones.md](docs/milestones.md) as GitHub issues and milestones.
-3. Bring the existing encryption tool's code into `crates/pq-crypto`.
-4. Confirm the chain decision (ADR 0001) and the chat decision (ADR 0002).
-5. Schedule the initial legal consultation.
+Each step points to the document that explains it in detail. Steps are in order; record each completed step in [docs/milestones.md](docs/milestones.md) and each decision in [docs/decision-log.md](docs/decision-log.md).
 
-The resources needed to deploy the first version, and what is missing for a complete, scalable and secure network, are in [docs/deployment-and-gaps.md](docs/deployment-and-gaps.md).
+| # | Step | Phase | Guide |
+|---|---|---|---|
+| 1 | Move the repository to the `kemloop` GitHub organization, make it public, choose the license | 0 | [GUIDELINES.md](GUIDELINES.md), [ADR 0004](docs/adr/0004-license.md) |
+| 2 | Approve ADRs 0001 (chain) and 0002 (chat); load the milestones as issues | 0 | [docs/adr/](docs/adr/), [docs/milestones.md](docs/milestones.md) |
+| 3 | Publish the website (first version: home, how it works, transparency, community) | 0 | [docs/website-plan.md](docs/website-plan.md) |
+| 4 | Bring the encryption tool into `pq-crypto`; draft the specification | 0 | [spec/](spec/) |
+| 5 | Initial legal consultation | 0 | [docs/deployment-and-gaps.md](docs/deployment-and-gaps.md) §3.4 |
+| 6 | Build the local prototype: packet, mailbox node, client core, chain modules, formal models | 1 | §4 above, [docs/chain-deployment.md](docs/chain-deployment.md) stages 0–1 |
+| 7 | Provision the testnet infrastructure as code | 2 | [docs/infrastructure.md](docs/infrastructure.md) |
+| 8 | Launch the public testnet | 2 | [docs/chain-deployment.md](docs/chain-deployment.md) stage 2 |
+| 9 | Release the Android app: internal → closed testing → APK + F-Droid | 2 | [docs/android-release-plan.md](docs/android-release-plan.md) |
+| 10 | Family chat in real use for 2 months (first gate) | 2 | §4 above |
+| 11 | Identity, verification, Roots and anti-spam on the testnet | 3 | §4 above |
+| 12 | Payments and incentives with test tokens (second gate) | 4 | §4 above |
+| 13 | Audits, bug bounty, legal entity, genesis ceremony, mainnet | 5 | [docs/chain-deployment.md](docs/chain-deployment.md) stage 4, [docs/architecture.md](docs/architecture.md) |
+
+The resources needed for the first version, and what is missing for a complete, scalable and secure network, are in [docs/deployment-and-gaps.md](docs/deployment-and-gaps.md).
 
 ## Sources verified (2026-12-13)
 

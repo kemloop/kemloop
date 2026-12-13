@@ -29,6 +29,8 @@ It does not include: payments with real value, deposit-based anti-spam, Roots, b
 
 ### 2.1 Infrastructure
 
+The full catalog of nodes and services, DNS names and security rules is in [infrastructure.md](infrastructure.md). Summary:
+
 Spread the servers across at least **two providers and two regions** so the network does not depend on one.
 
 | Resource | Quantity | Minimum spec **[A]** | Reference monthly cost **[A]** |
@@ -45,7 +47,7 @@ Additional services:
 
 | Service | Purpose | Reference cost **[A]** |
 |---|---|---|
-| Domain + DNS with DNSSEC | Website, seed nodes, documentation | USD 15–50/year |
+| Domains kemloop.com (primary) and kemloo.com (redirect), DNS with DNSSEC | Website, seed nodes, documentation | Purchased Dec 2026; ~USD 13/year each |
 | Documentation site | GitHub Pages with mdBook | Free |
 | Backups of configuration and chain snapshots | Recovery from failures | Object storage, USD 5–20/month |
 
@@ -56,7 +58,8 @@ Additional services:
 | GitHub organization (instead of a personal account) | Repositories, team permissions, branch rules | Free or Team plan |
 | GitHub Actions | CI and reproducible builds | Included up to a usage limit |
 | Branch protection, Dependabot, secret scanning, private vulnerability reporting | Repository security | Free |
-| Google Play Console | Publish the Android app (internal and closed testing) | USD 25 one-time |
+| Google Play Console (organization account) | Publish the Android app; see [android-release-plan.md](android-release-plan.md) | USD 25 one-time |
+| Google AI Studio | Build the website; see [website-plan.md](website-plan.md) | Free tier |
 | Apple Developer Program | Publish on iOS (TestFlight) | USD 99/year |
 | A Mac or macOS runners | Build the iOS app | Varies |
 | Hardware security keys (YubiKey or Nitrokey) | Sign commits and protect maintainer accounts, 3–5 people | USD 50–80 each |
