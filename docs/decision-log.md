@@ -4,6 +4,9 @@ Chronological record of project-level decisions. Newest first. Each entry states
 
 | Date | Decision | Decided by | Rationale | Details |
 |---|---|---|---|---|
+| 2026-12-13 | Done: Discussions, private vulnerability reporting, dependency graph, Dependabot alerts and security updates, secret scanning with push protection enabled; ruleset `main` active (pull request required, 5 CI checks required, signed commits, linear history, no force push or deletion) | Project lead | Phase 0 repository settings | [repository-settings.md](repository-settings.md) |
+| 2026-12-13 | Required approvals on `main` set to 0 until a second maintainer joins (an author cannot approve their own pull request); target remains 2 | Maintainers | A single maintainer could not merge anything otherwise | [repository-settings.md](repository-settings.md) |
+| 2026-12-13 | Phase 0 pull request #1 merged into `main` | Project lead | CI green; ADRs approved | https://github.com/kemloop/kemloop/pull/1 |
 | 2026-12-13 | **Accepted** ADR 0001 (chain on Cosmos SDK v0.55 + CometBFT v0.40), ADR 0002 (chat on OpenMLS with PQ suites), ADR 0003 (Rust crypto: libcrux/RustCrypto, liboqs for tests only), ADR 0005 (SHA3-256 in the protocol, BLAKE3 internally). Supersedes the "proposed" entries below | Project lead | Phase 0 exit gate requires approved ADRs | [docs/adr/](adr/) |
 | 2026-12-13 | **License: Apache-2.0** (ADR 0004 accepted); `LICENSE` file added. Supersedes the "proposed" entry below | Project lead | Patent grant; same license as Cosmos SDK and CometBFT | [ADR 0004](adr/0004-license.md) |
 | 2026-12-13 | Envelope format v1 (suite `0x0001`: ML-KEM-768 + HKDF-SHA256 + AES-256-GCM, derived nonce, seed-based secret keys) and the magic/suite registries | Maintainers | Stable, versioned wire format for the existing encryption scheme | [ADR 0006](adr/0006-envelope-format.md), [spec/02](../spec/02-envelope.md) |

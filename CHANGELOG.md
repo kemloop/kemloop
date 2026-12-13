@@ -5,6 +5,7 @@ All notable changes to this repository are documented here. The format follows [
 ## [Unreleased]
 
 ### Added
+- Repository settings applied and documented: Discussions, private vulnerability reporting, Dependabot, secret scanning with push protection, `main` ruleset with required checks and signed commits.
 - Phase 0 (foundations):
   - `crates/pq-crypto`: envelope v1 (ML-KEM-768 + HKDF-SHA256 + AES-256-GCM) with algorithm-version header, seed-based keys, fingerprints, `hazmat` module for test vectors.
   - `kemloop` command (`crates/cli`): `keygen`, `fingerprint`, `encrypt`, `decrypt`. Port of the original encryption tool.
