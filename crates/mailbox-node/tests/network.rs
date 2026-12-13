@@ -1,0 +1,158 @@
+//! End-to-end test on a local network of five mailbox nodes (QUIC on 127.0.0.1):
+//! a packet goes from Alice to Bob while two nodes are down, the nodes prove they
+//! hold their fragments, and every fragment is deleted once Bob confirms collection.
+
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Arc;
+use std::time::Duration;
+
+use mailbox_node::client::{params_for, Client};
+use mailbox_node::{Node, NodeConfig};
+use packet::{fragment, Attestation, AttestationKind, Receipt};
+use pq_crypto::{envelope, IdentityKey, SecretKey};
+
+const NODES: usize = 5;
+
+async fn start_network(now: Arc<AtomicU64>) -> (Vec<Node>, Vec<tempfile::TempDir>) {
+    let mut nodes: Vec<Node> = Vec::new();
+    let mut dirs = Vec::new();
+    for _ in 0..NODES {
+        let dir = tempfile::tempdir().unwrap();
+        let bootstrap = nodes
+            .first()
+            .map(|n| n.addresses().to_vec())
+            .unwrap_or_default();
+        let mut cfg = NodeConfig::new(
+            dir.path().to_path_buf(),
+            vec!["/ip4/127.0.0.1/udp/0/quic-v1".parse().unwrap()],
+            bootstrap,
+        );
+        let n2 = now.clone();
+        cfg.clock = Arc::new(move || n2.load(Ordering::SeqCst));
+        cfg.sweep_every = Duration::from_millis(200);
+        nodes.push(Node::start(cfg).await.unwrap());
+        dirs.push(dir);
+    }
+    (nodes, dirs)
+}
+
+async fn client_seeing(bootstrap: &[libp2p::Multiaddr], min: usize) -> Client {
+    for _ in 0..5 {
+        let c = Client::connect(bootstrap).await.unwrap();
+        // Give identify and Kademlia a moment to fill the routing table.
+        for _ in 0..20 {
+            if c.nodes().await.unwrap().len() >= min {
+                return c;
+            }
+            let _ = c.closest(vec![0; 32]).await;
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+    }
+    panic!("client never saw {min} nodes");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn send_collect_with_two_nodes_down() {
+    let now = Arc::new(AtomicU64::new(1_800_000_000));
+    let (mut nodes, _dirs) = start_network(now.clone()).await;
+    let boot = nodes[0].addresses().to_vec();
+
+    // Alice encrypts a file to Bob's receive key and signs the receipt.
+    let alice = IdentityKey::generate().unwrap();
+    let bob = IdentityKey::generate().unwrap();
+    let bob_receive = SecretKey::generate().unwrap();
+    let file: Vec<u8> = (0..200_000u32).map(|i| (i % 251) as u8).collect();
+    let env = envelope::seal(&bob_receive.public_key(), &file, b"").unwrap();
+
+    let sender = client_seeing(&boot, NODES).await;
+    let params = params_for(NODES);
+    let f = fragment(&env, params).unwrap();
+    let receipt = Receipt::for_packet(
+        alice.verifying_key(),
+        bob.verifying_key().address(),
+        bob_receive.public_key().fingerprint(),
+        &f,
+        params,
+        env.len() as u64,
+        now.load(Ordering::SeqCst),
+    )
+    .sign(&alice)
+    .unwrap();
+    let placement = sender.send(&receipt, &f.fragments).await.unwrap();
+    assert_eq!(placement.holders.len(), usize::from(params.n));
+    assert_eq!(
+        placement.nodes().len(),
+        NODES,
+        "fragments spread over every node"
+    );
+
+    // Every holder proves it still has its fragment.
+    for (i, (index, peer)) in placement.holders.iter().enumerate() {
+        assert!(sender
+            .challenge(*peer, &receipt, *index, [i as u8; 32])
+            .await
+            .unwrap());
+    }
+
+    // Two nodes go down (not the bootstrap node).
+    let down: Vec<Node> = nodes.drain(3..).collect();
+    for n in down {
+        n.stop().await;
+    }
+
+    // Bob fetches any k fragments from the three remaining nodes and opens the envelope.
+    let recipient = client_seeing(&boot, nodes.len()).await;
+    let (got, holders) = recipient.fetch(&receipt).await.unwrap();
+    assert_eq!(envelope::open(&bob_receive, &got, b"").unwrap(), file);
+
+    // Bob confirms collection; the live nodes delete everything they held.
+    let att = Attestation::sign(
+        &bob,
+        AttestationKind::Collected,
+        receipt.receipt.packet_id,
+        receipt.digest(),
+        now.load(Ordering::SeqCst),
+    )
+    .unwrap();
+    assert_eq!(
+        recipient.confirm(&att, holders.iter().copied()).await,
+        nodes.len()
+    );
+    for n in &nodes {
+        assert_eq!(n.mailbox().store().stats().unwrap().fragments, 0);
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn uncollected_packets_expire() {
+    let now = Arc::new(AtomicU64::new(1_800_000_000));
+    let (nodes, _dirs) = start_network(now.clone()).await;
+    let client = client_seeing(nodes[0].addresses(), NODES).await;
+    let alice = IdentityKey::generate().unwrap();
+    let env = vec![1u8; 3000];
+    let params = params_for(NODES);
+    let f = fragment(&env, params).unwrap();
+    let receipt = Receipt::for_packet(
+        alice.verifying_key(),
+        alice.verifying_key().address(),
+        [0; 32],
+        &f,
+        params,
+        env.len() as u64,
+        now.load(Ordering::SeqCst),
+    )
+    .sign(&alice)
+    .unwrap();
+    client.send(&receipt, &f.fragments).await.unwrap();
+    let total: u64 = nodes
+        .iter()
+        .map(|n| n.mailbox().store().stats().unwrap().fragments)
+        .sum();
+    assert_eq!(total, u64::from(params.n));
+
+    now.fetch_add(72 * 3600, Ordering::SeqCst);
+    tokio::time::sleep(Duration::from_millis(600)).await;
+    for n in &nodes {
+        assert_eq!(n.mailbox().store().stats().unwrap(), Default::default());
+    }
+}

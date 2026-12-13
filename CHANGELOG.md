@@ -5,6 +5,8 @@ All notable changes to this repository are documented here. The format follows [
 ## [Unreleased]
 
 ### Added
+- Phase 1, part B: `crates/mailbox-node` v0: the `/kemloop/mailbox/1` protocol, a redb store with exact 72-hour expiry and tombstones, acceptance rules, a libp2p node (QUIC with X25519MLKEM768, Kademlia, identify, ping), the `kemloop-mailbox` binary, and a client (placement, fetch, collection, retention challenges). End-to-end test with five local nodes and two failures. `spec/05` completed (placement, acceptance, messages, transport).
+- PRP-0001 (encrypted vault, under discussion) and `docs/business-model.md`.
 - Phase 1 (specification and local prototype), part A:
   - `crates/pq-crypto`: ML-DSA-65 identity keys and signatures (`KLVK`, `KLIK`, suite `0x0101`) with `libcrux-ml-dsa`; account addresses (`kem1…`, SHA-256 truncated, Bech32) matching the chain.
   - NIST ACVP vectors for ML-DSA-65 (`spec/test-vectors/nist-acvp/ml-dsa-65.json`); `extract_acvp.py` gained `ml-kem` and `ml-dsa` subcommands; ML-DSA cross-checks against liboqs.

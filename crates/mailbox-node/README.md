@@ -1,5 +1,32 @@
 # mailbox-node
 
-Mailbox node daemon: rust-libp2p over QUIC (rustls + aws-lc-rs, X25519MLKEM768 required), Kademlia, gossipsub, RocksDB with a 72-hour TTL, answers to retention challenges and on-chain payouts.
+The Kemloop mailbox node and the client side of its protocol ([spec/05](../../spec/05-mailbox-protocol.md)).
 
-Starting phase: see [PLAN.md](../../PLAN.md).
+A node stores encrypted fragments ([spec/03](../../spec/03-packets-and-receipts.md)) for at most the time the sender's receipt allows (72 hours by default), proves it still holds them, serves them to the recipient, and deletes them as soon as the recipient attests collection, or when they expire. Nodes only ever see ciphertext.
+
+| Module | What it does |
+|---|---|
+| `protocol` | `/kemloop/mailbox/1` messages and their binary encoding |
+| `store` | Persistent store on [redb](https://github.com/cberner/redb) with an expiry index and tombstones |
+| `mailbox` | The rules: what is accepted, served, proven and deleted (no networking, easy to test) |
+| `net`, `node` | libp2p node: QUIC (TLS 1.3 with hybrid X25519MLKEM768 key exchange), Kademlia, identify, ping |
+| `client` | Placing fragments on nodes, fetching any `k` of them, confirming collection, challenging nodes |
+
+## Run a node
+
+```sh
+cargo run --release -p mailbox-node -- --data-dir ./node1 --listen /ip4/0.0.0.0/udp/4100/quic-v1
+# prints its address, e.g. /ip4/127.0.0.1/udp/4100/quic-v1/p2p/12D3Koo…
+
+cargo run --release -p mailbox-node -- --data-dir ./node2 --listen /ip4/0.0.0.0/udp/4101/quic-v1 \
+    --bootstrap /ip4/127.0.0.1/udp/4100/quic-v1/p2p/12D3Koo…
+```
+
+The node keeps its libp2p key in `<data-dir>/node.key` and its database in `<data-dir>/mailbox.redb`. Logging follows `RUST_LOG` (default `info`).
+
+## Tests
+
+- Unit tests for the protocol encoding, the store and the rules.
+- `tests/network.rs`: five nodes on 127.0.0.1; a packet goes from one person to another while two nodes are down; every holder answers a retention challenge; all fragments are deleted on collection; uncollected packets expire.
+
+> **Not independently audited.** Phase 1 prototype: no payments or bonds yet (phase 4).
