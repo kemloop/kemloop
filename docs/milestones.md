@@ -13,7 +13,7 @@ Each line is an issue to create on GitHub with its phase label. Control gates cl
 - [x] Create the `kemloop` GitHub organization, transfer and rename the repository, make it public
 - [ ] Website v1 on kemloop.com (AI Studio → `kemloop/website` → GitHub Pages), kemloo.com redirect
 - [x] Add a code of conduct
-- [ ] Enable GitHub Discussions, private vulnerability reporting and the `main` ruleset ([repository-settings.md](repository-settings.md))
+- [x] Enable GitHub Discussions, private vulnerability reporting and the `main` ruleset ([repository-settings.md](repository-settings.md))
 - [ ] Confirm byte compatibility with files made by the original encryption tool
 - [ ] Initial legal consultation
 - [ ] **Gate:** ADRs approved and `pq-crypto` passes the vectors

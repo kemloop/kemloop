@@ -5,19 +5,24 @@ Some project rules are enforced by GitHub settings rather than by files. They ar
 | Setting | Where (GitHub → Settings) | Value | Status |
 |---|---|---|---|
 | Visibility | General | Public | Done 2026-12-13 |
-| Discussions | General → Features | Enabled | Pending |
-| Private vulnerability reporting | Advanced Security | Enabled | Pending |
-| Dependabot alerts and security updates | Advanced Security | Enabled | Pending |
-| Ruleset for `main` | Rules → Rulesets | See below | Pending |
+| Discussions | General → Features | Enabled | Done 2026-12-13 |
+| Private vulnerability reporting | Advanced Security | Enabled | Done 2026-12-13 |
+| Dependency graph, Dependabot alerts and security updates | Advanced Security | Enabled | Done 2026-12-13 |
+| Secret scanning and push protection | Advanced Security | Enabled | Done 2026-12-13 |
+| Ruleset for `main` | Rules → Rulesets | See below | Done 2026-12-13 (ruleset `main`, active) |
 
 ## Ruleset for `main`
 
-- Require a pull request before merging, with **2 approvals** (GUIDELINES.md §3). While the project has a single maintainer, 1 approval plus the project lead as bypass actor is the pragmatic minimum; raise it to 2 once there are more maintainers.
-- Require review from Code Owners ([.github/CODEOWNERS](../.github/CODEOWNERS)).
+Applies to the default branch. No bypass actors.
+
+- Require a pull request before merging, with all review conversations resolved.
+  - Approvals required: **0 for now**. GitHub does not let authors approve their own pull requests, and the project has a single maintainer, so any higher number would block every change. Raise it to 2 (GUIDELINES.md §3) and turn on "Require review from Code Owners" as soon as there is a second maintainer.
 - Require status checks to pass: `Rust (fmt, clippy, test, docs)`, `Crypto cross-checks (liboqs, RustCrypto)`, `Envelope vectors checked with OpenSSL`, `Dependencies (licenses, advisories, sources)`, `Nix build and reproducibility check`.
 - **Require signed commits.**
 - Block force pushes and deletion.
 - Require linear history.
+
+Because commits must be signed, merge pull requests with **Squash and merge** (GitHub signs the squashed commit). Rebase merges of unsigned commits are rejected.
 
 ## Signing your commits
 
