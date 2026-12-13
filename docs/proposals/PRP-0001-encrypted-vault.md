@@ -56,6 +56,19 @@ The **vault** is an optional, paid service: a person's files are stored long-ter
 
 - The owner can ask nodes to delete (a signed request) and stop paying, but cannot prove a node really deleted. Real deletion is **cryptographic**: the per-file key is destroyed, so leftover copies are useless.
 
+### 8. What is free and what is paid (open decision **[O]**)
+
+Mailbox packets are deleted 72 hours after sending if nobody collects them. Two options for how the vault relates to that, to be chosen by the project lead:
+
+| | **Option A: automatic download is a paid feature** (project lead's proposal) | **Option B: automatic download is free; backup and longer retention are paid** |
+|---|---|---|
+| Free plan | The app does not download files on its own; the person opens the chat and downloads them. Files not downloaded within 72 h are lost. | The app downloads files to the phone automatically, as other messengers do. Files live only on the phone. |
+| Paid plan | Files are downloaded automatically and kept in the vault. | Files are also backed up automatically to the vault and survive losing the phone; packets wait longer than 72 h when the phone is offline. |
+| Incentive to pay | Strong: the risk of losing files pushes people to a plan. | Moderate: pay for backup, space and peace of mind. |
+| Risks | Lost family photos and documents feel like a broken app; people may leave for messengers where nothing is lost; complaints and bad reviews. Phones offline for 3 days (travel, no signal) lose messages even when the person did nothing wrong. | Lower conversion to paid plans. |
+
+Either way the app must warn clearly, before 72 hours pass, about packets that are still waiting. Recommendation of the maintainers: **Option B**, possibly with a middle ground (free automatic download of small media over Wi-Fi, paid automatic download of large files), because losing messages in a family chat undermines trust in the whole network.
+
 ## Compatibility and migration
 
 New, optional service. No change to existing formats; adds a magic (`KLSC`), a chain module and a client feature. Mailbox nodes opt in to the vault role.
@@ -77,3 +90,4 @@ New, optional service. No change to existing formats; adds a magic (`KLSC`), a c
 - **[O]** Token, ordinary money, or both at launch; who operates the plans.
 - **[A]** Durability target, `k/n`, padding buckets, challenge frequency; to be set with the economic simulation.
 - **[O]** Whether vault and mailbox nodes are the same role or separate roles with separate bonds.
+- **[O]** Free versus paid features: option A (automatic download only with a plan) or option B (automatic download free; backup and longer retention paid), §8.
