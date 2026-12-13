@@ -15,7 +15,6 @@ Each line is an issue to create on GitHub with its phase label. Control gates cl
 - [x] Add a code of conduct
 - [x] Enable GitHub Discussions, private vulnerability reporting and the `main` ruleset ([repository-settings.md](repository-settings.md))
 - [ ] Confirm byte compatibility with files made by the original encryption tool
-- [ ] Initial legal consultation
 - [ ] **Gate:** ADRs approved and `pq-crypto` passes the vectors
 
 ## Phase 1 — Specification and local prototype
@@ -45,7 +44,7 @@ Each line is an issue to create on GitHub with its phase label. Control gates cl
 - [ ] Status page, explorer, public metrics, faucet
 - [ ] Load tests with Shadow
 - [ ] Prometheus/Grafana dashboards
-- [ ] Content and node-operator liability policy (legal)
+- [ ] Content and node-operator liability policy
 - [ ] **Gate:** closed group using the chat for 2 months, delivery > 99%
 
 ## Phase 3 — Identities, verification and Roots
@@ -67,7 +66,7 @@ Each line is an issue to create on GitHub with its phase label. Control gates cl
 - [ ] Payment privacy decision
 - [ ] Economic simulation v2 with real data
 - [ ] Business and bot API v0
-- [ ] **Gate:** profitable nodes in simulation and favorable legal opinion
+- [ ] **Gate:** profitable nodes in simulation
 
 ## Phase 5 — Audit and mainnet
 - [ ] External audits (crypto, mailbox, chain, app)

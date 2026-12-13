@@ -105,7 +105,7 @@ Lifecycle of a delivery (summary of the design document, with concrete component
 
 ## 4. Phased plan
 
-Timing assumptions **[A]**: a small team of 3 to 5 developers (Rust, Go, Flutter, one with a cryptography background) plus outside legal and economic advice. For a single person, multiply by 3 or 4. The design document notes that QRL has taken years: this plan targets **2.5 to 4 years to a mainnet with real money**, but family chat without a token is usable from phase 2.
+Timing assumptions **[A]**: a small team of 3 to 5 developers (Rust, Go, Flutter, one with a cryptography background) plus outside economic advice. For a single person, multiply by 3 or 4. The design document notes that QRL has taken years: this plan targets **2.5 to 4 years to a mainnet with real money**, but family chat without a token is usable from phase 2.
 
 ### Phase 0 — Foundations (1–2 months)
 
@@ -118,7 +118,6 @@ Deliverables:
 - `flake.nix` for a reproducible development environment.
 - Port the existing encryption tool into the `pq-crypto` crate, with an algorithm-version header (crypto agility) and test vectors cross-checked against liboqs and NIST.
 - First draft of the specification (`spec/`): packet, receipt, attestation and address formats.
-- Initial legal consultation **[O]**: token, nodes storing opaque data, payments. Issuance is not designed without it.
 
 Exit gate: ADRs approved by the project lead; `pq-crypto` passes cross-checked test vectors.
 
@@ -148,7 +147,7 @@ Deliverables:
 - Public testnet with volunteer mailbox nodes and 3–5 seed nodes.
 - Load tests with Shadow (hundreds of simulated nodes).
 - Prometheus/Grafana dashboards for the seed nodes.
-- Content and node-operator liability policy, with legal advice **[O]**.
+- Content and node-operator liability policy **[O]**.
 
 Gate (the design's first control gate): sustained real use by a closed group (e.g. 50–200 people **[A]**) for 2 months, delivery > 99%, no security incidents.
 
@@ -179,7 +178,7 @@ Deliverables:
 - Economic simulation v2 with real testnet data.
 - API for businesses and bots v0 (scoped keys, signed webhooks) — may move to phase 5.
 
-Gate (the design's second control gate): simulation v2 shows profitable nodes under realistic traffic without relying only on issuance; favorable legal opinion on issuance and exchange.
+Gate (the design's second control gate): simulation v2 shows profitable nodes under realistic traffic without relying only on issuance.
 
 ### Phase 5 — Audit and mainnet (6–12 months)
 
@@ -230,7 +229,7 @@ Business mode and bank secure zones, full commercial API, metadata privacy with 
 | No real demand (the Filecoin lesson) | Nodes without income | Phase 2 without a token, with measured usage before scaling |
 | Roots has no appeals and can be wrong | Legitimate users penalized | Slow changes, many signals, decay, simulation before launch |
 | Visible metadata | Who talks to whom is observable | State it openly; Nym later |
-| Legal: token, payments, nodes | Blocking or sanctions | Consultations in phases 0, 2 and 4; no public sale |
+| Regulation: token, payments, nodes | Blocking or sanctions | No public sale |
 | Recovery for ordinary people | Loss of account and funds | Layers 1–2 from phase 2, guardians in phase 3 |
 | Small team | Long timelines | Phases usable without a token; seek development-fund financing |
 
@@ -255,15 +254,14 @@ Each step points to the document that explains it in detail. Steps are in order;
 | 2 | Approve ADRs 0001 (chain) and 0002 (chat); load the milestones as issues | 0 | [docs/adr/](docs/adr/), [docs/milestones.md](docs/milestones.md) |
 | 3 | Publish the website (first version: home, how it works, transparency, community) | 0 | [docs/website-plan.md](docs/website-plan.md) |
 | 4 | Bring the encryption tool into `pq-crypto`; draft the specification | 0 | [spec/](spec/) |
-| 5 | Initial legal consultation | 0 | [docs/deployment-and-gaps.md](docs/deployment-and-gaps.md) §3.4 |
-| 6 | Build the local prototype: packet, mailbox node, client core, chain modules, formal models | 1 | §4 above, [docs/chain-deployment.md](docs/chain-deployment.md) stages 0–1 |
-| 7 | Provision the testnet infrastructure as code | 2 | [docs/infrastructure.md](docs/infrastructure.md) |
-| 8 | Launch the public testnet | 2 | [docs/chain-deployment.md](docs/chain-deployment.md) stage 2 |
-| 9 | Release the Android app: internal → closed testing → APK + F-Droid | 2 | [docs/android-release-plan.md](docs/android-release-plan.md) |
-| 10 | Family chat in real use for 2 months (first gate) | 2 | §4 above |
-| 11 | Identity, verification, Roots and anti-spam on the testnet | 3 | §4 above |
-| 12 | Payments and incentives with test tokens (second gate) | 4 | §4 above |
-| 13 | Audits, bug bounty, legal entity, genesis ceremony, mainnet | 5 | [docs/chain-deployment.md](docs/chain-deployment.md) stage 4, [docs/architecture.md](docs/architecture.md) |
+| 5 | Build the local prototype: packet, mailbox node, client core, chain modules, formal models | 1 | §4 above, [docs/chain-deployment.md](docs/chain-deployment.md) stages 0–1 |
+| 6 | Provision the testnet infrastructure as code | 2 | [docs/infrastructure.md](docs/infrastructure.md) |
+| 7 | Launch the public testnet | 2 | [docs/chain-deployment.md](docs/chain-deployment.md) stage 2 |
+| 8 | Release the Android app: internal → closed testing → APK + F-Droid | 2 | [docs/android-release-plan.md](docs/android-release-plan.md) |
+| 9 | Family chat in real use for 2 months (first gate) | 2 | §4 above |
+| 10 | Identity, verification, Roots and anti-spam on the testnet | 3 | §4 above |
+| 11 | Payments and incentives with test tokens (second gate) | 4 | §4 above |
+| 12 | Audits, bug bounty, legal entity, genesis ceremony, mainnet | 5 | [docs/chain-deployment.md](docs/chain-deployment.md) stage 4, [docs/architecture.md](docs/architecture.md) |
 
 The resources needed for the first version, and what is missing for a complete, scalable and secure network, are in [docs/deployment-and-gaps.md](docs/deployment-and-gaps.md).
 

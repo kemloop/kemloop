@@ -11,8 +11,7 @@
 | 7 | Issuance schedule, development fund, seed nodes | 4 | Simulation + economic advice |
 | 8 | Initial number of validators | 4 | 21–50, because of ML-DSA signature size |
 | 9 | Legal entity | 5 | Non-profit foundation or association |
-| 10 | Legal review: token, payments, nodes | 0, 2 and 4 | Mandatory before distributing any token |
-| 11 | Pricing of the business and bot API | 4–5 | Set through simulation |
-| 12 | Should bots pay more than people? | 3 | Decide with testnet data |
-| 13 | Address length (20 or 32 bytes) and derivation shared with Cosmos SDK | 1 | See [spec/01](../spec/01-identities-and-addresses.md) |
-| 14 | Binary encoding of receipts and attestations | 1 | See [spec/03](../spec/03-packets-and-receipts.md) |
+| 10 | Pricing of the business and bot API | 4–5 | Set through simulation |
+| 11 | Should bots pay more than people? | 3 | Decide with testnet data |
+| 12 | Address length (20 or 32 bytes) and derivation shared with Cosmos SDK | 1 | See [spec/01](../spec/01-identities-and-addresses.md) |
+| 13 | Binary encoding of receipts and attestations | 1 | See [spec/03](../spec/03-packets-and-receipts.md) |

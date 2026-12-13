@@ -76,7 +76,6 @@ Additional services:
 | Infrastructure operations (DevOps/SRE) | 1 person, part-time |
 | User experience design | 1 person, part-time |
 | Community management and support | 1 person, part-time |
-| Legal advice (personal data, node-operator liability) | Occasional consultations |
 
 ### 2.4 v0.1 deployment steps
 
@@ -109,7 +108,7 @@ Current state of the repository: **plan, decisions and structure**. There is no 
 | Large files, photos and video | Fragmentation, resumable transfers and compression on the client | Medium |
 | Backup and phone migration | Encrypted history backup with a recovery passphrase | Medium |
 | Deposit-based anti-spam, Roots, credentials | Phase 3 | Medium (after v0.1) |
-| Payments, node incentives and economics | Phase 4, requires simulations and legal review | Medium (after v0.1) |
+| Payments, node incentives and economics | Phase 4, requires simulations | Medium (after v0.1) |
 | Liquidity, bridges and exchanges | Phase 5 and later; IBC does not yet support ML-DSA consensus keys | Low at first |
 | Business and bot API | After mainnet | Low at first |
 
@@ -141,11 +140,10 @@ Current state of the repository: **plan, decisions and structure**. There is no 
 | Metadata privacy | The network sees who sends to whom; multi-hop routing (Nym) in a later stage |
 | Incident response | Published procedure, contacts, drills |
 
-### 3.4 Legal and organization
+### 3.4 Organization
 
 | Missing | Detail |
 |---|---|
-| Legal review of the token | It may be a security or a virtual asset depending on the country; anti-money-laundering rules |
 | Personal data protection | Local laws (for example, Argentina's Law 25.326) and GDPR if there are European users |
 | Node-operator liability | Operators hold encrypted third-party fragments they cannot read |
 | Legal entity | A foundation or association to steward the project, the development fund and the keys |
@@ -167,4 +165,4 @@ Current state of the repository: **plan, decisions and structure**. There is no 
 | Stage | Key resources | Reference cost **[A]** |
 |---|---|---|
 | v0.1 (testnet, chat without a token) | ~15 servers, app-store accounts, 5–7 people | Infrastructure ~USD 400–900/month + team |
-| Mainnet with payments | All of the above + audits, bug bounty, legal and economic advice, legal entity | Audits and legal: the largest one-time cost |
+| Mainnet with payments | All of the above + audits, bug bounty, economic advice, legal entity | Audits: the largest one-time cost |
