@@ -1,0 +1,218 @@
+//! A local account: keys on disk, and the send and collect flows.
+
+use std::fs::{self, OpenOptions};
+use std::io::{self, Write};
+use std::path::{Path, PathBuf};
+
+use mailbox_node::client::{params_for, ClientError, Placement};
+use mailbox_node::Client;
+use packet::{fragment, Attestation, AttestationKind, Receipt, SignedReceipt};
+use pq_crypto::{envelope, Address, IdentityKey, PublicKey, SecretKey, VerifyingKey};
+
+/// Account errors.
+#[derive(Debug, thiserror::Error)]
+pub enum AccountError {
+    /// File system error.
+    #[error("{0}: {1}")]
+    Io(PathBuf, io::Error),
+    /// The directory already holds an account.
+    #[error("an account already exists in {0}")]
+    Exists(PathBuf),
+    /// No account in the directory.
+    #[error("no account in {0} (create one with `kemloop identity new`)")]
+    Missing(PathBuf),
+    /// A key or object failed to parse, verify or encrypt.
+    #[error(transparent)]
+    Crypto(#[from] pq_crypto::Error),
+    /// A packet operation failed.
+    #[error(transparent)]
+    Packet(#[from] packet::Error),
+    /// The mailbox network failed.
+    #[error(transparent)]
+    Network(#[from] ClientError),
+    /// The receipt is not addressed to this account.
+    #[error("this receipt is addressed to {0}, not to this account")]
+    NotForMe(Address),
+    /// The receive key named by the receipt is not (or no longer) held.
+    #[error("receive key {0} is not held by this account (already collected?)")]
+    UnknownReceiveKey(String),
+}
+
+type Result<T> = std::result::Result<T, AccountError>;
+
+fn io_err(path: &Path) -> impl FnOnce(io::Error) -> AccountError + '_ {
+    move |e| AccountError::Io(path.to_path_buf(), e)
+}
+
+/// Writes a new file readable only by its owner (on Unix); never overwrites.
+fn write_secret(path: &Path, data: &[u8]) -> Result<()> {
+    let mut opts = OpenOptions::new();
+    opts.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        opts.mode(0o600);
+    }
+    opts.open(path)
+        .and_then(|mut f| f.write_all(data))
+        .map_err(io_err(path))
+}
+
+/// The result of [`Account::send`].
+#[derive(Debug)]
+pub struct Sent {
+    /// The signed receipt, to give to the recipient.
+    pub receipt: SignedReceipt,
+    /// Where each fragment went.
+    pub placement: Placement,
+}
+
+/// The result of [`Account::collect`].
+#[derive(Debug)]
+pub struct Collected {
+    /// The decrypted file.
+    pub data: Vec<u8>,
+    /// The `collected` attestation (kept for the chain).
+    pub attestation: Attestation,
+    /// How many nodes accepted the attestation and deleted their fragments.
+    pub nodes_confirmed: usize,
+}
+
+/// An account stored in a directory:
+///
+/// ```text
+/// <dir>/identity.klik            ML-DSA-65 identity secret key (KLIK)
+/// <dir>/receive/<fp>.klsk        ML-KEM-768 receive secret keys, one per fingerprint
+/// <dir>/attestations/<id>.klat   collected attestations, kept for the chain
+/// ```
+pub struct Account {
+    dir: PathBuf,
+    identity: IdentityKey,
+}
+
+impl Account {
+    /// Creates a new account in `dir` (created if needed).
+    pub fn create(dir: &Path) -> Result<Self> {
+        let path = dir.join("identity.klik");
+        if path.exists() {
+            return Err(AccountError::Exists(dir.to_path_buf()));
+        }
+        fs::create_dir_all(dir.join("receive")).map_err(io_err(dir))?;
+        fs::create_dir_all(dir.join("attestations")).map_err(io_err(dir))?;
+        let identity = IdentityKey::generate()?;
+        write_secret(&path, &identity.to_bytes())?;
+        Ok(Self {
+            dir: dir.to_path_buf(),
+            identity,
+        })
+    }
+
+    /// Opens the account in `dir`.
+    pub fn open(dir: &Path) -> Result<Self> {
+        let path = dir.join("identity.klik");
+        let bytes = fs::read(&path).map_err(|e| match e.kind() {
+            io::ErrorKind::NotFound => AccountError::Missing(dir.to_path_buf()),
+            _ => AccountError::Io(path.clone(), e),
+        })?;
+        let identity = IdentityKey::from_bytes(&bytes)?;
+        Ok(Self {
+            dir: dir.to_path_buf(),
+            identity,
+        })
+    }
+
+    /// The identity public key.
+    pub fn verifying_key(&self) -> VerifyingKey {
+        self.identity.verifying_key()
+    }
+
+    /// The account address (`kem1…`).
+    pub fn address(&self) -> Address {
+        self.verifying_key().address()
+    }
+
+    /// Creates a one-time receive key and returns its public part, to give to a sender.
+    pub fn new_receive_key(&self) -> Result<PublicKey> {
+        let sk = SecretKey::generate()?;
+        let pk = sk.public_key();
+        let path = self.receive_key_path(&pk.fingerprint());
+        write_secret(&path, &sk.to_bytes())?;
+        Ok(pk)
+    }
+
+    fn receive_key_path(&self, fingerprint: &[u8; 32]) -> PathBuf {
+        self.dir
+            .join("receive")
+            .join(format!("{}.klsk", hex::encode(fingerprint)))
+    }
+
+    /// Encrypts `data` to `receive_key`, fragments it for the current network, signs the
+    /// receipt and stores the fragments on mailbox nodes.
+    pub async fn send(
+        &self,
+        client: &Client,
+        recipient: Address,
+        receive_key: &PublicKey,
+        data: &[u8],
+        now: u64,
+    ) -> Result<Sent> {
+        let env = envelope::seal(receive_key, data, b"")?;
+        let params = params_for(client.nodes().await?.len());
+        let f = fragment(&env, params)?;
+        let receipt = Receipt::for_packet(
+            self.verifying_key(),
+            recipient,
+            receive_key.fingerprint(),
+            &f,
+            params,
+            env.len() as u64,
+            now,
+        )
+        .sign(&self.identity)?;
+        let placement = client.send(&receipt, &f.fragments).await?;
+        Ok(Sent { receipt, placement })
+    }
+
+    /// Collects the packet described by `receipt`: fetches, checks and opens it, deletes
+    /// the one-time receive key, and confirms collection to the nodes.
+    pub async fn collect(
+        &self,
+        client: &Client,
+        receipt: &SignedReceipt,
+        now: u64,
+    ) -> Result<Collected> {
+        receipt.verify()?;
+        let r = &receipt.receipt;
+        if r.recipient != self.address() {
+            return Err(AccountError::NotForMe(r.recipient));
+        }
+        let key_path = self.receive_key_path(&r.receive_key);
+        let sk_bytes = fs::read(&key_path)
+            .map_err(|_| AccountError::UnknownReceiveKey(hex::encode(r.receive_key)))?;
+        let sk = SecretKey::from_bytes(&sk_bytes)?;
+
+        let (env, holders) = client.fetch(receipt).await?;
+        let data = envelope::open(&sk, &env, b"")?;
+        // Forward secrecy: the receive key is used once.
+        fs::remove_file(&key_path).map_err(io_err(&key_path))?;
+
+        let attestation = Attestation::sign(
+            &self.identity,
+            AttestationKind::Collected,
+            r.packet_id,
+            receipt.digest(),
+            now,
+        )?;
+        let path = self
+            .dir
+            .join("attestations")
+            .join(format!("{}.klat", hex::encode(r.packet_id)));
+        fs::write(&path, attestation.to_bytes()).map_err(io_err(&path))?;
+        let nodes_confirmed = client.confirm(&attestation, holders).await;
+        Ok(Collected {
+            data,
+            attestation,
+            nodes_confirmed,
+        })
+    }
+}

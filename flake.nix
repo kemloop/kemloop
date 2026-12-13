@@ -48,6 +48,12 @@
           # Build and test only the shipped crates; the liboqs interop tests run in CI.
           cargoBuildFlags = [ "-p" "kemloop-cli" ];
           cargoTestFlags = [ "-p" "pq-crypto" "-p" "kemloop-cli" ];
+          # AWS-LC (the TLS crypto behind libp2p QUIC) is built from the sources
+          # pinned in Cargo.lock. nixpkgs' cargo hook asks for a system AWS-LC,
+          # whose library name aws-lc-sys does not recognise; override it here.
+          preBuild = ''
+            export AWS_LC_SYS_USE_SYSTEM=0
+          '';
           meta = {
             description = "Kemloop command-line tool";
             homepage = "https://github.com/kemloop/kemloop";
