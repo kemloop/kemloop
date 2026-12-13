@@ -10,7 +10,7 @@ All notable changes to this repository are documented here. The format follows [
   - NIST ACVP vectors for ML-DSA-65 (`spec/test-vectors/nist-acvp/ml-dsa-65.json`); `extract_acvp.py` gained `ml-kem` and `ml-dsa` subcommands; ML-DSA cross-checks against liboqs.
   - `crates/packet`: Reed-Solomon fragments (`KLFR`, suite `0x0301`), BLAKE3 Merkle trees, signed receipts (`KLRC`) and attestations (`KLAT`), proofs of retention.
   - Packet vectors (`spec/test-vectors/kemloop/packet-v1.json`) and an independent checker (`tools/check_packet.py`), run in CI.
-  - `spec/05-mailbox-protocol.md` (draft); ADR 0007 (addresses, proposed).
+  - `spec/05-mailbox-protocol.md` (draft); ADR 0007 (addresses, accepted).
 - Repository settings applied and documented: Discussions, private vulnerability reporting, Dependabot, secret scanning with push protection, `main` ruleset with required checks and signed commits.
 - Phase 0 (foundations):
   - `crates/pq-crypto`: envelope v1 (ML-KEM-768 + HKDF-SHA256 + AES-256-GCM) with algorithm-version header, seed-based keys, fingerprints, `hazmat` module for test vectors.

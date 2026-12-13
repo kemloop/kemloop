@@ -1,6 +1,6 @@
 # ADR 0007: Account addresses follow the Cosmos SDK derivation
 
-Status: **proposed** (2026-12-13, maintainers; awaiting the project lead)
+Status: **accepted** (2026-12-13, project lead)
 
 ## Context
 
