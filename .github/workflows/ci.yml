@@ -94,13 +94,19 @@ jobs:
   go:
     name: Go chain (tests, govulncheck)
     runs-on: ubuntu-latest
-    if: hashFiles('chain/go.mod') != ''
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      # hashFiles() is not allowed in a job-level `if`, so the check is a step.
+      - id: present
+        run: |
+          if [ -f chain/go.mod ]; then echo "go=true" >> "$GITHUB_OUTPUT"; else echo "No chain/go.mod yet: nothing to check."; fi
+      - if: steps.present.outputs.go == 'true'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: chain/go.mod
-      - run: cd chain && go vet ./... && go test ./...
-      - run: go install golang.org/x/vuln/cmd/govulncheck@v1.11.0 && cd chain && govulncheck ./...
+      - if: steps.present.outputs.go == 'true'
+        run: cd chain && go vet ./... && go test ./...
+      - if: steps.present.outputs.go == 'true'
+        run: go install golang.org/x/vuln/cmd/govulncheck@v1.11.0 && cd chain && govulncheck ./...

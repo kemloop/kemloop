@@ -34,6 +34,9 @@ All notable changes to this repository are documented here. The format follows [
 - `flake.nix` rewritten: pinned toolchain through `rust-overlay`, reproducible package, checks; `flake-utils` dropped.
 - `deny.toml` extended: source and wildcard checks, documented advisory exception.
 - CI: actions pinned to commit SHAs, `--locked` builds, Go job reads its version from `chain/go.mod`.
+
+### Fixed
+- CI never ran: `hashFiles()` in a job-level `if` made the workflow file invalid. The Go job now checks for `chain/go.mod` in a step.
 - Workspace: shared dependencies and lints, `rust-version = 1.89`, deterministic release profile.
 - Entire repository translated to English: documentation, file names, crate names, chain module names, issue templates.
 - Crates renamed: `pq-cripto` → `pq-crypto`, `paquete` → `packet`, `nodo-buzon` → `mailbox-node`, `cliente-nucleo` → `client-core`, `raices` → `roots`, `recuperacion` → `recovery`. 
