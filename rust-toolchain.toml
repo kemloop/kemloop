@@ -1,0 +1,6 @@
+# Pinned so that local builds, CI and audits use the same compiler.
+# Bump it in a dedicated pull request and record it in CHANGELOG.md.
+[toolchain]
+channel = "1.97.0"
+components = ["rustfmt", "clippy"]
+profile = "minimal"
