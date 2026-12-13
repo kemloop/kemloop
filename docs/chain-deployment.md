@@ -11,32 +11,45 @@ Every file produced by this runbook that is not secret (genesis, parameters, see
 
 ---
 
-## Stage 0 — Build the chain application (phase 1)
+## Stage 0 — Build the chain application (phase 1) — done
 
-1. Scaffold a Cosmos SDK v0.55 application in `chain/` with the official tooling; name the binary `kemloopd`.
-2. Set the Bech32 address prefix (`kem`) and the default denomination (`utkem` for testnets) **[O]**.
-3. Add the custom modules in `chain/x/`: `identity`, `attestations` (phase 1); `antispam`, `credentials`, `roots` (phase 3); `mailbox` (phase 4).
-4. Make ML-DSA-65 the default account key type in the client and CLI **[A]**: the SDK supports ML-DSA accounts; confirm the exact keyring option in v0.55.
-5. Build reproducibly: `nix build .#kemloopd`. Record the SHA-256 of the binary.
-6. Write tests for every module and run them in CI (`go test ./...`, `govulncheck ./...`).
+The application is in [`chain/`](../chain/README.md) (started from the SDK v0.55.2 `simapp` and trimmed):
 
-Exit check: `kemloopd version` prints the tagged version and commit; two machines produce the same binary digest.
+1. Binary `kemloopd`; Bech32 prefix `kem`; denomination `utkem` **[O]** (`chain/app/config.go`).
+2. Custom modules `x/identity` and `x/attestations` (phase 1); `antispam`, `credentials`, `roots` (phase 3) and `mailbox` (phase 4) are still placeholders.
+3. ML-DSA-65 is the default key type of `kemloopd keys add`, `keys import-hex` and `testnet` **[V]**: the SDK's `hd.MlDsa65` key type, enabled in the default keyring.
+4. Reproducible build: `nix build .#kemloopd`; CI builds it twice and fails if a byte differs, and publishes the SHA-256.
+5. CI runs `go vet`, `go test ./...` (module tests and a 4-validator ML-DSA network) and `govulncheck ./...`.
+
+Still open: `kemloopd version` prints an empty version until release tags exist (phase 2).
 
 ---
 
 ## Stage 1 — Local network (phase 1)
 
-1. Start a 4-validator local network with ML-DSA consensus keys **[V]**:
+One command does it all on one machine:
+
+```sh
+nix develop -c chain/scripts/localnet.sh
+```
+
+What it does, step by step (to do by hand, follow the script):
+
+1. Create 4 validators with ML-DSA consensus and account keys **[V]**:
    ```sh
-   kemloopd testnet init-files --v 4 --output-dir ./localnet --consensus-key-algo ml_dsa_65
+   kemloopd testnet init-files --validator-count 4 --output-dir ./localnet \
+     --chain-id kemloop-local-1 --keyring-backend test --single-host
    ```
-2. Check the key types in genesis: `consensus.params.validator.pub_key_types` must be `["ml_dsa_65"]`. The flag replaces the list with only the chosen algorithm **[V]**.
-3. Start the nodes with Docker Compose (`testnet/localnet/docker-compose.yml`) together with 5 mailbox nodes.
-4. Verify the validators' key type **[V]**:
+   `--consensus-key-algo ml_dsa_65` and `--key-type ml_dsa_65` are the defaults of `kemloopd`.
+2. Genesis has `consensus.params.validator.pub_key_types = ["ml_dsa_65"]` **[V]**.
+3. Start each node: `kemloopd start --home ./localnet/node<i>/kemloopd`. With `--single-host`, node `i` serves RPC on port `26657 + i`.
+4. Check the validators' key type **[V]**:
    ```sh
-   curl -s localhost:26657/validators | jq -r '.result.validators[].pub_key.type'
+   curl -s localhost:26657/validators | jq -r '.result.validators[].pub_key.type'   # cometbft/PubKeyMlDsa65
    ```
-5. Run the end-to-end scenario from the phase 1 gate: send a file A → B through 5 mailbox nodes, stop 2, collect, check the attestation on chain.
+5. End-to-end: send a file A → B through mailbox nodes (`scripts/local-demo.sh`), import B's identity seed into the chain keyring, register B in `x/identity`, submit B's "collected" attestation to `x/attestations`.
+
+Left for the phase 1 gate: the same scenario with 5 mailbox nodes and 2 of them stopped, and a Docker Compose file (`testnet/localnet/`) for people who do not use Nix.
 
 ---
 
@@ -64,7 +77,7 @@ Exit check: `kemloopd version` prints the tagged version and commit; two machine
 3. Each validator operator, on their own validator machine:
    ```sh
    kemloopd init <moniker> --chain-id kemloop-testnet-1 --consensus-key-algo ml_dsa_65
-   kemloopd keys add <operator-key>        # ML-DSA account key [A]
+   kemloopd keys add <operator-key>        # ML-DSA-65 by default [V]
    ```
 4. The coordinator adds genesis accounts (test tokens) for validators, faucet and community testers, and publishes the draft genesis.
 5. Each validator creates and submits a genesis transaction (`gentx`) by pull request to `networks/kemloop-testnet-1/gentx/`.

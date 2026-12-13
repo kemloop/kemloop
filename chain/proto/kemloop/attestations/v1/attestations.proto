@@ -1,0 +1,49 @@
+syntax = "proto3";
+package kemloop.attestations.v1;
+
+import "cosmos_proto/cosmos.proto";
+
+option go_package = "github.com/kemloop/kemloop/chain/x/attestations/types";
+
+// Record is a KLAT attestation (spec/04-attestations.md) that the chain
+// verified and stored.
+message Record {
+  // SHA3-256 of the encoded attestation; the key of the record.
+  bytes digest = 1;
+  // 0x01 collected, 0x02 expired, 0x10 release.
+  uint32 kind = 2;
+  // packet_id, or the release digest.
+  bytes subject = 3;
+  // SHA3-256 of the sender's receipt (zeros for releases).
+  bytes receipt = 4;
+  // Bech32 address of the signer.
+  string signer = 5 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  // Time stated by the signer, Unix seconds.
+  uint64 time = 6;
+  // Height of the block that included it.
+  int64 height = 7;
+  // Account that submitted the transaction (any account may relay).
+  string submitter = 8 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+}
+
+// Batch is a Merkle root over many attestations (spec/04 section 2).
+message Batch {
+  // Sequence number, starting at 1.
+  uint64 id = 1;
+  // Account that submitted and signed the batch.
+  string submitter = 2 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  // Root of the SHA3-256 tree whose leaves are attestation digests.
+  bytes root = 3;
+  // Number of leaves.
+  uint32 count = 4;
+  // Height of the block that included it.
+  int64 height = 5;
+}
+
+// Params are the module parameters, changed only by governance.
+message Params {
+  // Largest batch that may be submitted.
+  uint32 max_batch_count = 1;
+  // How far (seconds) an attestation's time may be ahead of the block time.
+  uint64 max_future_skew = 2;
+}

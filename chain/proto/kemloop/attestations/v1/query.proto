@@ -1,0 +1,75 @@
+syntax = "proto3";
+package kemloop.attestations.v1;
+
+import "gogoproto/gogo.proto";
+import "kemloop/attestations/v1/attestations.proto";
+
+option go_package = "github.com/kemloop/kemloop/chain/x/attestations/types";
+
+// Query is the query service of x/attestations.
+service Query {
+  // Record returns a stored attestation by its digest.
+  rpc Record(QueryRecordRequest) returns (QueryRecordResponse);
+  // ByReceipt returns the attestations stored for a receipt digest.
+  rpc ByReceipt(QueryByReceiptRequest) returns (QueryByReceiptResponse);
+  // Batch returns a batch by id.
+  rpc Batch(QueryBatchRequest) returns (QueryBatchResponse);
+  // VerifyInclusion checks a Merkle path from an attestation digest to a batch root.
+  rpc VerifyInclusion(QueryVerifyInclusionRequest) returns (QueryVerifyInclusionResponse);
+  // Params returns the module parameters.
+  rpc Params(QueryParamsRequest) returns (QueryParamsResponse);
+}
+
+// QueryRecordRequest asks for one record (digest as 64 hex characters).
+message QueryRecordRequest {
+  string digest = 1;
+}
+
+// QueryRecordResponse carries the record.
+message QueryRecordResponse {
+  Record record = 1 [(gogoproto.nullable) = false];
+}
+
+// QueryByReceiptRequest asks for the records of a receipt (64 hex characters).
+message QueryByReceiptRequest {
+  string receipt = 1;
+}
+
+// QueryByReceiptResponse carries the records.
+message QueryByReceiptResponse {
+  repeated Record records = 1 [(gogoproto.nullable) = false];
+}
+
+// QueryBatchRequest asks for one batch.
+message QueryBatchRequest {
+  uint64 id = 1;
+}
+
+// QueryBatchResponse carries the batch.
+message QueryBatchResponse {
+  Batch batch = 1 [(gogoproto.nullable) = false];
+}
+
+// QueryVerifyInclusionRequest carries a leaf and its path.
+message QueryVerifyInclusionRequest {
+  uint64 batch_id = 1;
+  // Attestation digest, 64 hex characters.
+  string leaf = 2;
+  // Index of the leaf in the batch.
+  uint32 index = 3;
+  // Sibling hashes from the leaf up, each 64 hex characters.
+  repeated string path = 4;
+}
+
+// QueryVerifyInclusionResponse tells whether the path leads to the root.
+message QueryVerifyInclusionResponse {
+  bool included = 1;
+}
+
+// QueryParamsRequest asks for the parameters.
+message QueryParamsRequest {}
+
+// QueryParamsResponse carries the parameters.
+message QueryParamsResponse {
+  Params params = 1 [(gogoproto.nullable) = false];
+}

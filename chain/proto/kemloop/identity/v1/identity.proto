@@ -1,0 +1,29 @@
+syntax = "proto3";
+package kemloop.identity.v1;
+
+import "cosmos_proto/cosmos.proto";
+
+option go_package = "github.com/kemloop/kemloop/chain/x/identity/types";
+
+// Identity binds an address to the ML-DSA-65 key that controls it and to the
+// ML-KEM-768 keys that others encrypt to (spec/01-identities-and-addresses.md).
+message Identity {
+  // Bech32 address ("kem1..."): SHA-256(verifying_key)[0..20] (ADR 0007).
+  string address = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  // Raw ML-DSA-65 verifying key, 1952 bytes.
+  bytes verifying_key = 2;
+  // KLPK-encoded ML-KEM-768 encapsulation keys (1191 bytes each), oldest first.
+  repeated bytes receive_keys = 3;
+  // Block height of the registration.
+  int64 registered_height = 4;
+  // True once the owner revoked the identity. A revoked identity keeps its
+  // address and key on record but publishes no receive keys and cannot sign
+  // attestations that the chain accepts.
+  bool revoked = 5;
+}
+
+// Params are the module parameters, changed only by governance.
+message Params {
+  // Most receive keys an identity may publish at once.
+  uint32 max_receive_keys = 1;
+}

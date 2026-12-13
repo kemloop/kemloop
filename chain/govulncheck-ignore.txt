@@ -1,0 +1,4 @@
+# Go vulnerabilities that chain/scripts/govulncheck.sh does not fail on.
+# One ID per line, then "#" and the reason. Every entry is also recorded in
+# docs/decision-log.md, and is removed as soon as a fix exists.
+GO-2026-5932 # golang.org/x/crypto/openpgp is deprecated with no fix; only its armor package is used, by the Cosmos SDK keyring to wrap exported keys in ASCII armor (no OpenPGP encryption or signatures). Re-check on every Cosmos SDK upgrade.

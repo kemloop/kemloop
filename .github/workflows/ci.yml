@@ -88,11 +88,13 @@ jobs:
       - run: nix build .#kemloop-cli -L
       # Builds the same derivation a second time and fails if any output byte differs.
       - run: nix build .#kemloop-cli --rebuild
-      - name: Publish the binary digest
+      - run: nix build .#kemloopd -L -o result-kemloopd
+      - run: nix build .#kemloopd --rebuild -o result-kemloopd
+      - name: Publish the binary digests
         run: |
-          echo "### kemloop binary (x86_64-linux)" >> "$GITHUB_STEP_SUMMARY"
+          echo "### Binary digests (x86_64-linux)" >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
-          sha256sum result/bin/kemloop >> "$GITHUB_STEP_SUMMARY"
+          sha256sum result/bin/kemloop result-kemloopd/bin/kemloopd >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
 
   go:
@@ -113,4 +115,4 @@ jobs:
       - if: steps.present.outputs.go == 'true'
         run: cd chain && go vet ./... && go test ./...
       - if: steps.present.outputs.go == 'true'
-        run: go install golang.org/x/vuln/cmd/govulncheck@v1.11.0 && cd chain && govulncheck ./...
+        run: go install golang.org/x/vuln/cmd/govulncheck@v1.11.0 && chain/scripts/govulncheck.sh

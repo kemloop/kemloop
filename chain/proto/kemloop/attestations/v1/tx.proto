@@ -1,0 +1,57 @@
+syntax = "proto3";
+package kemloop.attestations.v1;
+
+import "cosmos/msg/v1/msg.proto";
+import "cosmos_proto/cosmos.proto";
+import "gogoproto/gogo.proto";
+import "kemloop/attestations/v1/attestations.proto";
+
+option go_package = "github.com/kemloop/kemloop/chain/x/attestations/types";
+
+// Msg is the transaction service of x/attestations.
+service Msg {
+  option (cosmos.msg.v1.service) = true;
+
+  // Submit verifies one attestation and stores it.
+  rpc Submit(MsgSubmit) returns (MsgSubmitResponse);
+  // SubmitBatch stores the Merkle root of many attestations.
+  rpc SubmitBatch(MsgSubmitBatch) returns (MsgSubmitBatchResponse);
+  // UpdateParams changes the module parameters (governance only).
+  rpc UpdateParams(MsgUpdateParams) returns (MsgUpdateParamsResponse);
+}
+
+// MsgSubmit carries one encoded KLAT attestation.
+message MsgSubmit {
+  option (cosmos.msg.v1.signer) = "submitter";
+  string submitter = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  // The attestation exactly as encoded by crates/packet.
+  bytes attestation = 2;
+}
+
+// MsgSubmitResponse returns the digest under which it was stored.
+message MsgSubmitResponse {
+  bytes digest = 1;
+}
+
+// MsgSubmitBatch carries a batch root.
+message MsgSubmitBatch {
+  option (cosmos.msg.v1.signer) = "submitter";
+  string submitter = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  bytes root = 2;
+  uint32 count = 3;
+}
+
+// MsgSubmitBatchResponse returns the id of the batch.
+message MsgSubmitBatchResponse {
+  uint64 id = 1;
+}
+
+// MsgUpdateParams changes the module parameters.
+message MsgUpdateParams {
+  option (cosmos.msg.v1.signer) = "authority";
+  string authority = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  Params params = 2 [(gogoproto.nullable) = false];
+}
+
+// MsgUpdateParamsResponse is the response to MsgUpdateParams.
+message MsgUpdateParamsResponse {}
