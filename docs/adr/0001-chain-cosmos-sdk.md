@@ -1,6 +1,6 @@
 # ADR 0001: Chain built on Cosmos SDK v0.55 and CometBFT v0.40
 
-Status: **proposed**
+Status: **accepted** (2026-12-13, project lead)
 
 ## Context
 The network needs a lightweight chain for identities, attestations, payments and deposits, with finality in seconds and post-quantum signatures. Since v0.55, Cosmos SDK with CometBFT v0.40 supports ML-DSA-65 for accounts and for validator consensus keys.

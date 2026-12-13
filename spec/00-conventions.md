@@ -1,0 +1,48 @@
+# 00 — Conventions and registries
+
+Status: **draft v0.1** (2026-12-13).
+
+## Notation
+
+- `||` is byte concatenation. `0x..` is hexadecimal. Lengths are in bytes.
+- Integers are unsigned and **big-endian** unless stated otherwise.
+- `SHA3-256(x)` is FIPS 202. `HKDF-SHA256` is RFC 5869 with SHA-256 (FIPS 180-4).
+- The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
+
+## Common prefix
+
+Every self-describing binary object starts with a 7-byte prefix:
+
+| Offset | Length | Field |
+|---|---|---|
+| 0 | 4 | Magic: identifies the object type (registry below) |
+| 4 | 1 | Format version of that object type |
+| 5 | 2 | Algorithm suite (registry below) |
+
+A reader MUST reject an object whose magic it does not expect, and MUST report (not guess) an unknown version or suite. This is what lets algorithms be replaced later without a flag day ("crypto agility", ADR 0003).
+
+## Magic registry
+
+| Magic (ASCII) | Object | Chapter |
+|---|---|---|
+| `KLPE` | Envelope (content encrypted to one recipient) | [02](02-envelope.md) |
+| `KLPK` | Encryption public key | [02](02-envelope.md) |
+| `KLSK` | Encryption secret key (local storage only, never sent) | [02](02-envelope.md) |
+| `KLRC` | Delivery receipt (reserved) | [03](03-packets-and-receipts.md) |
+| `KLAT` | Attestation (reserved) | [04](04-attestations.md) |
+
+## Algorithm suite registry
+
+| Id | Algorithms | Status |
+|---|---|---|
+| `0x0000` | Reserved, never valid | — |
+| `0x0001` | ML-KEM-768 + HKDF-SHA256 + AES-256-GCM, single-shot | Stable, implemented |
+| `0x0002` | ML-KEM-768 + HKDF-SHA256 + AES-256-GCM, chunked streaming (large files) | Reserved, not specified |
+| `0x0101` | ML-DSA-65 signatures (FIPS 204) | Reserved, phase 1 |
+| `0x0201` | SLH-DSA-SHA2-128s signatures (FIPS 205), long-lived (releases, genesis) | Reserved, phase 1 [O] parameter set |
+
+Identifiers are never reused for different algorithms. New entries are added through a PRP.
+
+## Digests
+
+Per ADR 0005: SHA3-256 for every digest that appears in the protocol or on the chain (addresses, receipts, attestations, fingerprints). BLAKE3 only inside fragment Merkle trees and proofs of retention.

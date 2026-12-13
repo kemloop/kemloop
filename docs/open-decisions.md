@@ -2,9 +2,9 @@
 
 | # | Decision | Needed by phase | Current recommendation |
 |---|---|---|---|
-| 1 | License (MIT, Apache-2.0 or both) | 0 | Apache-2.0 (ADR 0004) |
-| 2 | Chain: Cosmos SDK/CometBFT vs Malachite | 0 | Cosmos SDK v0.55 + CometBFT v0.40 (ADR 0001) |
-| 3 | Hash: SHA-256 or SHA3-256 (plus BLAKE3 internally) | 0 | SHA3-256 in the protocol, BLAKE3 for fragments (ADR 0005) |
+| 1 | ~~License~~ | 0 | **Decided 2026-12-13: Apache-2.0** (ADR 0004) |
+| 2 | ~~Chain~~ | 0 | **Decided 2026-12-13: Cosmos SDK v0.55 + CometBFT v0.40** (ADR 0001) |
+| 3 | ~~Hash~~ | 0 | **Decided 2026-12-13: SHA3-256 in the protocol, BLAKE3 for fragments** (ADR 0005) |
 | 4 | Anti-spam deposit amounts and the stable reference unit | 3 | Set through simulation |
 | 5 | Counting blocks without revealing who blocked whom | 3 | Research on-device counting or commitments |
 | 6 | Payment privacy vs traceability | 4 | Public payments at first |
@@ -14,3 +14,5 @@
 | 10 | Legal review: token, payments, nodes | 0, 2 and 4 | Mandatory before distributing any token |
 | 11 | Pricing of the business and bot API | 4–5 | Set through simulation |
 | 12 | Should bots pay more than people? | 3 | Decide with testnet data |
+| 13 | Address length (20 or 32 bytes) and derivation shared with Cosmos SDK | 1 | See [spec/01](../spec/01-identities-and-addresses.md) |
+| 14 | Binary encoding of receipts and attestations | 1 | See [spec/03](../spec/03-packets-and-receipts.md) |
