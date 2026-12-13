@@ -61,9 +61,33 @@
             mainProgram = "kemloop";
           };
         };
+
+        # The chain node. Only chain/ is part of the source; the Go tests run
+        # in CI (they read spec/test-vectors and open network ports).
+        kemloopd = pkgs.buildGoModule {
+          pname = "kemloopd";
+          version = "0.0.1";
+          src = pkgs.lib.fileset.toSource {
+            root = ./chain;
+            fileset = pkgs.lib.fileset.difference ./chain (pkgs.lib.fileset.maybeMissing ./chain/build);
+          };
+          # Hash of the Go module dependencies pinned in chain/go.sum. When
+          # go.sum changes, set it to pkgs.lib.fakeHash, run
+          # `nix build .#kemloopd` and copy the hash it prints.
+          vendorHash = "sha256-OTSLmt6TZ6csXelUYaavuNHwWuh9FYS98MjTFmFCmq8=";
+          subPackages = [ "cmd/kemloopd" ];
+          doCheck = false;
+          ldflags = [ "-s" "-w" ];
+          meta = {
+            description = "Kemloop chain node";
+            homepage = "https://github.com/kemloop/kemloop";
+            license = pkgs.lib.licenses.asl20;
+            mainProgram = "kemloopd";
+          };
+        };
       in {
         packages = {
-          inherit kemloop-cli;
+          inherit kemloop-cli kemloopd;
           default = kemloop-cli;
         };
 

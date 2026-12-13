@@ -3,7 +3,9 @@
 #
 # Usage: scripts/local-demo.sh [FILE]
 # Builds the binaries (release, or debug with PROFILE=debug), runs everything under
-# a temporary directory, and cleans up.
+# a temporary directory, and cleans up. With OUT_DIR set, the two accounts, the
+# receipt and the collected attestation are copied there first (chain/scripts/
+# localnet.sh uses them to put the attestation on chain).
 set -euo pipefail
 
 PROFILE="${PROFILE:-release}"
@@ -48,3 +50,10 @@ kl verify "$WORK/packet.klrc"
 kl --home "$WORK/bob" collect "$WORK/packet.klrc" --node "$N1" --out "$WORK/received"
 kl verify "$WORK/bob/attestations/"*.klat
 cmp "$FILE" "$WORK/received" && echo "OK: the received file is identical to the original"
+
+if [ -n "${OUT_DIR:-}" ]; then
+  mkdir -p "$OUT_DIR"
+  cp -r "$WORK/alice" "$WORK/bob" "$WORK/packet.klrc" "$WORK/bob-receive.pk" "$OUT_DIR/"
+  cp "$WORK/bob/attestations/"*.klat "$OUT_DIR/collected.klat"
+  echo "accounts, receipt and attestation copied to $OUT_DIR"
+fi

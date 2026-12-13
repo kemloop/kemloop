@@ -5,3 +5,5 @@ target/
 result
 __pycache__/
 .venv/
+chain/build/
+result-*

@@ -1,6 +1,6 @@
 # 01 — Identities and addresses
 
-Status: **draft v0.1** (2026-12-13). Identity keys, signatures and addresses are implemented in `crates/pq-crypto` (phase 1); batches and device keys are not yet.
+Status: **draft v0.1** (2026-12-13). Identity keys, signatures and addresses are implemented in `crates/pq-crypto`, and registration on chain in `chain/x/identity` (phase 1); batches, rotation and device keys are not yet.
 
 ## 1. What an identity is
 
@@ -26,7 +26,12 @@ Displayed in Bech32 (BIP 173) with the human-readable part `kem`, e.g. `kem1…`
 
 Open points:
 - **[O]** 20 bytes (160 bits) gives about 80-bit collision resistance against quantum search. A collision only lets an attacker create two keys with one address; it does not take over an existing account. Revisit if the SDK offers longer addresses.
-- The address does not change when keys rotate: `x/identity` maps it to the current identity key.
+- The address does not change when keys rotate: `x/identity` maps it to the current identity key. Phase 1 has no rotation yet: an address stays bound to the key it was derived from.
+- The same identity is the chain account: `kemloopd keys import-hex <name> <seed-hex> --key-type ml_dsa_65` builds the same ML-DSA-65 key from the 32-byte seed of `KLIK`, so it has the same address (checked by the Go tests and by `chain/scripts/localnet.sh`).
+
+### On chain (`x/identity`, phase 1)
+
+`MsgRegister{owner, verifying_key, receive_keys}` records an identity. The chain checks that `owner` = `SHA-256(verifying_key)[0..20]`, that the transaction is signed by `owner`, and that every receive key is a valid `KLPK` ML-KEM-768 key (FIPS 203 check). `MsgSetReceiveKeys` replaces the published keys; `MsgRevoke` revokes the identity for good. Details: [chain/x/identity](../chain/x/identity/README.md).
 
 ## 3. Receive-key batch
 
@@ -39,6 +44,8 @@ batch = {
   signature     ML-DSA-65 over the canonical encoding of the fields above
 }
 ```
+
+Phase 1 publishes a plain list of keys with `MsgSetReceiveKeys` instead (the transaction signature covers it); the batch above, with sequence, expiry and tracking of used keys, comes in phase 3.
 
 A sender picks an unused key, encrypts with it, and names it in the receipt by its fingerprint. The recipient deletes the secret part after opening, which gives forward secrecy. The canonical encoding is defined with chapter 07 (chain transactions).
 

@@ -20,18 +20,23 @@ The release profile in `Cargo.toml` (`codegen-units = 1`, symbols stripped) and 
 ```sh
 nix build .#kemloop-cli      # result/bin/kemloop
 sha256sum result/bin/kemloop
+nix build .#kemloopd -o result-kemloopd   # the chain node
+sha256sum result-kemloopd/bin/kemloopd
 ```
+
+`kemloopd` is a Go program built with `buildGoModule` (`-trimpath`, stripped). Its Go dependencies are fetched once and pinned by `vendorHash` in `flake.nix`; when `chain/go.sum` changes, set `vendorHash = pkgs.lib.fakeHash`, run `nix build .#kemloopd`, and copy the hash it prints.
 
 ## Check that the build is deterministic
 
 ```sh
 nix build .#kemloop-cli
 nix build .#kemloop-cli --rebuild   # builds again and fails if any byte differs
+nix build .#kemloopd --rebuild
 ```
 
 CI runs exactly this in the `nix` job on every pull request and prints the binary's SHA-256 in the job summary. Two independent people rebuilding and comparing digests is a phase 5 gate.
 
-Verified on 2026-12-13: `nix build --rebuild` of `kemloop-cli` on x86_64-linux produced a bit-identical binary.
+Verified on 2026-12-13: `nix build --rebuild` of `kemloop-cli` and of `kemloopd` on x86_64-linux produced bit-identical binaries.
 
 ## Without Nix
 

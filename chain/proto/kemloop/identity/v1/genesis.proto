@@ -1,0 +1,13 @@
+syntax = "proto3";
+package kemloop.identity.v1;
+
+import "gogoproto/gogo.proto";
+import "kemloop/identity/v1/identity.proto";
+
+option go_package = "github.com/kemloop/kemloop/chain/x/identity/types";
+
+// GenesisState is the module state at genesis.
+message GenesisState {
+  Params params = 1 [(gogoproto.nullable) = false];
+  repeated Identity identities = 2 [(gogoproto.nullable) = false];
+}
