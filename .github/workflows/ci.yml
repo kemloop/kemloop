@@ -89,7 +89,7 @@ jobs:
       # Builds the same derivation a second time and fails if any output byte differs.
       - run: nix build .#kemloop-cli --rebuild
       - run: nix build .#kemloopd -L -o result-kemloopd
-      - run: nix build .#kemloopd --rebuild
+      - run: nix build .#kemloopd --rebuild -o result-kemloopd
       - name: Publish the binary digests
         run: |
           echo "### Binary digests (x86_64-linux)" >> "$GITHUB_STEP_SUMMARY"
