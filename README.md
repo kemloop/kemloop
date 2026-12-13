@@ -16,6 +16,8 @@ An open, ownerless network for messages, files and payments between people, buil
 | 6 | [docs/threat-model.md](docs/threat-model.md) | What is protected, from whom, and how |
 | 7 | [docs/glossary.md](docs/glossary.md) | Project terminology |
 | 8 | [spec/](spec/) | Public protocol specification (in progress) |
+| 9 | [GUIDELINES.md](GUIDELINES.md) | Project rules: English only, traceability, commits, documentation |
+| 10 | [docs/decision-log.md](docs/decision-log.md) · [CHANGELOG.md](CHANGELOG.md) | Record of every decision and change |
 
 ## How it works, in three parts
 
@@ -55,7 +57,7 @@ cargo test --workspace      # run the tests
 cargo deny check            # check dependency licenses and security advisories
 ```
 
-Contributions follow [CONTRIBUTING.md](CONTRIBUTING.md). Vulnerabilities are reported as described in [SECURITY.md](SECURITY.md).
+Contributions follow [GUIDELINES.md](GUIDELINES.md) and [CONTRIBUTING.md](CONTRIBUTING.md). Vulnerabilities are reported as described in [SECURITY.md](SECURITY.md).
 
 ## License
 
