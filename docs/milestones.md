@@ -23,9 +23,9 @@ Each line is an issue to create on GitHub with its phase label. Control gates cl
 - [x] Retention challenges v0 (format in `packet`, served by `mailbox-node`, checked by the client)
 - [x] `client-core` v0 and `cli`: identity, send, collect, verify
 - [x] `chain/`: Cosmos SDK app with `x/identity` and `x/attestations`, 4-validator ML-DSA localnet
-- [ ] Tamarin/ProVerif model of send and collect
-- [ ] Quint model of the mailbox lifecycle
-- [ ] Economic simulation v0 (radCAD)
+- [x] Tamarin model of send and collect
+- [x] Quint model of the mailbox lifecycle
+- [x] Economic simulation v0 (standard-library Python in the cadCAD style)
 - [ ] Specification v0.1 published with vectors
 - [ ] **Gate:** file A→B through 5 nodes, tolerates 2 failures, deleted on collection, attestation on chain
 

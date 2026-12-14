@@ -97,6 +97,20 @@ jobs:
           sha256sum result/bin/kemloop result-kemloopd/bin/kemloopd >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
 
+  models:
+    name: Formal models and economic simulation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+      # Tamarin lemmas, Quint tests, simulator invariants and witnesses.
+      - run: nix develop -c formal/check.sh
+      - run: nix develop -c python3 -m unittest discover -s sim/economics -p 'test_*.py'
+      # The committed results must be what the committed model produces.
+      - run: nix develop -c python3 sim/economics/run.py > /dev/null && git diff --exit-code sim/economics/results
+
   go:
     name: Go chain (tests, govulncheck)
     runs-on: ubuntu-latest

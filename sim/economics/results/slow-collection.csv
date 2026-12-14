@@ -1,0 +1,6 @@
+year,users_end,mailbox_nodes_end,held_gb_end,chain_gb_total,node_profit_fees_only_usd,node_profit_with_issuance_usd,node_income_from_fees_pct,validator_profit_fees_only_usd,validator_profit_with_issuance_usd,issued_tokens
+1,7302,5,76.9,376.8,-183,51084,0.7,-3644,8562,51267496
+2,51552,5,542.9,756.7,1697,55592,4.3,-3610,9222,53895853
+3,286543,7,3017.5,1156.0,12526,66635,21.2,-3402,10088,56658958
+4,747961,18,7876.4,1616.1,19671,43806,48.2,-2745,11437,59563721
+5,956385,22,10071.3,2133.5,19980,35274,59.9,-2125,12784,62617404
