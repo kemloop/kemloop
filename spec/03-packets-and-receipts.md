@@ -1,6 +1,6 @@
 # 03 — Packets, fragments and receipts
 
-Status: **draft v0.1** (2026-12-13). Implemented by `crates/packet`; test vectors in `spec/test-vectors/kemloop/packet-v1.json`, checked independently by `spec/test-vectors/tools/check_packet.py`.
+Status: **v0.1** (2026-12-14). Implemented by `crates/packet`; test vectors in [`test-vectors/kemloop/packet-v1.json`](test-vectors/kemloop/packet-v1.json), checked by `crates/packet` and independently by `tools/check_packet.py`.
 
 ## 1. Packet
 

@@ -1,0 +1,147 @@
+{
+  "description": "Kemloop attestation batches v1 (spec/04-attestations.md §2): SHA3-256 Merkle trees over attestation digests, node = SHA3-256(0x01 || left || right), a node without sibling moves up unchanged. For each batch: the leaves, the root, and the path of every leaf (siblings from the leaf up).",
+  "generator": "chain/x/attestations/types/batch_vectors_test.go",
+  "leaf_rule": "leaf 0 = SHA3-256 of the attestation in packet-v1.json; leaf i > 0 = SHA3-256(\"kemloop batch vector\" || i as u32 big-endian)",
+  "batches": [
+    {
+      "count": 1,
+      "leaves": [
+        "32f6c94608ed25d4484790a26f43179ffe04e17d8f03f3ab53c751506ff01241"
+      ],
+      "root": "32f6c94608ed25d4484790a26f43179ffe04e17d8f03f3ab53c751506ff01241",
+      "paths": [
+        []
+      ]
+    },
+    {
+      "count": 2,
+      "leaves": [
+        "32f6c94608ed25d4484790a26f43179ffe04e17d8f03f3ab53c751506ff01241",
+        "6a3b65d109b4621f134db28b5c25ea02f9c3170a0ab080cd25460ae3defbb0ee"
+      ],
+      "root": "f78fff53b609de4a6d22348540db6e9d791b6d0412620d65497c11c921b6db87",
+      "paths": [
+        [
+          "6a3b65d109b4621f134db28b5c25ea02f9c3170a0ab080cd25460ae3defbb0ee"
+        ],
+        [
+          "32f6c94608ed25d4484790a26f43179ffe04e17d8f03f3ab53c751506ff01241"
+        ]
+      ]
+    },
+    {
+      "count": 3,
+      "leaves": [
+        "32f6c94608ed25d4484790a26f43179ffe04e17d8f03f3ab53c751506ff01241",
+        "6a3b65d109b4621f134db28b5c25ea02f9c3170a0ab080cd25460ae3defbb0ee",
+        "2b36bdc47452522aaab5b70d9ca49d30ba349c98fba0b4f7309a3b45ff63673f"
+      ],
+      "root": "c58e7dce9e7304ddbd94e3796d35055b7cf17818b1fced2ffa3f552bbb3d0917",
+      "paths": [
+        [
+          "6a3b65d109b4621f134db28b5c25ea02f9c3170a0ab080cd25460ae3defbb0ee",
+          "2b36bdc47452522aaab5b70d9ca49d30ba349c98fba0b4f7309a3b45ff63673f"
+        ],
+        [
+          "32f6c94608ed25d4484790a26f43179ffe04e17d8f03f3ab53c751506ff01241",
+          "2b36bdc47452522aaab5b70d9ca49d30ba349c98fba0b4f7309a3b45ff63673f"
+        ],
+        [
+          "f78fff53b609de4a6d22348540db6e9d791b6d0412620d65497c11c921b6db87"
+        ]
+      ]
+    },
+    {
+      "count": 5,
+      "leaves": [
+        "32f6c94608ed25d4484790a26f43179ffe04e17d8f03f3ab53c751506ff01241",
+        "6a3b65d109b4621f134db28b5c25ea02f9c3170a0ab080cd25460ae3defbb0ee",
+        "2b36bdc47452522aaab5b70d9ca49d30ba349c98fba0b4f7309a3b45ff63673f",
+        "6d9c5102f2dc04368be9eddff94600581473c72f84afa2a3d5066e1ebc0ca36b",
+        "499d376f1fa03af606b3a043de78ed0ea9caf11112c1db131fdd6abe5139410a"
+      ],
+      "root": "113b44d60c456ea967190f12214a7628ec15b35e9eb403165813aa80eaaab869",
+      "paths": [
+        [
+          "6a3b65d109b4621f134db28b5c25ea02f9c3170a0ab080cd25460ae3defbb0ee",
+          "9a6962ac7a7e54bfd50fd012ae285e38de0bc795715ac9ca5df8d3cc56a845f5",
+          "499d376f1fa03af606b3a043de78ed0ea9caf11112c1db131fdd6abe5139410a"
+        ],
+        [
+          "32f6c94608ed25d4484790a26f43179ffe04e17d8f03f3ab53c751506ff01241",
+          "9a6962ac7a7e54bfd50fd012ae285e38de0bc795715ac9ca5df8d3cc56a845f5",
+          "499d376f1fa03af606b3a043de78ed0ea9caf11112c1db131fdd6abe5139410a"
+        ],
+        [
+          "6d9c5102f2dc04368be9eddff94600581473c72f84afa2a3d5066e1ebc0ca36b",
+          "f78fff53b609de4a6d22348540db6e9d791b6d0412620d65497c11c921b6db87",
+          "499d376f1fa03af606b3a043de78ed0ea9caf11112c1db131fdd6abe5139410a"
+        ],
+        [
+          "2b36bdc47452522aaab5b70d9ca49d30ba349c98fba0b4f7309a3b45ff63673f",
+          "f78fff53b609de4a6d22348540db6e9d791b6d0412620d65497c11c921b6db87",
+          "499d376f1fa03af606b3a043de78ed0ea9caf11112c1db131fdd6abe5139410a"
+        ],
+        [
+          "64324764be82cd7fdf5f3b3726236d4cfbc7ad96cb3319f1bdd5153813681068"
+        ]
+      ]
+    },
+    {
+      "count": 8,
+      "leaves": [
+        "32f6c94608ed25d4484790a26f43179ffe04e17d8f03f3ab53c751506ff01241",
+        "6a3b65d109b4621f134db28b5c25ea02f9c3170a0ab080cd25460ae3defbb0ee",
+        "2b36bdc47452522aaab5b70d9ca49d30ba349c98fba0b4f7309a3b45ff63673f",
+        "6d9c5102f2dc04368be9eddff94600581473c72f84afa2a3d5066e1ebc0ca36b",
+        "499d376f1fa03af606b3a043de78ed0ea9caf11112c1db131fdd6abe5139410a",
+        "fd5a552c92f32f38b4a25705bc4268ed82495aadd69d678afc529399820af782",
+        "affee7704c41349e3eac47e43b4b73ee520c0e7d3095c35008d1a64af735c01e",
+        "dd41aa22ce0883576e98c08e567b5b1e0d3dad093f5766e33b17c79d9baaf45b"
+      ],
+      "root": "866a93ce64e9e76333f7042d7a486e9da22339a081e9c60403c6fbd4297b0b5f",
+      "paths": [
+        [
+          "6a3b65d109b4621f134db28b5c25ea02f9c3170a0ab080cd25460ae3defbb0ee",
+          "9a6962ac7a7e54bfd50fd012ae285e38de0bc795715ac9ca5df8d3cc56a845f5",
+          "972aa6d6b3b891f611d88cbbb3966757778162f830acdffd5806c9f209d777ae"
+        ],
+        [
+          "32f6c94608ed25d4484790a26f43179ffe04e17d8f03f3ab53c751506ff01241",
+          "9a6962ac7a7e54bfd50fd012ae285e38de0bc795715ac9ca5df8d3cc56a845f5",
+          "972aa6d6b3b891f611d88cbbb3966757778162f830acdffd5806c9f209d777ae"
+        ],
+        [
+          "6d9c5102f2dc04368be9eddff94600581473c72f84afa2a3d5066e1ebc0ca36b",
+          "f78fff53b609de4a6d22348540db6e9d791b6d0412620d65497c11c921b6db87",
+          "972aa6d6b3b891f611d88cbbb3966757778162f830acdffd5806c9f209d777ae"
+        ],
+        [
+          "2b36bdc47452522aaab5b70d9ca49d30ba349c98fba0b4f7309a3b45ff63673f",
+          "f78fff53b609de4a6d22348540db6e9d791b6d0412620d65497c11c921b6db87",
+          "972aa6d6b3b891f611d88cbbb3966757778162f830acdffd5806c9f209d777ae"
+        ],
+        [
+          "fd5a552c92f32f38b4a25705bc4268ed82495aadd69d678afc529399820af782",
+          "fad140624335eb3a0f89c2694832721261016b1d2641ff2c58b21075235d90d4",
+          "64324764be82cd7fdf5f3b3726236d4cfbc7ad96cb3319f1bdd5153813681068"
+        ],
+        [
+          "499d376f1fa03af606b3a043de78ed0ea9caf11112c1db131fdd6abe5139410a",
+          "fad140624335eb3a0f89c2694832721261016b1d2641ff2c58b21075235d90d4",
+          "64324764be82cd7fdf5f3b3726236d4cfbc7ad96cb3319f1bdd5153813681068"
+        ],
+        [
+          "dd41aa22ce0883576e98c08e567b5b1e0d3dad093f5766e33b17c79d9baaf45b",
+          "6c0b715876c4754716792187eefc247a6a3b9b5f261d5e38782c39bdfe70a51e",
+          "64324764be82cd7fdf5f3b3726236d4cfbc7ad96cb3319f1bdd5153813681068"
+        ],
+        [
+          "affee7704c41349e3eac47e43b4b73ee520c0e7d3095c35008d1a64af735c01e",
+          "6c0b715876c4754716792187eefc247a6a3b9b5f261d5e38782c39bdfe70a51e",
+          "64324764be82cd7fdf5f3b3726236d4cfbc7ad96cb3319f1bdd5153813681068"
+        ]
+      ]
+    }
+  ]
+}

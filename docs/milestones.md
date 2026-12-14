@@ -26,7 +26,7 @@ Each line is an issue to create on GitHub with its phase label. Control gates cl
 - [x] Tamarin model of send and collect
 - [x] Quint model of the mailbox lifecycle
 - [x] Economic simulation v0 (standard-library Python in the cadCAD style)
-- [ ] Specification v0.1 published with vectors
+- [x] Specification v0.1 published with vectors
 - [ ] **Gate:** file A→B through 5 nodes, tolerates 2 failures, deleted on collection, attestation on chain
 
 ## Phase 2 — Transport on a testnet and family chat
