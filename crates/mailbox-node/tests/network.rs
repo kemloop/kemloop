@@ -1,6 +1,7 @@
 //! End-to-end test on a local network of five mailbox nodes (QUIC on 127.0.0.1):
 //! a packet goes from Alice to Bob while two nodes are down, the nodes prove they
-//! hold their fragments, and every fragment is deleted once Bob confirms collection.
+//! hold their fragments, and every fragment is deleted once Bob confirms collection,
+//! including on nodes he did not need to fetch from.
 
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
@@ -119,7 +120,8 @@ async fn send_collect_with_two_nodes_down() {
         nodes.len()
     );
     for n in &nodes {
-        assert_eq!(n.mailbox().store().stats().unwrap().fragments, 0);
+        let s = n.mailbox().store().stats().unwrap();
+        assert_eq!((s.fragments, s.tombstones), (0, 1));
     }
 }
 
@@ -154,5 +156,66 @@ async fn uncollected_packets_expire() {
     tokio::time::sleep(Duration::from_millis(600)).await;
     for n in &nodes {
         assert_eq!(n.mailbox().store().stats().unwrap(), Default::default());
+    }
+}
+
+/// With every node up, `k` fragments come from fewer nodes than hold the packet
+/// (12 of 20 fragments, 4 per node: 3 of the 5 nodes). The nodes Bob did not
+/// fetch from must still learn of the collection and delete their fragments.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn collection_reaches_nodes_not_fetched_from() {
+    let now = Arc::new(AtomicU64::new(1_800_000_000));
+    let (nodes, _dirs) = start_network(now.clone()).await;
+    let boot = nodes[0].addresses().to_vec();
+
+    let alice = IdentityKey::generate().unwrap();
+    let bob = IdentityKey::generate().unwrap();
+    let bob_receive = SecretKey::generate().unwrap();
+    let env = envelope::seal(&bob_receive.public_key(), &[7u8; 50_000], b"").unwrap();
+    let sender = client_seeing(&boot, NODES).await;
+    let params = params_for(NODES);
+    let f = fragment(&env, params).unwrap();
+    let receipt = Receipt::for_packet(
+        alice.verifying_key(),
+        bob.verifying_key().address(),
+        bob_receive.public_key().fingerprint(),
+        &f,
+        params,
+        env.len() as u64,
+        now.load(Ordering::SeqCst),
+    )
+    .sign(&alice)
+    .unwrap();
+    assert_eq!(
+        sender
+            .send(&receipt, &f.fragments)
+            .await
+            .unwrap()
+            .nodes()
+            .len(),
+        NODES
+    );
+
+    let recipient = client_seeing(&boot, NODES).await;
+    let (got, holders) = recipient.fetch(&receipt).await.unwrap();
+    assert_eq!(got, env);
+    assert_eq!(
+        holders.len(),
+        NODES,
+        "every holder found, not only those used"
+    );
+
+    let att = Attestation::sign(
+        &bob,
+        AttestationKind::Collected,
+        receipt.receipt.packet_id,
+        receipt.digest(),
+        now.load(Ordering::SeqCst),
+    )
+    .unwrap();
+    assert_eq!(recipient.confirm(&att, holders).await, NODES);
+    for n in &nodes {
+        let s = n.mailbox().store().stats().unwrap();
+        assert_eq!((s.fragments, s.tombstones), (0, 1));
     }
 }

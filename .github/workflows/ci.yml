@@ -117,6 +117,20 @@ jobs:
       # The committed results must be what the committed model produces.
       - run: nix develop -c python3 sim/economics/run.py > /dev/null && git diff --exit-code sim/economics/results
 
+  gate:
+    name: Phase 1 gate (end to end)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      # A file through 5 mailbox nodes with 2 down, deleted on collection, and its
+      # attestation stored by a 4-validator chain. The formal models run in the
+      # job above, so they are skipped here.
+      - run: nix develop -c env SKIP_MODELS=1 scripts/phase1-gate.sh
+
   go:
     name: Go chain (tests, govulncheck)
     runs-on: ubuntu-latest

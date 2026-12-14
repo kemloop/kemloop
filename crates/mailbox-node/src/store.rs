@@ -65,6 +65,8 @@ pub struct Stats {
     pub fragments: u64,
     /// Bytes of fragment data held.
     pub bytes: u64,
+    /// Collected packets remembered until their expiry, so they cannot be stored again.
+    pub tombstones: u64,
 }
 
 /// The fragment store.
@@ -206,6 +208,7 @@ impl Store {
         let tx = self.db.begin_read()?;
         let mut s = Stats {
             packets: tx.open_table(RECEIPTS)?.len()?,
+            tombstones: tx.open_table(TOMBSTONES)?.len()?,
             ..Stats::default()
         };
         for item in tx.open_table(FRAGMENTS)?.iter()? {

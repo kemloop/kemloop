@@ -7,11 +7,16 @@
 #   KEEP=1 chain/scripts/localnet.sh     leave the chain running at the end
 #   SKIP_DEMO=1 chain/scripts/localnet.sh  skip the Rust mailbox demo (identity
 #                                          check only; no cargo needed)
+#   NODES=5 DOWN=2 DEMO_FILE=f chain/scripts/localnet.sh
+#                                        passed to scripts/local-demo.sh: number of
+#                                        mailbox nodes, how many stop before
+#                                        collection, and the file to send
+#                                        (scripts/phase1-gate.sh uses this)
 #
 # What it checks:
 #   1. the four validators produce blocks, signed with ML-DSA-65;
 #   2. unless SKIP_DEMO=1: scripts/local-demo.sh sends a file from Alice to Bob
-#      through three mailbox nodes, Bob's Kemloop identity is imported into the
+#      through the mailbox nodes (three by default), Bob's Kemloop identity is imported into the
 #      chain keyring (same seed, same kem1... address), registered in
 #      x/identity, and Bob's "collected" attestation is verified and stored by
 #      x/attestations;
@@ -93,7 +98,7 @@ if [ "${SKIP_DEMO:-0}" = 1 ]; then
 fi
 
 step "sending a file from Alice to Bob through mailbox nodes (scripts/local-demo.sh)"
-(cd "$ROOT" && OUT_DIR="$WORK/demo" scripts/local-demo.sh)
+(cd "$ROOT" && OUT_DIR="$WORK/demo" scripts/local-demo.sh ${DEMO_FILE:+"$DEMO_FILE"})
 
 step "importing Bob's Kemloop identity into the chain keyring"
 # identity.klik is "KLIK" ‖ 0x01 ‖ 0x0101 ‖ 32-byte seed. The SDK's ml_dsa_65
