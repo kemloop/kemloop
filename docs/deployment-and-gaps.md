@@ -27,7 +27,26 @@ It does not include: payments with real value, deposit-based anti-spam, Roots, b
 
 ## 2. Resources to deploy v0.1
 
-### 2.1 Infrastructure
+### 2.0 Lean launch first (chosen path)
+
+The project launches small and cheap, measures real use, and scales only when usage justifies it. Target: **under USD 100 per month** for the first testnet **[A]**.
+
+| Item | Lean launch | Grows into (§2.1) |
+|---|---|---|
+| Servers | 2–3 low-cost virtual or dedicated servers (for example Hetzner or Contabo class), in at least two locations | Separate validators, sentries, mailbox nodes, RPC and monitoring |
+| Validators and mailbox nodes | Co-located: each server runs one `kemloopd` validator and one `kemloop-mailbox` node | Dedicated machines per role |
+| Validator count | 3 at the start, 4 as soon as a fourth server or a volunteer validator is available (CometBFT keeps producing blocks with one validator down only from 4 validators on) | 4+ with sentries |
+| Monitoring | Prometheus and Grafana on one of the same servers | Dedicated monitoring host |
+| Explorer, faucet, status page | Static or lightweight services on the same servers, or free tiers | Dedicated hosts |
+| Extra capacity | Volunteer mailbox nodes from the community; free tiers and startup credits from cloud providers | Paid capacity sized from measured use |
+| Apps | **Android only** at first: APK on GitHub Releases, F-Droid, Google Play (USD 25 one-time) | iOS (USD 99/year) and desktop when there are users asking for them |
+| External audits | Not before the testnet; planned before mainnet and funded with grants (for example NLnet, the Open Technology Fund, or the Interchain Foundation) | Full audits with public reports before real funds |
+
+Estimated monthly cost: 2–3 servers at USD 10–20 each, plus backups (USD 0–5) and domains (already paid yearly): about **USD 30–60 per month** **[A]**. The full layout in §2.1 is the target once the network has real users; the infrastructure-as-code in `infra/` is written so that moving a role to its own machine is a configuration change.
+
+Trade-offs accepted for the testnet: a server failure takes down a validator and a mailbox node at once. With 3 mailbox nodes, packets survive one node down (spec/05 code parameters); with 3 validators the chain pauses until the server is back (nothing is lost; attestations wait), which is why a fourth validator comes first. Validators are not behind sentries, and capacity is small. None of this holds real value, and the gate of phase 2 measures whether it is enough.
+
+### 2.1 Infrastructure (full layout, after the lean launch)
 
 The full catalog of nodes and services, DNS names and security rules is in [infrastructure.md](infrastructure.md). Summary:
 
@@ -85,7 +104,7 @@ Additional services:
 4. Generate the testnet genesis with `ml_dsa_65` as the only validator key type.
 5. Bring up sentries, validators, RPC and explorer; then mailbox nodes and relays.
 6. Enable monitoring and alerts before inviting users.
-7. Publish the app in closed testing (Google Play) and TestFlight.
+7. Publish the app in closed testing (Google Play), as an APK and on F-Droid. iOS (TestFlight) comes later (§2.0).
 8. Invite the first group (50–200 people **[A]**) and measure delivery, latency and errors for 2 months.
 
 ---
@@ -164,5 +183,6 @@ Current state of the repository: **plan, decisions and structure**. There is no 
 
 | Stage | Key resources | Reference cost **[A]** |
 |---|---|---|
-| v0.1 (testnet, chat without a token) | ~15 servers, app-store accounts, 5–7 people | Infrastructure ~USD 400–900/month + team |
+| v0.1, lean launch (testnet, chat without a token, Android only) | 2–3 low-cost servers, volunteer nodes, Google Play account | ~USD 30–60/month **[A]** (target under USD 100) |
+| v0.1, full layout (after measured growth) | ~15 servers, both app stores, 5–7 people | Infrastructure ~USD 400–900/month + team |
 | Mainnet with payments | All of the above + audits, bug bounty, economic advice, legal entity | Audits: the largest one-time cost |

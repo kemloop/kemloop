@@ -121,6 +121,12 @@ impl Account {
         })
     }
 
+    /// The identity secret key, for other components that sign as this account
+    /// (for example conversations). Treat it as the account itself.
+    pub fn identity_key(&self) -> &IdentityKey {
+        &self.identity
+    }
+
     /// The identity public key.
     pub fn verifying_key(&self) -> VerifyingKey {
         self.identity.verifying_key()

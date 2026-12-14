@@ -1,0 +1,418 @@
+//! Kemloop conversations: 1:1 and group chats over mailboxes (ADR 0002, ADR 0008).
+//!
+//! A conversation is an MLS group (RFC 9420) run with [OpenMLS] and the draft
+//! post-quantum cipher suite [`CIPHERSUITE`]: ML-KEM-768 for key exchange,
+//! AES-256-GCM for messages, SHA-384, and ML-DSA-65 signatures. A two-person chat
+//! is a group of two; groups add and remove members with the same mechanism, and a
+//! removed member cannot read anything sent afterwards.
+//!
+//! **Identity binding.** Every member signs MLS messages with its Kemloop identity
+//! key (ML-DSA-65, the key behind its `kem1…` address), and its MLS credential is a
+//! basic credential whose identity is the 20-byte address. A member is accepted only
+//! if the address is the one derived from the signature key
+//! (`SHA-256(key)[0..20]`, spec/01), so a key package or a commit cannot claim
+//! someone else's address. Whether that address is the person you think it is is
+//! checked out of band (fingerprints, QR) and on chain (`x/identity`).
+//!
+//! **Transport.** This crate produces and consumes opaque byte strings, framed as
+//! [`Frame`]s. The caller carries each frame to each recipient as a mailbox packet
+//! (spec/05), encrypted again to the recipient's one-time receive key; see the
+//! `over_mailboxes` test.
+//!
+//! [OpenMLS]: https://github.com/openmls/openmls
+
+use std::collections::BTreeSet;
+
+use openmls::prelude::tls_codec::{Deserialize as _, Serialize as _};
+use openmls::prelude::*;
+use openmls_libcrux_crypto::Provider;
+use openmls_traits::signatures::{Signer, SignerError};
+use openmls_traits::OpenMlsProvider;
+use pq_crypto::{Address, IdentityKey, VerifyingKey};
+
+/// The MLS cipher suite: `MLS_192_MLKEM768_AES256GCM_SHA384_MLDSA65`
+/// (draft-ietf-mls-pq-ciphersuites; code point `0x0021` as implemented by OpenMLS
+/// 0.10, until IANA assigns the final one).
+pub const CIPHERSUITE: Ciphersuite = Ciphersuite::MLS_192_MLKEM768_AES256GCM_SHA384_MLDSA65;
+
+/// Errors of this crate.
+#[derive(Debug, thiserror::Error)]
+pub enum Error {
+    /// A frame is not a Kemloop conversation frame, or not of the expected kind.
+    #[error("not a conversation frame of the expected kind")]
+    BadFrame,
+    /// A credential's address does not match its signature key.
+    #[error("credential does not match its signature key")]
+    BadCredential,
+    /// The address is not a member of the conversation.
+    #[error("{0} is not a member")]
+    NotMember(Address),
+    /// An error from OpenMLS (message processing, commits, key packages).
+    #[error("MLS: {0}")]
+    Mls(String),
+}
+
+fn mls<E: std::fmt::Debug>(e: E) -> Error {
+    Error::Mls(format!("{e:?}"))
+}
+
+type Result<T> = std::result::Result<T, Error>;
+
+/// Signs MLS messages with a Kemloop identity key (ML-DSA-65, pure mode, empty
+/// context as RFC 9420 signs its own labelled content).
+struct IdentitySigner<'a>(&'a IdentityKey);
+
+impl Signer for IdentitySigner<'_> {
+    fn sign(&self, payload: &[u8]) -> std::result::Result<Vec<u8>, SignerError> {
+        self.0
+            .sign(payload, b"")
+            .map(|s| s.as_bytes().to_vec())
+            .map_err(|_| SignerError::SigningError)
+    }
+
+    fn signature_scheme(&self) -> SignatureScheme {
+        SignatureScheme::MLDSA65
+    }
+}
+
+/// Frame kinds (first byte after the common prefix).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum FrameKind {
+    /// A key package: "add me to a conversation".
+    KeyPackage = 1,
+    /// A welcome: "you were added to a conversation".
+    Welcome = 2,
+    /// A message in a conversation (chat text or a membership change).
+    Message = 3,
+}
+
+/// A conversation frame: `"KLCM" ‖ 0x01 ‖ 0x0401 ‖ kind u8 ‖ MLS message`
+/// (common prefix of spec/00; suite `0x0401` = [`CIPHERSUITE`]).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Frame {
+    /// What the MLS message is.
+    pub kind: FrameKind,
+    /// The TLS-encoded `MLSMessage` (RFC 9420 §6).
+    pub mls: Vec<u8>,
+}
+
+const PREFIX: [u8; 7] = *b"KLCM\x01\x04\x01";
+
+impl Frame {
+    /// Encodes the frame.
+    pub fn to_bytes(&self) -> Vec<u8> {
+        let mut out = Vec::with_capacity(8 + self.mls.len());
+        out.extend_from_slice(&PREFIX);
+        out.push(self.kind as u8);
+        out.extend_from_slice(&self.mls);
+        out
+    }
+
+    /// Decodes a frame.
+    pub fn from_bytes(bytes: &[u8]) -> Result<Self> {
+        if bytes.len() < 8 || bytes[..7] != PREFIX {
+            return Err(Error::BadFrame);
+        }
+        let kind = match bytes[7] {
+            1 => FrameKind::KeyPackage,
+            2 => FrameKind::Welcome,
+            3 => FrameKind::Message,
+            _ => return Err(Error::BadFrame),
+        };
+        Ok(Self {
+            kind,
+            mls: bytes[8..].to_vec(),
+        })
+    }
+
+    fn out(kind: FrameKind, msg: &MlsMessageOut) -> Result<Vec<u8>> {
+        Ok(Self {
+            kind,
+            mls: msg.tls_serialize_detached().map_err(mls)?,
+        }
+        .to_bytes())
+    }
+
+    fn parse(bytes: &[u8], kind: FrameKind) -> Result<MlsMessageIn> {
+        let f = Self::from_bytes(bytes)?;
+        if f.kind != kind {
+            return Err(Error::BadFrame);
+        }
+        let mut rest = f.mls.as_slice();
+        let msg = MlsMessageIn::tls_deserialize(&mut rest).map_err(mls)?;
+        if !rest.is_empty() {
+            return Err(Error::BadFrame);
+        }
+        Ok(msg)
+    }
+}
+
+/// The address a credential claims, if it matches the signature key.
+fn bound_address(credential: &Credential, signature_key: &[u8]) -> Result<Address> {
+    let basic = BasicCredential::try_from(credential.clone()).map_err(|_| Error::BadCredential)?;
+    let vk = VerifyingKey::from_raw(signature_key).map_err(|_| Error::BadCredential)?;
+    let address = vk.address();
+    if basic.identity() != address.as_bytes() {
+        return Err(Error::BadCredential);
+    }
+    Ok(address)
+}
+
+/// One account taking part in conversations: its identity key and its MLS state.
+///
+/// The MLS state (key package secrets, group secrets) is kept in memory in this
+/// version; persistence comes with the app.
+pub struct Participant {
+    identity: IdentityKey,
+    provider: Provider,
+    credential: CredentialWithKey,
+}
+
+impl Participant {
+    /// A participant signing with `identity`.
+    pub fn new(identity: &IdentityKey) -> Result<Self> {
+        let identity = IdentityKey::from_seed(identity.seed());
+        let vk = identity.verifying_key();
+        let credential = CredentialWithKey {
+            credential: BasicCredential::new(vk.address().as_bytes().to_vec()).into(),
+            signature_key: vk.as_raw().to_vec().into(),
+        };
+        Ok(Self {
+            identity,
+            provider: Provider::new().map_err(mls)?,
+            credential,
+        })
+    }
+
+    /// This participant's address.
+    pub fn address(&self) -> Address {
+        self.identity.verifying_key().address()
+    }
+
+    fn signer(&self) -> IdentitySigner<'_> {
+        IdentitySigner(&self.identity)
+    }
+
+    /// A new key package frame. Give it to someone who wants to add you to a
+    /// conversation; each one can be used once.
+    pub fn key_package(&self) -> Result<Vec<u8>> {
+        let bundle = KeyPackage::builder()
+            .build(
+                CIPHERSUITE,
+                &self.provider,
+                &self.signer(),
+                self.credential.clone(),
+            )
+            .map_err(mls)?;
+        let msg = MlsMessageOut::from(bundle.key_package().clone());
+        Frame::out(FrameKind::KeyPackage, &msg)
+    }
+
+    /// Starts a conversation with only this participant in it.
+    pub fn create(&self) -> Result<Conversation> {
+        let config = MlsGroupCreateConfig::builder()
+            .ciphersuite(CIPHERSUITE)
+            .use_ratchet_tree_extension(true)
+            .build();
+        let group = MlsGroup::new(
+            &self.provider,
+            &self.signer(),
+            &config,
+            self.credential.clone(),
+        )
+        .map_err(mls)?;
+        Ok(Conversation { group })
+    }
+
+    /// Joins a conversation from a welcome frame. Every member's credential must
+    /// match its signature key.
+    pub fn join(&self, welcome: &[u8]) -> Result<Conversation> {
+        let welcome = match Frame::parse(welcome, FrameKind::Welcome)?.extract() {
+            MlsMessageBodyIn::Welcome(w) => w,
+            _ => return Err(Error::BadFrame),
+        };
+        let config = MlsGroupJoinConfig::builder()
+            .use_ratchet_tree_extension(true)
+            .build();
+        let group = StagedWelcome::new_from_welcome(&self.provider, &config, welcome, None)
+            .map_err(mls)?
+            .into_group(&self.provider)
+            .map_err(mls)?;
+        let conversation = Conversation { group };
+        conversation.check_members()?;
+        Ok(conversation)
+    }
+}
+
+/// What a received message did.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Event {
+    /// A chat message.
+    Message {
+        /// The sender's address, checked against its signature key.
+        from: Address,
+        /// The message bytes.
+        body: Vec<u8>,
+    },
+    /// Members were added or removed.
+    Membership {
+        /// New members.
+        added: Vec<Address>,
+        /// Members removed.
+        removed: Vec<Address>,
+    },
+    /// This participant was removed: the conversation is over for it.
+    Removed,
+}
+
+/// One conversation (an MLS group) as seen by one participant.
+pub struct Conversation {
+    group: MlsGroup,
+}
+
+impl Conversation {
+    /// The conversation id (random, chosen by its creator).
+    pub fn id(&self) -> Vec<u8> {
+        self.group.group_id().as_slice().to_vec()
+    }
+
+    /// Whether this participant is still a member.
+    pub fn is_active(&self) -> bool {
+        self.group.is_active()
+    }
+
+    /// The members' addresses.
+    pub fn members(&self) -> BTreeSet<Address> {
+        self.group
+            .members()
+            .filter_map(|m| bound_address(&m.credential, &m.signature_key).ok())
+            .collect()
+    }
+
+    fn check_members(&self) -> Result<()> {
+        for m in self.group.members() {
+            bound_address(&m.credential, &m.signature_key)?;
+        }
+        Ok(())
+    }
+
+    /// Adds the owners of `key_packages`. Returns the commit frame, for the
+    /// existing members, and the welcome frame, for the new ones.
+    pub fn add(
+        &mut self,
+        me: &Participant,
+        key_packages: &[Vec<u8>],
+    ) -> Result<(Vec<u8>, Vec<u8>)> {
+        let mut kps = Vec::new();
+        for kp in key_packages {
+            let kp = match Frame::parse(kp, FrameKind::KeyPackage)?.extract() {
+                MlsMessageBodyIn::KeyPackage(kp) => kp,
+                _ => return Err(Error::BadFrame),
+            };
+            let kp = kp
+                .validate(me.provider.crypto(), ProtocolVersion::Mls10)
+                .map_err(mls)?;
+            if kp.ciphersuite() != CIPHERSUITE {
+                return Err(Error::Mls("key package uses another cipher suite".into()));
+            }
+            let leaf = kp.leaf_node();
+            bound_address(leaf.credential(), leaf.signature_key().as_slice())?;
+            kps.push(kp);
+        }
+        let (commit, welcome, _info) = self
+            .group
+            .add_members(&me.provider, &me.signer(), &kps)
+            .map_err(mls)?;
+        self.group.merge_pending_commit(&me.provider).map_err(mls)?;
+        Ok((
+            Frame::out(FrameKind::Message, &commit)?,
+            Frame::out(FrameKind::Welcome, &welcome)?,
+        ))
+    }
+
+    /// Removes members. Returns the commit frame, to send to everyone who was a
+    /// member before (the removed members learn they were removed).
+    pub fn remove(&mut self, me: &Participant, who: &[Address]) -> Result<Vec<u8>> {
+        let mut leaves = Vec::new();
+        for a in who {
+            let leaf = self
+                .group
+                .members()
+                .find(|m| bound_address(&m.credential, &m.signature_key).ok() == Some(*a))
+                .ok_or(Error::NotMember(*a))?;
+            leaves.push(leaf.index);
+        }
+        let (commit, _welcome, _info) = self
+            .group
+            .remove_members(&me.provider, &me.signer(), &leaves)
+            .map_err(mls)?;
+        self.group.merge_pending_commit(&me.provider).map_err(mls)?;
+        Frame::out(FrameKind::Message, &commit)
+    }
+
+    /// Encrypts a chat message for the current members.
+    pub fn send(&mut self, me: &Participant, body: &[u8]) -> Result<Vec<u8>> {
+        let msg = self
+            .group
+            .create_message(&me.provider, &me.signer(), body)
+            .map_err(mls)?;
+        Frame::out(FrameKind::Message, &msg)
+    }
+
+    /// Processes a message frame from another member.
+    pub fn receive(&mut self, me: &Participant, frame: &[u8]) -> Result<Event> {
+        let msg = Frame::parse(frame, FrameKind::Message)?
+            .try_into_protocol_message()
+            .map_err(mls)?;
+        let processed = self.group.process_message(&me.provider, msg).map_err(mls)?;
+        let sender = processed.credential().clone();
+        match processed.into_content() {
+            ProcessedMessageContent::ApplicationMessage(app) => {
+                let from = self
+                    .group
+                    .members()
+                    .find(|m| m.credential == sender)
+                    .map(|m| bound_address(&m.credential, &m.signature_key))
+                    .ok_or(Error::BadCredential)??;
+                Ok(Event::Message {
+                    from,
+                    body: app.into_bytes(),
+                })
+            }
+            ProcessedMessageContent::StagedCommitMessage(staged) => {
+                for c in staged.credentials_to_verify() {
+                    BasicCredential::try_from(c.clone()).map_err(|_| Error::BadCredential)?;
+                }
+                let added = staged
+                    .add_proposals()
+                    .map(|p| {
+                        let leaf = p.add_proposal().key_package().leaf_node();
+                        bound_address(leaf.credential(), leaf.signature_key().as_slice())
+                    })
+                    .collect::<Result<Vec<_>>>()?;
+                let before: Vec<_> = self.group.members().collect();
+                let removed = staged
+                    .remove_proposals()
+                    .filter_map(|p| {
+                        let i = p.remove_proposal().removed();
+                        before
+                            .iter()
+                            .find(|m| m.index == i)
+                            .map(|m| bound_address(&m.credential, &m.signature_key))
+                    })
+                    .collect::<Result<Vec<_>>>()?;
+                let me_removed = staged.self_removed();
+                self.group
+                    .merge_staged_commit(&me.provider, *staged)
+                    .map_err(mls)?;
+                if me_removed {
+                    Ok(Event::Removed)
+                } else {
+                    Ok(Event::Membership { added, removed })
+                }
+            }
+            _ => Err(Error::Mls("unsupported message (proposal)".into())),
+        }
+    }
+}

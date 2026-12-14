@@ -1,0 +1,21 @@
+# conversations
+
+1:1 and group chats for Kemloop: MLS (RFC 9420) with [OpenMLS](https://github.com/openmls/openmls) and the post-quantum cipher suite `MLS_192_MLKEM768_AES256GCM_SHA384_MLDSA65` ([ADR 0002](../../docs/adr/0002-chat-openmls.md), [ADR 0008](../../docs/adr/0008-mls-suite-and-identity-binding.md)).
+
+```rust
+let alice = Participant::new(alice_account.identity_key())?;
+let bob = Participant::new(bob_account.identity_key())?;
+
+let mut chat = alice.create()?;                          // a conversation with only Alice
+let (_commit, welcome) = chat.add(&alice, &[bob.key_package()?])?;
+let mut bobs = bob.join(&welcome)?;                      // checks every member's address
+let msg = chat.send(&alice, b"hello")?;
+assert_eq!(bobs.receive(&bob, &msg)?, Event::Message { from: alice.address(), body: b"hello".to_vec() });
+```
+
+- Members sign with their Kemloop identity key; a member's MLS credential is its address, and it must match the signature key.
+- Everything this crate returns is a `KLCM` frame (key package, welcome or message). The caller sends each frame to each recipient as a mailbox packet (`client-core`), encrypted again to the recipient's one-time receive key.
+- Removing a member starts a new epoch: the removed member cannot read later messages.
+- State is in memory in this version. Persistence, several devices per account (issue #39) and the app (issue #41) come next.
+
+Tests: `tests/groups.rs` (1:1, add, remove, replay, forged credential) and `tests/over_mailboxes.rs` (a three-person group through five local mailbox nodes).
