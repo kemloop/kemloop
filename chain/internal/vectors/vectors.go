@@ -64,3 +64,56 @@ func EncapsulationKeys(t testing.TB) [][]byte {
 	}
 	return out
 }
+
+// IdentityKey is one key case of identity-v1.json.
+type IdentityKey struct {
+	Seed, KLIK, KLVK, Fingerprint, AddressHex []byte
+	Address                                   string
+}
+
+// IdentitySignature is one signature case of identity-v1.json: a deterministic
+// ML-DSA-65 signature (all-zero randomness) under a FIPS 204 context.
+type IdentitySignature struct {
+	Description                                     string
+	Seed, Message, Context, Signature, WrongContext []byte
+}
+
+// Identity returns the keys and signatures of identity-v1.json (spec/01).
+func Identity(t testing.TB) ([]IdentityKey, []IdentitySignature) {
+	var v struct {
+		Keys []struct {
+			Seed        string `json:"seed"`
+			KLIK        string `json:"klik"`
+			KLVK        string `json:"klvk"`
+			Fingerprint string `json:"fingerprint"`
+			AddressHex  string `json:"address_hex"`
+			Address     string `json:"address"`
+		} `json:"keys"`
+		Signatures []struct {
+			Description  string `json:"description"`
+			Seed         string `json:"seed"`
+			Message      string `json:"message"`
+			Context      string `json:"context"`
+			Signature    string `json:"signature"`
+			WrongContext string `json:"wrong_context"`
+		} `json:"signatures"`
+	}
+	load(t, "identity-v1.json", &v)
+	keys := make([]IdentityKey, len(v.Keys))
+	for i, k := range v.Keys {
+		keys[i] = IdentityKey{
+			Seed: unhex(t, k.Seed), KLIK: unhex(t, k.KLIK), KLVK: unhex(t, k.KLVK),
+			Fingerprint: unhex(t, k.Fingerprint), AddressHex: unhex(t, k.AddressHex),
+			Address: k.Address,
+		}
+	}
+	sigs := make([]IdentitySignature, len(v.Signatures))
+	for i, s := range v.Signatures {
+		sigs[i] = IdentitySignature{
+			Description: s.Description, Seed: unhex(t, s.Seed), Message: unhex(t, s.Message),
+			Context: unhex(t, s.Context), Signature: unhex(t, s.Signature),
+			WrongContext: unhex(t, s.WrongContext),
+		}
+	}
+	return keys, sigs
+}

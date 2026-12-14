@@ -1,6 +1,6 @@
 # 00 — Conventions and registries
 
-Status: **draft v0.1** (2026-12-13).
+Status: **v0.1** (2026-12-14). See [README](README.md#versions-and-status) for what the status means.
 
 ## Notation
 
@@ -43,8 +43,7 @@ A reader MUST reject an object whose magic it does not expect, and MUST report (
 | `0x0002` | ML-KEM-768 + HKDF-SHA256 + AES-256-GCM, chunked streaming (large files) | Reserved, not specified |
 | `0x0101` | ML-DSA-65 signatures (FIPS 204), pure mode | Stable, implemented |
 | `0x0201` | SLH-DSA-SHA2-128s signatures (FIPS 205), long-lived (releases, genesis) | Reserved, phase 1 [O] parameter set |
-
-| `0x0301` | Reed-Solomon over GF(2^16) (Leopard, systematic) + BLAKE3 Merkle tree over 1 KiB blocks | Draft, implemented (phase 1) |
+| `0x0301` | Reed-Solomon over GF(2^16) (Leopard, systematic) + BLAKE3 Merkle tree over 1 KiB blocks | v0.1, implemented |
 
 Identifiers are never reused for different algorithms. New entries are added through a PRP.
 

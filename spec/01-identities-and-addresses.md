@@ -1,6 +1,6 @@
 # 01 — Identities and addresses
 
-Status: **draft v0.1** (2026-12-13). Identity keys, signatures and addresses are implemented in `crates/pq-crypto`, and registration on chain in `chain/x/identity` (phase 1); batches, rotation and device keys are not yet.
+Status: **v0.1** (2026-12-14). Identity keys, signatures and addresses are implemented in `crates/pq-crypto`, and registration on chain in `chain/x/identity`; signed receive-key batches (§3), rotation and device keys come in phase 3. Test vectors: [`test-vectors/kemloop/identity-v1.json`](test-vectors/kemloop/identity-v1.json) (keys from seeds, `KLIK`, `KLVK`, fingerprints, addresses, deterministic signatures under each context), checked by `crates/pq-crypto`, by the chain with Cloudflare CIRCL and the Cosmos SDK, and by `tools/check_identity.py`.
 
 ## 1. What an identity is
 

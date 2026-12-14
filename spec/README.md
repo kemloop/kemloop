@@ -4,18 +4,24 @@ The specification is published before the code so that independent implementatio
 
 | Chapter | Status | Implemented in |
 |---|---|---|
-| [00 Conventions and registries](00-conventions.md) | Draft v0.1 | — |
-| [01 Identities and addresses](01-identities-and-addresses.md) | Draft v0.1 | Keys, signatures, addresses: `crates/pq-crypto`; batches: phase 1 (`client-core`, `x/identity`) |
+| [00 Conventions and registries](00-conventions.md) | v0.1 | — |
+| [01 Identities and addresses](01-identities-and-addresses.md) | v0.1 | Keys, signatures, addresses: `crates/pq-crypto`; registration: `chain/x/identity`; signed batches: phase 3 |
 | [02 Envelope (file encryption)](02-envelope.md) | **Stable v1** | `crates/pq-crypto` |
-| [03 Packets, fragments and receipts](03-packets-and-receipts.md) | Draft v0.1 | `crates/packet` |
-| [04 Attestations](04-attestations.md) | Draft v0.1 | Encoding: `crates/packet`; chain: phase 1 (`x/attestations`) |
-| [05 Mailbox protocol](05-mailbox-protocol.md) | Draft v0.1 | Retention proofs: `crates/packet`; network: phase 1 (`crates/mailbox-node`) |
+| [03 Packets, fragments and receipts](03-packets-and-receipts.md) | v0.1 | `crates/packet` |
+| [04 Attestations](04-attestations.md) | v0.1 | Encoding: `crates/packet`; chain: `chain/x/attestations` |
+| [05 Mailbox protocol](05-mailbox-protocol.md) | v0.1 | Retention proofs: `crates/packet`; node and client: `crates/mailbox-node` |
 | 06 Conversations (MLS with PQ suites) | Not started | Phase 2 |
 | 07 Chain transactions | Not started | Phase 1–4 |
 | 08 Anti-spam and Roots (only what is published: signed levels) | Not started | Phase 3 |
 | 09 Recovery | Not started | Phase 2–3 |
 
-**Status meanings.** *Draft*: open for discussion, may change without notice. *Stable*: changes need a PRP in [docs/proposals/](../docs/proposals/) and a new format version or suite; existing data must stay readable.
+## Versions and status
+
+- *Draft*: open for discussion, may change without notice.
+- *v0.1* (and later *v0.x*): complete enough to build a compatible implementation of what the reference code does today. Every binary format in the chapter has test vectors that are checked in CI by the reference code and by at least one independent checker (another library or a script written from the spec alone). It may still change before mainnet; a change must update the vectors and be listed in the [changelog](../CHANGELOG.md) and the [decision log](../docs/decision-log.md).
+- *Stable*: changes need a PRP in [docs/proposals/](../docs/proposals/) and a new format version or suite; existing data must stay readable.
+
+Open points (**[O]**) and assumptions (**[A]**) inside a v0.x chapter are listed in that chapter; they are decided in later phases and do not change the formats already specified unless a new version says so.
 
 ## Test vectors
 
@@ -25,7 +31,12 @@ The specification is published before the code so that independent implementatio
 |---|---|---|
 | `nist-acvp/ml-kem-768.json` | ML-KEM-768 key generation, encapsulation, decapsulation (with implicit rejection) and key checks, from NIST's ACVP server | `crates/pq-crypto/tests/vectors.rs` |
 | `nist-acvp/ml-dsa-65.json` | ML-DSA-65 key generation, signing (deterministic and hedged, pure mode, with context) and verification, from NIST's ACVP server | `crates/pq-crypto/tests/ml_dsa_vectors.rs`; signatures also cross-checked against liboqs in `crates/pq-crypto-interop` |
-| `kemloop/packet-v1.json` | Fragments (`KLFR`), fragment digests and `fragment_root`, receipt (`KLRC`), attestation (`KLAT`) | `crates/packet/tests/packet_vectors.rs`, `tools/check_packet.py` (from the spec alone, with BLAKE3 and SHA-3) |
+| `kemloop/packet-v1.json` | Fragments (`KLFR`), fragment digests and `fragment_root`, receipt (`KLRC`), attestation (`KLAT`) | `crates/packet/tests/packet_vectors.rs`, `tools/check_packet.py` (from the spec alone, with BLAKE3 and SHA-3); the attestation also by the chain (`chain/x/attestations/types/klat_test.go`, Cloudflare CIRCL) |
 | `kemloop/envelope-v1.json` | Envelope format v1, suite `0x0001`, with every intermediate value | `crates/pq-crypto/tests/vectors.rs`, `crates/pq-crypto-interop` (RustCrypto `ml-kem`), `tools/check_envelope.py` (OpenSSL) |
+| `kemloop/identity-v1.json` | Identity keys from seeds (`KLIK`, `KLVK`), fingerprints, addresses (`kem1…`), deterministic ML-DSA-65 signatures under each protocol context, with a context that must fail | `crates/pq-crypto/tests/identity_vectors.rs`; `chain/x/identity/types/identity_vectors_test.go` (Cloudflare CIRCL and the Cosmos SDK, byte for byte); `tools/check_identity.py` (encodings, digests, Bech32) |
+| `kemloop/mailbox-v1.json` | Code parameters for 1 to 20 mailbox nodes, placement keys, retention challenges and proofs (original and recovery fragments), one frame of each of the 10 messages of `/kemloop/mailbox/1` | `crates/mailbox-node/tests/mailbox_vectors.rs`, `tools/check_mailbox.py` (from the spec alone, with BLAKE3 and SHA-3) |
+| `kemloop/attestation-batch-v1.json` | Batch trees of attestation digests: leaves, roots and every path, for 1, 2, 3, 5 and 8 leaves | `chain/x/attestations/types/batch_vectors_test.go`, `tools/check_batch.py` |
+
+Every Kemloop vector file names its generator. The generators are tests that compare the file with what the code produces; they rewrite it only when run with `KEMLOOP_REGEN_VECTORS=1` (for example `KEMLOOP_REGEN_VECTORS=1 cargo test -p mailbox-node --test mailbox_vectors`, or `go test ./x/attestations/types -run TestBatchVectors` in `chain/`). Regenerate only when a format changes on purpose, and record why in the changelog. All vectors use fixed seeds and public byte patterns; none of them is a real key.
 
 `tools/extract_acvp.py` regenerates the NIST files (subcommands `ml-kem` and `ml-dsa`) from the upstream ACVP JSON; the upstream file digests are recorded inside the output.

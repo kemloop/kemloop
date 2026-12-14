@@ -1,6 +1,6 @@
 # 05 — Mailbox protocol
 
-Status: **draft v0.1** (2026-12-13). Implemented by `crates/mailbox-node` (node and client) and `crates/packet` (formats, retention proofs).
+Status: **v0.1** (2026-12-14). Implemented by `crates/mailbox-node` (node and client) and `crates/packet` (formats, retention proofs). Test vectors: [`test-vectors/kemloop/mailbox-v1.json`](test-vectors/kemloop/mailbox-v1.json) (code parameters for 1 to 20 nodes, placement keys, retention challenges and proofs, one frame of every message), checked by `crates/mailbox-node` and independently by `tools/check_mailbox.py`.
 
 ## 1. Roles
 
@@ -85,6 +85,5 @@ In phase 1 anyone may `Fetch` and `List` (content is encrypted); rate limits and
 ## Open points
 
 - **[O]** Requiring X25519MLKEM768 (refusing classical-only peers) needs a hook in `libp2p-quic`; today it is preferred, not enforced.
-
 - **[O]** Challenge frequency, deadlines, and what a failed challenge costs (phase 4, `x/mailbox`).
 - **[O]** Who challenges: the sender's client, other nodes chosen at random, or both.

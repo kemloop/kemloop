@@ -66,6 +66,12 @@ jobs:
       - run: python3 spec/test-vectors/tools/check_envelope.py spec/test-vectors/kemloop/envelope-v1.json
       # Packet vectors (fragments, Merkle roots, receipt and attestation layout), checked from the spec alone.
       - run: python3 spec/test-vectors/tools/check_packet.py spec/test-vectors/kemloop/packet-v1.json
+      # Identity vectors (KLIK, KLVK, fingerprints, addresses), checked from the spec alone.
+      - run: python3 spec/test-vectors/tools/check_identity.py spec/test-vectors/kemloop/identity-v1.json
+      # Mailbox protocol vectors (code parameters, placement, retention proofs, wire frames).
+      - run: python3 spec/test-vectors/tools/check_mailbox.py spec/test-vectors/kemloop/mailbox-v1.json spec/test-vectors/kemloop/packet-v1.json
+      # Attestation batch trees (SHA3-256 Merkle roots and paths).
+      - run: python3 spec/test-vectors/tools/check_batch.py spec/test-vectors/kemloop/attestation-batch-v1.json spec/test-vectors/kemloop/packet-v1.json
 
   deny:
     name: Dependencies (licenses, advisories, sources)
