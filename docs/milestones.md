@@ -30,17 +30,17 @@ Each line is an issue to create on GitHub with its phase label. Control gates cl
 - [x] **Gate:** file A→B through 5 nodes, tolerates 2 failures, deleted on collection, attestation on chain ([phase1-gate.md](phase1-gate.md), `scripts/phase1-gate.sh`, run in CI)
 
 ## Phase 2 — Transport on a testnet and family chat
-- [ ] OpenMLS integration with a PQ suite over mailboxes (1:1 and groups)
+- [x] OpenMLS integration with a PQ suite over mailboxes (1:1 and groups): `crates/conversations` (library; persistence and app in later items)
 - [ ] Link multiple devices by QR
 - [ ] Flutter Android app: Chats, Settings, QR/link invite, key-change warning
 - [ ] Google Play organization account, developer verification, package `com.kemloop.app` registered
 - [ ] Reproducible Android build; signed APK in GitHub Releases; F-Droid submission
 - [ ] Play internal and closed testing (≥ 14 days)
 - [ ] Website download page with digests and verification guide
-- [ ] iOS and desktop app
+- [ ] iOS and desktop app (after the Android launch, when usage justifies the cost)
 - [ ] Recovery layers 1 and 2 (devices, Argon2 + Shamir)
 - [ ] Infrastructure as code in `infra/` (OpenTofu + Ansible)
-- [ ] Public testnet with 3–5 seed nodes (`networks/kemloop-testnet-1/`)
+- [ ] Public testnet (`networks/kemloop-testnet-1/`), lean launch: 2–3 low-cost servers with validators and mailbox nodes together, plus volunteer nodes; 3–5 seed nodes as it grows
 - [ ] Status page, explorer, public metrics, faucet
 - [ ] Load tests with Shadow
 - [ ] Prometheus/Grafana dashboards

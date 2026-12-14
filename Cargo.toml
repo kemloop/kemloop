@@ -6,6 +6,7 @@ members = [
     "crates/packet",
     "crates/mailbox-node",
     "crates/client-core",
+    "crates/conversations",
     "crates/roots",
     "crates/recovery",
     "crates/cli",
@@ -17,6 +18,7 @@ default-members = [
     "crates/packet",
     "crates/mailbox-node",
     "crates/client-core",
+    "crates/conversations",
     "crates/roots",
     "crates/recovery",
     "crates/cli",
@@ -51,6 +53,12 @@ serde_json = "1"
 packet = { path = "crates/packet" }
 mailbox-node = { path = "crates/mailbox-node" }
 client-core = { path = "crates/client-core" }
+conversations = { path = "crates/conversations" }
+# Group chat (ADR 0002, ADR 0008): OpenMLS with the draft post-quantum cipher suites,
+# libcrux crypto provider. Release candidates, pinned exactly.
+openmls = { version = "=0.10.0-rc.2", default-features = false, features = ["draft-ietf-mls-pq-ciphersuites"] }
+openmls_libcrux_crypto = { version = "=0.5.0-rc.2", features = ["draft-ietf-mls-pq-ciphersuites"] }
+openmls_traits = { version = "=0.7.0-rc.2", features = ["draft-ietf-mls-pq-ciphersuites"] }
 # Networking (spec/05): QUIC with rustls + aws-lc-rs, which negotiates X25519MLKEM768 first.
 libp2p = { version = "0.57", default-features = false, features = ["tokio", "quic", "kad", "request-response", "cbor", "identify", "ping", "macros", "ed25519"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "signal"] }

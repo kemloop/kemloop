@@ -33,6 +33,7 @@ A reader MUST reject an object whose magic it does not expect, and MUST report (
 | `KLFR` | Packet fragment | [03](03-packets-and-receipts.md) |
 | `KLRC` | Delivery receipt | [03](03-packets-and-receipts.md) |
 | `KLAT` | Attestation | [04](04-attestations.md) |
+| `KLCM` | Conversation frame (an MLS message: key package, welcome or group message) | 06 (to be written; [ADR 0008](../docs/adr/0008-mls-suite-and-identity-binding.md)) |
 
 ## Algorithm suite registry
 
@@ -44,6 +45,7 @@ A reader MUST reject an object whose magic it does not expect, and MUST report (
 | `0x0101` | ML-DSA-65 signatures (FIPS 204), pure mode | Stable, implemented |
 | `0x0201` | SLH-DSA-SHA2-128s signatures (FIPS 205), long-lived (releases, genesis) | Reserved, phase 1 [O] parameter set |
 | `0x0301` | Reed-Solomon over GF(2^16) (Leopard, systematic) + BLAKE3 Merkle tree over 1 KiB blocks | v0.1, implemented |
+| `0x0401` | MLS cipher suite `MLS_192_MLKEM768_AES256GCM_SHA384_MLDSA65` (draft-ietf-mls-pq-ciphersuites, OpenMLS code point `0x0021`) | Draft, implemented (phase 2) |
 
 Identifiers are never reused for different algorithms. New entries are added through a PRP.
 

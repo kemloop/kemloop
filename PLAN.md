@@ -144,7 +144,7 @@ Deliverables:
 - Chat with **OpenMLS** (PQ suite) over mailboxes: 1:1 and groups, multiple devices per account (linked by QR).
 - Flutter app (Android first **[A]**, then iOS and desktop): Chats and Settings, invite by QR/link, key-change warning, large text.
 - Recovery layers 1 and 2: multiple devices and passphrase backup (Argon2 + Shamir).
-- Public testnet with volunteer mailbox nodes and 3–5 seed nodes.
+- Public testnet with volunteer mailbox nodes and 3–5 seed nodes, **launched lean**: 2–3 low-cost servers running validators and mailbox nodes together, under USD 100 per month **[A]**, scaled only when measured use justifies it ([deployment-and-gaps.md](docs/deployment-and-gaps.md) §2.0). Android first; iOS and desktop later.
 - Load tests with Shadow (hundreds of simulated nodes).
 - Prometheus/Grafana dashboards for the seed nodes.
 - Content and node-operator liability policy **[O]**.
