@@ -27,7 +27,7 @@ Each line is an issue to create on GitHub with its phase label. Control gates cl
 - [x] Quint model of the mailbox lifecycle
 - [x] Economic simulation v0 (standard-library Python in the cadCAD style)
 - [x] Specification v0.1 published with vectors
-- [ ] **Gate:** file A→B through 5 nodes, tolerates 2 failures, deleted on collection, attestation on chain
+- [x] **Gate:** file A→B through 5 nodes, tolerates 2 failures, deleted on collection, attestation on chain ([phase1-gate.md](phase1-gate.md), `scripts/phase1-gate.sh`, run in CI)
 
 ## Phase 2 — Transport on a testnet and family chat
 - [ ] OpenMLS integration with a PQ suite over mailboxes (1:1 and groups)

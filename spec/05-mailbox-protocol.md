@@ -33,6 +33,8 @@ Nodes MUST delete a fragment when either happens first:
 1. they receive a valid `collected` attestation (spec/04) whose `subject` is the `packet_id`, whose `receipt` equals the stored receipt's digest, and whose signer is the receipt's `recipient`;
 2. the receipt's `expires_at` has passed (default 72 h).
 
+A node that is down when the recipient collects never receives the attestation from the recipient, and deletes at expiry. Its fragments are encrypted to a receive key the recipient has already deleted. Learning collections from the chain is an open point (below).
+
 After a collection the node keeps a tombstone (the `packet_id`) until `expires_at`, so the same packet cannot be stored again. The reference node keeps fragments in redb, with an index ordered by `expires_at` that a sweeper walks every minute.
 
 ## 4. Proofs of retention
@@ -87,3 +89,4 @@ In phase 1 anyone may `Fetch` and `List` (content is encrypted); rate limits and
 - **[O]** Requiring X25519MLKEM768 (refusing classical-only peers) needs a hook in `libp2p-quic`; today it is preferred, not enforced.
 - **[O]** Challenge frequency, deadlines, and what a failed challenge costs (phase 4, `x/mailbox`).
 - **[O]** Who challenges: the sender's client, other nodes chosen at random, or both.
+- **[O]** Nodes that missed a collection could delete earlier by reading collected attestations from the chain (`x/attestations`) when they come back (phase 4).

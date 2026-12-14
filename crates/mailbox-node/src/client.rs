@@ -294,8 +294,9 @@ impl Client {
     }
 
     /// Fetches any `k` fragments of the packet described by `receipt`, rebuilds the
-    /// envelope and checks it against `packet_id`. Also returns every node that
-    /// answered about the packet, to confirm collection to them afterwards.
+    /// envelope and checks it against `packet_id`. Also returns every reachable node
+    /// that holds fragments of the packet, including nodes it did not need to fetch
+    /// from, to confirm collection to all of them afterwards.
     pub async fn fetch(
         &self,
         receipt: &SignedReceipt,
@@ -322,18 +323,7 @@ impl Client {
             for peer in candidates {
                 // One List per node tells us everything it holds for this packet.
                 if let Entry::Vacant(slot) = asked.entry(peer) {
-                    let held = match self
-                        .request(
-                            peer,
-                            Request::List {
-                                packet_id: r.packet_id,
-                            },
-                        )
-                        .await
-                    {
-                        Ok(Response::Indices(v)) => v,
-                        _ => Vec::new(),
-                    };
+                    let held = self.list(peer, &r.packet_id).await;
                     if !held.is_empty() {
                         seen.insert(peer);
                     }
@@ -363,7 +353,40 @@ impl Client {
             });
         }
         let envelope = reassemble(&got, &r.packet_id, &r.fragment_root)?;
+
+        // The k fragments may have come from fewer nodes than hold the packet. Look up
+        // the holders of every index not seen yet, so that every node holding a
+        // fragment is told about the collection and deletes it.
+        for index in 0..u16::from(r.params.n) {
+            if asked.values().any(|held| held.contains(&index)) {
+                continue;
+            }
+            for peer in self
+                .closest(placement_key(&r.packet_id, index))
+                .await
+                .unwrap_or_default()
+            {
+                if let Entry::Vacant(slot) = asked.entry(peer) {
+                    let held = self.list(peer, &r.packet_id).await;
+                    if !held.is_empty() {
+                        seen.insert(peer);
+                    }
+                    slot.insert(held);
+                }
+            }
+        }
         Ok((envelope, seen))
+    }
+
+    /// The fragment indices `peer` holds for a packet (empty if it does not answer).
+    async fn list(&self, peer: PeerId, packet_id: &Digest32) -> Vec<u16> {
+        let req = Request::List {
+            packet_id: *packet_id,
+        };
+        match self.request(peer, req).await {
+            Ok(Response::Indices(v)) => v,
+            _ => Vec::new(),
+        }
     }
 
     /// Sends a `collected` attestation to `nodes`, so they delete the packet.
