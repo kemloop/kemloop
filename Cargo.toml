@@ -54,6 +54,7 @@ packet = { path = "crates/packet" }
 mailbox-node = { path = "crates/mailbox-node" }
 client-core = { path = "crates/client-core" }
 conversations = { path = "crates/conversations" }
+recovery = { path = "crates/recovery" }
 # Group chat (ADR 0002, ADR 0008): OpenMLS with the draft post-quantum cipher suites,
 # libcrux crypto provider. Release candidates, pinned exactly.
 openmls = { version = "=0.10.0-rc.2", default-features = false, features = ["draft-ietf-mls-pq-ciphersuites"] }

@@ -2,7 +2,7 @@
 //!
 //! File encryption (the port of the original encryption tool, phase 0) and, from
 //! phase 1, accounts, sending and collecting through mailbox nodes, and verification
-//! of Kemloop objects.
+//! of Kemloop objects; from phase 2, conversations, linked devices and recovery.
 
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read, Write};
@@ -108,6 +108,12 @@ enum Command {
         #[command(subcommand)]
         action: DeviceAction,
     },
+    /// Recover the account if a device is lost (spec/09): move the identity key
+    /// to another device, back it up with a passphrase, or split it into shares.
+    Recovery {
+        #[command(subcommand)]
+        action: RecoveryAction,
+    },
     /// Conversations (MLS, spec/06). Each command reads and writes conversation
     /// frames (.klcm) as files; carry them with `send` and `collect`.
     Chat {
@@ -144,6 +150,73 @@ enum DeviceAction {
     },
     /// Show this device: account, device fingerprint, whether it holds the identity key.
     Show,
+}
+
+#[derive(Subcommand)]
+enum RecoveryAction {
+    /// On the device that holds the identity key: write a passphrase backup.
+    Backup {
+        /// Where to write the backup (.klbk).
+        #[arg(long)]
+        out: PathBuf,
+        /// Read the passphrase from this file instead of asking for it.
+        #[arg(long)]
+        passphrase_file: Option<PathBuf>,
+    },
+    /// On a new device: restore the account from a passphrase backup.
+    RestoreBackup {
+        /// The backup (.klbk).
+        backup: PathBuf,
+        /// Read the passphrase from this file instead of asking for it.
+        #[arg(long)]
+        passphrase_file: Option<PathBuf>,
+    },
+    /// On the device that holds the identity key: split it into shares, any
+    /// THRESHOLD of which rebuild it. Give each share to a different person or place.
+    Split {
+        /// How many shares rebuild the key (2 or more).
+        #[arg(long)]
+        threshold: u8,
+        /// How many shares to make (at least the threshold, at most 255).
+        #[arg(long)]
+        shares: u8,
+        /// Directory for the shares (share-1.klsh, share-2.klsh, …; created if needed).
+        #[arg(long)]
+        out_dir: PathBuf,
+    },
+    /// On a new device: restore the account from enough shares.
+    Combine {
+        /// The shares (.klsh).
+        #[arg(required = true)]
+        shares: Vec<PathBuf>,
+    },
+    /// On the new device: create a one-time key to receive the identity key,
+    /// and show its QR code to scan from the device that holds it.
+    Receive {
+        /// Where to write the one-time public key (.pk), to carry to the other device.
+        #[arg(long)]
+        out: PathBuf,
+    },
+    /// On the device that holds the identity key: seal it to the new device.
+    Send {
+        /// The new device's one-time public key (.pk).
+        key: PathBuf,
+        /// The fingerprint scanned from the new device's QR code (hex, or the
+        /// whole `kemloop:transfer:…` text).
+        #[arg(long)]
+        fingerprint: String,
+        /// Where to write the sealed identity key, to carry to the new device.
+        #[arg(long)]
+        out: PathBuf,
+    },
+    /// On the new device: open the sealed identity key and restore the account.
+    Accept {
+        /// The sealed identity key, from `kemloop recovery send`.
+        sealed: PathBuf,
+        /// The account address expected (kem1…); refused if it differs.
+        #[arg(long)]
+        account: Option<String>,
+    },
 }
 
 #[derive(Subcommand)]
@@ -418,6 +491,7 @@ fn run(cli: Cli) -> Result<()> {
         Command::Verify { file } => verify(&fs::read(file)?)?,
         Command::Chat { action } => chat(&home(home_dir)?, action)?,
         Command::Device { action } => device(&home(home_dir)?, action)?,
+        Command::Recovery { action } => recovery(&home(home_dir)?, action)?,
     }
     Ok(())
 }
@@ -491,6 +565,184 @@ fn device(dir: &Path, action: DeviceAction) -> Result<()> {
                     "no (linked device)"
                 }
             );
+        }
+    }
+    Ok(())
+}
+
+/// The one-time key a new device keeps while it waits for the identity key.
+const TRANSFER_KEY: &str = "transfer.klsk";
+
+/// The text a new device shows as a QR code to receive the identity key.
+fn transfer_text(fingerprint: &[u8; 32]) -> String {
+    format!("kemloop:transfer:{}", hex::encode(fingerprint))
+}
+
+/// Opens the account on the device that holds the identity key.
+fn identity_holder(dir: &Path) -> Result<Account> {
+    let account = Account::open(dir)?;
+    if account.device_certificate().is_some() {
+        return Err(
+            "this is a linked device; run this on the device that holds the identity key".into(),
+        );
+    }
+    Ok(account)
+}
+
+/// Reads a passphrase from a file (first line) or from the terminal.
+fn passphrase(file: Option<&Path>, confirm: bool) -> Result<zeroize::Zeroizing<String>> {
+    if let Some(path) = file {
+        let text = zeroize::Zeroizing::new(fs::read_to_string(path)?);
+        return Ok(zeroize::Zeroizing::new(
+            text.lines().next().unwrap_or("").to_owned(),
+        ));
+    }
+    let first = zeroize::Zeroizing::new(rpassword::prompt_password("passphrase: ")?);
+    if confirm {
+        let again = zeroize::Zeroizing::new(rpassword::prompt_password("passphrase again: ")?);
+        if *first != *again {
+            return Err("the passphrases differ".into());
+        }
+    }
+    Ok(first)
+}
+
+fn restored(dir: &Path, identity: pq_crypto::IdentityKey) -> Result<()> {
+    let account = Account::restore(dir, identity)?;
+    eprintln!(
+        "account {} restored in {}",
+        account.address(),
+        dir.display()
+    );
+    println!("{}", account.address());
+    Ok(())
+}
+
+fn recovery(dir: &Path, action: RecoveryAction) -> Result<()> {
+    match action {
+        RecoveryAction::Backup {
+            out,
+            passphrase_file,
+        } => {
+            let account = identity_holder(dir)?;
+            let pass = passphrase(passphrase_file.as_deref(), true)?;
+            if pass.chars().count() < 12 {
+                return Err(
+                    "use a passphrase of at least 12 characters (several words are best)".into(),
+                );
+            }
+            let backup = recovery::backup::seal(
+                account.identity_key(),
+                pass.as_bytes(),
+                recovery::backup::Cost::DEFAULT,
+            )?;
+            write_new_secret(&out, &backup)?;
+            eprintln!(
+                "backup of {} in {}; with the passphrase it controls the account: keep both safe and apart",
+                account.address(),
+                out.display()
+            );
+        }
+        RecoveryAction::RestoreBackup {
+            backup,
+            passphrase_file,
+        } => {
+            let bytes = fs::read(backup)?;
+            eprintln!("backup of {}", recovery::backup::address(&bytes)?);
+            let pass = passphrase(passphrase_file.as_deref(), false)?;
+            restored(dir, recovery::backup::open(&bytes, pass.as_bytes())?)?;
+        }
+        RecoveryAction::Split {
+            threshold,
+            shares,
+            out_dir,
+        } => {
+            let account = identity_holder(dir)?;
+            let split = recovery::shares::split(account.identity_key(), threshold, shares)?;
+            fs::create_dir_all(&out_dir)?;
+            for s in &split {
+                write_new_secret(&out_dir.join(format!("share-{}.klsh", s.x)), &s.to_bytes())?;
+            }
+            eprintln!(
+                "{shares} shares of {} in {}; any {threshold} rebuild the account, fewer reveal nothing. Give each to a different person or place",
+                account.address(),
+                out_dir.display()
+            );
+        }
+        RecoveryAction::Combine { shares } => {
+            let parsed = shares
+                .iter()
+                .map(|p| Ok(recovery::shares::Share::from_bytes(&fs::read(p)?)?))
+                .collect::<Result<Vec<_>>>()?;
+            restored(dir, recovery::shares::combine(&parsed)?)?;
+        }
+        RecoveryAction::Receive { out } => {
+            if dir.join("identity.klik").exists() || dir.join("device.klik").exists() {
+                return Err(format!("an account already exists in {}", dir.display()).into());
+            }
+            fs::create_dir_all(dir)?;
+            let sk = SecretKey::generate()?;
+            let pk = sk.public_key();
+            let key_path = dir.join(TRANSFER_KEY);
+            let _ = fs::remove_file(&key_path);
+            write_new_secret(&key_path, &sk.to_bytes())?;
+            write_new(&out, &pk.to_bytes())?;
+            let text = transfer_text(&pk.fingerprint());
+            let qr = qrcode::QrCode::new(text.as_bytes())?;
+            eprintln!(
+                "{}",
+                qr.render::<qrcode::render::unicode::Dense1x2>()
+                    .quiet_zone(true)
+                    .build()
+            );
+            eprintln!(
+                "scan this code on the device that holds your identity key, and carry {} to it",
+                out.display()
+            );
+            println!("{text}");
+        }
+        RecoveryAction::Send {
+            key,
+            fingerprint,
+            out,
+        } => {
+            let account = identity_holder(dir)?;
+            let pk = PublicKey::from_bytes(&fs::read(key)?)?;
+            let scanned = fingerprint.trim().trim_start_matches("kemloop:transfer:");
+            if !scanned.eq_ignore_ascii_case(&hex::encode(pk.fingerprint())) {
+                return Err("the key does not match the scanned fingerprint: do not send".into());
+            }
+            write_new_secret(
+                &out,
+                &recovery::transfer::seal(account.identity_key(), &pk)?,
+            )?;
+            eprintln!(
+                "identity key of {} sealed in {}; carry it to the new device",
+                account.address(),
+                out.display()
+            );
+        }
+        RecoveryAction::Accept { sealed, account } => {
+            let key_path = dir.join(TRANSFER_KEY);
+            let sk = SecretKey::from_bytes(&fs::read(&key_path).map_err(|_| {
+                format!(
+                    "no transfer key in {}; run `kemloop recovery receive` first",
+                    dir.display()
+                )
+            })?)?;
+            let identity = recovery::transfer::open(&sk, &fs::read(sealed)?)?;
+            if let Some(expected) = account {
+                let expected: pq_crypto::Address = expected.parse()?;
+                if identity.verifying_key().address() != expected {
+                    return Err(format!(
+                        "this is the identity key of {}, not of {expected}",
+                        identity.verifying_key().address()
+                    )
+                    .into());
+                }
+            }
+            restored(dir, identity)?;
+            fs::remove_file(key_path)?;
         }
     }
     Ok(())

@@ -1,6 +1,6 @@
 # recovery
 
-Account recovery, layers 1 and 2 ([spec/09](../../spec/09-recovery.md), [ADR 0010](../../docs/adr/0010-recovery-layers-1-and-2.md), proposed). Layer 3 (guardians on chain) comes in phase 3.
+Account recovery, layers 1 and 2 ([spec/09](../../spec/09-recovery.md), [ADR 0010](../../docs/adr/0010-recovery-layers-1-and-2.md), accepted). From the command line: `kemloop recovery` ([cli README](../cli/README.md#recovery-phase-2)). Layer 3 (guardians on chain) comes in phase 3.
 
 ```rust
 // Layer 1: hand the identity key to another own device (its one-time receive key).

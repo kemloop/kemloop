@@ -139,6 +139,9 @@ jobs:
       # A group conversation with the `kemloop chat` commands, every frame carried
       # as a mailbox packet through 3 local nodes; a removed member cannot read on.
       - run: nix develop -c scripts/chat-demo.sh
+      # Account recovery with `kemloop recovery`: transfer to a new device, a
+      # passphrase backup and 3-of-5 shares, with their refusals.
+      - run: nix develop -c scripts/recovery-demo.sh
 
   go:
     name: Go chain (tests, govulncheck)

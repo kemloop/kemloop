@@ -134,6 +134,23 @@ impl Account {
         })
     }
 
+    /// Restores an account in `dir` (created if needed) from an identity key
+    /// recovered from another device, a backup or shares (spec/09). Refuses a
+    /// directory that already holds an identity or a device key.
+    pub fn restore(dir: &Path, identity: IdentityKey) -> Result<Self> {
+        if dir.join("identity.klik").exists() || dir.join("device.klik").exists() {
+            return Err(AccountError::Exists(dir.to_path_buf()));
+        }
+        fs::create_dir_all(dir.join("receive")).map_err(io_err(dir))?;
+        fs::create_dir_all(dir.join("attestations")).map_err(io_err(dir))?;
+        write_secret(&dir.join("identity.klik"), &identity.to_bytes())?;
+        Ok(Self {
+            dir: dir.to_path_buf(),
+            identity,
+            certificate: None,
+        })
+    }
+
     /// Creates a new device key in `dir`, for a device that will be linked to
     /// an existing account. Returns the device's public key, to give to the
     /// device holding the identity key (its fingerprint goes in the QR code).
