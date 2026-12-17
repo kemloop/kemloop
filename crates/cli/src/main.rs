@@ -11,6 +11,7 @@ use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
 use client_core::{Account, MailboxClient};
+use conversations::{hex_id, Event, Participant};
 use pq_crypto::{envelope, PublicKey, SecretKey};
 
 #[derive(Parser)]
@@ -101,6 +102,71 @@ enum Command {
     Verify {
         /// The file to check.
         file: PathBuf,
+    },
+    /// Conversations (MLS, spec/06). Each command reads and writes conversation
+    /// frames (.klcm) as files; carry them with `send` and `collect`.
+    Chat {
+        #[command(subcommand)]
+        action: ChatAction,
+    },
+}
+
+#[derive(Subcommand)]
+enum ChatAction {
+    /// Write a key package, to give to someone who will add you to a conversation.
+    KeyPackage {
+        /// Output file (.klcm). Each key package can be used once.
+        #[arg(long)]
+        out: PathBuf,
+    },
+    /// Start a conversation with only you in it; prints its id.
+    Create,
+    /// List your conversations and their members.
+    List,
+    /// Add people to a conversation from their key packages.
+    Add {
+        /// Conversation id (hex).
+        id: String,
+        /// Key packages (.klcm) of the people to add.
+        #[arg(required = true)]
+        key_packages: Vec<PathBuf>,
+        /// Where to write the commit, for the existing members.
+        #[arg(long)]
+        commit: PathBuf,
+        /// Where to write the welcome, for the new members.
+        #[arg(long)]
+        welcome: PathBuf,
+    },
+    /// Join a conversation from a welcome; prints its id.
+    Join {
+        /// The welcome (.klcm).
+        welcome: PathBuf,
+    },
+    /// Remove people from a conversation.
+    Remove {
+        /// Conversation id (hex).
+        id: String,
+        /// Addresses (kem1…) to remove.
+        #[arg(required = true)]
+        addresses: Vec<String>,
+        /// Where to write the commit, for every member including the removed ones.
+        #[arg(long)]
+        out: PathBuf,
+    },
+    /// Encrypt a message for a conversation's members.
+    Send {
+        /// Conversation id (hex).
+        id: String,
+        /// The message text.
+        text: String,
+        /// Where to write the message frame, for every other member.
+        #[arg(long)]
+        out: PathBuf,
+    },
+    /// Process a message or commit frame and print what it says.
+    Receive {
+        /// The frame (.klcm).
+        frame: PathBuf,
     },
 }
 
@@ -304,8 +370,119 @@ fn run(cli: Cli) -> Result<()> {
             );
         }
         Command::Verify { file } => verify(&fs::read(file)?)?,
+        Command::Chat { action } => chat(&home(home_dir)?, action)?,
     }
     Ok(())
+}
+
+/// Where the conversation state is kept, next to the identity key.
+const CHAT_STATE: &str = "conversations.klcs";
+
+fn chat(dir: &Path, action: ChatAction) -> Result<()> {
+    let account = Account::open(dir)?;
+    let state_path = dir.join(CHAT_STATE);
+    let me = match fs::read(&state_path) {
+        Ok(state) => Participant::from_state(account.identity_key(), &state)?,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Participant::new(account.identity_key())?,
+        Err(e) => return Err(e.into()),
+    };
+    let id = |s: &str| hex::decode(s).map_err(|_| "conversation id must be hexadecimal");
+    match action {
+        ChatAction::KeyPackage { out } => {
+            write_new(&out, &me.key_package()?)?;
+            eprintln!("key package for {}: {}", me.address(), out.display());
+        }
+        ChatAction::Create => println!("{}", hex_id(&me.create()?.id())),
+        ChatAction::List => {
+            for c in me.conversations() {
+                let members = me.conversation(&c)?.members();
+                println!("{}  ({} members)", hex_id(&c), members.len());
+                for m in members {
+                    let you = if m == me.address() { "  (you)" } else { "" };
+                    println!("  {m}{you}");
+                }
+            }
+        }
+        ChatAction::Add {
+            id: c,
+            key_packages,
+            commit,
+            welcome,
+        } => {
+            let kps = key_packages
+                .iter()
+                .map(fs::read)
+                .collect::<io::Result<Vec<_>>>()?;
+            let mut conv = me.conversation(&id(&c)?)?;
+            let (cm, wl) = conv.add(&me, &kps)?;
+            write_new(&commit, &cm)?;
+            write_new(&welcome, &wl)?;
+            eprintln!(
+                "added {}; send {} to the new members and {} to the others",
+                kps.len(),
+                welcome.display(),
+                commit.display()
+            );
+        }
+        ChatAction::Join { welcome } => {
+            let conv = me.join(&fs::read(welcome)?)?;
+            println!("{}", hex_id(&conv.id()));
+            for m in conv.members() {
+                eprintln!("  member {m}");
+            }
+        }
+        ChatAction::Remove {
+            id: c,
+            addresses,
+            out,
+        } => {
+            let who = addresses
+                .iter()
+                .map(|a| a.parse())
+                .collect::<std::result::Result<Vec<pq_crypto::Address>, _>>()?;
+            let commit = me.conversation(&id(&c)?)?.remove(&me, &who)?;
+            write_new(&out, &commit)?;
+            eprintln!(
+                "removed {}; send {} to every member, removed ones included",
+                who.len(),
+                out.display()
+            );
+        }
+        ChatAction::Send { id: c, text, out } => {
+            let frame = me.conversation(&id(&c)?)?.send(&me, text.as_bytes())?;
+            write_new(&out, &frame)?;
+        }
+        ChatAction::Receive { frame } => match me.receive(&fs::read(frame)?)? {
+            (c, Event::Message { from, body }) => {
+                println!(
+                    "[{}] {from}: {}",
+                    hex_id(&c),
+                    String::from_utf8_lossy(&body)
+                );
+            }
+            (c, Event::Membership { added, removed }) => {
+                for a in added {
+                    println!("[{}] added {a}", hex_id(&c));
+                }
+                for a in removed {
+                    println!("[{}] removed {a}", hex_id(&c));
+                }
+            }
+            (c, Event::Removed) => println!("[{}] you were removed", hex_id(&c)),
+        },
+    }
+    save_secret(&state_path, &me.state()?)?;
+    Ok(())
+}
+
+/// Replaces a file atomically (write a temporary file, then rename), readable
+/// only by the owner on Unix.
+fn save_secret(path: &Path, data: &[u8]) -> io::Result<()> {
+    let tmp = with_suffix(path, "tmp");
+    let _ = fs::remove_file(&tmp);
+    write_new_secret(&tmp, data)?;
+    OpenOptions::new().write(true).open(&tmp)?.sync_all()?;
+    fs::rename(&tmp, path)
 }
 
 fn with_suffix(name: &Path, ext: &str) -> PathBuf {

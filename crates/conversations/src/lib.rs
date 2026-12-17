@@ -19,13 +19,20 @@
 //! (spec/05), encrypted again to the recipient's one-time receive key; see the
 //! `over_mailboxes` test.
 //!
+//! **State.** A [`Participant`] keeps every secret MLS needs (key package keys,
+//! group secrets) in memory. [`Participant::state`] encodes it, with the list of
+//! conversations, for the caller to store; [`Participant::from_state`] restores
+//! it. The encoding holds secrets and must be stored like the identity key.
+//!
 //! [OpenMLS]: https://github.com/openmls/openmls
 
-use std::collections::BTreeSet;
+use std::cell::RefCell;
+use std::collections::{BTreeMap, BTreeSet};
 
 use openmls::prelude::tls_codec::{Deserialize as _, Serialize as _};
 use openmls::prelude::*;
-use openmls_libcrux_crypto::Provider;
+use openmls_libcrux_crypto::CryptoProvider;
+use openmls_memory_storage::MemoryStorage;
 use openmls_traits::signatures::{Signer, SignerError};
 use openmls_traits::OpenMlsProvider;
 use pq_crypto::{Address, IdentityKey, VerifyingKey};
@@ -47,9 +54,20 @@ pub enum Error {
     /// The address is not a member of the conversation.
     #[error("{0} is not a member")]
     NotMember(Address),
+    /// No conversation with this id.
+    #[error("no conversation {}", hex_id(.0))]
+    UnknownConversation(Vec<u8>),
+    /// A saved state is malformed or belongs to another identity.
+    #[error("bad conversation state: {0}")]
+    BadState(&'static str),
     /// An error from OpenMLS (message processing, commits, key packages).
     #[error("MLS: {0}")]
     Mls(String),
+}
+
+/// A conversation id in hexadecimal, as shown to people.
+pub fn hex_id(id: &[u8]) -> String {
+    id.iter().map(|b| format!("{b:02x}")).collect()
 }
 
 fn mls<E: std::fmt::Debug>(e: E) -> Error {
@@ -159,14 +177,39 @@ fn bound_address(credential: &Credential, signature_key: &[u8]) -> Result<Addres
     Ok(address)
 }
 
-/// One account taking part in conversations: its identity key and its MLS state.
-///
-/// The MLS state (key package secrets, group secrets) is kept in memory in this
-/// version; persistence comes with the app.
+/// The OpenMLS provider: libcrux for cryptography and randomness, and an
+/// in-memory key-value store that [`Participant::state`] can encode.
+struct Store {
+    crypto: CryptoProvider,
+    storage: MemoryStorage,
+}
+
+impl OpenMlsProvider for Store {
+    type CryptoProvider = CryptoProvider;
+    type RandProvider = CryptoProvider;
+    type StorageProvider = MemoryStorage;
+
+    fn storage(&self) -> &MemoryStorage {
+        &self.storage
+    }
+    fn crypto(&self) -> &CryptoProvider {
+        &self.crypto
+    }
+    fn rand(&self) -> &CryptoProvider {
+        &self.crypto
+    }
+}
+
+/// Magic and version of the state encoding ([`Participant::state`]).
+const STATE_MAGIC: [u8; 5] = *b"KLCS\x01";
+
+/// One account taking part in conversations: its identity key, its MLS state
+/// and the ids of its conversations.
 pub struct Participant {
     identity: IdentityKey,
-    provider: Provider,
+    provider: Store,
     credential: CredentialWithKey,
+    conversations: RefCell<BTreeSet<Vec<u8>>>,
 }
 
 impl Participant {
@@ -180,9 +223,128 @@ impl Participant {
         };
         Ok(Self {
             identity,
-            provider: Provider::new().map_err(mls)?,
+            provider: Store {
+                crypto: CryptoProvider::new().map_err(mls)?,
+                storage: MemoryStorage::default(),
+            },
             credential,
+            conversations: RefCell::new(BTreeSet::new()),
         })
+    }
+
+    /// Restores a participant from [`Self::state`]. The state must have been
+    /// saved by the same identity.
+    pub fn from_state(identity: &IdentityKey, state: &[u8]) -> Result<Self> {
+        let p = Self::new(identity)?;
+        let mut r = state;
+        let take = |r: &mut &[u8], n: usize| -> Result<Vec<u8>> {
+            if r.len() < n {
+                return Err(Error::BadState("truncated"));
+            }
+            let (a, b) = r.split_at(n);
+            *r = b;
+            Ok(a.to_vec())
+        };
+        let len = |r: &mut &[u8]| -> Result<usize> {
+            Ok(u32::from_be_bytes(take(r, 4)?.try_into().unwrap()) as usize)
+        };
+        if take(&mut r, STATE_MAGIC.len())? != STATE_MAGIC {
+            return Err(Error::BadState("not a conversation state"));
+        }
+        if take(&mut r, 20)? != p.address().as_bytes() {
+            return Err(Error::BadState("saved by another identity"));
+        }
+        let mut ids = BTreeSet::new();
+        for _ in 0..len(&mut r)? {
+            let n = len(&mut r)?;
+            ids.insert(take(&mut r, n)?);
+        }
+        let mut values = std::collections::HashMap::new();
+        for _ in 0..len(&mut r)? {
+            let n = len(&mut r)?;
+            let key = take(&mut r, n)?;
+            let n = len(&mut r)?;
+            values.insert(key, take(&mut r, n)?);
+        }
+        if !r.is_empty() {
+            return Err(Error::BadState("trailing bytes"));
+        }
+        *p.provider.storage.values.write().map_err(mls)? = values;
+        *p.conversations.borrow_mut() = ids;
+        Ok(p)
+    }
+
+    /// Encodes the MLS state and the list of conversations, to store and pass
+    /// to [`Self::from_state`] later. It contains secrets.
+    ///
+    /// ```text
+    /// "KLCS" ‖ 0x01 ‖ address (20) ‖ u32 n ‖ n × (u32 len ‖ conversation id)
+    ///        ‖ u32 m ‖ m × (u32 len ‖ key ‖ u32 len ‖ value)      (big endian, keys sorted)
+    /// ```
+    pub fn state(&self) -> Result<Vec<u8>> {
+        let mut out = STATE_MAGIC.to_vec();
+        out.extend_from_slice(self.address().as_bytes());
+        let put = |out: &mut Vec<u8>, b: &[u8]| {
+            out.extend_from_slice(&(b.len() as u32).to_be_bytes());
+            out.extend_from_slice(b);
+        };
+        let ids = self.conversations.borrow();
+        out.extend_from_slice(&(ids.len() as u32).to_be_bytes());
+        for id in ids.iter() {
+            put(&mut out, id);
+        }
+        let values = self.provider.storage.values.read().map_err(mls)?;
+        let sorted: BTreeMap<_, _> = values.iter().collect();
+        out.extend_from_slice(&(sorted.len() as u32).to_be_bytes());
+        for (k, v) in sorted {
+            put(&mut out, k);
+            put(&mut out, v);
+        }
+        Ok(out)
+    }
+
+    /// The ids of this participant's conversations.
+    pub fn conversations(&self) -> Vec<Vec<u8>> {
+        self.conversations.borrow().iter().cloned().collect()
+    }
+
+    /// Loads a conversation by id.
+    pub fn conversation(&self, id: &[u8]) -> Result<Conversation> {
+        if !self.conversations.borrow().contains(id) {
+            return Err(Error::UnknownConversation(id.to_vec()));
+        }
+        let group = MlsGroup::load(&self.provider.storage, &GroupId::from_slice(id))
+            .map_err(mls)?
+            .ok_or_else(|| Error::UnknownConversation(id.to_vec()))?;
+        Ok(Conversation { group })
+    }
+
+    /// Processes a message frame for whichever conversation it belongs to.
+    /// Returns the conversation id and what happened. When this participant was
+    /// removed, the conversation and its secrets are deleted.
+    pub fn receive(&self, frame: &[u8]) -> Result<(Vec<u8>, Event)> {
+        let id = Frame::parse(frame, FrameKind::Message)?
+            .try_into_protocol_message()
+            .map_err(mls)?
+            .group_id()
+            .as_slice()
+            .to_vec();
+        let mut c = self.conversation(&id)?;
+        let event = c.receive(self, frame)?;
+        if event == Event::Removed {
+            self.forget(&mut c)?;
+        }
+        Ok((id, event))
+    }
+
+    /// Deletes a conversation and its secrets from this participant's state.
+    pub fn forget(&self, conversation: &mut Conversation) -> Result<()> {
+        conversation
+            .group
+            .delete(&self.provider.storage)
+            .map_err(mls)?;
+        self.conversations.borrow_mut().remove(&conversation.id());
+        Ok(())
     }
 
     /// This participant's address.
@@ -222,7 +384,9 @@ impl Participant {
             self.credential.clone(),
         )
         .map_err(mls)?;
-        Ok(Conversation { group })
+        let c = Conversation { group };
+        self.conversations.borrow_mut().insert(c.id());
+        Ok(c)
     }
 
     /// Joins a conversation from a welcome frame. Every member's credential must
@@ -241,6 +405,7 @@ impl Participant {
             .map_err(mls)?;
         let conversation = Conversation { group };
         conversation.check_members()?;
+        self.conversations.borrow_mut().insert(conversation.id());
         Ok(conversation)
     }
 }

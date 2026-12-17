@@ -132,6 +132,9 @@ jobs:
       # attestation stored by a 4-validator chain. The formal models run in the
       # job above, so they are skipped here.
       - run: nix develop -c env SKIP_MODELS=1 scripts/phase1-gate.sh
+      # A group conversation with the `kemloop chat` commands, every frame carried
+      # as a mailbox packet through 3 local nodes; a removed member cannot read on.
+      - run: nix develop -c scripts/chat-demo.sh
 
   go:
     name: Go chain (tests, govulncheck)
