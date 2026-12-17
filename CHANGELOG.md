@@ -5,6 +5,7 @@ All notable changes to this repository are documented here. The format follows [
 ## [Unreleased]
 
 ### Added
+- Phase 2: `kemloop device new|link|install|show` link a device by the QR code of its key fingerprint (rendered in the terminal with the `qrcode` crate); `Account` supports linked devices (`device.klik` + `device.kldc`); `kemloop chat list` shows devices and `kemloop chat unlink` removes one. `scripts/chat-demo.sh` now links a laptop, delivers a message to both devices and unlinks it.
 - Phase 2: several devices per account. `pq_crypto::DeviceCertificate` (`KLDC`, spec/01 §6): a device key signed by the identity key. Conversations accept a device certificate as a member's credential (spec/06 v0.2 §2), list devices, and unlink one device. New vectors `device-v1.json` (checked by `pq-crypto`, by the chain with Cloudflare CIRCL byte for byte, and by the new `tools/check_device.py` in CI); `conversations-v1.json` gained a device key package and a forged one. ADR 0009 (proposed).
 - Phase 2: conversations keep their state between runs (`Participant::state` / `from_state`, format `KLCS` v1, bound to the identity), load by id, and route a received frame to its conversation. New `kemloop chat` commands (`key-package`, `create`, `list`, `add`, `join`, `remove`, `send`, `receive`) with the state in `conversations.klcs`. `scripts/chat-demo.sh` runs a three-person conversation with a removal through three local mailbox nodes, every frame carried as a packet; CI runs it in the end-to-end job.
 - Phase 2: specification chapter 06 (conversations) v0.1: MLS profile, identity binding, `KLCM` frames, transport over mailboxes. New vectors `conversations-v1.json` (frames, key packages, a forged key package, a two-person transcript), checked by `crates/conversations`, by the chain's tests (key package signatures with Cloudflare CIRCL) and by the new `tools/check_conversations.py`, run in CI.
@@ -49,6 +50,8 @@ All notable changes to this repository are documented here. The format follows [
 - `CHANGELOG.md` (this file).
 
 ### Changed
+- ADR 0009 (device keys) accepted by the project lead.
+- Receipts are signed with the key of the device that sends them (on a linked device, its device key).
 - ADR 0008 (MLS suite and identity binding) accepted by the project lead.
 - Deployment plan: lean launch first. The phase 2 testnet starts on 2–3 low-cost servers with validators and mailbox nodes together (target under USD 100 per month), Android only at first, audits before mainnet funded with grants; the full layout stays as the target for scaling (`docs/deployment-and-gaps.md` §2.0, `PLAN.md`, milestones).
 - `spec/00`, `01`, `03`, `04` updated with the phase 1 encodings: new magics `KLVK`, `KLIK`, `KLFR`; suites `0x0101` (now stable) and `0x0301`; address derivation now follows the Cosmos SDK (was a domain-separated SHA3-256 draft).

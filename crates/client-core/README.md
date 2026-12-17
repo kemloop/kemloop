@@ -16,8 +16,11 @@ Account directory:
 identity.klik            identity secret key (KLIK), mode 0600
 receive/<fp>.klsk        receive secret keys, named by fingerprint, mode 0600; deleted after use
 attestations/<id>.klat   collected attestations, kept for submission to the chain
+conversations.klcs       conversation state (written by `kemloop chat`), mode 0600
 ```
 
-Planned: signed receive-key batches on the chain (spec/01 §3), OpenMLS conversations (phase 2), light verification of the chain, wallet (phase 4), encrypted key storage (recovery).
+A linked device (ADR 0009) holds `device.klik` (its own key) and `device.kldc` (its certificate, signed by the identity key) instead of `identity.klik`. `Account::create_device` and `Account::install_certificate` set it up; `Account::certify_device` issues a certificate on the device that holds the identity key. A linked device has the account's address; it signs receipts and attestations with its device key until phase 3 ties those to the account.
+
+Planned: signed receive-key batches on the chain (spec/01 §3), light verification of the chain, wallet (phase 4), encrypted key storage (recovery).
 
 Test: `tests/send_collect.rs` (two accounts, three local nodes).

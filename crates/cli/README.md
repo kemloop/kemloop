@@ -63,8 +63,25 @@ The state (MLS secrets and the list of conversations) is kept in `conversations.
 
 [`scripts/chat-demo.sh`](../../scripts/chat-demo.sh) runs a whole group conversation on one machine: three mailbox nodes, three accounts, every frame carried as a packet, and a member removed who then cannot read the next message. CI runs it.
 
+## Several devices (phase 2)
+
+A second device gets its own key, certified by the device that holds the identity key ([ADR 0009](../../docs/adr/0009-device-keys.md)):
+
+```sh
+# On the new device (a new account directory): prints a QR code with the key fingerprint
+kemloop --home ~/.kemloop device new --out laptop.klvk
+# On the device with the identity key: check the carried key against the scanned QR text
+kemloop device link laptop.klvk --fingerprint kemloop:link:3f9a… --out laptop.kldc
+# Back on the new device
+kemloop device install laptop.kldc
+kemloop device show                        # same address, its own device fingerprint
+```
+
+Then the new device sends a key package (`chat key-package`) and any device of the account adds it to each conversation (`chat add`). `chat list` shows every device; `chat unlink <id> <fingerprint> --out commit` removes one device (for example a lost phone) while the account stays a member. `scripts/chat-demo.sh` covers linking, a message reaching both devices, and unlinking.
+
 ## Limits
 
 - Secret keys and the conversation state are stored **unencrypted** (file mode 0600). Passphrase protection arrives with the `recovery` crate.
+- A linked device signs receipts and attestations with its device key, not the identity key, until phase 3.
 - Conversation frames are carried by hand (receive keys and receipts are exchanged out of band); the app automates this.
 - Whole files are held in memory; single packets are limited to 64 MiB (streaming suite planned).
