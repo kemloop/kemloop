@@ -9,7 +9,7 @@ use libcrux_ml_kem::mlkem768::{self, MlKem768Ciphertext};
 use zeroize::Zeroizing;
 
 use crate::envelope::MLKEM768_CT_LEN;
-use crate::{Error, IdentityKey, PublicKey, SecretKey, Signature};
+use crate::{DeviceCertificate, Error, IdentityKey, PublicKey, SecretKey, Signature, VerifyingKey};
 
 /// Raw ML-KEM-768 encapsulation with explicit randomness `m` (FIPS 203, ML-KEM.Encaps_internal).
 pub fn mlkem768_encapsulate_derandomized(
@@ -68,4 +68,15 @@ pub fn mldsa65_sign_derandomized(
 pub fn mldsa65_expanded_signing_key(key: &IdentityKey) -> Zeroizing<Vec<u8>> {
     let _ = key.signing_key();
     Zeroizing::new(key.expanded().to_vec())
+}
+
+/// [`DeviceCertificate::issue`] with explicit signing randomness `rnd` (all zeros:
+/// deterministic), for test vectors.
+pub fn device_certificate_derandomized(
+    account: &IdentityKey,
+    device_key: &VerifyingKey,
+    issued_at: u64,
+    rnd: [u8; 32],
+) -> Result<DeviceCertificate, Error> {
+    DeviceCertificate::issue_with_randomness(account, device_key, issued_at, rnd)
 }

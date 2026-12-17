@@ -65,6 +65,23 @@ func varintVec(b []byte) []byte {
 	}
 }
 
+// boundAccount applies the identity binding of spec/06 §2: a 20-byte
+// credential must be the address of the signature key; a longer one must be a
+// device certificate (spec/01 §6), signed by the account key, that certifies
+// the signature key. It returns the account address.
+func boundAccount(credential, sigKey []byte) ([]byte, bool) {
+	if len(credential) == 20 {
+		h := sha256.Sum256(sigKey)
+		return credential, bytes.Equal(h[:20], credential)
+	}
+	accountKey, ok := checkKLDC(credential, []byte("kemloop/device/v1"))
+	if !ok || !bytes.Equal(credential[7+mldsa65.PublicKeySize:7+2*mldsa65.PublicKeySize], sigKey) {
+		return nil, false
+	}
+	h := sha256.Sum256(accountKey)
+	return h[:20], true
+}
+
 // signContent is the SignContent of RFC 9420 §5.1.2 (SignWithLabel).
 func signContent(label string, content []byte) []byte {
 	return append(varintVec([]byte("MLS 1.0 "+label)), varintVec(content)...)
@@ -75,8 +92,9 @@ func signContent(label string, content []byte) []byte {
 // with the Rust crates: it parses each key package from RFC 9420 alone,
 // verifies the leaf node and key package signatures with Cloudflare CIRCL
 // (ML-DSA-65, empty context), and checks the Kemloop identity binding of
-// spec/06: the credential identity is SHA-256(signature key)[0..20], the same
-// address the chain registers in x/identity.
+// spec/06 §2: the credential is SHA-256(signature key)[0..20], the same address
+// the chain registers in x/identity, or a device certificate for the signature
+// key, whose signature is verified here too.
 func TestKeyPackageVectors(t *testing.T) {
 	kps, at := vectors.ConversationKeyPackages(t)
 	if len(kps) == 0 {
@@ -123,8 +141,8 @@ func TestKeyPackageVectors(t *testing.T) {
 			t.Errorf("%s: lifetime does not cover generation time", kp.Name)
 		}
 
-		if !bytes.Equal(sigKey, kp.SignatureKey) || !bytes.Equal(identity, kp.Address) {
-			t.Fatalf("%s: signature key or identity differs from the stated one", kp.Name)
+		if !bytes.Equal(sigKey, kp.SignatureKey) || !bytes.Equal(identity, kp.Credential) {
+			t.Fatalf("%s: signature key or credential differs from the stated one", kp.Name)
 		}
 		var pk mldsa65.PublicKey
 		if err := pk.UnmarshalBinary(sigKey); err != nil {
@@ -138,9 +156,12 @@ func TestKeyPackageVectors(t *testing.T) {
 		if !mldsa65.Verify(&pk, signContent("KeyPackageTBS", kpTBS), nil, kpSig) {
 			t.Errorf("%s: key package signature does not verify", kp.Name)
 		}
-		h := sha256.Sum256(sigKey)
-		if bound := bytes.Equal(h[:20], identity); bound != kp.Valid {
+		account, bound := boundAccount(identity, sigKey)
+		if bound != kp.Valid {
 			t.Errorf("%s: identity binding is %v, want %v", kp.Name, bound, kp.Valid)
+		}
+		if bound && !bytes.Equal(account, kp.Address) {
+			t.Errorf("%s: credential speaks for %x, want %x", kp.Name, account, kp.Address)
 		}
 	}
 }

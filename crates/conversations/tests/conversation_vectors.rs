@@ -25,7 +25,7 @@ use openmls::prelude::tls_codec::{Deserialize as _, Serialize as _};
 use openmls::prelude::*;
 use openmls_traits::signatures::{Signer, SignerError};
 use openmls_traits::OpenMlsProvider;
-use pq_crypto::IdentityKey;
+use pq_crypto::{hazmat, DeviceCertificate, IdentityKey};
 use serde_json::{json, Value};
 
 const PATH: &str = concat!(
@@ -97,12 +97,30 @@ impl Signer for RawSigner {
     }
 }
 
-/// A key package signed by Mallory's key whose credential claims `victim`.
-fn forged_key_package(victim: &[u8]) -> Vec<u8> {
+/// Seed of Alice's laptop key, certified in `device-v1.json` (issued at 1 800 000 000).
+const LAPTOP_SEED: [u8; 32] = [0xd1; 32];
+const DEVICES: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../spec/test-vectors/kemloop/device-v1.json"
+);
+
+fn laptop_certificate() -> DeviceCertificate {
+    hazmat::device_certificate_derandomized(
+        &IdentityKey::from_seed(&ALICE_SEED),
+        &IdentityKey::from_seed(&LAPTOP_SEED).verifying_key(),
+        1_800_000_000,
+        [0; 32],
+    )
+    .unwrap()
+}
+
+/// A key package signed by Mallory's key whose credential is `claim` (an
+/// address or a device certificate that is not Mallory's).
+fn forged_key_package(claim: &[u8]) -> Vec<u8> {
     let mallory = RawSigner(IdentityKey::from_seed(&MALLORY_SEED));
     let provider = openmls_libcrux_crypto::Provider::new().unwrap();
     let forged = CredentialWithKey {
-        credential: BasicCredential::new(victim.to_vec()).into(),
+        credential: BasicCredential::new(claim.to_vec()).into(),
         signature_key: mallory.0.verifying_key().as_raw().to_vec().into(),
     };
     let bundle = KeyPackage::builder()
@@ -126,6 +144,13 @@ fn generate() -> Value {
     let alice_kp = alice.key_package().unwrap();
     let bob_kp = bob.key_package().unwrap();
     let forged = forged_key_package(alice.address().as_bytes());
+    let laptop_key = IdentityKey::from_seed(&LAPTOP_SEED);
+    let cert = laptop_certificate();
+    let laptop_kp = Participant::new_device(&laptop_key, &cert)
+        .unwrap()
+        .key_package()
+        .unwrap();
+    let forged_device = forged_key_package(&cert.to_bytes());
 
     let mut a = alice.create().unwrap();
     let (commit, welcome) = a.add(&alice, std::slice::from_ref(&bob_kp)).unwrap();
@@ -154,6 +179,7 @@ fn generate() -> Value {
             "name": name,
             "identity_seed": hex::encode(seed),
             "address_hex": hex::encode(key.verifying_key().address().as_bytes()),
+            "credential": hex::encode(key.verifying_key().address().as_bytes()),
             "signature_key": hex::encode(key.verifying_key().as_raw()),
             "frame": hex::encode(frame),
             "valid": true,
@@ -167,9 +193,30 @@ fn generate() -> Value {
         &forged,
     );
     forged_entry["address_hex"] = json!(hex::encode(alice.address().as_bytes()));
+    forged_entry["credential"] = json!(hex::encode(alice.address().as_bytes()));
     forged_entry["valid"] = json!(false);
+    let device_entry = |name: &str, seed: &[u8; 32], frame: &[u8], valid: bool| {
+        let key = IdentityKey::from_seed(seed);
+        let mut v = kp(name, seed, &key, frame);
+        v["address_hex"] = json!(hex::encode(alice.address().as_bytes()));
+        v["credential"] = json!(hex::encode(cert.to_bytes()));
+        v["valid"] = json!(valid);
+        v
+    };
+    let laptop_entry = device_entry(
+        "alice's laptop: device key d1, credential = its certificate from device-v1.json",
+        &LAPTOP_SEED,
+        &laptop_kp,
+        true,
+    );
+    let forged_device_entry = device_entry(
+        "forged: signed by mallory, carries alice's laptop certificate",
+        &MALLORY_SEED,
+        &forged_device,
+        false,
+    );
     json!({
-        "description": "Kemloop conversations v1 (spec/06-conversations.md): KLCM frames, MLS key packages under suite 0x0401 (MLS_192_MLKEM768_AES256GCM_SHA384_MLDSA65, MLS code point 0x0021) whose basic credential is the member's address, a forged key package that must be refused, and a two-person transcript. MLS output is randomised, so the key packages and the transcript are checked for validity and structure, not reproduced.",
+        "description": "Kemloop conversations v1 (spec/06-conversations.md): KLCM frames, MLS key packages under suite 0x0401 (MLS_192_MLKEM768_AES256GCM_SHA384_MLDSA65, MLS code point 0x0021) whose basic credential is the member's address or, for a linked device, its device certificate (KLDC, device-v1.json), forged key packages that must be refused, and a two-person transcript. MLS output is randomised, so the key packages and the transcript are checked for validity and structure, not reproduced.",
         "generator": "crates/conversations/tests/conversation_vectors.rs",
         "generated_at": now(),
         "mls_ciphersuite": u16::from(CIPHERSUITE),
@@ -178,6 +225,8 @@ fn generate() -> Value {
             kp("alice", &ALICE_SEED, &alice_key, &alice_kp),
             kp("bob (used in the transcript)", &BOB_SEED, &bob_key, &bob_kp),
             forged_entry,
+            laptop_entry,
+            forged_device_entry,
         ],
         "transcript": {
             "group_id": hex::encode(a.id()),
@@ -239,9 +288,17 @@ fn check(v: &Value) {
             key.verifying_key().as_raw()
         );
         let basic = BasicCredential::try_from(leaf.credential().clone()).unwrap();
-        assert_eq!(basic.identity(), unhex(&c["address_hex"]));
-        // Kemloop-level validity: the address is derived from the signature key.
-        let bound = basic.identity() == key.verifying_key().address().as_bytes();
+        assert_eq!(basic.identity(), unhex(&c["credential"]));
+        // Kemloop-level validity (spec/06 §2): the credential is the address of
+        // the signature key, or a certificate for the signature key.
+        let vk = key.verifying_key();
+        let bound = if basic.identity().len() == 20 {
+            basic.identity() == vk.address().as_bytes()
+        } else {
+            let cert = DeviceCertificate::from_bytes(basic.identity()).unwrap();
+            assert_eq!(cert.account().as_bytes().to_vec(), unhex(&c["address_hex"]));
+            cert.device_key() == &vk
+        };
         assert_eq!(bound, c["valid"].as_bool().unwrap(), "{}", c["name"]);
         if !bound {
             let mut g = alice.create().unwrap();
@@ -310,4 +367,21 @@ fn signature_keys_match_identity_vectors() {
             }
         }
     }
+}
+
+#[test]
+fn device_credential_matches_device_vectors() {
+    let devices: Value = serde_json::from_str(&std::fs::read_to_string(DEVICES).unwrap()).unwrap();
+    assert_eq!(
+        devices["valid"][0]["kldc"].as_str().unwrap(),
+        hex::encode(laptop_certificate().to_bytes())
+    );
+    let stored: Value = serde_json::from_str(&std::fs::read_to_string(PATH).unwrap()).unwrap();
+    let laptop = stored["key_packages"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c["identity_seed"] == hex::encode(LAPTOP_SEED))
+        .unwrap();
+    assert_eq!(laptop["credential"], devices["valid"][0]["kldc"]);
 }

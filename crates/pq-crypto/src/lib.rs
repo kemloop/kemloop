@@ -6,6 +6,7 @@
 //!
 //! * `0x0101`, **ML-DSA-65** (FIPS 204) signatures for identities, receipts and
 //!   attestations (module [`sign`]), and account [addresses](address);
+//!   [device certificates](device) (`KLDC`) use the same suite;
 //! * `0x0001`, envelopes (module [`envelope`]):
 //!
 //! * **ML-KEM-768** (FIPS 203) to agree on a fresh shared secret with the recipient,
@@ -35,6 +36,7 @@
 #![forbid(unsafe_code)]
 
 pub mod address;
+pub mod device;
 pub mod envelope;
 mod error;
 pub mod hazmat;
@@ -43,6 +45,7 @@ pub mod sign;
 mod suite;
 
 pub use address::Address;
+pub use device::DeviceCertificate;
 pub use error::Error;
 pub use keys::{PublicKey, SecretKey};
 pub use sign::{IdentityKey, Signature, VerifyingKey};

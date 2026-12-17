@@ -12,3 +12,4 @@ Each important technical decision has a file `NNNN-title.md` with: context, deci
 | [0006](0006-envelope-format.md) | Envelope format v1 | Accepted |
 | [0007](0007-addresses.md) | Account addresses follow the Cosmos SDK derivation | Accepted |
 | [0008](0008-mls-suite-and-identity-binding.md) | MLS cipher suite and identity binding for conversations | Accepted |
+| [0009](0009-device-keys.md) | Device keys certified by the identity key | Proposed |

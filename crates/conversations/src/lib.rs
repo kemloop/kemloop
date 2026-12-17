@@ -35,7 +35,7 @@ use openmls_libcrux_crypto::CryptoProvider;
 use openmls_memory_storage::MemoryStorage;
 use openmls_traits::signatures::{Signer, SignerError};
 use openmls_traits::OpenMlsProvider;
-use pq_crypto::{Address, IdentityKey, VerifyingKey};
+use pq_crypto::{Address, DeviceCertificate, IdentityKey, VerifyingKey};
 
 /// The MLS cipher suite: `MLS_192_MLKEM768_AES256GCM_SHA384_MLDSA65`
 /// (draft-ietf-mls-pq-ciphersuites; code point `0x0021` as implemented by OpenMLS
@@ -166,15 +166,46 @@ impl Frame {
     }
 }
 
-/// The address a credential claims, if it matches the signature key.
+/// The account a credential speaks for, if it is bound to the signature key
+/// (spec/06 §2): either the 20-byte address of the signature key itself (the
+/// identity key signs), or a device certificate (`KLDC`, spec/01 §6) signed by
+/// the account's identity key that certifies the signature key.
 fn bound_address(credential: &Credential, signature_key: &[u8]) -> Result<Address> {
     let basic = BasicCredential::try_from(credential.clone()).map_err(|_| Error::BadCredential)?;
     let vk = VerifyingKey::from_raw(signature_key).map_err(|_| Error::BadCredential)?;
-    let address = vk.address();
-    if basic.identity() != address.as_bytes() {
+    let id = basic.identity();
+    if id.len() == 20 {
+        let address = vk.address();
+        if id != address.as_bytes() {
+            return Err(Error::BadCredential);
+        }
+        return Ok(address);
+    }
+    let cert = DeviceCertificate::from_bytes(id).map_err(|_| Error::BadCredential)?;
+    if cert.device_key() != &vk {
         return Err(Error::BadCredential);
     }
-    Ok(address)
+    Ok(cert.account())
+}
+
+/// One device of a member: the account and the device's signature key
+/// fingerprint (SHA3-256).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Device {
+    /// The account the device speaks for.
+    pub account: Address,
+    /// SHA3-256 of the device's signature key (for the identity key itself, the
+    /// account's own fingerprint).
+    pub fingerprint: [u8; 32],
+}
+
+fn device_of(credential: &Credential, signature_key: &[u8]) -> Result<Device> {
+    let account = bound_address(credential, signature_key)?;
+    let vk = VerifyingKey::from_raw(signature_key).map_err(|_| Error::BadCredential)?;
+    Ok(Device {
+        account,
+        fingerprint: vk.fingerprint(),
+    })
 }
 
 /// The OpenMLS provider: libcrux for cryptography and randomness, and an
@@ -203,26 +234,44 @@ impl OpenMlsProvider for Store {
 /// Magic and version of the state encoding ([`Participant::state`]).
 const STATE_MAGIC: [u8; 5] = *b"KLCS\x01";
 
-/// One account taking part in conversations: its identity key, its MLS state
+/// One device of an account taking part in conversations: the key it signs
+/// with (the identity key, or a device key with its certificate), its MLS state
 /// and the ids of its conversations.
 pub struct Participant {
     identity: IdentityKey,
+    account: Address,
     provider: Store,
     credential: CredentialWithKey,
     conversations: RefCell<BTreeSet<Vec<u8>>>,
 }
 
 impl Participant {
-    /// A participant signing with `identity`.
+    /// A participant signing with the account's identity key.
     pub fn new(identity: &IdentityKey) -> Result<Self> {
-        let identity = IdentityKey::from_seed(identity.seed());
-        let vk = identity.verifying_key();
+        let address = identity.verifying_key().address();
+        Self::with_credential(identity, address, address.as_bytes().to_vec())
+    }
+
+    /// A participant on a linked device: it signs with `device_key`, and
+    /// `certificate` (signed by the account's identity key) proves that it
+    /// speaks for the account.
+    pub fn new_device(device_key: &IdentityKey, certificate: &DeviceCertificate) -> Result<Self> {
+        if certificate.device_key() != &device_key.verifying_key() {
+            return Err(Error::BadCredential);
+        }
+        Self::with_credential(device_key, certificate.account(), certificate.to_bytes())
+    }
+
+    fn with_credential(key: &IdentityKey, account: Address, identity: Vec<u8>) -> Result<Self> {
+        let identity_key = IdentityKey::from_seed(key.seed());
+        let vk = identity_key.verifying_key();
         let credential = CredentialWithKey {
-            credential: BasicCredential::new(vk.address().as_bytes().to_vec()).into(),
+            credential: BasicCredential::new(identity).into(),
             signature_key: vk.as_raw().to_vec().into(),
         };
         Ok(Self {
-            identity,
+            identity: identity_key,
+            account,
             provider: Store {
                 crypto: CryptoProvider::new().map_err(mls)?,
                 storage: MemoryStorage::default(),
@@ -235,7 +284,20 @@ impl Participant {
     /// Restores a participant from [`Self::state`]. The state must have been
     /// saved by the same identity.
     pub fn from_state(identity: &IdentityKey, state: &[u8]) -> Result<Self> {
-        let p = Self::new(identity)?;
+        Self::new(identity)?.restore(state)
+    }
+
+    /// Like [`Self::from_state`], for a linked device.
+    pub fn from_state_device(
+        device_key: &IdentityKey,
+        certificate: &DeviceCertificate,
+        state: &[u8],
+    ) -> Result<Self> {
+        Self::new_device(device_key, certificate)?.restore(state)
+    }
+
+    fn restore(self, state: &[u8]) -> Result<Self> {
+        let p = self;
         let mut r = state;
         let take = |r: &mut &[u8], n: usize| -> Result<Vec<u8>> {
             if r.len() < n {
@@ -347,9 +409,17 @@ impl Participant {
         Ok(())
     }
 
-    /// This participant's address.
+    /// The address of the account this participant speaks for.
     pub fn address(&self) -> Address {
-        self.identity.verifying_key().address()
+        self.account
+    }
+
+    /// This device: its account and signature key fingerprint.
+    pub fn device(&self) -> Device {
+        Device {
+            account: self.account,
+            fingerprint: self.identity.verifying_key().fingerprint(),
+        }
     }
 
     fn signer(&self) -> IdentitySigner<'_> {
@@ -447,12 +517,32 @@ impl Conversation {
         self.group.is_active()
     }
 
-    /// The members' addresses.
+    /// The members' addresses (one per account, however many devices it has).
     pub fn members(&self) -> BTreeSet<Address> {
         self.group
             .members()
             .filter_map(|m| bound_address(&m.credential, &m.signature_key).ok())
             .collect()
+    }
+
+    /// Every device in the conversation.
+    pub fn devices(&self) -> BTreeSet<Device> {
+        self.group
+            .members()
+            .filter_map(|m| device_of(&m.credential, &m.signature_key).ok())
+            .collect()
+    }
+
+    /// Removes one device (for example a lost phone) while the account's other
+    /// devices stay. Returns the commit frame, for every device that was a
+    /// member before, the removed one included.
+    pub fn unlink(&mut self, me: &Participant, device: &Device) -> Result<Vec<u8>> {
+        let leaf = self
+            .group
+            .members()
+            .find(|m| device_of(&m.credential, &m.signature_key).ok().as_ref() == Some(device))
+            .ok_or(Error::NotMember(device.account))?;
+        self.commit_removal(me, &[leaf.index])
     }
 
     fn check_members(&self) -> Result<()> {
@@ -496,21 +586,30 @@ impl Conversation {
         ))
     }
 
-    /// Removes members. Returns the commit frame, to send to everyone who was a
-    /// member before (the removed members learn they were removed).
+    /// Removes members, with all their devices. Returns the commit frame, to
+    /// send to everyone who was a member before (the removed members learn
+    /// they were removed).
     pub fn remove(&mut self, me: &Participant, who: &[Address]) -> Result<Vec<u8>> {
         let mut leaves = Vec::new();
         for a in who {
-            let leaf = self
-                .group
-                .members()
-                .find(|m| bound_address(&m.credential, &m.signature_key).ok() == Some(*a))
-                .ok_or(Error::NotMember(*a))?;
-            leaves.push(leaf.index);
+            let before = leaves.len();
+            leaves.extend(
+                self.group
+                    .members()
+                    .filter(|m| bound_address(&m.credential, &m.signature_key).ok() == Some(*a))
+                    .map(|m| m.index),
+            );
+            if leaves.len() == before {
+                return Err(Error::NotMember(*a));
+            }
         }
+        self.commit_removal(me, &leaves)
+    }
+
+    fn commit_removal(&mut self, me: &Participant, leaves: &[LeafNodeIndex]) -> Result<Vec<u8>> {
         let (commit, _welcome, _info) = self
             .group
-            .remove_members(&me.provider, &me.signer(), &leaves)
+            .remove_members(&me.provider, &me.signer(), leaves)
             .map_err(mls)?;
         self.group.merge_pending_commit(&me.provider).map_err(mls)?;
         Frame::out(FrameKind::Message, &commit)
