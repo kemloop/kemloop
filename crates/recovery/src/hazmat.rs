@@ -2,7 +2,6 @@
 //! nonce or random stream with real keys destroys their protection.
 
 use pq_crypto::IdentityKey;
-use rand_core::{CryptoRng, RngCore};
 
 use crate::backup::Cost;
 use crate::shares::Share;
@@ -20,12 +19,14 @@ pub fn backup_seal_with(
     crate::backup::seal_with(identity, passphrase, cost, salt, nonce)
 }
 
-/// [`crate::shares::split`] with an explicit random number generator.
-pub fn split_with_rng(
+/// [`crate::shares::split`] with an explicit source for the polynomial
+/// coefficients: `fill` is called `threshold − 1` times with a 32-byte buffer,
+/// the coefficients of x, x^2, … for each byte of the seed.
+pub fn split_with_random(
     identity: &IdentityKey,
     threshold: u8,
     count: u8,
-    rng: impl RngCore + CryptoRng,
+    fill: impl FnMut(&mut [u8]),
 ) -> Result<Vec<Share>> {
-    crate::shares::split_with(identity, threshold, count, rng)
+    crate::shares::split_with(identity, threshold, count, fill)
 }

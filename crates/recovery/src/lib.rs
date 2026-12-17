@@ -13,7 +13,7 @@
 //!   Argon2id (RFC 9106), to keep anywhere.
 //! * **Layer 2, threshold shares** ([`shares`], `KLSH`): the identity seed split
 //!   into `n` shares so that any `k` of them rebuild it (Shamir's secret sharing
-//!   over GF(2^8), constant time, with `vsss-rs`), to give to people or places
+//!   over GF(2^8), constant time, without lookup tables), to give to people or places
 //!   the user trusts. Fewer than `k` shares reveal nothing about the seed.
 //!
 //! Every recovered key is checked against the account address stored with it,
@@ -25,6 +25,7 @@
 #![forbid(unsafe_code)]
 
 pub mod backup;
+mod gf256;
 pub mod hazmat;
 pub mod shares;
 pub mod transfer;

@@ -17,9 +17,9 @@ let identity = recovery::shares::combine(&shares[..3])?;
 ```
 
 - Every recovered key is checked against the address stored with it: a wrong passphrase, a corrupted file or shares of two accounts give an error, never another identity.
-- Argon2id from RustCrypto's `argon2`; Shamir over GF(2^8) from `vsss-rs` (constant time). A wrong passphrase and a changed backup give the same error.
+- Argon2id from RustCrypto's `argon2`; Shamir over GF(2^8) in `src/gf256.rs` and `src/shares.rs` (constant time, no lookup tables; `vsss-rs` was dropped, see ADR 0010). A wrong passphrase and a changed backup give the same error.
 - A backup with its passphrase, or `k` shares, control the account: keep them as carefully as the device.
 
-Tests: `tests/recovery.rs` (transfer, wrong passphrase, tampering, cost limits, every 3-of-5 subset, missing, repeated, mixed and corrupted shares) and `tests/recovery_vectors.rs` (generates and checks `spec/test-vectors/kemloop/recovery-v1.json`).
+Tests: unit tests of the field (FIPS 197 values, every inverse), `tests/recovery.rs` (transfer, wrong passphrase, tampering, cost limits, every 3-of-5 subset, missing, repeated, mixed and corrupted shares) and `tests/recovery_vectors.rs` (generates and checks `spec/test-vectors/kemloop/recovery-v1.json`).
 
 Not audited. Do not protect real data with it yet.

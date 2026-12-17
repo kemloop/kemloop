@@ -14,11 +14,9 @@
 //! shares of different accounts; the rebuilt key must match the address.
 
 use pq_crypto::{Address, IdentityKey};
-use rand_core::{CryptoRng, RngCore};
-use vsss_rs::Gf256;
 use zeroize::Zeroizing;
 
-use crate::{check_prefix, prefix, Error, Result};
+use crate::{check_prefix, gf256, prefix, Error, Result};
 
 /// Magic bytes of a share.
 pub const MAGIC: [u8; 4] = *b"KLSH";
@@ -80,63 +78,52 @@ impl Share {
     }
 }
 
-/// The operating system's random number generator, for `vsss-rs`.
-struct OsRng;
-
-impl RngCore for OsRng {
-    fn next_u32(&mut self) -> u32 {
-        let mut b = [0u8; 4];
-        self.fill_bytes(&mut b);
-        u32::from_le_bytes(b)
-    }
-    fn next_u64(&mut self) -> u64 {
-        let mut b = [0u8; 8];
-        self.fill_bytes(&mut b);
-        u64::from_le_bytes(b)
-    }
-    fn fill_bytes(&mut self, dest: &mut [u8]) {
-        getrandom::fill(dest).expect("operating system random number generator failed");
-    }
-    fn try_fill_bytes(&mut self, dest: &mut [u8]) -> std::result::Result<(), rand_core::Error> {
-        getrandom::fill(dest).map_err(|_| {
-            rand_core::Error::from(
-                core::num::NonZeroU32::new(rand_core::Error::CUSTOM_START).unwrap(),
-            )
-        })
-    }
+/// Fills `buf` from the operating system's random number generator.
+fn os_random(buf: &mut [u8]) {
+    getrandom::fill(buf).expect("operating system random number generator failed");
 }
-impl CryptoRng for OsRng {}
 
 pub(crate) fn split_with(
     identity: &IdentityKey,
     threshold: u8,
     count: u8,
-    rng: impl RngCore + CryptoRng,
+    mut fill: impl FnMut(&mut [u8]),
 ) -> Result<Vec<Share>> {
     if threshold < 2 || count < threshold {
         return Err(Error::BadParameters);
     }
     let account = identity.verifying_key().address();
-    let raw = Gf256::split_array(threshold as usize, count as usize, identity.seed(), rng)
-        .map_err(|_| Error::BadParameters)?;
-    raw.into_iter()
-        .map(|mut s| {
-            let share = Share {
+    // coefficients[j][i] is the coefficient of x^(j+1) in the polynomial of byte i.
+    let mut coefficients = Zeroizing::new(vec![[0u8; 32]; threshold as usize - 1]);
+    for c in coefficients.iter_mut() {
+        fill(c);
+    }
+    let seed = identity.seed();
+    Ok((1..=count)
+        .map(|x| {
+            let mut y = Zeroizing::new([0u8; 32]);
+            for (i, out) in y.iter_mut().enumerate() {
+                // Horner's rule, from the highest coefficient down to the secret.
+                let mut acc = 0u8;
+                for c in coefficients.iter().rev() {
+                    acc = gf256::mul(acc, x) ^ c[i];
+                }
+                *out = gf256::mul(acc, x) ^ seed[i];
+            }
+            Share {
                 account,
                 threshold,
-                x: s[0],
-                y: Zeroizing::new(s[1..].try_into().map_err(|_| Error::BadLength)?),
-            };
-            zeroize::Zeroize::zeroize(&mut s);
-            Ok(share)
+                x,
+                y,
+            }
         })
-        .collect()
+        .collect())
 }
 
 /// Splits the identity key into `count` shares, any `threshold` of which
 /// rebuild it (2 ≤ threshold ≤ count ≤ 255).
 pub fn split(identity: &IdentityKey, threshold: u8, count: u8) -> Result<Vec<Share>> {
-    split_with(identity, threshold, count, OsRng)
+    split_with(identity, threshold, count, os_random)
 }
 
 /// Rebuilds the identity key from at least `threshold` shares of one account.
@@ -163,22 +150,20 @@ pub fn combine(shares: &[Share]) -> Result<IdentityKey> {
             need: threshold as usize,
         });
     }
-    let raw: Vec<Vec<u8>> = shares
-        .iter()
-        .map(|s| {
-            let mut v = Vec::with_capacity(33);
-            v.push(s.x);
-            v.extend_from_slice(s.y.as_ref());
-            v
-        })
-        .collect();
-    let seed = Zeroizing::new(
-        Gf256::combine_array(&raw).map_err(|_| Error::MixedShares("invalid shares"))?,
-    );
-    for mut r in raw {
-        zeroize::Zeroize::zeroize(&mut r);
+    // Lagrange interpolation at 0: seed = Σ_j y_j · Π_{m≠j} x_m / (x_m − x_j),
+    // where subtraction is XOR. The points are public; the bytes are not.
+    let mut seed = Zeroizing::new([0u8; 32]);
+    for (j, sj) in shares.iter().enumerate() {
+        let mut basis = 1u8;
+        for (m, sm) in shares.iter().enumerate() {
+            if m != j {
+                basis = gf256::mul(basis, gf256::mul(sm.x, gf256::inv(sm.x ^ sj.x)));
+            }
+        }
+        for (out, y) in seed.iter_mut().zip(sj.y.iter()) {
+            *out ^= gf256::mul(basis, *y);
+        }
     }
-    let seed: [u8; 32] = seed.as_slice().try_into().map_err(|_| Error::BadLength)?;
     let identity = IdentityKey::from_seed(&seed);
     if identity.verifying_key().address() != account {
         return Err(Error::WrongAccount(account));

@@ -2,7 +2,7 @@
 //!
 //! Everything is deterministic: identity keys from the seeds of
 //! `identity-v1.json`, fixed salts and nonces for backups, a seeded ChaCha20
-//! stream for the share polynomials, and fixed ML-KEM randomness for the
+//! stream for the share coefficients, and fixed ML-KEM randomness for the
 //! transfer. The backups and shares are also checked from the spec alone by
 //! `spec/test-vectors/tools/check_recovery.py` (Argon2id and AES-256-GCM from
 //! the `cryptography` package, GF(2^8) interpolation written from the spec).
@@ -11,7 +11,7 @@
 //! (only when the format changes on purpose; record why in the changelog).
 
 use pq_crypto::{hazmat as pq_hazmat, IdentityKey, SecretKey};
-use rand_chacha::rand_core::SeedableRng;
+use rand_chacha::rand_core::{RngCore, SeedableRng};
 use recovery::backup::{self, Cost};
 use recovery::{hazmat, shares, transfer};
 use serde_json::{json, Value};
@@ -62,8 +62,8 @@ fn generate() -> Value {
         })
         .collect();
 
-    let rng = rand_chacha::ChaCha20Rng::from_seed([0x5a; 32]);
-    let split = hazmat::split_with_rng(&bob, 3, 5, rng).unwrap();
+    let mut rng = rand_chacha::ChaCha20Rng::from_seed([0x5a; 32]);
+    let split = hazmat::split_with_random(&bob, 3, 5, |b| rng.fill_bytes(b)).unwrap();
     let shares_json: Vec<String> = split.iter().map(|s| hex::encode(&*s.to_bytes())).collect();
 
     let device = SecretKey::from_seed(&[0xd7; 64]);

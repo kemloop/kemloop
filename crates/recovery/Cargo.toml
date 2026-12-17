@@ -12,8 +12,6 @@ publish.workspace = true
 pq-crypto.workspace = true
 aes-gcm.workspace = true
 argon2 = { version = "0.6", default-features = false, features = ["alloc"] }
-vsss-rs = { version = "5.4", default-features = false, features = ["std", "zeroize"] }
-rand_core = { version = "0.6", default-features = false }
 getrandom.workspace = true
 zeroize.workspace = true
 thiserror.workspace = true
