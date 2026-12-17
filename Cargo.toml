@@ -77,6 +77,12 @@ missing_docs = "warn"
 [workspace.lints.clippy]
 all = { level = "warn", priority = -1 }
 
+# Argon2id is far too slow without optimisation; keep tests of recovery fast.
+[profile.dev.package.argon2]
+opt-level = 3
+[profile.dev.package.blake2]
+opt-level = 3
+
 [profile.release]
 # Deterministic, smaller binaries; see docs/reproducible-builds.md.
 codegen-units = 1

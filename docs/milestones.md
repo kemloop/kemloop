@@ -39,7 +39,7 @@ Each line is an issue to create on GitHub with its phase label. Control gates cl
 - [ ] Play internal and closed testing (≥ 14 days)
 - [ ] Website download page with digests and verification guide
 - [ ] iOS and desktop app (after the Android launch, when usage justifies the cost)
-- [ ] Recovery layers 1 and 2 (devices, Argon2 + Shamir)
+- [ ] Recovery layers 1 and 2 (devices, Argon2 + Shamir): library, spec/09 and vectors done; `kemloop recovery` commands next
 - [ ] Infrastructure as code in `infra/` (OpenTofu + Ansible)
 - [ ] Public testnet (`networks/kemloop-testnet-1/`), lean launch: 2–3 low-cost servers with validators and mailbox nodes together, plus volunteer nodes; 3–5 seed nodes as it grows
 - [ ] Status page, explorer, public metrics, faucet

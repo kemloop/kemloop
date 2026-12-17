@@ -13,3 +13,4 @@ Each important technical decision has a file `NNNN-title.md` with: context, deci
 | [0007](0007-addresses.md) | Account addresses follow the Cosmos SDK derivation | Accepted |
 | [0008](0008-mls-suite-and-identity-binding.md) | MLS cipher suite and identity binding for conversations | Accepted |
 | [0009](0009-device-keys.md) | Device keys certified by the identity key | Accepted |
+| [0010](0010-recovery-layers-1-and-2.md) | Account recovery, layers 1 and 2 | Proposed |

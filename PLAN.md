@@ -57,7 +57,7 @@ Size **[V]**: with 100 validators and 6-second blocks, ML-DSA signatures add up 
 | Chat alternative | Signal's SPQR ratchet | **AGPL-3.0** **[A, verify]** | — | If the project license is MIT/Apache, AGPL forces AGPL; so OpenMLS is preferred and SPQR is used only as a design reference |
 | Mobile and desktop app | **Flutter** + **flutter_rust_bridge** | BSD / MIT | The three screens (Chats, Money, Settings) and Roots | Alternative: UniFFI + native Kotlin/Swift |
 | Secure storage on the phone | Android Keystore / iOS Keychain-Secure Enclave (via `flutter_secure_storage`) | BSD | Wrap PQ keys with an enclave key | The enclave does not do PQ: it protects the key that encrypts the PQ keys |
-| Recovery | **argon2** (RustCrypto), **vsss-rs** (Shamir) | Apache/MIT | Guardians with a 1–3 day delay in a chain module | **[A]** check vsss-rs maintenance |
+| Recovery | **argon2** (RustCrypto), Shamir over GF(2^8) in the crate (ADR 0010) | Apache/MIT | Guardians with a 1–3 day delay in a chain module | vsss-rs rejected (RUSTSEC-2026-0387 via crypto-bigint 0.5) |
 | Verifiable credentials | **W3C VC 2.0** with the **`ssi`** library (SpruceID, Rust) | Apache-2.0 | Custom ML-DSA signature suite (no PQ standard for VC yet) | |
 | Roots (on-device reputation) | **petgraph** (personalized PageRank) | MIT | All signal logic | |
 | Economic and spam simulation | Plain Python in the **cadCAD** style (radCAD and cadCAD are unmaintained since 2024), **Mesa** (agents), **NetworkX** | MIT/BSD | Models for fees, issuance, deposits and attacks on Roots | See the decision log, 2026-12-13 |
