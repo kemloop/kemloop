@@ -15,7 +15,10 @@
 #   1. Alice creates a conversation and adds Bob and Carol from their key packages;
 #   2. a message from Alice and a reply from Bob reach every other member;
 #   3. Alice removes Carol: Carol learns it, and cannot read the next message;
-#   4. every command runs as a new process, so the state on disk is what carries
+#   4. Alice links a laptop by its QR fingerprint (ADR 0009) and adds it to the
+#      conversation: Bob's message reaches both of her devices; after she unlinks
+#      the laptop, it cannot read the next message and Alice is still a member;
+#   5. every command runs as a new process, so the state on disk is what carries
 #      the conversation from one step to the next.
 set -euo pipefail
 
@@ -104,4 +107,40 @@ if kl carol chat receive "$(deliver alice carol "$WORK/m3")" 2> /dev/null; then
 fi
 [ -z "$(kl carol chat list)" ] || { echo "FAIL: Carol still lists the conversation" >&2; exit 1; }
 echo "OK: Carol was removed and cannot read later messages"
+
+# 4. Alice links a laptop. The laptop shows a QR code with its key fingerprint;
+#    Alice's phone (which holds the identity key) checks the carried key against
+#    it and certifies it; the laptop installs the certificate.
+QR=$(kl alice-laptop device new --out "$WORK/laptop.klvk" 2> /dev/null)
+kl alice device link "$WORK/laptop.klvk" --fingerprint "$QR" --out "$WORK/laptop.kldc" 2> /dev/null
+kl alice-laptop device install "$WORK/laptop.kldc" 2> /dev/null
+[ "$(addr alice-laptop)" = "$ALICE" ] || { echo "FAIL: the laptop does not speak for Alice" >&2; exit 1; }
+# A key that does not match the scanned fingerprint is refused.
+kl mallory device new --out "$WORK/mallory.klvk" > /dev/null 2>&1
+if kl alice device link "$WORK/mallory.klvk" --fingerprint "$QR" --out "$WORK/bad.kldc" 2> /dev/null; then
+  echo "FAIL: a key that does not match the QR code was certified" >&2; exit 1
+fi
+kl alice-laptop chat key-package --out "$WORK/laptop.kp" 2> /dev/null
+LAPTOP_KP=$(deliver alice-laptop alice "$WORK/laptop.kp")
+kl alice chat add "$ID" "$LAPTOP_KP" --commit "$WORK/dev.commit" --welcome "$WORK/dev.welcome" 2> /dev/null
+expect "$(kl bob chat receive "$(deliver alice bob "$WORK/dev.commit")")" "added $ALICE"
+kl alice-laptop chat join "$(deliver alice alice-laptop "$WORK/dev.welcome")" > /dev/null 2>&1
+kl bob chat send "$ID" "to both of your devices" --out "$WORK/m4"
+for who in alice alice-laptop; do
+  expect "$(kl "$who" chat receive "$(deliver bob "$who" "$WORK/m4")")" "$BOB: to both of your devices"
+done
+echo "OK: Alice's laptop is linked and reads the conversation"
+kl alice chat list
+
+# 5. The laptop is lost: Alice unlinks it from her phone.
+LAPTOP_FP=$(kl alice-laptop device show | awk '/^device:/ {print $2}')
+kl alice chat unlink "$ID" "$LAPTOP_FP" --out "$WORK/unlink.commit" 2> /dev/null
+expect "$(kl alice-laptop chat receive "$(deliver alice alice-laptop "$WORK/unlink.commit")")" "you were removed"
+kl bob chat receive "$(deliver alice bob "$WORK/unlink.commit")" > /dev/null
+kl bob chat send "$ID" "after the unlink" --out "$WORK/m5"
+expect "$(kl alice chat receive "$(deliver bob alice "$WORK/m5")")" "$BOB: after the unlink"
+if kl alice-laptop chat receive "$(deliver bob alice-laptop "$WORK/m5")" 2> /dev/null; then
+  echo "FAIL: the unlinked laptop read a later message" >&2; exit 1
+fi
+echo "OK: the unlinked laptop cannot read later messages; Alice is still a member"
 echo "CHAT DEMO: PASSED"

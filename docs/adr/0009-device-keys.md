@@ -1,6 +1,6 @@
 # ADR 0009: Device keys certified by the identity key
 
-Status: **proposed** (2026-12-17, maintainers; needs the project lead's approval)
+Status: **accepted** (proposed 2026-12-17 by the maintainers; accepted 2026-12-17 by the project lead)
 
 ## Context
 
@@ -11,7 +11,7 @@ Phase 2 needs several devices per account (issue #39): a phone and a laptop, or 
 1. **Device keys.** Each linked device has its own ML-DSA-65 key. The account's identity key signs a **device certificate** (`KLDC`, spec/01 §6): `"KLDC" ‖ 0x01 ‖ 0x0101 ‖ account key ‖ device key ‖ issued_at ‖ signature`, signature by the identity key under the context `kemloop/device/v1`. The identity key itself does not need to leave the device that created it.
 2. **Conversations.** A device is its own MLS member (its own leaf). Its basic credential is either the 20-byte address (the identity key signs, as in ADR 0008) or its device certificate (the device key signs). The binding rule of spec/06 §2 accepts a certificate only if it verifies and certifies the leaf's signature key; the member's account is the certificate's account. Messages from any device of an account are shown as from that account. Members list accounts; `devices()` lists each device.
 3. **Unlinking.** Any member device can remove one device (`unlink`) with an MLS commit: the other devices of the account stay, and the removed device cannot read anything sent afterwards. Removing an account removes all its devices.
-4. **Linking flow (next step, CLI and app).** The new device creates its key and shows a QR code with the key's fingerprint; the device holding the identity key receives the full key (as a file or packet), checks it against the scanned fingerprint, issues the certificate and adds the new device to the account's conversations.
+4. **Linking flow (`kemloop device`; the app will do the same).** The new device creates its key and shows a QR code with the key's fingerprint; the device holding the identity key receives the full key (as a file or packet), checks it against the scanned fingerprint, issues the certificate and adds the new device to the account's conversations.
 
 ## Alternatives considered
 

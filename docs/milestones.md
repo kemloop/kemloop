@@ -32,7 +32,7 @@ Each line is an issue to create on GitHub with its phase label. Control gates cl
 ## Phase 2 — Transport on a testnet and family chat
 - [x] OpenMLS integration with a PQ suite over mailboxes (1:1 and groups): `crates/conversations` with saved state, and the `kemloop chat` commands (app in a later item)
 - [x] Specification chapter 06 (conversations) v0.1 with test vectors
-- [ ] Link multiple devices by QR (device certificates and multi-device conversations done; `kemloop device` commands and QR next)
+- [x] Link multiple devices by QR: device certificates, multi-device conversations with unlinking, `kemloop device` commands
 - [ ] Flutter Android app: Chats, Settings, QR/link invite, key-change warning
 - [ ] Google Play organization account, developer verification, package `com.kemloop.app` registered
 - [ ] Reproducible Android build; signed APK in GitHub Releases; F-Droid submission

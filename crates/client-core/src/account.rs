@@ -7,7 +7,9 @@ use std::path::{Path, PathBuf};
 use mailbox_node::client::{params_for, ClientError, Placement};
 use mailbox_node::Client;
 use packet::{fragment, Attestation, AttestationKind, Receipt, SignedReceipt};
-use pq_crypto::{envelope, Address, IdentityKey, PublicKey, SecretKey, VerifyingKey};
+use pq_crypto::{
+    envelope, Address, DeviceCertificate, IdentityKey, PublicKey, SecretKey, VerifyingKey,
+};
 
 /// Account errors.
 #[derive(Debug, thiserror::Error)]
@@ -36,6 +38,17 @@ pub enum AccountError {
     /// The receive key named by the receipt is not (or no longer) held.
     #[error("receive key {0} is not held by this account (already collected?)")]
     UnknownReceiveKey(String),
+    /// The operation needs the account's identity key, which this linked device does not hold.
+    #[error("this is a linked device; run this on the device that holds the identity key")]
+    NotPrimary,
+    /// A linked device has no certificate yet.
+    #[error(
+        "this device is not linked yet (install the certificate with `kemloop device install`)"
+    )]
+    NotLinked,
+    /// A device certificate is for another device key.
+    #[error("this certificate is for another device")]
+    WrongDevice,
 }
 
 type Result<T> = std::result::Result<T, AccountError>;
@@ -78,16 +91,29 @@ pub struct Collected {
     pub nodes_confirmed: usize,
 }
 
-/// An account stored in a directory:
+/// An account stored in a directory, on the device that holds the identity key:
 ///
 /// ```text
 /// <dir>/identity.klik            ML-DSA-65 identity secret key (KLIK)
 /// <dir>/receive/<fp>.klsk        ML-KEM-768 receive secret keys, one per fingerprint
 /// <dir>/attestations/<id>.klat   collected attestations, kept for the chain
 /// ```
+///
+/// or on a linked device (ADR 0009), which holds its own key and a certificate
+/// for it instead of the identity key:
+///
+/// ```text
+/// <dir>/device.klik              ML-DSA-65 device secret key (KLIK)
+/// <dir>/device.kldc              device certificate signed by the identity key (KLDC)
+/// <dir>/receive/, <dir>/attestations/   as above
+/// ```
+///
+/// On a linked device, receipts and attestations are signed with the device key
+/// (spec/01 §6 open point: tying them to the account comes in phase 3).
 pub struct Account {
     dir: PathBuf,
     identity: IdentityKey,
+    certificate: Option<DeviceCertificate>,
 }
 
 impl Account {
@@ -104,35 +130,101 @@ impl Account {
         Ok(Self {
             dir: dir.to_path_buf(),
             identity,
+            certificate: None,
         })
     }
 
-    /// Opens the account in `dir`.
-    pub fn open(dir: &Path) -> Result<Self> {
-        let path = dir.join("identity.klik");
+    /// Creates a new device key in `dir`, for a device that will be linked to
+    /// an existing account. Returns the device's public key, to give to the
+    /// device holding the identity key (its fingerprint goes in the QR code).
+    pub fn create_device(dir: &Path) -> Result<VerifyingKey> {
+        if dir.join("identity.klik").exists() || dir.join("device.klik").exists() {
+            return Err(AccountError::Exists(dir.to_path_buf()));
+        }
+        fs::create_dir_all(dir.join("receive")).map_err(io_err(dir))?;
+        fs::create_dir_all(dir.join("attestations")).map_err(io_err(dir))?;
+        let key = IdentityKey::generate()?;
+        write_secret(&dir.join("device.klik"), &key.to_bytes())?;
+        Ok(key.verifying_key())
+    }
+
+    /// Stores the certificate that links this device to its account.
+    pub fn install_certificate(dir: &Path, certificate: &DeviceCertificate) -> Result<()> {
+        let key = Self::read_key(dir, "device.klik")?;
+        if certificate.device_key() != &key.verifying_key() {
+            return Err(AccountError::WrongDevice);
+        }
+        let path = dir.join("device.kldc");
+        if path.exists() {
+            return Err(AccountError::Exists(dir.to_path_buf()));
+        }
+        write_secret(&path, &certificate.to_bytes())
+    }
+
+    fn read_key(dir: &Path, name: &str) -> Result<IdentityKey> {
+        let path = dir.join(name);
         let bytes = fs::read(&path).map_err(|e| match e.kind() {
             io::ErrorKind::NotFound => AccountError::Missing(dir.to_path_buf()),
             _ => AccountError::Io(path.clone(), e),
         })?;
-        let identity = IdentityKey::from_bytes(&bytes)?;
+        Ok(IdentityKey::from_bytes(&bytes)?)
+    }
+
+    /// Opens the account in `dir`: the identity key, or a linked device.
+    pub fn open(dir: &Path) -> Result<Self> {
+        if !dir.join("identity.klik").exists() && dir.join("device.klik").exists() {
+            let identity = Self::read_key(dir, "device.klik")?;
+            let path = dir.join("device.kldc");
+            let bytes = fs::read(&path).map_err(|e| match e.kind() {
+                io::ErrorKind::NotFound => AccountError::NotLinked,
+                _ => AccountError::Io(path.clone(), e),
+            })?;
+            let certificate = DeviceCertificate::from_bytes(&bytes)?;
+            if certificate.device_key() != &identity.verifying_key() {
+                return Err(AccountError::WrongDevice);
+            }
+            return Ok(Self {
+                dir: dir.to_path_buf(),
+                identity,
+                certificate: Some(certificate),
+            });
+        }
         Ok(Self {
             dir: dir.to_path_buf(),
-            identity,
+            identity: Self::read_key(dir, "identity.klik")?,
+            certificate: None,
         })
     }
 
-    /// The identity secret key, for other components that sign as this account
-    /// (for example conversations). Treat it as the account itself.
+    /// The key this device signs with: the identity key, or on a linked
+    /// device its device key. Treat it as the account itself.
     pub fn identity_key(&self) -> &IdentityKey {
         &self.identity
     }
 
-    /// The identity public key.
-    pub fn verifying_key(&self) -> VerifyingKey {
-        self.identity.verifying_key()
+    /// The certificate of this device, if it is a linked device.
+    pub fn device_certificate(&self) -> Option<&DeviceCertificate> {
+        self.certificate.as_ref()
     }
 
-    /// The account address (`kem1…`).
+    /// Certifies another device's key for this account (only on the device
+    /// that holds the identity key).
+    pub fn certify_device(&self, device_key: &VerifyingKey, now: u64) -> Result<DeviceCertificate> {
+        if self.certificate.is_some() {
+            return Err(AccountError::NotPrimary);
+        }
+        Ok(DeviceCertificate::issue(&self.identity, device_key, now)?)
+    }
+
+    /// The account's identity public key.
+    pub fn verifying_key(&self) -> VerifyingKey {
+        match &self.certificate {
+            Some(c) => c.account_key().clone(),
+            None => self.identity.verifying_key(),
+        }
+    }
+
+    /// The account address (`kem1…`), the same on every device.
     pub fn address(&self) -> Address {
         self.verifying_key().address()
     }
@@ -166,7 +258,7 @@ impl Account {
         let params = params_for(client.nodes().await?.len());
         let f = fragment(&env, params)?;
         let receipt = Receipt::for_packet(
-            self.verifying_key(),
+            self.identity.verifying_key(),
             recipient,
             receive_key.fingerprint(),
             &f,

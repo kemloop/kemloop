@@ -103,12 +103,47 @@ enum Command {
         /// The file to check.
         file: PathBuf,
     },
+    /// Link several devices to one account (ADR 0009, spec/01 §6).
+    Device {
+        #[command(subcommand)]
+        action: DeviceAction,
+    },
     /// Conversations (MLS, spec/06). Each command reads and writes conversation
     /// frames (.klcm) as files; carry them with `send` and `collect`.
     Chat {
         #[command(subcommand)]
         action: ChatAction,
     },
+}
+
+#[derive(Subcommand)]
+enum DeviceAction {
+    /// On the new device: create its key, write its public key and show the QR
+    /// code to scan from the device that holds the identity key.
+    New {
+        /// Where to write the device public key (.klvk), to carry to the other device.
+        #[arg(long)]
+        out: PathBuf,
+    },
+    /// On the device that holds the identity key: certify a new device.
+    Link {
+        /// The new device's public key (.klvk).
+        key: PathBuf,
+        /// The fingerprint scanned from the new device's QR code (hex, or the
+        /// whole `kemloop:link:…` text).
+        #[arg(long)]
+        fingerprint: String,
+        /// Where to write the certificate (.kldc), to carry back to the new device.
+        #[arg(long)]
+        out: PathBuf,
+    },
+    /// On the new device: install its certificate.
+    Install {
+        /// The certificate (.kldc).
+        certificate: PathBuf,
+    },
+    /// Show this device: account, device fingerprint, whether it holds the identity key.
+    Show,
 }
 
 #[derive(Subcommand)]
@@ -160,6 +195,17 @@ enum ChatAction {
         /// The message text.
         text: String,
         /// Where to write the message frame, for every other member.
+        #[arg(long)]
+        out: PathBuf,
+    },
+    /// Remove one device (for example a lost phone) from a conversation; the
+    /// account's other devices stay.
+    Unlink {
+        /// Conversation id (hex).
+        id: String,
+        /// The device's fingerprint (hex), as `chat list` shows it.
+        fingerprint: String,
+        /// Where to write the commit, for every device including the removed one.
         #[arg(long)]
         out: PathBuf,
     },
@@ -371,6 +417,7 @@ fn run(cli: Cli) -> Result<()> {
         }
         Command::Verify { file } => verify(&fs::read(file)?)?,
         Command::Chat { action } => chat(&home(home_dir)?, action)?,
+        Command::Device { action } => device(&home(home_dir)?, action)?,
     }
     Ok(())
 }
@@ -378,13 +425,89 @@ fn run(cli: Cli) -> Result<()> {
 /// Where the conversation state is kept, next to the identity key.
 const CHAT_STATE: &str = "conversations.klcs";
 
+/// The text a new device shows as a QR code: its key fingerprint.
+fn link_text(fingerprint: &[u8; 32]) -> String {
+    format!("kemloop:link:{}", hex::encode(fingerprint))
+}
+
+fn device(dir: &Path, action: DeviceAction) -> Result<()> {
+    match action {
+        DeviceAction::New { out } => {
+            let vk = client_core::Account::create_device(dir)?;
+            write_new(&out, &vk.to_bytes())?;
+            let text = link_text(&vk.fingerprint());
+            let qr = qrcode::QrCode::new(text.as_bytes())?;
+            eprintln!(
+                "{}",
+                qr.render::<qrcode::render::unicode::Dense1x2>()
+                    .quiet_zone(true)
+                    .build()
+            );
+            eprintln!(
+                "scan this code on the device that holds your identity key, and carry {} to it",
+                out.display()
+            );
+            println!("{text}");
+        }
+        DeviceAction::Link {
+            key,
+            fingerprint,
+            out,
+        } => {
+            let account = Account::open(dir)?;
+            let vk = pq_crypto::VerifyingKey::from_bytes(&fs::read(key)?)?;
+            let scanned = fingerprint.trim().trim_start_matches("kemloop:link:");
+            if !scanned.eq_ignore_ascii_case(&hex::encode(vk.fingerprint())) {
+                return Err(
+                    "the key does not match the scanned fingerprint: do not link it".into(),
+                );
+            }
+            let cert = account.certify_device(&vk, now())?;
+            write_new(&out, &cert.to_bytes())?;
+            eprintln!(
+                "certified device {} for {}; carry {} back to it",
+                hex::encode(vk.fingerprint()),
+                account.address(),
+                out.display()
+            );
+        }
+        DeviceAction::Install { certificate } => {
+            let cert = pq_crypto::DeviceCertificate::from_bytes(&fs::read(certificate)?)?;
+            Account::install_certificate(dir, &cert)?;
+            eprintln!("this device is now linked to {}", cert.account());
+        }
+        DeviceAction::Show => {
+            let account = Account::open(dir)?;
+            println!("address:     {}", account.address());
+            println!(
+                "device:      {}",
+                hex::encode(account.identity_key().verifying_key().fingerprint())
+            );
+            println!(
+                "holds the identity key: {}",
+                if account.device_certificate().is_none() {
+                    "yes"
+                } else {
+                    "no (linked device)"
+                }
+            );
+        }
+    }
+    Ok(())
+}
+
 fn chat(dir: &Path, action: ChatAction) -> Result<()> {
     let account = Account::open(dir)?;
     let state_path = dir.join(CHAT_STATE);
-    let me = match fs::read(&state_path) {
-        Ok(state) => Participant::from_state(account.identity_key(), &state)?,
-        Err(e) if e.kind() == io::ErrorKind::NotFound => Participant::new(account.identity_key())?,
-        Err(e) => return Err(e.into()),
+    let key = account.identity_key();
+    let me = match (fs::read(&state_path), account.device_certificate()) {
+        (Ok(state), None) => Participant::from_state(key, &state)?,
+        (Ok(state), Some(cert)) => Participant::from_state_device(key, cert, &state)?,
+        (Err(e), None) if e.kind() == io::ErrorKind::NotFound => Participant::new(key)?,
+        (Err(e), Some(cert)) if e.kind() == io::ErrorKind::NotFound => {
+            Participant::new_device(key, cert)?
+        }
+        (Err(e), _) => return Err(e.into()),
     };
     let id = |s: &str| hex::decode(s).map_err(|_| "conversation id must be hexadecimal");
     match action {
@@ -395,11 +518,21 @@ fn chat(dir: &Path, action: ChatAction) -> Result<()> {
         ChatAction::Create => println!("{}", hex_id(&me.create()?.id())),
         ChatAction::List => {
             for c in me.conversations() {
-                let members = me.conversation(&c)?.members();
-                println!("{}  ({} members)", hex_id(&c), members.len());
-                for m in members {
-                    let you = if m == me.address() { "  (you)" } else { "" };
-                    println!("  {m}{you}");
+                let conv = me.conversation(&c)?;
+                println!("{}  ({} members)", hex_id(&c), conv.members().len());
+                for d in conv.devices() {
+                    let you = if d == me.device() {
+                        "  (this device)"
+                    } else if d.account == me.address() {
+                        "  (you, another device)"
+                    } else {
+                        ""
+                    };
+                    println!(
+                        "  {}  device {}{you}",
+                        d.account,
+                        hex::encode(d.fingerprint)
+                    );
                 }
             }
         }
@@ -445,6 +578,25 @@ fn chat(dir: &Path, action: ChatAction) -> Result<()> {
             eprintln!(
                 "removed {}; send {} to every member, removed ones included",
                 who.len(),
+                out.display()
+            );
+        }
+        ChatAction::Unlink {
+            id: c,
+            fingerprint,
+            out,
+        } => {
+            let mut conv = me.conversation(&id(&c)?)?;
+            let device = conv
+                .devices()
+                .into_iter()
+                .find(|d| hex::encode(d.fingerprint).eq_ignore_ascii_case(fingerprint.trim()))
+                .ok_or("no such device in this conversation")?;
+            let commit = conv.unlink(&me, &device)?;
+            write_new(&out, &commit)?;
+            eprintln!(
+                "unlinked a device of {}; send {} to every device, the removed one included",
+                device.account,
                 out.display()
             );
         }
