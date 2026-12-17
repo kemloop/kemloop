@@ -30,6 +30,7 @@ Each line is an issue to create on GitHub with its phase label. Control gates cl
 - [x] **Gate:** file A→B through 5 nodes, tolerates 2 failures, deleted on collection, attestation on chain ([phase1-gate.md](phase1-gate.md), `scripts/phase1-gate.sh`, run in CI)
 
 ## Phase 2 — Transport on a testnet and family chat
+Progress and what is open are summarised in [status-report.md](status-report.md).
 - [x] OpenMLS integration with a PQ suite over mailboxes (1:1 and groups): `crates/conversations` with saved state, and the `kemloop chat` commands (app in a later item)
 - [x] Specification chapter 06 (conversations) v0.1 with test vectors
 - [x] Link multiple devices by QR: device certificates, multi-device conversations with unlinking, `kemloop device` commands
@@ -39,7 +40,7 @@ Each line is an issue to create on GitHub with its phase label. Control gates cl
 - [ ] Play internal and closed testing (≥ 14 days)
 - [ ] Website download page with digests and verification guide
 - [ ] iOS and desktop app (after the Android launch, when usage justifies the cost)
-- [ ] Recovery layers 1 and 2 (devices, Argon2 + Shamir): library, spec/09 and vectors done; `kemloop recovery` commands next
+- [x] Recovery layers 1 and 2 (devices, Argon2 + Shamir): library, spec/09, vectors, `kemloop recovery` and `scripts/recovery-demo.sh`
 - [ ] Infrastructure as code in `infra/` (OpenTofu + Ansible)
 - [ ] Public testnet (`networks/kemloop-testnet-1/`), lean launch: 2–3 low-cost servers with validators and mailbox nodes together, plus volunteer nodes; 3–5 seed nodes as it grows
 - [ ] Status page, explorer, public metrics, faucet

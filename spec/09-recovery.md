@@ -1,6 +1,6 @@
 # 09 — Recovery
 
-Status: **v0.1** (2026-12-17). Implemented by `crates/recovery` ([ADR 0010](../docs/adr/0010-recovery-layers-1-and-2.md), proposed). Test vectors: [`test-vectors/kemloop/recovery-v1.json`](test-vectors/kemloop/recovery-v1.json), checked by `crates/recovery/tests/recovery_vectors.rs` and by `tools/check_recovery.py` (from this chapter alone: Argon2id and AES-256-GCM from the `cryptography` package, GF(2^8) interpolation written from scratch).
+Status: **v0.1** (2026-12-17). Implemented by `crates/recovery` and `kemloop recovery` ([ADR 0010](../docs/adr/0010-recovery-layers-1-and-2.md), accepted). Test vectors: [`test-vectors/kemloop/recovery-v1.json`](test-vectors/kemloop/recovery-v1.json), checked by `crates/recovery/tests/recovery_vectors.rs` and by `tools/check_recovery.py` (from this chapter alone: Argon2id and AES-256-GCM from the `cryptography` package, GF(2^8) interpolation written from scratch).
 
 Recovery rebuilds an account's **identity key** ([01](01-identities-and-addresses.md)) after a device is lost. Everything here protects the 32-byte identity seed ξ; whoever holds it controls the account. Every recovered seed MUST be checked against the account address stored with it (`SHA-256(public key of ξ)[0..20]`, 01 §2), so a wrong passphrase, a corrupted file or mixed shares are reported instead of producing another identity.
 

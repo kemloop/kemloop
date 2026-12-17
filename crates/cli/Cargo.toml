@@ -20,6 +20,9 @@ hex.workspace = true
 packet.workspace = true
 client-core.workspace = true
 conversations.workspace = true
+recovery.workspace = true
+rpassword = "7"
+zeroize.workspace = true
 qrcode = { version = "0.15", default-features = false, features = ["std"] }
 libp2p.workspace = true
 tokio.workspace = true

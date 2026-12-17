@@ -1,6 +1,6 @@
 # ADR 0010: Account recovery, layers 1 and 2
 
-Status: **proposed** (2026-12-17, maintainers; needs the project lead's approval)
+Status: **accepted** (2026-12-17, project lead; proposed the same day by the maintainers)
 
 ## Context
 
@@ -26,4 +26,4 @@ PLAN.md promises recovery for ordinary people in layers: (1) other devices, (2) 
 - An account can be recovered from a second holder of the identity key, from a backup file and its passphrase, or from `k` shares, even if every device is lost.
 - A backup and a set of shares are as sensitive as the identity key: anyone with the passphrase and the file, or with `k` shares, controls the account. The app must say so plainly.
 - After recovery, the linked devices' certificates are still valid; revoking certificates of lost devices on chain comes with phase 3.
-- `kemloop recovery` commands follow in the next pull request.
+- `kemloop recovery` (`receive`/`send`/`accept`, `backup`/`restore-backup`, `split`/`combine`) restores into a new, empty account directory; backups and shares can only be made on the device that holds the identity key. Passphrases come from the terminal without echo (`rpassword`) or from a file for scripts.

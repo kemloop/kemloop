@@ -22,7 +22,7 @@ An open, ownerless network for messages, files and payments between people, buil
 | 12 | [docs/android-release-plan.md](docs/android-release-plan.md) | APK download, Google Play and F-Droid, step by step |
 | 13 | [docs/website-plan.md](docs/website-plan.md) | kemloop.com built with Google AI Studio: specs, deployment and prompts |
 | 14 | [GUIDELINES.md](GUIDELINES.md) | Project rules: English only, traceability, commits, documentation |
-| 15 | [docs/decision-log.md](docs/decision-log.md) · [CHANGELOG.md](CHANGELOG.md) | Record of every decision and change |
+| 15 | [docs/decision-log.md](docs/decision-log.md) · [CHANGELOG.md](CHANGELOG.md) · [docs/status-report.md](docs/status-report.md) | Record of every decision and change, and dated status reports |
 | 16 | [docs/reproducible-builds.md](docs/reproducible-builds.md) | How to rebuild a binary and check it is bit-for-bit identical |
 | 17 | [docs/repository-settings.md](docs/repository-settings.md) | GitHub settings that enforce the rules (rulesets, signed commits) |
 
