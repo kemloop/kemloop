@@ -1,6 +1,6 @@
 # 06 — Conversations
 
-Status: **v0.1** (2026-12-17). Implemented by `crates/conversations` ([ADR 0002](../docs/adr/0002-chat-openmls.md), [ADR 0008](../docs/adr/0008-mls-suite-and-identity-binding.md)). Test vectors: [`test-vectors/kemloop/conversations-v1.json`](test-vectors/kemloop/conversations-v1.json), checked by `crates/conversations/tests/conversation_vectors.rs` (OpenMLS), by the chain (`chain/x/identity/types/keypackage_vectors_test.go`: key package signatures with Cloudflare CIRCL) and by `tools/check_conversations.py` (structure and identity binding, from this chapter and RFC 9420 alone).
+Status: **v0.2** (2026-12-17; v0.1 the same day, without devices). Implemented by `crates/conversations` ([ADR 0002](../docs/adr/0002-chat-openmls.md), [ADR 0008](../docs/adr/0008-mls-suite-and-identity-binding.md)). Test vectors: [`test-vectors/kemloop/conversations-v1.json`](test-vectors/kemloop/conversations-v1.json), checked by `crates/conversations/tests/conversation_vectors.rs` (OpenMLS), by the chain (`chain/x/identity/types/keypackage_vectors_test.go`: key package signatures with Cloudflare CIRCL) and by `tools/check_conversations.py` (structure and identity binding, from this chapter and RFC 9420 alone).
 
 A **conversation** is a chat between two or more accounts. Kemloop does not define its own group protocol: a conversation is an MLS group ([RFC 9420](https://www.rfc-editor.org/rfc/rfc9420)). This chapter fixes the MLS profile Kemloop uses, how a member is tied to its Kemloop identity, and how MLS messages travel through mailboxes. A two-person chat is a group of two.
 
@@ -10,8 +10,8 @@ A **conversation** is a chat between two or more accounts. Kemloop does not defi
 |---|---|
 | Protocol version | MLS 1.0 |
 | Cipher suite | `MLS_192_MLKEM768_AES256GCM_SHA384_MLDSA65`: KEM ML-KEM-768, AEAD AES-256-GCM, hash SHA-384, signatures ML-DSA-65 (pure mode, empty context). Defined in [draft-ietf-mls-pq-ciphersuites-06](https://datatracker.ietf.org/doc/draft-ietf-mls-pq-ciphersuites/); MLS code point `0x0021` until IANA assigns the final one. Kemloop suite id `0x0401` ([00](00-conventions.md)) |
-| Credential | Basic credential (type `0x0001`). Its identity is the member's 20-byte address ([01](01-identities-and-addresses.md)) |
-| Signature key | The member's Kemloop identity key: the raw 1952-byte ML-DSA-65 public key behind its address |
+| Credential | Basic credential (type `0x0001`). Its identity is the member's 20-byte address ([01](01-identities-and-addresses.md)), or, for a linked device, its device certificate (`KLDC`, [01](01-identities-and-addresses.md) §6) |
+| Signature key | The account's identity key (the raw 1952-byte ML-DSA-65 public key behind its address), or the device key named by the certificate |
 | Wire format | Every group message (application messages and commits) is a `PrivateMessage`. `PublicMessage` is refused |
 | Welcome | Carries the ratchet tree extension, so a new member needs nothing else to join |
 | Key package lifetime | 84 days from creation, valid from one hour before it (clock skew margin); the default of the reference implementation |
@@ -21,13 +21,17 @@ Sizes with this suite: a key package is about 11 KB (two ML-KEM-768 keys, an ML-
 
 ## 2. Identity binding
 
-A member's leaf in the group (in a key package, a welcome's ratchet tree or a commit) is accepted only if
+Each device of an account is its own member of the group (its own leaf). A leaf (in a key package, a welcome's ratchet tree or a commit) is accepted only if its credential is bound to its signature key:
 
 ```text
-credential.identity == SHA-256(signature_key)[0..20]
+if len(credential.identity) == 20:      # the identity key signs
+    credential.identity == SHA-256(signature_key)[0..20]
+else:                                   # a linked device signs
+    cert = KLDC(credential.identity)    # 01 §6: exact length, valid signature by cert.account_key
+    cert.device_key == signature_key
 ```
 
-that is, the credential names exactly the address derived from the key that signs for it (the rule of [01](01-identities-and-addresses.md) §2). An implementation MUST check this for every key package before adding it, for every member of a group it joins from a welcome, and for the sender of every message it accepts. A key package with valid MLS signatures but a credential that names another address (for example one signed by Mallory's key that claims Alice's address) MUST be refused; the vectors include such a key package.
+The leaf then speaks for the account `SHA-256(signature_key)[0..20]`, or `SHA-256(cert.account_key)[0..20]` for a device. Messages from any device of an account are shown as from that account. An implementation MUST check this for every key package before adding it, for every member of a group it joins from a welcome, and for the sender of every message it accepts. A key package with valid MLS signatures but a credential that is not bound to its key (for example one signed by Mallory's key that claims Alice's address, or that carries Alice's laptop certificate) MUST be refused; the vectors include both.
 
 The binding proves only that the member holds the key of that address. Whether the address belongs to the person the user means is checked out of band (fingerprint or QR comparison) and against the chain, where `x/identity` maps an address to its registered key.
 
@@ -59,7 +63,7 @@ MLS needs group messages to be processed in epoch order. A client that collects 
 
 - **Create**: one member creates the group (random group id) at epoch 0.
 - **Add**: a member collects key packages from the new members (one per new member, each used once), sends a commit to the existing members and a welcome to the new ones. The epoch increases by one.
-- **Remove**: a member sends a commit removing the given leaves. A removed member learns it was removed and cannot decrypt anything sent afterwards.
+- **Remove**: a member sends a commit removing the given leaves. Removing an account removes every device of it; **unlinking** removes one device (for example a lost phone) and leaves the account's other devices in the group. A removed device learns it was removed and cannot decrypt anything sent afterwards.
 - **Send**: an application message encrypted for the current epoch.
 
 The vectors' transcript shows one of each, frame by frame: Alice creates a group, adds Bob (commit at epoch 0, welcome), then Alice and Bob exchange one message each at epoch 1.
@@ -69,16 +73,15 @@ The vectors' transcript shows one of each, frame by frame: Alice creates a group
 `conversations-v1.json` has three parts:
 
 - `frames`: valid and invalid frame headers with the expected result.
-- `key_packages`: key packages of the identities with seeds `a1…` and `b0…` of `identity-v1.json` (their `signature_key` equals the raw key in that file's `KLVK`), and a forged key package that must fail the identity binding. Each states the address it carries and whether it is valid. `generated_at` is the time at which every lifetime must be valid.
+- `key_packages`: key packages of the identities with seeds `a1…` and `b0…` of `identity-v1.json` (their `signature_key` equals the raw key in that file's `KLVK`), one of Alice's laptop (device key `d1…`, credential = its certificate in `device-v1.json`), and two forged key packages that must fail the identity binding. Each states its credential, the account it speaks for and whether it is valid. `generated_at` is the time at which every lifetime must be valid.
 - `transcript`: the frames of §5 with the group id, epoch and content type of each group message, and the plaintext of each application message.
 
 MLS output is randomised (HPKE encapsulation, hedged signatures, fresh group secrets), so these vectors cannot be reproduced byte for byte: an implementation checks that it accepts or refuses each item as stated. Decrypting the transcript needs the private keys of its members, which the vectors do not contain (see the open points).
 
 ## Open points
 
-- **[O]** Several devices per account (issue #39): each device will have its own MLS signature key certified by the identity key, which changes §2. A new credential type or format version will mark the change.
 - **[O]** Decryptable transcripts: vectors that an independent implementation can decrypt need the members' HPKE private keys and a deterministic random source in the reference code.
 - **[O]** Final IANA code points for the suite; a change of the wire format gets a new Kemloop suite id.
 - **[O]** How key packages are published (on chain, in mailboxes or both) and how many each account keeps available.
 - **[O]** Late messages: how many past epochs a client keeps decryptable, weighed against forward secrecy.
-- **[A]** One device per account in v0.1.
+- **[O]** Adding a newly linked device to every conversation of the account automatically (any device of the account can add it; the app will do it after linking).

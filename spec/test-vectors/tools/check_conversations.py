@@ -10,12 +10,18 @@ the key sizes of ML-KEM-768 and ML-DSA-65, the lifetime, and the Kemloop
 identity binding (credential identity = SHA-256(signature key)[0..20]), and
 checks the type, group id and epoch of every transcript frame. ML-DSA-65
 signatures are verified by the chain's test with Cloudflare CIRCL
-(chain/x/identity/types/keypackage_vectors_test.go). Standard library only.
+(chain/x/identity/types/keypackage_vectors_test.go). Device credentials are
+parsed with check_device.py (spec/01 §6), which imports blake3 through
+check_packet.py.
 """
 
 import hashlib
 import json
+import os
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from check_device import parse as parse_kldc  # noqa: E402
 
 PREFIX = b"KLCM\x01\x04\x01"
 MLS_SUITE = 0x0021  # MLS_192_MLKEM768_AES256GCM_SHA384_MLDSA65
@@ -67,6 +73,21 @@ def extensions(r):
     while inner.pos < len(inner.data):
         out.append((inner.uint(2), inner.vec()))
     return out
+
+
+def bound_account(identity, sig_key):
+    """spec/06 §2: the account a credential speaks for, or None if it is not
+    bound to the signature key. A 20-byte credential is the address of the
+    signature key; a longer one is a device certificate (spec/01 §6) whose
+    device key is the signature key. The certificate's signature is verified
+    by the chain's test with Cloudflare CIRCL."""
+    if len(identity) == 20:
+        return identity if hashlib.sha256(sig_key).digest()[:20] == identity else None
+    cert = parse_kldc(identity)
+    if cert is None:
+        return None
+    account_key, device_key, _ = cert
+    return hashlib.sha256(account_key).digest()[:20] if device_key == sig_key else None
 
 
 def key_package(mls):
@@ -134,10 +155,12 @@ def main(path, identities_path):
         assert kind == 1, c["name"]
         sig_key, identity, nb, na = key_package(mls)
         assert sig_key.hex() == c["signature_key"], c["name"]
-        assert identity.hex() == c["address_hex"], c["name"]
+        assert identity.hex() == c["credential"], c["name"]
         assert nb <= at <= na, f"{c['name']}: lifetime"
-        bound = hashlib.sha256(sig_key).digest()[:20] == identity
-        assert bound == c["valid"], f"{c['name']}: identity binding"
+        account = bound_account(identity, sig_key)
+        assert (account is not None) == c["valid"], f"{c['name']}: identity binding"
+        if account is not None:
+            assert account.hex() == c["address_hex"], f"{c['name']}: account"
         known = ids.get(c["identity_seed"])
         if known:
             assert bytes.fromhex(known["klvk"])[7:] == sig_key, f"{c['name']}: KLVK"

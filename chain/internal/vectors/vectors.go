@@ -122,9 +122,9 @@ func Identity(t testing.TB) ([]IdentityKey, []IdentitySignature) {
 // KLCM frame holding an MLS key package, and whether its credential is bound to
 // its signature key.
 type ConversationKeyPackage struct {
-	Name                         string
-	Frame, SignatureKey, Address []byte
-	Valid                        bool
+	Name                                     string
+	Frame, SignatureKey, Address, Credential []byte
+	Valid                                    bool
 }
 
 // ConversationKeyPackages returns the key packages of conversations-v1.json and
@@ -137,6 +137,7 @@ func ConversationKeyPackages(t testing.TB) ([]ConversationKeyPackage, uint64) {
 			Frame        string `json:"frame"`
 			SignatureKey string `json:"signature_key"`
 			AddressHex   string `json:"address_hex"`
+			Credential   string `json:"credential"`
 			Valid        bool   `json:"valid"`
 		} `json:"key_packages"`
 	}
@@ -148,8 +149,51 @@ func ConversationKeyPackages(t testing.TB) ([]ConversationKeyPackage, uint64) {
 			Frame:        unhex(t, k.Frame),
 			SignatureKey: unhex(t, k.SignatureKey),
 			Address:      unhex(t, k.AddressHex),
+			Credential:   unhex(t, k.Credential),
 			Valid:        k.Valid,
 		}
 	}
 	return out, v.GeneratedAt
+}
+
+// DeviceCertificate is one valid case of device-v1.json.
+type DeviceCertificate struct {
+	AccountSeed, DeviceSeed, AccountAddress, DeviceKey, KLDC []byte
+	IssuedAt                                                 uint64
+}
+
+// DeviceCertificates returns the valid certificates of device-v1.json, the
+// encodings that must be refused, and the signing context.
+func DeviceCertificates(t testing.TB) ([]DeviceCertificate, [][]byte, []byte) {
+	var v struct {
+		Context string `json:"context"`
+		Valid   []struct {
+			AccountSeed string `json:"account_seed"`
+			DeviceSeed  string `json:"device_seed"`
+			AddressHex  string `json:"account_address_hex"`
+			DeviceKey   string `json:"device_key"`
+			IssuedAt    uint64 `json:"issued_at"`
+			KLDC        string `json:"kldc"`
+		} `json:"valid"`
+		Invalid []struct {
+			KLDC string `json:"kldc"`
+		} `json:"invalid"`
+	}
+	load(t, "device-v1.json", &v)
+	valid := make([]DeviceCertificate, len(v.Valid))
+	for i, c := range v.Valid {
+		valid[i] = DeviceCertificate{
+			AccountSeed:    unhex(t, c.AccountSeed),
+			DeviceSeed:     unhex(t, c.DeviceSeed),
+			AccountAddress: unhex(t, c.AddressHex),
+			DeviceKey:      unhex(t, c.DeviceKey),
+			IssuedAt:       c.IssuedAt,
+			KLDC:           unhex(t, c.KLDC),
+		}
+	}
+	invalid := make([][]byte, len(v.Invalid))
+	for i, c := range v.Invalid {
+		invalid[i] = unhex(t, c.KLDC)
+	}
+	return valid, invalid, []byte(v.Context)
 }

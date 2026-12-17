@@ -33,6 +33,7 @@ A reader MUST reject an object whose magic it does not expect, and MUST report (
 | `KLFR` | Packet fragment | [03](03-packets-and-receipts.md) |
 | `KLRC` | Delivery receipt | [03](03-packets-and-receipts.md) |
 | `KLAT` | Attestation | [04](04-attestations.md) |
+| `KLDC` | Device certificate (a device key signed by the account's identity key) | [01](01-identities-and-addresses.md) §6 |
 | `KLCM` | Conversation frame (an MLS message: key package, welcome or group message) | [06](06-conversations.md) |
 
 ## Algorithm suite registry

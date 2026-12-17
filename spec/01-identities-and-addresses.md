@@ -1,6 +1,6 @@
 # 01 — Identities and addresses
 
-Status: **v0.1** (2026-12-14). Identity keys, signatures and addresses are implemented in `crates/pq-crypto`, and registration on chain in `chain/x/identity`; signed receive-key batches (§3), rotation and device keys come in phase 3. Test vectors: [`test-vectors/kemloop/identity-v1.json`](test-vectors/kemloop/identity-v1.json) (keys from seeds, `KLIK`, `KLVK`, fingerprints, addresses, deterministic signatures under each context), checked by `crates/pq-crypto`, by the chain with Cloudflare CIRCL and the Cosmos SDK, and by `tools/check_identity.py`.
+Status: **v0.1** (2026-12-14). Identity keys, signatures and addresses are implemented in `crates/pq-crypto`, and registration on chain in `chain/x/identity`; signed receive-key batches (§3), rotation and device registration on chain come in phase 3. Device certificates (§6) are implemented in `crates/pq-crypto` ([ADR 0009](../docs/adr/0009-device-keys.md), proposed). Test vectors: [`test-vectors/kemloop/identity-v1.json`](test-vectors/kemloop/identity-v1.json) (keys from seeds, `KLIK`, `KLVK`, fingerprints, addresses, deterministic signatures under each context), checked by `crates/pq-crypto`, by the chain with Cloudflare CIRCL and the Cosmos SDK, and by `tools/check_identity.py`; device certificates in [`test-vectors/kemloop/device-v1.json`](test-vectors/kemloop/device-v1.json), checked by `crates/pq-crypto`, by the chain with Cloudflare CIRCL (byte for byte) and by `tools/check_device.py`.
 
 ## 1. What an identity is
 
@@ -12,7 +12,7 @@ Encryption uses separate **receive keys**: ML-KEM-768 key pairs ([02](02-envelop
 |---|---|---|---|
 | Identity key | ML-DSA-65 | Long-term; rotated through `x/identity` | Chain (`x/identity`) |
 | Receive key | ML-KEM-768 | One envelope, then deleted | Chain, in a signed batch |
-| Device key | ML-DSA-65 | One per device, linked by QR | Chain, signed by the identity key |
+| Device key | ML-DSA-65 | One per device, linked by QR | In a device certificate signed by the identity key (§6); on chain from phase 3 |
 
 ## 2. Address
 
@@ -57,8 +57,26 @@ A sender picks an unused key, encrypts with it, and names it in the receipt by i
 | Identity secret key | `"KLIK" ‖ 0x01 ‖ 0x0101 ‖ seed ξ(32)` (FIPS 204 key generation seed; local storage only) |
 | Signature | raw 3309-byte ML-DSA-65 signature, pure mode (no pre-hash) |
 
-Every signed object uses its own FIPS 204 context string (`ctx`), so a signature made for one object type can never be replayed as another: `kemloop/receipt/v1`, `kemloop/attestation/v1`, and so on. Chain transactions use the empty context, as CometBFT v0.40 and the Cosmos SDK do. Signing is hedged (fresh randomness) by default; the deterministic variant is used only to check NIST vectors.
+Every signed object uses its own FIPS 204 context string (`ctx`), so a signature made for one object type can never be replayed as another: `kemloop/receipt/v1`, `kemloop/attestation/v1`, `kemloop/device/v1`, and so on. Chain transactions use the empty context, as CometBFT v0.40 and the Cosmos SDK do. Signing is hedged (fresh randomness) by default; the deterministic variant is used only to check NIST vectors.
 
 ## 5. Fingerprints shown to people
 
 Users compare `SHA3-256(identity public key)` as a short code or QR when they meet. Key changes trigger a visible warning in the app.
+
+## 6. Device certificates (`KLDC`)
+
+An account can use several devices. Each linked device has its own ML-DSA-65 key; the account's identity key signs a certificate for it, so the identity key does not need to be copied to the device.
+
+| Field | Size | Meaning |
+|---|---|---|
+| prefix | 7 | `"KLDC" ‖ 0x01 ‖ 0x0101` |
+| `account_key` | 1952 | The account's identity public key; the account is its address (§2) |
+| `device_key` | 1952 | The device's ML-DSA-65 public key |
+| `issued_at` | 8 | Unix seconds, big endian |
+| `signature` | 3309 | ML-DSA-65 by `account_key` over all fields above, context `kemloop/device/v1` |
+
+Total 7228 bytes. A certificate is valid if its length and prefix are exact and the signature verifies under `account_key`. It is used as the MLS credential of the device ([06](06-conversations.md) §2). A device shows its key's fingerprint (`SHA3-256(device_key)`) as a QR code when it is linked, and the device holding the identity key checks the full key against it before signing.
+
+- **[O]** Revocation outside conversations (a signed revocation or an `x/identity` record, phase 3), and whether certificates expire.
+- **[O]** Receipts and attestations signed by a device key instead of the identity key (phase 3).
+
