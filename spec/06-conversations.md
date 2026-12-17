@@ -1,0 +1,84 @@
+# 06 — Conversations
+
+Status: **v0.1** (2026-12-17). Implemented by `crates/conversations` ([ADR 0002](../docs/adr/0002-chat-openmls.md), [ADR 0008](../docs/adr/0008-mls-suite-and-identity-binding.md)). Test vectors: [`test-vectors/kemloop/conversations-v1.json`](test-vectors/kemloop/conversations-v1.json), checked by `crates/conversations/tests/conversation_vectors.rs` (OpenMLS), by the chain (`chain/x/identity/types/keypackage_vectors_test.go`: key package signatures with Cloudflare CIRCL) and by `tools/check_conversations.py` (structure and identity binding, from this chapter and RFC 9420 alone).
+
+A **conversation** is a chat between two or more accounts. Kemloop does not define its own group protocol: a conversation is an MLS group ([RFC 9420](https://www.rfc-editor.org/rfc/rfc9420)). This chapter fixes the MLS profile Kemloop uses, how a member is tied to its Kemloop identity, and how MLS messages travel through mailboxes. A two-person chat is a group of two.
+
+## 1. MLS profile
+
+| Item | Value |
+|---|---|
+| Protocol version | MLS 1.0 |
+| Cipher suite | `MLS_192_MLKEM768_AES256GCM_SHA384_MLDSA65`: KEM ML-KEM-768, AEAD AES-256-GCM, hash SHA-384, signatures ML-DSA-65 (pure mode, empty context). Defined in [draft-ietf-mls-pq-ciphersuites-06](https://datatracker.ietf.org/doc/draft-ietf-mls-pq-ciphersuites/); MLS code point `0x0021` until IANA assigns the final one. Kemloop suite id `0x0401` ([00](00-conventions.md)) |
+| Credential | Basic credential (type `0x0001`). Its identity is the member's 20-byte address ([01](01-identities-and-addresses.md)) |
+| Signature key | The member's Kemloop identity key: the raw 1952-byte ML-DSA-65 public key behind its address |
+| Wire format | Every group message (application messages and commits) is a `PrivateMessage`. `PublicMessage` is refused |
+| Welcome | Carries the ratchet tree extension, so a new member needs nothing else to join |
+| Key package lifetime | 84 days from creation, valid from one hour before it (clock skew margin); the default of the reference implementation |
+| Proposals | Sent only inside commits. Standalone proposals are refused in v0.1 |
+
+Sizes with this suite: a key package is about 11 KB (two ML-KEM-768 keys, an ML-DSA-65 key and two signatures), a welcome for one new member about 19 KB, a short chat message about 3.4 KB (one ML-DSA-65 signature inside the ciphertext).
+
+## 2. Identity binding
+
+A member's leaf in the group (in a key package, a welcome's ratchet tree or a commit) is accepted only if
+
+```text
+credential.identity == SHA-256(signature_key)[0..20]
+```
+
+that is, the credential names exactly the address derived from the key that signs for it (the rule of [01](01-identities-and-addresses.md) §2). An implementation MUST check this for every key package before adding it, for every member of a group it joins from a welcome, and for the sender of every message it accepts. A key package with valid MLS signatures but a credential that names another address (for example one signed by Mallory's key that claims Alice's address) MUST be refused; the vectors include such a key package.
+
+The binding proves only that the member holds the key of that address. Whether the address belongs to the person the user means is checked out of band (fingerprint or QR comparison) and against the chain, where `x/identity` maps an address to its registered key.
+
+## 3. Frames (`KLCM`)
+
+Every MLS message that Kemloop sends is wrapped in a frame:
+
+| Field | Size | Meaning |
+|---|---|---|
+| prefix | 7 | `"KLCM" ‖ 0x01 ‖ 0x0401` (magic, format version, suite) |
+| `kind` | 1 | `0x01` key package, `0x02` welcome, `0x03` group message |
+| `mls` | rest | The TLS-encoded `MLSMessage` (RFC 9420 §6) |
+
+A frame with another magic, version or suite, an unknown kind, fewer than 8 bytes, an MLS message of a different type than `kind` states, or bytes after the MLS message MUST be refused.
+
+| Kind | MLS wire format | Sent to |
+|---|---|---|
+| key package | `mls_key_package` (5) | Whoever will add the sender to a conversation |
+| welcome | `mls_welcome` (3) | Each new member |
+| group message | `mls_private_message` (2), content type application or commit | Every current member except the sender; for a commit that removes members, also the removed members |
+
+## 4. Transport over mailboxes
+
+A frame is the content of an ordinary mailbox packet ([03](03-packets-and-receipts.md), [05](05-mailbox-protocol.md)). Each recipient gets its own packet, encrypted with the envelope of [02](02-envelope.md) to one of that recipient's one-time receive keys, so a mailbox node sees neither the conversation nor the group size. A message to a group of *n* therefore costs *n − 1* packets; the MLS ciphertext inside is the same for everyone.
+
+MLS needs group messages to be processed in epoch order. A client that collects a message for a later epoch before the commit that starts that epoch keeps it and retries after the next commit. The reference implementation keeps no keys of past epochs, so a message that arrives after a later commit was processed cannot be decrypted (see the open points).
+
+## 5. Group operations
+
+- **Create**: one member creates the group (random group id) at epoch 0.
+- **Add**: a member collects key packages from the new members (one per new member, each used once), sends a commit to the existing members and a welcome to the new ones. The epoch increases by one.
+- **Remove**: a member sends a commit removing the given leaves. A removed member learns it was removed and cannot decrypt anything sent afterwards.
+- **Send**: an application message encrypted for the current epoch.
+
+The vectors' transcript shows one of each, frame by frame: Alice creates a group, adds Bob (commit at epoch 0, welcome), then Alice and Bob exchange one message each at epoch 1.
+
+## 6. Test vectors
+
+`conversations-v1.json` has three parts:
+
+- `frames`: valid and invalid frame headers with the expected result.
+- `key_packages`: key packages of the identities with seeds `a1…` and `b0…` of `identity-v1.json` (their `signature_key` equals the raw key in that file's `KLVK`), and a forged key package that must fail the identity binding. Each states the address it carries and whether it is valid. `generated_at` is the time at which every lifetime must be valid.
+- `transcript`: the frames of §5 with the group id, epoch and content type of each group message, and the plaintext of each application message.
+
+MLS output is randomised (HPKE encapsulation, hedged signatures, fresh group secrets), so these vectors cannot be reproduced byte for byte: an implementation checks that it accepts or refuses each item as stated. Decrypting the transcript needs the private keys of its members, which the vectors do not contain (see the open points).
+
+## Open points
+
+- **[O]** Several devices per account (issue #39): each device will have its own MLS signature key certified by the identity key, which changes §2. A new credential type or format version will mark the change.
+- **[O]** Decryptable transcripts: vectors that an independent implementation can decrypt need the members' HPKE private keys and a deterministic random source in the reference code.
+- **[O]** Final IANA code points for the suite; a change of the wire format gets a new Kemloop suite id.
+- **[O]** How key packages are published (on chain, in mailboxes or both) and how many each account keeps available.
+- **[O]** Late messages: how many past epochs a client keeps decryptable, weighed against forward secrecy.
+- **[A]** One device per account in v0.1.

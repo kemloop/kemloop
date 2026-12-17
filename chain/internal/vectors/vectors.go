@@ -117,3 +117,39 @@ func Identity(t testing.TB) ([]IdentityKey, []IdentitySignature) {
 	}
 	return keys, sigs
 }
+
+// ConversationKeyPackage is one key package case of conversations-v1.json: a
+// KLCM frame holding an MLS key package, and whether its credential is bound to
+// its signature key.
+type ConversationKeyPackage struct {
+	Name                         string
+	Frame, SignatureKey, Address []byte
+	Valid                        bool
+}
+
+// ConversationKeyPackages returns the key packages of conversations-v1.json and
+// the time they were generated (Unix seconds).
+func ConversationKeyPackages(t testing.TB) ([]ConversationKeyPackage, uint64) {
+	var v struct {
+		GeneratedAt uint64 `json:"generated_at"`
+		KeyPackages []struct {
+			Name         string `json:"name"`
+			Frame        string `json:"frame"`
+			SignatureKey string `json:"signature_key"`
+			AddressHex   string `json:"address_hex"`
+			Valid        bool   `json:"valid"`
+		} `json:"key_packages"`
+	}
+	load(t, "conversations-v1.json", &v)
+	out := make([]ConversationKeyPackage, len(v.KeyPackages))
+	for i, k := range v.KeyPackages {
+		out[i] = ConversationKeyPackage{
+			Name:         k.Name,
+			Frame:        unhex(t, k.Frame),
+			SignatureKey: unhex(t, k.SignatureKey),
+			Address:      unhex(t, k.AddressHex),
+			Valid:        k.Valid,
+		}
+	}
+	return out, v.GeneratedAt
+}

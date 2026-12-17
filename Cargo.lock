@@ -599,6 +599,7 @@ name = "conversations"
 version = "0.0.1"
 dependencies = [
  "client-core",
+ "hex",
  "libp2p",
  "mailbox-node",
  "openmls",
@@ -606,6 +607,7 @@ dependencies = [
  "openmls_traits",
  "packet",
  "pq-crypto",
+ "serde_json",
  "tempfile",
  "thiserror 2.0.21",
  "tokio",

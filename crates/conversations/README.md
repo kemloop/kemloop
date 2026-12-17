@@ -18,4 +18,6 @@ assert_eq!(bobs.receive(&bob, &msg)?, Event::Message { from: alice.address(), bo
 - Removing a member starts a new epoch: the removed member cannot read later messages.
 - State is in memory in this version. Persistence, several devices per account (issue #39) and the app (issue #41) come next.
 
-Tests: `tests/groups.rs` (1:1, add, remove, replay, forged credential) and `tests/over_mailboxes.rs` (a three-person group through five local mailbox nodes).
+Specification: [spec/06](../../spec/06-conversations.md).
+
+Tests: `tests/groups.rs` (1:1, add, remove, replay, forged credential), `tests/over_mailboxes.rs` (a three-person group through five local mailbox nodes) and `tests/conversation_vectors.rs` (generates and checks `spec/test-vectors/kemloop/conversations-v1.json`).

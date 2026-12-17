@@ -72,6 +72,8 @@ jobs:
       - run: python3 spec/test-vectors/tools/check_mailbox.py spec/test-vectors/kemloop/mailbox-v1.json spec/test-vectors/kemloop/packet-v1.json
       # Attestation batch trees (SHA3-256 Merkle roots and paths).
       - run: python3 spec/test-vectors/tools/check_batch.py spec/test-vectors/kemloop/attestation-batch-v1.json spec/test-vectors/kemloop/packet-v1.json
+      # Conversation vectors (KLCM frames, MLS key packages and identity binding, transcript structure).
+      - run: python3 spec/test-vectors/tools/check_conversations.py spec/test-vectors/kemloop/conversations-v1.json spec/test-vectors/kemloop/identity-v1.json
 
   deny:
     name: Dependencies (licenses, advisories, sources)

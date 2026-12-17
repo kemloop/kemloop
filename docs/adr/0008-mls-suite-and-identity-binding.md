@@ -1,6 +1,6 @@
 # ADR 0008: MLS cipher suite and identity binding for conversations
 
-Status: **proposed** (2026-12-14, maintainers; needs the project lead's approval)
+Status: **accepted** (proposed 2026-12-14 by the maintainers; accepted 2026-12-14 by the project lead)
 
 ## Context
 
@@ -27,5 +27,5 @@ ADR 0002 chose OpenMLS with post-quantum cipher suites for chat, and left open w
 
 - Conversations are post-quantum for confidentiality and authenticity, with forward secrecy and post-compromise security from MLS.
 - Key packages are large (more than 6 KB: an ML-DSA-65 key and signature and ML-KEM-768 keys); they travel as packets, not in QR codes.
-- The draft suite may change before it is final; vectors in spec/06 will pin the behaviour we depend on.
+- The draft suite may change before it is final; vectors in [spec/06](../../spec/06-conversations.md) (`conversations-v1.json`) pin the behaviour we depend on.
 - A second copy of some libcrux crates (OpenMLS uses older versions) is in the build until OpenMLS updates; `cargo deny` warns about duplicates but does not fail.
