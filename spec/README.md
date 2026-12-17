@@ -13,7 +13,7 @@ The specification is published before the code so that independent implementatio
 | [06 Conversations](06-conversations.md) | v0.2 | `crates/conversations` |
 | 07 Chain transactions | Not started | Phase 1–4 |
 | 08 Anti-spam and Roots (only what is published: signed levels) | Not started | Phase 3 |
-| 09 Recovery | Not started | Phase 2–3 |
+| [09 Recovery](09-recovery.md) | v0.1 (layers 1–2) | `crates/recovery` |
 
 ## Versions and status
 
@@ -37,6 +37,7 @@ Open points (**[O]**) and assumptions (**[A]**) inside a v0.x chapter are listed
 | `kemloop/mailbox-v1.json` | Code parameters for 1 to 20 mailbox nodes, placement keys, retention challenges and proofs (original and recovery fragments), one frame of each of the 10 messages of `/kemloop/mailbox/1` | `crates/mailbox-node/tests/mailbox_vectors.rs`, `tools/check_mailbox.py` (from the spec alone, with BLAKE3 and SHA-3) |
 | `kemloop/device-v1.json` | Device certificates (`KLDC`) from fixed seeds with deterministic signatures, and encodings that must be refused | `crates/pq-crypto/tests/device_vectors.rs`; `chain/x/identity/types/device_vectors_test.go` (Cloudflare CIRCL, byte for byte); `tools/check_device.py` (layout, addresses, fingerprints) |
 | `kemloop/conversations-v1.json` | `KLCM` frames (valid and invalid), MLS key packages under suite `0x0401` with their identity binding (address or device certificate), forged key packages that must be refused, a two-person transcript (commit, welcome, messages). MLS output is randomised: checked for acceptance and structure, not reproduced | `crates/conversations/tests/conversation_vectors.rs` (OpenMLS); `chain/x/identity/types/keypackage_vectors_test.go` (key package signatures with Cloudflare CIRCL); `tools/check_conversations.py` (structure and binding, from the spec and RFC 9420 alone) |
+| `kemloop/recovery-v1.json` | Passphrase backups (`KLBK`), 3-of-5 shares (`KLSH`), an identity transfer envelope, all deterministic | `crates/recovery/tests/recovery_vectors.rs`; `tools/check_recovery.py` (Argon2id and AES-256-GCM from `cryptography`, GF(2^8) interpolation from the spec) |
 | `kemloop/attestation-batch-v1.json` | Batch trees of attestation digests: leaves, roots and every path, for 1, 2, 3, 5 and 8 leaves | `chain/x/attestations/types/batch_vectors_test.go`, `tools/check_batch.py` |
 
 Every Kemloop vector file names its generator. The generators are tests that compare the file with what the code produces (for `conversations-v1.json`, which is randomised, they check that the code accepts it); they rewrite it only when run with `KEMLOOP_REGEN_VECTORS=1` (for example `KEMLOOP_REGEN_VECTORS=1 cargo test -p mailbox-node --test mailbox_vectors`, or `go test ./x/attestations/types -run TestBatchVectors` in `chain/`). Regenerate only when a format changes on purpose, and record why in the changelog. All vectors use fixed seeds and public byte patterns; none of them is a real key.

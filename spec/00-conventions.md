@@ -34,6 +34,8 @@ A reader MUST reject an object whose magic it does not expect, and MUST report (
 | `KLRC` | Delivery receipt | [03](03-packets-and-receipts.md) |
 | `KLAT` | Attestation | [04](04-attestations.md) |
 | `KLDC` | Device certificate (a device key signed by the account's identity key) | [01](01-identities-and-addresses.md) §6 |
+| `KLBK` | Passphrase backup of an identity key | [09](09-recovery.md) |
+| `KLSH` | Threshold share of an identity key | [09](09-recovery.md) |
 | `KLCM` | Conversation frame (an MLS message: key package, welcome or group message) | [06](06-conversations.md) |
 
 ## Algorithm suite registry
@@ -47,6 +49,8 @@ A reader MUST reject an object whose magic it does not expect, and MUST report (
 | `0x0201` | SLH-DSA-SHA2-128s signatures (FIPS 205), long-lived (releases, genesis) | Reserved, phase 1 [O] parameter set |
 | `0x0301` | Reed-Solomon over GF(2^16) (Leopard, systematic) + BLAKE3 Merkle tree over 1 KiB blocks | v0.1, implemented |
 | `0x0401` | MLS cipher suite `MLS_192_MLKEM768_AES256GCM_SHA384_MLDSA65` (draft-ietf-mls-pq-ciphersuites, OpenMLS code point `0x0021`) | Draft suite, specified in [06](06-conversations.md) v0.1 |
+| `0x0501` | Argon2id (RFC 9106) + AES-256-GCM, passphrase backups | v0.1, specified in [09](09-recovery.md) |
+| `0x0502` | Shamir's secret sharing over GF(2^8) | v0.1, specified in [09](09-recovery.md) |
 
 Identifiers are never reused for different algorithms. New entries are added through a PRP.
 
