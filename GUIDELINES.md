@@ -19,6 +19,7 @@ Every relevant change must leave a written trace inside the repository:
 | A user-visible or repository-visible change | [CHANGELOG.md](CHANGELOG.md), under "Unreleased" until a release is cut |
 | A new open question | [docs/open-decisions.md](docs/open-decisions.md) |
 | Progress on the plan | Checkboxes in [docs/milestones.md](docs/milestones.md) and the linked GitHub issues |
+| A pause, a resumption, or the end of a block of work | A dated entry in [docs/status-report.md](docs/status-report.md): what is done, how it was checked, what is open and who it waits on |
 
 Decisions are never deleted. When one is reversed, add a new entry that supersedes the earlier one and link both.
 

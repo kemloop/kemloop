@@ -30,6 +30,7 @@ Each line is an issue to create on GitHub with its phase label. Control gates cl
 - [x] **Gate:** file A→B through 5 nodes, tolerates 2 failures, deleted on collection, attestation on chain ([phase1-gate.md](phase1-gate.md), `scripts/phase1-gate.sh`, run in CI)
 
 ## Phase 2 — Transport on a testnet and family chat
+Progress and what is open are summarised in [status-report.md](status-report.md).
 - [x] OpenMLS integration with a PQ suite over mailboxes (1:1 and groups): `crates/conversations` with saved state, and the `kemloop chat` commands (app in a later item)
 - [x] Specification chapter 06 (conversations) v0.1 with test vectors
 - [x] Link multiple devices by QR: device certificates, multi-device conversations with unlinking, `kemloop device` commands
