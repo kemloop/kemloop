@@ -16,8 +16,9 @@ assert_eq!(bobs.receive(&bob, &msg)?, Event::Message { from: alice.address(), bo
 - Members sign with their Kemloop identity key; a member's MLS credential is its address, and it must match the signature key.
 - Everything this crate returns is a `KLCM` frame (key package, welcome or message). The caller sends each frame to each recipient as a mailbox packet (`client-core`), encrypted again to the recipient's one-time receive key.
 - Removing a member starts a new epoch: the removed member cannot read later messages.
-- State is in memory in this version. Persistence, several devices per account (issue #39) and the app (issue #41) come next.
+- `Participant::state()` encodes the MLS secrets and the list of conversations (format `KLCS` v1, documented on the function); `Participant::from_state()` restores them and refuses a state saved by another identity. `Participant::conversation(id)` loads a conversation, and `Participant::receive(frame)` finds the conversation a frame belongs to and deletes it when this participant was removed. The `kemloop chat` commands keep this state in the account directory.
+- Several devices per account (issue #39) and the app (issue #41) come next.
 
 Specification: [spec/06](../../spec/06-conversations.md).
 
-Tests: `tests/groups.rs` (1:1, add, remove, replay, forged credential), `tests/over_mailboxes.rs` (a three-person group through five local mailbox nodes) and `tests/conversation_vectors.rs` (generates and checks `spec/test-vectors/kemloop/conversations-v1.json`).
+Tests: `tests/groups.rs` (1:1, add, remove, replay, forged credential), `tests/over_mailboxes.rs` (a three-person group through five local mailbox nodes), `tests/state.rs` (a group that survives restarts of every member, removal included) and `tests/conversation_vectors.rs` (generates and checks `spec/test-vectors/kemloop/conversations-v1.json`).

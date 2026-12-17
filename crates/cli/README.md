@@ -44,7 +44,27 @@ In phase 1 the receipt goes from sender to recipient by hand (any channel; it ho
 
 [`scripts/local-demo.sh`](../../scripts/local-demo.sh) runs the whole flow on one machine: three mailbox nodes, two accounts, one file.
 
+## Conversations (phase 2)
+
+Group and 1:1 chats with MLS and a post-quantum suite ([spec/06](../../spec/06-conversations.md), [`conversations`](../conversations/)). Each `chat` command reads or writes a conversation frame (`.klcm`); the frames travel with `send` and `collect` like any file, so the mailbox nodes see only encrypted packets.
+
+```sh
+kemloop chat key-package --out bob.kp      # Bob: give this to whoever will add him (one use)
+kemloop chat create                        # Alice: prints the conversation id
+kemloop chat add <id> bob.kp carol.kp --commit add.commit --welcome add.welcome
+kemloop chat join add.welcome              # Bob and Carol: prints the id
+kemloop chat send <id> "hello" --out m1    # send m1 to every other member
+kemloop chat receive m1                    # prints "[<id>] kem1…: hello"
+kemloop chat remove <id> kem1… --out rm    # send rm to every member, the removed one too
+kemloop chat list                          # conversations and members
+```
+
+The state (MLS secrets and the list of conversations) is kept in `conversations.klcs` in the account directory, next to the identity key, and rewritten after every command. Messages are not stored: `receive` prints them.
+
+[`scripts/chat-demo.sh`](../../scripts/chat-demo.sh) runs a whole group conversation on one machine: three mailbox nodes, three accounts, every frame carried as a packet, and a member removed who then cannot read the next message. CI runs it.
+
 ## Limits
 
-- Secret keys are stored **unencrypted** (file mode 0600). Passphrase protection arrives with the `recovery` crate.
+- Secret keys and the conversation state are stored **unencrypted** (file mode 0600). Passphrase protection arrives with the `recovery` crate.
+- Conversation frames are carried by hand (receive keys and receipts are exchanged out of band); the app automates this.
 - Whole files are held in memory; single packets are limited to 64 MiB (streaming suite planned).

@@ -604,6 +604,7 @@ dependencies = [
  "mailbox-node",
  "openmls",
  "openmls_libcrux_crypto",
+ "openmls_memory_storage",
  "openmls_traits",
  "packet",
  "pq-crypto",
@@ -1981,6 +1982,7 @@ version = "0.0.1"
 dependencies = [
  "clap",
  "client-core",
+ "conversations",
  "hex",
  "libp2p",
  "packet",
