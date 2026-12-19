@@ -1,5 +1,57 @@
-# app/ — phone and desktop app
+# app/ — the Kemloop phone app
 
-Flutter + flutter_rust_bridge on top of `crates/client-core`. Three screens: **Chats**, **Money** and **Settings**, plus the **My Roots** section. No technical words for the user. Keys protected by fingerprint or face unlock (Keystore / Secure Enclave wrapping the PQ keys). Android first (phase 2), then iOS and desktop.
+Flutter app on top of the Rust core (`crates/client-core`, `crates/pq-crypto`), linked with [flutter_rust_bridge](https://github.com/fzyzcjy/flutter_rust_bridge). Android first (phase 2), then iOS and desktop. No technical words for the user; English and Spanish.
 
-Generated with `flutter create` in phase 2.
+Package name: **`com.kemloop.app`** (fixed forever once on Google Play). `minSdk` 26 (Android 8.0), `targetSdk` 36 (required by Google Play since 31 August 2026).
+
+## What v0.1 does (issue #41, part A)
+
+- **Welcome**: creates the account on the phone (an ML-DSA-65 identity key, no phone number or email).
+- **Chats**: the contact list; add a contact from a pasted link or address; rename and remove. Contact links (`https://kemloop.com/add#kem1…`) that the phone opens, for example from the camera app, open the add screen already filled in.
+- **My code**: the account's QR code and contact link (share or copy), and the security code (identity key fingerprint) to compare in person.
+- **Settings**: text size (normal, large, largest; never smaller than the phone's own setting), my code, version.
+
+The launcher icon (a loop and a dot on the brand teal) is a placeholder until the project has a logo.
+
+Not yet: messages between phones (part B: automatic delivery through mailbox nodes; part C: conversations), scanning QR codes inside the app (an F-Droid-compatible scanner), keys wrapped by the Android Keystore, Money and My Roots (phases 3–4).
+
+## Layout
+
+| Path | What it is |
+|---|---|
+| `lib/main.dart` | Starts the Rust library, opens the app's private storage, runs the app |
+| `lib/app.dart` | Theme, languages, text size, welcome or home |
+| `lib/core.dart` | `Core`: what the screens need from Rust; `FfiCore` calls the bridge |
+| `lib/screens/` | One file per screen |
+| `lib/l10n/` | Strings (`app_en.arb`, `app_es.arb`); `generated/` is produced by `flutter gen-l10n` |
+| `lib/links.dart` | Contact links handed over by `MainActivity.kt` |
+| `lib/src/rust/` | Generated Dart bindings (do not edit) |
+| `rust/` | The bridge crate `kemloop_bridge` (workspace member): `src/api/` is what Dart sees |
+| `rust_builder/` | Builds the Rust library for each Android ABI during the Gradle build (cargokit) |
+| `android/` | Android project; `app/src/main/res/xml/data_extraction_rules.xml` keeps keys out of Android backup |
+| `test/` | Widget tests with an in-memory `FakeCore` (no Rust needed) |
+
+## Build and test
+
+Needs Flutter 3.50.3, the Rust toolchain of the repository, and for APKs the Android SDK and NDK.
+
+```sh
+cd app
+flutter pub get
+flutter analyze
+flutter test                       # widget tests, no phone needed
+cargo test -p kemloop_bridge       # the bridge's Rust tests (from the repository root)
+
+rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
+flutter build apk --debug          # build/app/outputs/flutter-apk/app-debug.apk
+```
+
+After changing `rust/src/api/`, regenerate the bindings with `flutter_rust_bridge_codegen generate` (version 2.13.0) and run `cargo fmt --all`; after changing an `.arb` file, run `flutter gen-l10n`. CI fails if either is out of date.
+
+## Test APK
+
+Every CI run builds a debug APK and publishes it as the `kemloop-test-apk` artifact of the "Android app" job, with its SHA-256. It is signed with the CI runner's temporary debug key, so installing a newer test build may require uninstalling the previous one (which deletes the test account). Signed release builds, Google Play and F-Droid come with issue #42.
+
+## Storage and security
+
+The account lives in the app's private storage (`<app support dir>/account`, the same layout as `kemloop --home`: `identity.klik`, `receive/`, `attestations/`, plus `contacts.json`). Android backup and device transfer are turned off for all of it: moving an account uses Kemloop recovery (spec/09). The key files are not yet encrypted with a Keystore key; until then a rooted phone or a forensic copy exposes them. Not audited: do not use it for anything important yet.

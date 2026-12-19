@@ -34,7 +34,7 @@ Progress and what is open are summarised in [status-report.md](status-report.md)
 - [x] OpenMLS integration with a PQ suite over mailboxes (1:1 and groups): `crates/conversations` with saved state, and the `kemloop chat` commands (app in a later item)
 - [x] Specification chapter 06 (conversations) v0.1 with test vectors
 - [x] Link multiple devices by QR: device certificates, multi-device conversations with unlinking, `kemloop device` commands
-- [ ] Flutter Android app: Chats, Settings, QR/link invite, key-change warning
+- [ ] Flutter Android app: Chats, Settings, QR/link invite, key-change warning (part A done: app shell, account, contacts, my QR code and link, text size, test APK in CI; next: automatic delivery and conversations)
 - [ ] Google Play organization account, developer verification, package `com.kemloop.app` registered
 - [ ] Reproducible Android build; signed APK in GitHub Releases; F-Droid submission
 - [ ] Play internal and closed testing (≥ 14 days)

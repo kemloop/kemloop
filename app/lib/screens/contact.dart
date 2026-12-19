@@ -1,0 +1,96 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../core.dart';
+import '../l10n/generated/app_localizations.dart';
+
+/// One contact: name, address, rename and remove. The conversation will live here.
+class ContactScreen extends StatefulWidget {
+  const ContactScreen({super.key, required this.core, required this.contact});
+
+  final Core core;
+  final Contact contact;
+
+  @override
+  State<ContactScreen> createState() => _ContactScreenState();
+}
+
+class _ContactScreenState extends State<ContactScreen> {
+  late Contact _contact = widget.contact;
+
+  Future<void> _rename() async {
+    final l = AppLocalizations.of(context);
+    final controller = TextEditingController(text: _contact.name);
+    final name = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l.rename),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: InputDecoration(labelText: l.contactNameLabel),
+          textCapitalization: TextCapitalization.words,
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(l.cancel)),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, controller.text),
+            child: Text(l.save),
+          ),
+        ],
+      ),
+    );
+    if (name == null || name.trim().isEmpty) return;
+    final updated = await widget.core.renameContact(_contact.address, name);
+    if (mounted) setState(() => _contact = updated);
+  }
+
+  Future<void> _remove() async {
+    final l = AppLocalizations.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        content: Text(l.removeContactQuestion(_contact.name)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(l.remove)),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await widget.core.removeContact(_contact.address);
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(_contact.name),
+        actions: [
+          IconButton(icon: const Icon(Icons.edit_outlined), tooltip: l.rename, onPressed: _rename),
+          IconButton(
+            icon: const Icon(Icons.person_remove_outlined),
+            tooltip: l.remove,
+            onPressed: _remove,
+          ),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(24),
+        children: [
+          Icon(Icons.forum_outlined, size: 56, color: theme.colorScheme.primary),
+          const SizedBox(height: 16),
+          Text(l.chatComingSoon, style: theme.textTheme.bodyLarge, textAlign: TextAlign.center),
+          const SizedBox(height: 24),
+          SelectableText(
+            _contact.address,
+            style: theme.textTheme.bodySmall,
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    );
+  }
+}
