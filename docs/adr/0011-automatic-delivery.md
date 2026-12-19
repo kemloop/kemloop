@@ -1,6 +1,6 @@
 # ADR 0011: Automatic delivery with directory nodes, one-time keys and an inbox
 
-Status: **proposed** (2026-12-19, maintainers)
+Status: **accepted** (2026-12-19, project lead; proposed the same day by the maintainers)
 
 ## Context
 
