@@ -22,6 +22,7 @@ pub mod protocol;
 pub mod store;
 
 pub use client::{Client, InboxPage, TakenKey};
+pub use libp2p::Multiaddr;
 pub use mailbox::{Limits, Mailbox};
 pub use node::{Node, NodeConfig};
 pub use protocol::{Request, Response};

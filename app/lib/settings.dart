@@ -41,6 +41,10 @@ class MemoryPreferenceStore implements PreferenceStore {
   void setString(String key, String value) => values[key] = value;
 }
 
+/// Mailbox nodes the app connects to unless the user sets others. Empty until
+/// the public testnet runs (issue #48); until then, set a node in Settings.
+const defaultNetworkNodes = <String>[];
+
 /// Preferences kept on this phone (not secret).
 class AppSettings extends ChangeNotifier {
   AppSettings(this._prefs)
@@ -50,11 +54,24 @@ class AppSettings extends ChangeNotifier {
       );
 
   static const _textSizeKey = 'text_size';
+  static const _nodesKey = 'network_nodes';
 
   final PreferenceStore _prefs;
   TextSize _textSize;
 
   TextSize get textSize => _textSize;
+
+  /// The mailbox nodes to connect through (multiaddresses), one per entry.
+  List<String> get networkNodes {
+    final saved = _prefs.getString(_nodesKey);
+    if (saved == null) return defaultNetworkNodes;
+    return saved.split('\n').map((n) => n.trim()).where((n) => n.isNotEmpty).toList();
+  }
+
+  set networkNodes(List<String> nodes) {
+    _prefs.setString(_nodesKey, nodes.map((n) => n.trim()).where((n) => n.isNotEmpty).join('\n'));
+    notifyListeners();
+  }
 
   set textSize(TextSize value) {
     if (value == _textSize) return;

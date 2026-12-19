@@ -12,6 +12,7 @@ publish.workspace = true
 pq-crypto.workspace = true
 packet.workspace = true
 mailbox-node.workspace = true
+conversations.workspace = true
 thiserror.workspace = true
 hex.workspace = true
 zeroize.workspace = true

@@ -24,6 +24,18 @@ pub enum ErrorCode {
     EmptyName,
     /// No contact with that address.
     UnknownContact,
+    /// No network nodes are set, or the app is not connected yet.
+    NoNetwork,
+    /// The network could not be reached.
+    Network,
+    /// A network node address is not valid.
+    InvalidNode,
+    /// The contact has not been online yet, so they cannot be reached.
+    Unreachable,
+    /// No chat with that id, or you are no longer in it.
+    UnknownChat,
+    /// A message cannot be empty.
+    EmptyMessage,
     /// Reading or writing the phone's storage failed, or another core error.
     Storage,
 }

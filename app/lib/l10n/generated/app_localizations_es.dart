@@ -86,10 +86,6 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get chatComingSoon =>
-      'Los mensajes llegan en la próxima versión de prueba. Por ahora puedes ir juntando tus contactos.';
-
-  @override
   String get myCodeTitle => 'Mi código de Kemloop';
 
   @override
@@ -165,4 +161,109 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get retry => 'Reintentar';
+
+  @override
+  String get noMessagesYet => 'Sin mensajes todavía';
+
+  @override
+  String youSaid(String text) {
+    return 'Tú: $text';
+  }
+
+  @override
+  String get notAContact => 'No está en tus contactos';
+
+  @override
+  String unreadCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count mensajes sin leer',
+      one: '1 mensaje sin leer',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get contactInfo => 'Datos del contacto';
+
+  @override
+  String contactVerifyHint(String name) {
+    return 'Para estar seguro de que es $name, comparen en persona esta dirección con la de su pantalla Mi código.';
+  }
+
+  @override
+  String chatEmpty(String name) {
+    return 'Escribe tu primer mensaje a $name. Solo tú y $name pueden leerlo.';
+  }
+
+  @override
+  String get messageHint => 'Mensaje';
+
+  @override
+  String get send => 'Enviar';
+
+  @override
+  String get noticeStarted =>
+      'Chat iniciado. Los mensajes están cifrados de extremo a extremo.';
+
+  @override
+  String noticeAdded(String who) {
+    return '$who se unió';
+  }
+
+  @override
+  String noticeRemoved(String who) {
+    return '$who salió';
+  }
+
+  @override
+  String get noticeRemovedMe => 'Ya no estás en este chat.';
+
+  @override
+  String noticeDevicesChanged(String name) {
+    return '$name vinculó o quitó un dispositivo. Si no lo esperabas, confírmalo con $name en persona.';
+  }
+
+  @override
+  String get noticeDevicesShort =>
+      'Cambiaron sus dispositivos: confirma que fue esa persona';
+
+  @override
+  String errorUnreachable(String name) {
+    return '$name todavía no abrió Kemloop, así que el mensaje no se puede entregar. Prueba más tarde.';
+  }
+
+  @override
+  String get errorNetwork =>
+      'No se puede llegar a la red. Revisa tu conexión y el ajuste de red.';
+
+  @override
+  String get network => 'Red';
+
+  @override
+  String get networkConnecting => 'Conectando a la red…';
+
+  @override
+  String get networkNoNodes =>
+      'Todavía no hay red configurada. Agrega un nodo en Ajustes › Red.';
+
+  @override
+  String get networkOffline =>
+      'Sin conexión. Desliza hacia abajo para reintentar.';
+
+  @override
+  String networkOnline(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Conectado a través de $count nodos',
+      one: 'Conectado a través de 1 nodo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get networkNodesHelp =>
+      'Direcciones de los nodos de buzón a los que conectarse, una por línea. La red de prueba lo completará sola cuando esté funcionando.';
 }

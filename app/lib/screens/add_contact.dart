@@ -58,7 +58,7 @@ class _AddContactScreenState extends State<AddContactScreen> {
             _linkError = l.errorAlreadyAdded;
           case CoreFailure.emptyName:
             _nameError = l.errorEmptyName;
-          case CoreFailure.other:
+          default:
             _linkError = l.errorGeneric;
         }
       });

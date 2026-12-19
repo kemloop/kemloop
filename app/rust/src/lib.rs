@@ -11,3 +11,4 @@ pub mod api;
 mod contacts;
 #[allow(clippy::all, missing_docs, unused_qualifications)]
 mod frb_generated;
+mod history;

@@ -64,4 +64,102 @@ class FakeCore implements Core {
 
   @override
   String get coreVersion => '0.0.1';
+
+  // Chats, in memory. [online] decides whether network calls work;
+  // [reachable] lists who has keys published; [incoming] queues what the
+  // next [sync] delivers.
+  bool online = true;
+  final Set<String> reachable = {bob};
+  final Map<String, List<ChatLine>> _lines = {};
+  final Map<String, List<String>> _members = {};
+  final Map<String, int> _read = {};
+  final List<(String, ChatLine)> incoming = [];
+  List<String>? connectedTo;
+  int _next = 0;
+
+  ChatLine _line(String chat, ChatLineKind kind, String from, bool outgoing, String text) =>
+      ChatLine(
+        seq: (_lines[chat]?.length ?? 0) + 1,
+        kind: kind,
+        from: from,
+        outgoing: outgoing,
+        text: text,
+        at: DateTime(2026, 12, 19, 10, _lines[chat]?.length ?? 0),
+      );
+
+  /// Someone else starts a chat with this phone and says [text]; delivered by the next sync.
+  String receiveFrom(String address, String text) {
+    final chat = 'chat${_next++}';
+    _members[chat] = [address];
+    _lines[chat] = [];
+    incoming.add((chat, _line(chat, ChatLineKind.started, '', false, '')));
+    incoming.add((chat, _line(chat, ChatLineKind.text, address, false, text)));
+    return chat;
+  }
+
+  @override
+  Future<int> connect(List<String> nodes) async {
+    if (!online) throw const CoreException(CoreFailure.network);
+    connectedTo = nodes;
+    return nodes.length;
+  }
+
+  @override
+  Future<SyncResult> sync() async {
+    if (!online) throw const CoreException(CoreFailure.network);
+    final changed = <String>{};
+    var texts = 0;
+    for (final (chat, line) in incoming) {
+      _lines[chat]!.add(line);
+      changed.add(chat);
+      if (line.kind == ChatLineKind.text) texts++;
+    }
+    incoming.clear();
+    return SyncResult(newMessages: texts, changed: changed.toList());
+  }
+
+  @override
+  Future<String> openChat(String address) async {
+    for (final e in _members.entries) {
+      if (e.value.length == 1 && e.value.first == address) return e.key;
+    }
+    if (!online) throw const CoreException(CoreFailure.network);
+    if (!reachable.contains(address)) throw const CoreException(CoreFailure.unreachable);
+    final chat = 'chat${_next++}';
+    _members[chat] = [address];
+    _lines[chat] = [_line(chat, ChatLineKind.started, '', true, '')];
+    return chat;
+  }
+
+  @override
+  Future<ChatLine> sendText(String chat, String text) async {
+    if (!online) throw const CoreException(CoreFailure.network);
+    final line = _line(chat, ChatLineKind.text, me.address, true, text.trim());
+    _lines[chat]!.add(line);
+    _read[chat] = line.seq;
+    return line;
+  }
+
+  @override
+  Future<List<ChatSummary>> chats() async => [
+    for (final e in _members.entries)
+      if (_lines[e.key]!.isNotEmpty)
+        ChatSummary(
+          id: e.key,
+          members: e.value,
+          last: _lines[e.key]!.last,
+          unread: _lines[e.key]!
+              .where(
+                (l) => l.kind == ChatLineKind.text && !l.outgoing && l.seq > (_read[e.key] ?? 0),
+              )
+              .length,
+          active: true,
+        ),
+  ];
+
+  @override
+  Future<List<ChatLine>> chatLines(String chat) async => [...?_lines[chat]];
+
+  @override
+  Future<void> markRead(String chat) async => _read[chat] = _lines[chat]?.length ?? 0;
 }

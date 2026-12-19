@@ -11,13 +11,15 @@ Future<FakeCore> start(
   bool withAccount = false,
   Locale locale = const Locale('en'),
   AppSettings? settings,
+  FakeCore? core,
 }) async {
-  final core = FakeCore(withAccount: withAccount);
+  core ??= FakeCore(withAccount: withAccount);
   await tester.pumpWidget(
     KemloopApp(
       core: core,
       settings: settings ?? AppSettings(MemoryPreferenceStore()),
       locale: locale,
+      syncInterval: null,
     ),
   );
   await tester.pumpAndSettle();
@@ -81,6 +83,8 @@ void main() {
 
     await tester.tap(find.widgetWithText(ListTile, 'Bob'));
     await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Contact details'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Rename'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Uncle Bob');
@@ -128,5 +132,94 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Ajustes'), findsOneWidget);
     expect(find.text('Agregar contacto'), findsOneWidget);
+  });
+
+  AppSettings online() {
+    final store = MemoryPreferenceStore()
+      ..values['network_nodes'] = '/ip4/127.0.0.1/udp/4100/quic-v1';
+    return AppSettings(store);
+  }
+
+  Future<void> addBob(WidgetTester tester, [String address = FakeCore.bob]) async {
+    await tester.tap(find.text('Add contact'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('contact-link')), address);
+    await tester.enterText(find.byKey(const Key('contact-name')), 'Bob');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    // Let the "Bob added" message close, so it does not cover the message box.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('without network nodes the chat list says how to set one', (tester) async {
+    await start(tester, withAccount: true);
+    expect(find.text('No network set yet. Add a node in Settings › Network.'), findsOneWidget);
+  });
+
+  testWidgets('sending a message to a contact', (tester) async {
+    await start(tester, withAccount: true, settings: online());
+    expect(find.textContaining('No network set yet'), findsNothing);
+    await addBob(tester);
+    expect(find.text('No messages yet'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ListTile, 'Bob'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Write your first message to Bob'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('message')), 'Hi Bob!');
+    await tester.tap(find.byKey(const Key('send')));
+    await tester.pumpAndSettle();
+    expect(find.text('Hi Bob!'), findsOneWidget);
+    expect(find.text('Chat started. Messages are end-to-end encrypted.'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('You: Hi Bob!'), findsOneWidget);
+  });
+
+  testWidgets('a message from someone new arrives when the list is pulled', (tester) async {
+    final core = FakeCore(withAccount: true);
+    await start(tester, core: core, settings: online());
+    core.receiveFrom(FakeCore.bob, 'Hello from Bob');
+    await tester.fling(find.byType(Scrollable).first, const Offset(0, 400), 1000);
+    await tester.pumpAndSettle();
+    expect(find.text('Not in your contacts'), findsOneWidget);
+    expect(find.text('1'), findsOneWidget);
+    await tester.tap(find.text('Not in your contacts'));
+    await tester.pumpAndSettle();
+    expect(find.text('Hello from Bob'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('1'), findsNothing, reason: 'opening the chat marks it read');
+  });
+
+  testWidgets('a contact who has not opened Kemloop yet cannot be reached', (tester) async {
+    await start(tester, withAccount: true, settings: online());
+    const carol = 'kem1carol00000000000000000000000000000000';
+    await addBob(tester, carol);
+    await tester.tap(find.widgetWithText(ListTile, 'Bob'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('message')), 'Hi');
+    await tester.tap(find.byKey(const Key('send')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('has not opened Kemloop yet'), findsOneWidget);
+  });
+
+  testWidgets('network nodes are set in Settings and used to connect', (tester) async {
+    final core = FakeCore(withAccount: true);
+    final store = MemoryPreferenceStore();
+    await start(tester, core: core, settings: AppSettings(store));
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    expect(find.text('No network set yet. Add a node in Settings › Network.'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('network')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('network-nodes')),
+      ' /ip4/10.0.0.1/udp/1/quic-v1 \n\n',
+    );
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(store.values['network_nodes'], '/ip4/10.0.0.1/udp/1/quic-v1');
+    expect(core.connectedTo, ['/ip4/10.0.0.1/udp/1/quic-v1']);
+    expect(find.text('Connected through 1 node'), findsOneWidget);
   });
 }

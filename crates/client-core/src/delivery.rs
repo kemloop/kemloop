@@ -45,6 +45,8 @@ pub struct InboxRun {
     pub published: usize,
     /// Receipts left for the next run because the network failed (at least this many).
     pub pending: usize,
+    /// The fewest MLS key packages this device has left on any directory node.
+    pub key_packages_left: u16,
 }
 
 impl Account {
@@ -161,6 +163,7 @@ impl Account {
         let mut run = InboxRun::default();
         let mut pos = self.inbox_position();
         let mut low_nodes = Vec::new();
+        let mut first_page = true;
         'pages: loop {
             let page = client
                 .inbox(
@@ -171,7 +174,14 @@ impl Account {
                     now,
                 )
                 .await?;
-            if low_nodes.is_empty() {
+            if first_page {
+                first_page = false;
+                run.key_packages_left = page
+                    .prekeys_left
+                    .iter()
+                    .map(|(_, left)| left.get(1).copied().unwrap_or(0))
+                    .min()
+                    .unwrap_or(0);
                 low_nodes = page
                     .prekeys_left
                     .iter()

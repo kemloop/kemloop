@@ -2,23 +2,66 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core.dart';
 import '../l10n/generated/app_localizations.dart';
+import '../messenger.dart';
 import '../settings.dart';
 import 'my_code.dart';
 
-/// Settings: my code, text size, and what this app is.
+/// Settings: my code, text size, network, and what this app is.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({
     super.key,
     required this.core,
     required this.settings,
+    required this.messenger,
     required this.account,
   });
 
   final Core core;
   final AppSettings settings;
+  final Messenger messenger;
   final AccountInfo account;
 
-  static const appVersion = '0.1.0';
+  static const appVersion = '0.2.0';
+
+  Future<void> _editNodes(BuildContext context) async {
+    final l = AppLocalizations.of(context);
+    final controller = TextEditingController(text: settings.networkNodes.join('\n'));
+    final text = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l.network),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l.networkNodesHelp),
+            const SizedBox(height: 12),
+            TextField(
+              key: const Key('network-nodes'),
+              controller: controller,
+              minLines: 2,
+              maxLines: 5,
+              autocorrect: false,
+              enableSuggestions: false,
+              style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+              decoration: const InputDecoration(
+                border: OutlineInputBorder(),
+                hintText: '/ip4/203.0.113.7/udp/4100/quic-v1/p2p/12D3Koo…',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(l.cancel)),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, controller.text),
+            child: Text(l.save),
+          ),
+        ],
+      ),
+    );
+    if (text != null) settings.networkNodes = text.split('\n');
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +75,7 @@ class SettingsScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(l.tabSettings)),
       body: ListenableBuilder(
-        listenable: settings,
+        listenable: Listenable.merge([settings, messenger]),
         builder: (context, _) => ListView(
           children: [
             ListTile(
@@ -66,6 +109,19 @@ class SettingsScreen extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.all(16),
               child: Text(l.textSizePreview, style: theme.textTheme.bodyLarge),
+            ),
+            const Divider(),
+            ListTile(
+              key: const Key('network'),
+              leading: const Icon(Icons.hub_outlined),
+              title: Text(l.network),
+              subtitle: Text(switch (messenger.status) {
+                NetworkStatus.online => l.networkOnline(settings.networkNodes.length),
+                NetworkStatus.connecting => l.networkConnecting,
+                NetworkStatus.noNodes => l.networkNoNodes,
+                NetworkStatus.offline => l.networkOffline,
+              }),
+              onTap: () => _editNodes(context),
             ),
             const Divider(),
             ListTile(
