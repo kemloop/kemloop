@@ -143,6 +143,48 @@ jobs:
       # passphrase backup and 3-of-5 shares, with their refusals.
       - run: nix develop -c scripts/recovery-demo.sh
 
+  android:
+    name: Android app (analyze, test, APK)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          flutter-version: 3.50.3
+      # The Rust core is compiled for each Android ABI by cargokit through Gradle;
+      # rustup reads rust-toolchain.toml at the repository root.
+      - run: rustup show active-toolchain || rustup toolchain install
+      - run: rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: flutter pub get --enforce-lockfile
+      # The generated bindings must match the Rust API.
+      - run: cargo install flutter_rust_bridge_codegen --version 2.13.0 --locked
+      - run: flutter_rust_bridge_codegen generate && cargo fmt --all && flutter gen-l10n && git status --porcelain -- . && test -z "$(git status --porcelain -- .)"
+      - run: dart format --set-exit-if-changed -l 100 lib/*.dart lib/screens test
+      - run: flutter analyze
+      - run: flutter test
+      # A test build, signed with the runner's debug key. Release signing is
+      # done offline (docs/android-release-plan.md).
+      - run: flutter build apk --debug
+      - run: sha256sum build/app/outputs/flutter-apk/app-debug.apk | tee build/app/outputs/flutter-apk/app-debug.apk.sha256
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: kemloop-test-apk
+          path: |
+            app/build/app/outputs/flutter-apk/app-debug.apk
+            app/build/app/outputs/flutter-apk/app-debug.apk.sha256
+          retention-days: 30
+
   go:
     name: Go chain (tests, govulncheck)
     runs-on: ubuntu-latest

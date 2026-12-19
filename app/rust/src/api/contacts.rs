@@ -1,0 +1,260 @@
+//! Contacts kept on this phone.
+
+use std::path::Path;
+
+use pq_crypto::Address;
+
+use crate::api::account::CONTACT_LINK_PREFIX;
+use crate::contacts::{self, Book, StoredContact};
+
+/// What went wrong, as a code the app turns into its own message.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ErrorCode {
+    /// There is no account on this phone yet.
+    NoAccount,
+    /// An account already exists on this phone.
+    AccountExists,
+    /// The text is not a Kemloop contact link or address.
+    InvalidContact,
+    /// The link is this account's own.
+    OwnAddress,
+    /// The contact is already in the list.
+    AlreadyAdded,
+    /// A contact needs a name.
+    EmptyName,
+    /// No contact with that address.
+    UnknownContact,
+    /// Reading or writing the phone's storage failed, or another core error.
+    Storage,
+}
+
+/// An error returned to the app (thrown as an exception in Dart).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CoreError {
+    /// What went wrong.
+    pub code: ErrorCode,
+    /// Technical detail, for logs and bug reports; never shown as the main message.
+    pub detail: String,
+}
+
+impl CoreError {
+    pub(crate) fn new(code: ErrorCode) -> Self {
+        Self {
+            code,
+            detail: String::new(),
+        }
+    }
+
+    pub(crate) fn storage(detail: impl std::fmt::Display) -> Self {
+        Self {
+            code: ErrorCode::Storage,
+            detail: detail.to_string(),
+        }
+    }
+}
+
+impl From<ErrorCode> for CoreError {
+    fn from(code: ErrorCode) -> Self {
+        Self::new(code)
+    }
+}
+
+impl From<client_core::AccountError> for CoreError {
+    fn from(e: client_core::AccountError) -> Self {
+        match e {
+            client_core::AccountError::Missing(_) => ErrorCode::NoAccount.into(),
+            client_core::AccountError::Exists(_) => ErrorCode::AccountExists.into(),
+            other => Self::storage(other),
+        }
+    }
+}
+
+/// A contact as the app shows it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Contact {
+    /// The name chosen on this phone.
+    pub name: String,
+    /// The contact's account address (`kem1…`).
+    pub address: String,
+    /// Unix seconds when the contact was added.
+    pub added_at: u64,
+}
+
+impl From<&StoredContact> for Contact {
+    fn from(c: &StoredContact) -> Self {
+        Self {
+            name: c.name.clone(),
+            address: c.address.clone(),
+            added_at: c.added_at,
+        }
+    }
+}
+
+/// Reads the address from a contact link (`https://kemloop.com/add#kem1…`)
+/// or a bare address, as scanned or pasted.
+#[flutter_rust_bridge::frb(sync)]
+pub fn parse_contact_link(link: String) -> Result<String, CoreError> {
+    let text = link.trim();
+    let address = text.strip_prefix(CONTACT_LINK_PREFIX).unwrap_or(text);
+    address
+        .parse::<Address>()
+        .map(|a| a.to_string())
+        .map_err(|_| CoreError::from(ErrorCode::InvalidContact))
+}
+
+fn own_address(dir: &Path) -> Result<String, CoreError> {
+    Ok(client_core::Account::open(dir)?.address().to_string())
+}
+
+/// Adds a contact from a link or address, with the name given on this phone.
+pub fn add_contact(dir: String, name: String, link: String) -> Result<Contact, CoreError> {
+    let dir = Path::new(&dir);
+    let address = parse_contact_link(link)?;
+    if address == own_address(dir)? {
+        return Err(CoreError::from(ErrorCode::OwnAddress));
+    }
+    let name = name.trim();
+    if name.is_empty() {
+        return Err(CoreError::from(ErrorCode::EmptyName));
+    }
+    let mut book = Book::load(dir)?;
+    if book.contacts.iter().any(|c| c.address == address) {
+        return Err(CoreError::from(ErrorCode::AlreadyAdded));
+    }
+    let contact = StoredContact {
+        name: name.to_owned(),
+        address,
+        added_at: contacts::now(),
+    };
+    book.contacts.push(contact.clone());
+    book.save(dir)?;
+    Ok((&contact).into())
+}
+
+/// The contacts, sorted by name.
+pub fn list_contacts(dir: String) -> Result<Vec<Contact>, CoreError> {
+    let mut list: Vec<Contact> = Book::load(Path::new(&dir))?
+        .contacts
+        .iter()
+        .map(Contact::from)
+        .collect();
+    list.sort_by_key(|c| c.name.to_lowercase());
+    Ok(list)
+}
+
+/// Changes a contact's name.
+pub fn rename_contact(dir: String, address: String, name: String) -> Result<Contact, CoreError> {
+    let dir = Path::new(&dir);
+    let name = name.trim();
+    if name.is_empty() {
+        return Err(CoreError::from(ErrorCode::EmptyName));
+    }
+    let mut book = Book::load(dir)?;
+    let c = book
+        .contacts
+        .iter_mut()
+        .find(|c| c.address == address)
+        .ok_or(CoreError::from(ErrorCode::UnknownContact))?;
+    c.name = name.to_owned();
+    let out = Contact::from(&*c);
+    book.save(dir)?;
+    Ok(out)
+}
+
+/// Removes a contact.
+pub fn remove_contact(dir: String, address: String) -> Result<(), CoreError> {
+    let dir = Path::new(&dir);
+    let mut book = Book::load(dir)?;
+    let before = book.contacts.len();
+    book.contacts.retain(|c| c.address != address);
+    if book.contacts.len() == before {
+        return Err(CoreError::from(ErrorCode::UnknownContact));
+    }
+    book.save(dir)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::api::account::create_account;
+
+    fn other() -> String {
+        pq_crypto::IdentityKey::generate()
+            .unwrap()
+            .verifying_key()
+            .address()
+            .to_string()
+    }
+
+    #[test]
+    fn links() {
+        let a = other();
+        assert_eq!(
+            parse_contact_link(format!("{CONTACT_LINK_PREFIX}{a}")),
+            Ok(a.clone())
+        );
+        assert_eq!(parse_contact_link(format!("  {a}\n")), Ok(a.clone()));
+        assert_eq!(
+            parse_contact_link("https://example.com/add#x".into()),
+            Err(CoreError::from(ErrorCode::InvalidContact))
+        );
+        let mut bad = a.clone();
+        bad.pop();
+        bad.push(if a.ends_with('q') { 'p' } else { 'q' });
+        assert_eq!(
+            parse_contact_link(bad),
+            Err(CoreError::from(ErrorCode::InvalidContact))
+        );
+    }
+
+    #[test]
+    fn add_list_rename_remove() {
+        let tmp = tempfile::tempdir().unwrap();
+        let d = tmp.path().to_string_lossy().into_owned();
+        let me = create_account(d.clone()).unwrap();
+        let (bob, carol) = (other(), other());
+
+        assert_eq!(
+            add_contact(d.clone(), "Me".into(), me.contact_link),
+            Err(CoreError::from(ErrorCode::OwnAddress))
+        );
+        assert_eq!(
+            add_contact(d.clone(), "  ".into(), bob.clone()),
+            Err(CoreError::from(ErrorCode::EmptyName))
+        );
+        add_contact(
+            d.clone(),
+            "carol".into(),
+            format!("{CONTACT_LINK_PREFIX}{carol}"),
+        )
+        .unwrap();
+        let b = add_contact(d.clone(), " Bob ".into(), bob.clone()).unwrap();
+        assert_eq!(b.name, "Bob");
+        assert_eq!(
+            add_contact(d.clone(), "Bob 2".into(), bob.clone()),
+            Err(CoreError::from(ErrorCode::AlreadyAdded))
+        );
+
+        let names: Vec<_> = list_contacts(d.clone())
+            .unwrap()
+            .into_iter()
+            .map(|c| c.name)
+            .collect();
+        assert_eq!(names, ["Bob", "carol"]);
+
+        assert_eq!(
+            rename_contact(d.clone(), carol.clone(), "Aunt Carol".into())
+                .unwrap()
+                .name,
+            "Aunt Carol"
+        );
+        remove_contact(d.clone(), bob.clone()).unwrap();
+        assert_eq!(
+            remove_contact(d.clone(), bob),
+            Err(CoreError::from(ErrorCode::UnknownContact))
+        );
+        let left = list_contacts(d).unwrap();
+        assert_eq!(left.len(), 1);
+        assert_eq!(left[0].address, carol);
+    }
+}

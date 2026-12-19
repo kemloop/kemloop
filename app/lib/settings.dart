@@ -1,0 +1,65 @@
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Text sizes offered in Settings, on top of the phone's own setting.
+enum TextSize {
+  normal(1.0),
+  large(1.3),
+  largest(1.6);
+
+  const TextSize(this.scale);
+  final double scale;
+}
+
+/// Where preferences are kept; shared preferences on the phone, a map in tests.
+abstract class PreferenceStore {
+  String? getString(String key);
+  void setString(String key, String value);
+}
+
+/// [PreferenceStore] on the phone's shared preferences.
+class SharedPreferenceStore implements PreferenceStore {
+  SharedPreferenceStore(this._prefs);
+
+  final SharedPreferencesWithCache _prefs;
+
+  @override
+  String? getString(String key) => _prefs.getString(key);
+
+  @override
+  void setString(String key, String value) => _prefs.setString(key, value);
+}
+
+/// [PreferenceStore] in memory.
+class MemoryPreferenceStore implements PreferenceStore {
+  final Map<String, String> values = {};
+
+  @override
+  String? getString(String key) => values[key];
+
+  @override
+  void setString(String key, String value) => values[key] = value;
+}
+
+/// Preferences kept on this phone (not secret).
+class AppSettings extends ChangeNotifier {
+  AppSettings(this._prefs)
+    : _textSize = TextSize.values.firstWhere(
+        (t) => t.name == _prefs.getString(_textSizeKey),
+        orElse: () => TextSize.normal,
+      );
+
+  static const _textSizeKey = 'text_size';
+
+  final PreferenceStore _prefs;
+  TextSize _textSize;
+
+  TextSize get textSize => _textSize;
+
+  set textSize(TextSize value) {
+    if (value == _textSize) return;
+    _textSize = value;
+    _prefs.setString(_textSizeKey, value.name);
+    notifyListeners();
+  }
+}

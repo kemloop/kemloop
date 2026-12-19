@@ -2,6 +2,18 @@
 
 A dated summary of where the project stands: what is done, how it was checked, and what comes next. It complements the [changelog](../CHANGELOG.md) (what changed), the [decision log](decision-log.md) and [ADRs](adr/README.md) (why), and the [milestones](milestones.md) (the plan). Newest report first.
 
+## 2026-12-19: development resumed with the Android app
+
+The project lead resumed development. The Google Play developer account is an organization account, fully verified; the app (`com.kemloop.app`) will be created in Play Console once there is a test build worth sharing.
+
+The Android app (#41) is built in three parts:
+
+| Part | What | Status |
+|---|---|---|
+| A | App shell: account on the phone, contacts, my QR code and link, Settings with text size, English and Spanish; Rust core through flutter_rust_bridge; test APK from CI | In review |
+| B | Automatic delivery through mailbox nodes: published one-time receive keys and an inbox of receipts, so phones no longer exchange keys and receipts by hand. Needs a new ADR | Next |
+| C | Conversations in the app (OpenMLS over part B), key-change warning, test on two phones over the testnet | After B |
+
 ## 2026-12-17: phase 2, development paused after account recovery
 
 Development is paused at the project lead's request once issue #40 (account recovery) is merged. Work resumes from the next open phase 2 item when the project lead says so.

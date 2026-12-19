@@ -36,6 +36,7 @@
             ./Cargo.toml
             ./Cargo.lock
             ./crates
+            ./app/rust
             ./spec/test-vectors
           ];
         };

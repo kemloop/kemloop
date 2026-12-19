@@ -10,6 +10,7 @@ members = [
     "crates/roots",
     "crates/recovery",
     "crates/cli",
+    "app/rust",
 ]
 # `pq-crypto-interop` builds liboqs from source (needs cmake and a C compiler),
 # so it is left out of plain `cargo build` / `cargo test` and runs in its own CI job.
