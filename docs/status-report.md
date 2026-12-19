@@ -11,7 +11,7 @@ The Android app (#41) is built in three parts:
 | Part | What | Status |
 |---|---|---|
 | A | App shell: account on the phone, contacts, my QR code and link, Settings with text size, English and Spanish; Rust core through flutter_rust_bridge; test APK from CI | Merged (#61) |
-| B | Automatic delivery through mailbox nodes: published one-time receive keys and an inbox of receipts, so phones no longer exchange keys and receipts by hand ([ADR 0011](adr/0011-automatic-delivery.md), proposed; spec/05 §7; vectors `directory-v1.json` checked in Rust, Go and Python) | In review |
+| B | Automatic delivery through mailbox nodes: published one-time receive keys and an inbox of receipts, so phones no longer exchange keys and receipts by hand ([ADR 0011](adr/0011-automatic-delivery.md), accepted; spec/05 §7; vectors `directory-v1.json` checked in Rust, Go and Python) | Merged (#62) |
 | C | Conversations in the app (OpenMLS over part B), key-change warning, test on two phones over the testnet | After B |
 
 ## 2026-12-17: phase 2, development paused after account recovery
