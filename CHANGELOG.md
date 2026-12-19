@@ -54,6 +54,9 @@ All notable changes to this repository are documented here. The format follows [
 - `docs/decision-log.md`: chronological record of project-level decisions.
 - `CHANGELOG.md` (this file).
 
+### Security
+- Chain: `github.com/go-jose/go-jose/v4` (indirect, through the Cosmos SDK) updated from 4.1.4 to 4.1.6 for GHSA-mgcc-cww5-fp2q, GHSA-vvm8-gf78-28g4 and GHSA-4w3g-jfj2-cw2q (panics and denial of service when parsing JOSE objects); Nix `vendorHash` updated. Replaces Dependabot's PR #33, whose Nix build failed on the old hash.
+
 ### Changed
 - ADR 0009 (device keys) accepted by the project lead.
 - Receipts are signed with the key of the device that sends them (on a linked device, its device key).
