@@ -2,7 +2,8 @@
 """Independent check of the mailbox protocol vectors (no Kemloop code involved).
 
 Usage:
-    python3 check_mailbox.py ../kemloop/mailbox-v1.json ../kemloop/packet-v1.json
+    python3 check_mailbox.py ../kemloop/mailbox-v1.json ../kemloop/packet-v1.json \
+        ../kemloop/directory-v1.json
 
 From the specification alone (spec/05) it checks:
   * the erasure-code parameters for each network size (§2),
@@ -11,7 +12,8 @@ From the specification alone (spec/05) it checks:
     the proof, which must lead from the block to fragment_root (§4); for original
     fragments the block must also equal the bytes of the test envelope,
   * every request and response frame, decoded field by field (§5), against the
-    fragments, receipt and attestation of packet-v1.json.
+    fragments, receipt and attestation of packet-v1.json, and the delivery
+    messages (§7) against the key, certificate and query of directory-v1.json.
 Requires: pip install blake3
 """
 
@@ -118,7 +120,15 @@ def check_retention(r):
             assert block == padded[start:start + BLOCK], "block is not the envelope's"
 
 
-def check_messages(msgs, packets):
+def lists(body):
+    return [body.var() for _ in range(body.int(2))]
+
+
+def check_messages(msgs, packets, directory):
+    key = directory["prekeys"][1]
+    klpr, cert = bytes.fromhex(key["klpr"]), bytes.fromhex(key["certificate"])
+    account = bytes.fromhex(key["account_address_hex"])
+    kliq = bytes.fromhex(directory["inbox_queries"][0]["kliq"])
     mid = next(c for c in packets["fragments"] if c["envelope_len"] == 1500)
     pid = bytes.fromhex(mid["packet_id"])
     frag0 = bytes.fromhex(mid["fragments"][0])
@@ -142,6 +152,14 @@ def check_messages(msgs, packets):
                 assert tag == 0x04 and len(body.var()) == 66
             elif name == "Collected":
                 assert tag == 0x05 and body.var() == attestation
+            elif name == "PublishPrekeys":
+                assert tag == 0x06 and body.var() == cert and lists(body) == [klpr]
+            elif name == "TakePrekeys":
+                assert tag == 0x07 and body.take(20) == account and body.int(1) == 2
+            elif name == "Notify":
+                assert tag == 0x08 and body.var() == receipt
+            elif name == "Inbox":
+                assert tag == 0x09 and body.var() == cert and body.var() == kliq
             else:
                 raise AssertionError(name)
         else:
@@ -154,26 +172,34 @@ def check_messages(msgs, packets):
                 assert [body.int(2) for _ in range(body.int(2))] == [0, 2]
             elif name == "Proof":
                 assert tag == 0x83 and len(body.var()) > BLOCK
+            elif name == "Prekeys":
+                assert tag == 0x84 and body.int(2) == 1
+                assert body.var() == cert and body.var() == klpr
+            elif name == "Inbox":
+                assert tag == 0x85 and lists(body) == [receipt] and body.int(1) == 0
+                assert [body.int(2) for _ in range(body.int(1))] == [9, 3]
             elif name == "Error":
                 assert tag == 0xFF and body.int(1) == 4 and body.var() == b"collected"
             else:
                 raise AssertionError(name)
         body.end()
-    assert len(seen) == 10, "one frame of each of the 10 message types"
+    assert len(seen) == 16, "one frame of each of the 16 message types"
 
 
-def main(path, packets_path):
+def main(path, packets_path, directory_path):
     with open(path) as f:
         v = json.load(f)
     with open(packets_path) as f:
         packets = json.load(f)
+    with open(directory_path) as f:
+        directory = json.load(f)
     check_params(v["params"])
     check_placement(v["placement"])
     check_retention(v["retention"])
-    check_messages(v["messages"], packets)
+    check_messages(v["messages"], packets, directory)
     print(f"ok: {len(v['params'])} network sizes, {len(v['placement']['keys'])} placement keys, "
           f"{len(v['retention']['challenges'])} retention proofs, {len(v['messages'])} frames")
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2])
+    main(*sys.argv[1:4])

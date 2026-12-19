@@ -10,9 +10,10 @@ use libp2p::request_response::{self, Message, OutboundRequestId};
 use libp2p::swarm::SwarmEvent;
 use libp2p::{identify, identity, Multiaddr, PeerId};
 use packet::{
-    reassemble, Attestation, Challenge, Digest32, Fragment, FragmentParams, RetentionProof,
-    SignedReceipt,
+    device_authorized, reassemble, Attestation, Challenge, Digest32, Fragment, FragmentParams,
+    InboxQuery, PrekeyKind, RetentionProof, SignedPrekey, SignedReceipt,
 };
+use pq_crypto::{Address, DeviceCertificate, IdentityKey};
 use sha3::{Digest, Sha3_256};
 use tokio::sync::{mpsc, oneshot};
 
@@ -53,6 +54,38 @@ pub fn placement_key(packet_id: &Digest32, index: u16) -> Vec<u8> {
     h.update(packet_id);
     h.update(index.to_be_bytes());
     h.finalize().to_vec()
+}
+
+/// How many nodes keep an account's directory: its published keys and inbox (spec/05 §7).
+pub const DIRECTORY_REPLICAS: usize = 3;
+
+/// The key an account's directory is placed near: `SHA3-256("kemloop/directory/v1" ‖ address)`.
+pub fn directory_key(account: &Address) -> Vec<u8> {
+    let mut h = Sha3_256::new();
+    h.update(b"kemloop/directory/v1");
+    h.update(account.as_bytes());
+    h.finalize().to_vec()
+}
+
+/// A key taken for one device of an account, checked to speak for that account.
+#[derive(Clone, Debug)]
+pub struct TakenKey {
+    /// The device's certificate, `None` for the identity key.
+    pub certificate: Option<DeviceCertificate>,
+    /// The published key.
+    pub key: SignedPrekey,
+}
+
+/// What an account's inbox holds after a position, merged from its directory nodes.
+#[derive(Clone, Debug, Default)]
+pub struct InboxPage {
+    /// Receipts, oldest first, each once.
+    pub receipts: Vec<SignedReceipt>,
+    /// Some node has more entries after the last one.
+    pub more: bool,
+    /// For each node that answered: the keys it still holds for the asking device,
+    /// per kind in [`PrekeyKind::ALL`] order.
+    pub prekeys_left: Vec<(PeerId, Vec<u16>)>,
 }
 
 /// Erasure-code parameters for a network of `nodes` mailbox nodes (spec/05 §2).
@@ -387,6 +420,145 @@ impl Client {
             Ok(Response::Indices(v)) => v,
             _ => Vec::new(),
         }
+    }
+
+    /// The nodes that keep `account`'s directory, nearest first.
+    pub async fn directory_nodes(&self, account: &Address) -> Result<Vec<PeerId>, ClientError> {
+        let mut nodes = self.closest(directory_key(account)).await?;
+        nodes.truncate(DIRECTORY_REPLICAS);
+        if nodes.is_empty() {
+            return Err(ClientError::NoNodes);
+        }
+        Ok(nodes)
+    }
+
+    /// Publishes one-time keys of this device on `peer`.
+    pub async fn publish_prekeys(
+        &self,
+        peer: PeerId,
+        certificate: Option<&DeviceCertificate>,
+        keys: &[SignedPrekey],
+    ) -> Result<(), ClientError> {
+        let req = Request::PublishPrekeys {
+            certificate: certificate.map(|c| c.to_bytes()).unwrap_or_default(),
+            prekeys: keys.iter().map(|k| k.to_bytes()).collect(),
+        };
+        match self.request(peer, req).await? {
+            Response::Ok => Ok(()),
+            other => Err(ClientError::Network(format!("{other:?}"))),
+        }
+    }
+
+    /// Takes one key of `kind` for each device of `account`, from the first of
+    /// its directory nodes that has any. Keys that do not verify, or whose
+    /// device does not speak for the account, are dropped.
+    pub async fn take_prekeys(
+        &self,
+        account: &Address,
+        kind: PrekeyKind,
+        now: u64,
+    ) -> Result<Vec<TakenKey>, ClientError> {
+        for peer in self.directory_nodes(account).await? {
+            let req = Request::TakePrekeys {
+                account: *account.as_bytes(),
+                kind: kind as u8,
+            };
+            let Ok(Response::Prekeys(list)) = self.request(peer, req).await else {
+                continue;
+            };
+            let mut out = Vec::new();
+            for (cert, key) in list {
+                let certificate = if cert.is_empty() {
+                    None
+                } else {
+                    match DeviceCertificate::from_bytes(&cert) {
+                        Ok(c) => Some(c),
+                        Err(_) => continue,
+                    }
+                };
+                let Ok(key) = SignedPrekey::from_bytes(&key) else {
+                    continue;
+                };
+                let p = &key.prekey;
+                if p.account != *account
+                    || p.kind != kind
+                    || p.expires_at <= now
+                    || !device_authorized(account, &p.device_key, certificate.as_ref())
+                {
+                    continue;
+                }
+                out.push(TakenKey { certificate, key });
+            }
+            if !out.is_empty() {
+                return Ok(out);
+            }
+        }
+        Ok(Vec::new())
+    }
+
+    /// Puts `receipt` in its recipient's inbox on the recipient's directory
+    /// nodes. Returns how many accepted it.
+    pub async fn notify(&self, receipt: &SignedReceipt) -> Result<usize, ClientError> {
+        let bytes = receipt.to_bytes();
+        let mut ok = 0;
+        for peer in self.directory_nodes(&receipt.receipt.recipient).await? {
+            let req = Request::Notify {
+                receipt: bytes.clone(),
+            };
+            if matches!(self.request(peer, req).await, Ok(Response::Ok)) {
+                ok += 1;
+            }
+        }
+        Ok(ok)
+    }
+
+    /// Reads `account`'s inbox after `after` from every directory node, signing
+    /// one query per node with `device` (and its certificate on a linked device).
+    pub async fn inbox(
+        &self,
+        device: &IdentityKey,
+        certificate: Option<&DeviceCertificate>,
+        account: &Address,
+        after: (u64, Digest32),
+        now: u64,
+    ) -> Result<InboxPage, ClientError> {
+        let cert = certificate.map(|c| c.to_bytes()).unwrap_or_default();
+        let mut page = InboxPage::default();
+        let mut seen = BTreeSet::new();
+        let mut answered = 0;
+        for peer in self.directory_nodes(account).await? {
+            let query = InboxQuery::sign(device, *account, after, now)?;
+            let req = Request::Inbox {
+                certificate: cert.clone(),
+                query: query.to_bytes(),
+            };
+            let Ok(Response::Inbox {
+                receipts,
+                more,
+                prekeys_left,
+            }) = self.request(peer, req).await
+            else {
+                continue;
+            };
+            answered += 1;
+            page.more |= more;
+            page.prekeys_left.push((peer, prekeys_left));
+            for bytes in receipts {
+                let Ok(r) = SignedReceipt::from_bytes(&bytes) else {
+                    continue;
+                };
+                let pos = (r.receipt.created_at, r.receipt.packet_id);
+                if r.receipt.recipient == *account && pos > after && seen.insert(pos) {
+                    page.receipts.push(r);
+                }
+            }
+        }
+        if answered == 0 {
+            return Err(ClientError::NoNodes);
+        }
+        page.receipts
+            .sort_by_key(|r| (r.receipt.created_at, r.receipt.packet_id));
+        Ok(page)
     }
 
     /// Sends a `collected` attestation to `nodes`, so they delete the packet.

@@ -36,6 +36,8 @@ A reader MUST reject an object whose magic it does not expect, and MUST report (
 | `KLDC` | Device certificate (a device key signed by the account's identity key) | [01](01-identities-and-addresses.md) §6 |
 | `KLBK` | Passphrase backup of an identity key | [09](09-recovery.md) |
 | `KLSH` | Threshold share of an identity key | [09](09-recovery.md) |
+| `KLPR` | One-time key published by a device (a receive key or an MLS key package) | [05](05-mailbox-protocol.md) §7.2 |
+| `KLIQ` | Signed inbox query of a device | [05](05-mailbox-protocol.md) §7.3 |
 | `KLCM` | Conversation frame (an MLS message: key package, welcome or group message) | [06](06-conversations.md) |
 
 ## Algorithm suite registry

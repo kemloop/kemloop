@@ -6,7 +6,11 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use packet::{Attestation, AttestationKind, Challenge, Fragment, RetentionProof, SignedReceipt};
+use packet::{
+    device_authorized, Attestation, AttestationKind, Challenge, Fragment, InboxQuery, PrekeyKind,
+    RetentionProof, SignedPrekey, SignedReceipt,
+};
+use pq_crypto::DeviceCertificate;
 
 use crate::protocol::{ErrorCode, Request, Response};
 use crate::store::{Store, StoreError};
@@ -33,6 +37,16 @@ pub struct Limits {
     pub max_fragment_len: usize,
     /// Tolerated clock difference for `created_at` in the future.
     pub max_clock_skew_secs: u64,
+    /// Longest lifetime of a published one-time key.
+    pub max_prekey_ttl_secs: u64,
+    /// One-time keys kept per device and kind.
+    pub max_prekeys_per_kind: usize,
+    /// Keys accepted in one publish request.
+    pub max_prekeys_per_request: usize,
+    /// Receipts kept in one account's inbox.
+    pub max_inbox_entries: usize,
+    /// Receipts returned by one inbox request.
+    pub inbox_page: usize,
 }
 
 impl Default for Limits {
@@ -41,6 +55,11 @@ impl Default for Limits {
             max_ttl_secs: packet::receipt::DEFAULT_TTL_SECS,
             max_fragment_len: 8 * 1024 * 1024,
             max_clock_skew_secs: 300,
+            max_prekey_ttl_secs: 60 * 86400,
+            max_prekeys_per_kind: 100,
+            max_prekeys_per_request: 100,
+            max_inbox_entries: 10_000,
+            inbox_page: 100,
         }
     }
 }
@@ -91,6 +110,150 @@ impl Mailbox {
             },
             Request::Challenge { challenge } => self.challenge(&challenge),
             Request::Collected { attestation } => self.collected(&attestation),
+            Request::PublishPrekeys {
+                certificate,
+                prekeys,
+            } => self.publish_prekeys(&certificate, &prekeys),
+            Request::TakePrekeys { account, kind } => self.take_prekeys(&account, kind),
+            Request::Notify { receipt } => self.notify(&receipt),
+            Request::Inbox { certificate, query } => self.inbox(&certificate, &query),
+        }
+    }
+
+    /// Parses an optional certificate (empty means the identity key).
+    fn certificate(bytes: &[u8]) -> Result<Option<DeviceCertificate>, Response> {
+        if bytes.is_empty() {
+            return Ok(None);
+        }
+        DeviceCertificate::from_bytes(bytes)
+            .map(Some)
+            .map_err(|_| Response::error(ErrorCode::Invalid, "certificate does not verify"))
+    }
+
+    fn publish_prekeys(&self, certificate: &[u8], prekeys: &[Vec<u8>]) -> Response {
+        let now = (self.clock)();
+        let cert = match Self::certificate(certificate) {
+            Ok(c) => c,
+            Err(e) => return e,
+        };
+        if prekeys.is_empty() || prekeys.len() > self.limits.max_prekeys_per_request {
+            return Response::error(ErrorCode::Limit, "wrong number of keys");
+        }
+        let mut parsed = Vec::with_capacity(prekeys.len());
+        for bytes in prekeys {
+            let Ok(k) = SignedPrekey::from_bytes(bytes) else {
+                return Response::error(ErrorCode::Invalid, "key does not parse or verify");
+            };
+            parsed.push(k);
+        }
+        let first = &parsed[0].prekey;
+        let (account, device_key) = (first.account, first.device_key.clone());
+        if parsed
+            .iter()
+            .any(|k| k.prekey.account != account || k.prekey.device_key != device_key)
+        {
+            return Response::error(ErrorCode::Invalid, "keys of several devices");
+        }
+        if !device_authorized(&account, &device_key, cert.as_ref()) {
+            return Response::error(
+                ErrorCode::Invalid,
+                "the device does not speak for the account",
+            );
+        }
+        let mut rows = Vec::with_capacity(parsed.len());
+        for k in &parsed {
+            let p = &k.prekey;
+            if p.expires_at <= now
+                || p.expires_at - p.created_at > self.limits.max_prekey_ttl_secs
+                || p.created_at > now + self.limits.max_clock_skew_secs
+            {
+                return Response::error(ErrorCode::Limit, "key lifetime out of range");
+            }
+            rows.push((p.kind as u8, k.id(), p.expires_at, k.to_bytes()));
+        }
+        let cert_bytes = cert.map(|_| certificate);
+        match self.store.put_prekeys(
+            account.as_bytes(),
+            &device_key.fingerprint(),
+            cert_bytes,
+            &rows,
+            now,
+            self.limits.max_prekeys_per_kind,
+        ) {
+            Ok(_) => Response::Ok,
+            Err(e) => internal(e),
+        }
+    }
+
+    fn take_prekeys(&self, account: &[u8; 20], kind: u8) -> Response {
+        if PrekeyKind::from_u8(kind).is_err() {
+            return Response::error(ErrorCode::Malformed, "unknown key kind");
+        }
+        match self.store.take_prekeys(account, kind, (self.clock)()) {
+            Ok(v) if v.is_empty() => Response::error(ErrorCode::NotFound, "no keys left"),
+            Ok(v) => Response::Prekeys(v),
+            Err(e) => internal(e),
+        }
+    }
+
+    fn notify(&self, receipt: &[u8]) -> Response {
+        let now = (self.clock)();
+        let Ok(receipt) = SignedReceipt::from_bytes(receipt) else {
+            return Response::error(ErrorCode::Invalid, "receipt does not parse or verify");
+        };
+        let r = &receipt.receipt;
+        if r.expires_at <= now {
+            return Response::error(ErrorCode::Gone, "receipt expired");
+        }
+        if r.expires_at - r.created_at > self.limits.max_ttl_secs
+            || r.created_at > now + self.limits.max_clock_skew_secs
+        {
+            return Response::error(ErrorCode::Limit, "retention time out of range");
+        }
+        match self
+            .store
+            .put_inbox(&receipt, self.limits.max_inbox_entries)
+        {
+            Ok(true) => Response::Ok,
+            Ok(false) => Response::error(ErrorCode::Limit, "inbox full"),
+            Err(e) => internal(e),
+        }
+    }
+
+    fn inbox(&self, certificate: &[u8], query: &[u8]) -> Response {
+        let now = (self.clock)();
+        let cert = match Self::certificate(certificate) {
+            Ok(c) => c,
+            Err(e) => return e,
+        };
+        let Ok(q) = InboxQuery::from_bytes(query) else {
+            return Response::error(ErrorCode::Invalid, "query does not parse or verify");
+        };
+        if q.time.abs_diff(now) > self.limits.max_clock_skew_secs {
+            return Response::error(ErrorCode::Invalid, "query too old or from the future");
+        }
+        if !device_authorized(&q.account, &q.device_key, cert.as_ref()) {
+            return Response::error(
+                ErrorCode::Invalid,
+                "the device does not speak for the account",
+            );
+        }
+        let account = q.account.as_bytes();
+        let kinds: Vec<u8> = PrekeyKind::ALL.iter().map(|k| *k as u8).collect();
+        let left = match self
+            .store
+            .prekey_counts(account, &q.device_key.fingerprint(), &kinds, now)
+        {
+            Ok(v) => v,
+            Err(e) => return internal(e),
+        };
+        match self.store.inbox(account, q.after, self.limits.inbox_page) {
+            Ok((receipts, more)) => Response::Inbox {
+                receipts,
+                more,
+                prekeys_left: left,
+            },
+            Err(e) => internal(e),
         }
     }
 
@@ -343,5 +506,208 @@ mod tests {
                 ..
             }
         ));
+    }
+
+    fn prekeys(
+        key: &IdentityKey,
+        account: pq_crypto::Address,
+        kind: PrekeyKind,
+        n: usize,
+        now: u64,
+    ) -> Vec<Vec<u8>> {
+        (0..n)
+            .map(|i| {
+                let payload = match kind {
+                    PrekeyKind::ReceiveKey => pq_crypto::SecretKey::generate()
+                        .unwrap()
+                        .public_key()
+                        .to_bytes(),
+                    PrekeyKind::KeyPackage => vec![i as u8 + 1; 100],
+                };
+                packet::Prekey {
+                    kind,
+                    account,
+                    device_key: key.verifying_key(),
+                    created_at: now,
+                    expires_at: now + 7 * 86400,
+                    payload,
+                }
+                .sign(key)
+                .unwrap()
+                .to_bytes()
+            })
+            .collect()
+    }
+
+    fn publish(fx: &Fixture, cert: Vec<u8>, keys: Vec<Vec<u8>>) -> Response {
+        fx.mb.handle(Request::PublishPrekeys {
+            certificate: cert,
+            prekeys: keys,
+        })
+    }
+
+    fn take(fx: &Fixture, account: &pq_crypto::Address, kind: PrekeyKind) -> Response {
+        fx.mb.handle(Request::TakePrekeys {
+            account: *account.as_bytes(),
+            kind: kind as u8,
+        })
+    }
+
+    #[test]
+    fn prekeys_are_taken_once_per_device() {
+        let fx = fixture();
+        let now = fx.now.load(Ordering::SeqCst);
+        let account = fx.bob.verifying_key().address();
+        let laptop = IdentityKey::from_seed(&[3; 32]);
+        let cert = pq_crypto::DeviceCertificate::issue(&fx.bob, &laptop.verifying_key(), now)
+            .unwrap()
+            .to_bytes();
+
+        let phone_keys = prekeys(&fx.bob, account, PrekeyKind::ReceiveKey, 2, now);
+        assert_eq!(publish(&fx, vec![], phone_keys.clone()), Response::Ok);
+        // A linked device needs its certificate.
+        let laptop_keys = prekeys(&laptop, account, PrekeyKind::ReceiveKey, 1, now);
+        assert!(matches!(
+            publish(&fx, vec![], laptop_keys.clone()),
+            Response::Error {
+                code: ErrorCode::Invalid,
+                ..
+            }
+        ));
+        assert_eq!(
+            publish(&fx, cert.clone(), laptop_keys.clone()),
+            Response::Ok
+        );
+        // Someone else's keys cannot be published for Bob.
+        let mallory = IdentityKey::from_seed(&[4; 32]);
+        assert!(matches!(
+            publish(
+                &fx,
+                vec![],
+                prekeys(&mallory, account, PrekeyKind::ReceiveKey, 1, now)
+            ),
+            Response::Error {
+                code: ErrorCode::Invalid,
+                ..
+            }
+        ));
+
+        // One key per device, each given once.
+        let Response::Prekeys(first) = take(&fx, &account, PrekeyKind::ReceiveKey) else {
+            panic!("no keys")
+        };
+        assert_eq!(first.len(), 2);
+        assert!(first.contains(&(cert.clone(), laptop_keys[0].clone())));
+        assert!(first
+            .iter()
+            .any(|(c, k)| c.is_empty() && phone_keys.contains(k)));
+        let Response::Prekeys(second) = take(&fx, &account, PrekeyKind::ReceiveKey) else {
+            panic!("no keys")
+        };
+        assert_eq!(second.len(), 1);
+        assert!(phone_keys.contains(&second[0].1) && second[0].1 != first[0].1);
+        assert!(matches!(
+            take(&fx, &account, PrekeyKind::ReceiveKey),
+            Response::Error {
+                code: ErrorCode::NotFound,
+                ..
+            }
+        ));
+
+        // Key packages are separate, and expire.
+        assert_eq!(
+            publish(
+                &fx,
+                vec![],
+                prekeys(&fx.bob, account, PrekeyKind::KeyPackage, 3, now)
+            ),
+            Response::Ok
+        );
+        fx.now.fetch_add(8 * 86400, Ordering::SeqCst);
+        assert!(matches!(
+            take(&fx, &account, PrekeyKind::KeyPackage),
+            Response::Error {
+                code: ErrorCode::NotFound,
+                ..
+            }
+        ));
+    }
+
+    #[test]
+    fn inbox_needs_the_account_and_pages() {
+        let fx = fixture();
+        let now = fx.now.load(Ordering::SeqCst);
+        let account = fx.bob.verifying_key().address();
+        assert_eq!(
+            fx.mb.handle(Request::Notify {
+                receipt: fx.receipt.to_bytes()
+            }),
+            Response::Ok
+        );
+        // Notifying twice keeps one entry.
+        assert_eq!(
+            fx.mb.handle(Request::Notify {
+                receipt: fx.receipt.to_bytes()
+            }),
+            Response::Ok
+        );
+        assert_eq!(
+            publish(
+                &fx,
+                vec![],
+                prekeys(&fx.bob, account, PrekeyKind::ReceiveKey, 3, now)
+            ),
+            Response::Ok
+        );
+
+        let ask = |key: &IdentityKey, after, time| {
+            fx.mb.handle(Request::Inbox {
+                certificate: vec![],
+                query: packet::InboxQuery::sign(key, account, after, time)
+                    .unwrap()
+                    .to_bytes(),
+            })
+        };
+        assert_eq!(
+            ask(&fx.bob, (0, [0; 32]), now),
+            Response::Inbox {
+                receipts: vec![fx.receipt.to_bytes()],
+                more: false,
+                prekeys_left: vec![3, 0],
+            }
+        );
+        // After the last entry, nothing.
+        let r = &fx.receipt.receipt;
+        assert_eq!(
+            ask(&fx.bob, (r.created_at, r.packet_id), now),
+            Response::Inbox {
+                receipts: vec![],
+                more: false,
+                prekeys_left: vec![3, 0],
+            }
+        );
+        // Only the account reads its inbox, and only with a fresh query.
+        let alice = IdentityKey::from_seed(&[1; 32]);
+        assert!(matches!(
+            ask(&alice, (0, [0; 32]), now),
+            Response::Error {
+                code: ErrorCode::Invalid,
+                ..
+            }
+        ));
+        assert!(matches!(
+            ask(&fx.bob, (0, [0; 32]), now - 3600),
+            Response::Error {
+                code: ErrorCode::Invalid,
+                ..
+            }
+        ));
+        // Entries leave with their receipt.
+        fx.now.fetch_add(72 * 3600, Ordering::SeqCst);
+        fx.mb.sweep().unwrap();
+        let Response::Inbox { receipts, .. } = ask(&fx.bob, (0, [0; 32]), now + 72 * 3600) else {
+            panic!("no inbox")
+        };
+        assert!(receipts.is_empty());
     }
 }

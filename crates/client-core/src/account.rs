@@ -51,9 +51,9 @@ pub enum AccountError {
     WrongDevice,
 }
 
-type Result<T> = std::result::Result<T, AccountError>;
+pub(crate) type Result<T> = std::result::Result<T, AccountError>;
 
-fn io_err(path: &Path) -> impl FnOnce(io::Error) -> AccountError + '_ {
+pub(crate) fn io_err(path: &Path) -> impl FnOnce(io::Error) -> AccountError + '_ {
     move |e| AccountError::Io(path.to_path_buf(), e)
 }
 
@@ -253,6 +253,16 @@ impl Account {
         let path = self.receive_key_path(&pk.fingerprint());
         write_secret(&path, &sk.to_bytes())?;
         Ok(pk)
+    }
+
+    /// The account directory.
+    pub(crate) fn dir(&self) -> &Path {
+        &self.dir
+    }
+
+    /// Whether the secret part of receive key `fingerprint` is still held.
+    pub fn holds_receive_key(&self, fingerprint: &[u8; 32]) -> bool {
+        self.receive_key_path(fingerprint).exists()
     }
 
     fn receive_key_path(&self, fingerprint: &[u8; 32]) -> PathBuf {

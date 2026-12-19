@@ -123,6 +123,15 @@ fn generate(packets: &Value) -> Value {
     let attestation = unhex(&packets["attestation"]["bytes"]);
     let challenge = unhex(&retention["challenges"][0]["challenge"]);
     let proof = unhex(&retention["challenges"][0]["proof"]);
+    // Delivery messages (spec/05 §7), built from directory-v1.json.
+    let receipt_again = receipt.clone();
+    let directory = read("directory-v1.json");
+    let key_package = unhex(&directory["prekeys"][1]["klpr"]);
+    let certificate = unhex(&directory["prekeys"][1]["certificate"]);
+    let account: [u8; 20] = unhex(&directory["prekeys"][1]["account_address_hex"])
+        .try_into()
+        .unwrap();
+    let query = unhex(&directory["inbox_queries"][0]["kliq"]);
     let requests = [
         (
             "Store",
@@ -141,12 +150,45 @@ fn generate(packets: &Value) -> Value {
         ("List", Request::List { packet_id: mid_pid }),
         ("Challenge", Request::Challenge { challenge }),
         ("Collected", Request::Collected { attestation }),
+        (
+            "PublishPrekeys",
+            Request::PublishPrekeys {
+                certificate: certificate.clone(),
+                prekeys: vec![key_package.clone()],
+            },
+        ),
+        ("TakePrekeys", Request::TakePrekeys { account, kind: 2 }),
+        (
+            "Notify",
+            Request::Notify {
+                receipt: receipt_again.clone(),
+            },
+        ),
+        (
+            "Inbox",
+            Request::Inbox {
+                certificate: certificate.clone(),
+                query,
+            },
+        ),
     ];
     let responses = [
         ("Ok", Response::Ok),
         ("Fragment", Response::Fragment(fragment0)),
         ("Indices", Response::Indices(vec![0, 2])),
         ("Proof", Response::Proof(proof)),
+        (
+            "Prekeys",
+            Response::Prekeys(vec![(certificate, key_package)]),
+        ),
+        (
+            "Inbox",
+            Response::Inbox {
+                receipts: vec![receipt_again],
+                more: false,
+                prekeys_left: vec![9, 3],
+            },
+        ),
         ("Error", Response::error(ErrorCode::Gone, "collected")),
     ];
     let messages: Vec<Value> = requests
@@ -158,7 +200,7 @@ fn generate(packets: &Value) -> Value {
         .collect();
 
     json!({
-        "description": "Kemloop mailbox protocol v1 (spec/05-mailbox-protocol.md): erasure-code parameters for networks of 1 to 20 mailbox nodes, placement keys, retention challenges and proofs, and one frame (length u32 || body) of every request and response of /kemloop/mailbox/1. Test envelopes follow the envelope_rule of packet-v1.json; the messages reuse its fragments, receipt and attestation.",
+        "description": "Kemloop mailbox protocol v1 (spec/05-mailbox-protocol.md): erasure-code parameters for networks of 1 to 20 mailbox nodes, placement keys, retention challenges and proofs, and one frame (length u32 || body) of every request and response of /kemloop/mailbox/1. Test envelopes follow the envelope_rule of packet-v1.json; the messages reuse its fragments, receipt and attestation, and the delivery messages (spec/05 §7) reuse the key package, certificate and inbox query of directory-v1.json.",
         "generator": "crates/mailbox-node/tests/mailbox_vectors.rs",
         "params": params,
         "placement": {
