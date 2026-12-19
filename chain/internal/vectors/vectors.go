@@ -197,3 +197,86 @@ func DeviceCertificates(t testing.TB) ([]DeviceCertificate, [][]byte, []byte) {
 	}
 	return valid, invalid, []byte(v.Context)
 }
+
+// DirectoryPrekey is one published one-time key of directory-v1.json.
+type DirectoryPrekey struct {
+	Kind                        byte
+	Account, DeviceKey, Payload []byte
+	CreatedAt, ExpiresAt        uint64
+	KLPR                        []byte
+}
+
+// DirectoryQuery is one inbox query of directory-v1.json.
+type DirectoryQuery struct {
+	Account, DeviceKey, AfterPacket []byte
+	AfterCreated, Time              uint64
+	KLIQ                            []byte
+}
+
+// DirectoryObjects is the content of directory-v1.json.
+type DirectoryObjects struct {
+	AccountSeed, DeviceSeed     []byte
+	PrekeyContext, InboxContext []byte
+	Prekeys                     []DirectoryPrekey
+	Queries                     []DirectoryQuery
+	// Invalid maps "KLPR" or "KLIQ" to encodings that must be refused.
+	Invalid map[string][][]byte
+}
+
+// Directory returns the published keys and inbox queries of directory-v1.json
+// (spec/05 §7) and the encodings that must be refused.
+func Directory(t testing.TB) DirectoryObjects {
+	var v struct {
+		AccountSeed   string `json:"account_seed"`
+		DeviceSeed    string `json:"device_seed"`
+		PrekeyContext string `json:"prekey_context"`
+		InboxContext  string `json:"inbox_context"`
+		Prekeys       []struct {
+			Kind      byte   `json:"kind"`
+			Account   string `json:"account_address_hex"`
+			DeviceKey string `json:"device_key"`
+			Created   uint64 `json:"created_at"`
+			Expires   uint64 `json:"expires_at"`
+			Payload   string `json:"payload"`
+			KLPR      string `json:"klpr"`
+		} `json:"prekeys"`
+		Queries []struct {
+			Account      string `json:"account_address_hex"`
+			DeviceKey    string `json:"device_key"`
+			AfterCreated uint64 `json:"after_created"`
+			AfterPacket  string `json:"after_packet"`
+			Time         uint64 `json:"time"`
+			KLIQ         string `json:"kliq"`
+		} `json:"inbox_queries"`
+		Invalid []struct {
+			Object string `json:"object"`
+			Bytes  string `json:"bytes"`
+		} `json:"invalid"`
+	}
+	load(t, "directory-v1.json", &v)
+	d := DirectoryObjects{
+		AccountSeed:   unhex(t, v.AccountSeed),
+		DeviceSeed:    unhex(t, v.DeviceSeed),
+		PrekeyContext: []byte(v.PrekeyContext),
+		InboxContext:  []byte(v.InboxContext),
+		Invalid:       map[string][][]byte{},
+	}
+	for _, k := range v.Prekeys {
+		d.Prekeys = append(d.Prekeys, DirectoryPrekey{
+			Kind: k.Kind, Account: unhex(t, k.Account), DeviceKey: unhex(t, k.DeviceKey),
+			Payload: unhex(t, k.Payload), CreatedAt: k.Created, ExpiresAt: k.Expires,
+			KLPR: unhex(t, k.KLPR),
+		})
+	}
+	for _, q := range v.Queries {
+		d.Queries = append(d.Queries, DirectoryQuery{
+			Account: unhex(t, q.Account), DeviceKey: unhex(t, q.DeviceKey),
+			AfterPacket: unhex(t, q.AfterPacket), AfterCreated: q.AfterCreated,
+			Time: q.Time, KLIQ: unhex(t, q.KLIQ),
+		})
+	}
+	for _, c := range v.Invalid {
+		d.Invalid[c.Object] = append(d.Invalid[c.Object], unhex(t, c.Bytes))
+	}
+	return d
+}

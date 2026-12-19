@@ -69,11 +69,13 @@ jobs:
       # Identity vectors (KLIK, KLVK, fingerprints, addresses), checked from the spec alone.
       - run: python3 spec/test-vectors/tools/check_identity.py spec/test-vectors/kemloop/identity-v1.json
       # Mailbox protocol vectors (code parameters, placement, retention proofs, wire frames).
-      - run: python3 spec/test-vectors/tools/check_mailbox.py spec/test-vectors/kemloop/mailbox-v1.json spec/test-vectors/kemloop/packet-v1.json
+      - run: python3 spec/test-vectors/tools/check_mailbox.py spec/test-vectors/kemloop/mailbox-v1.json spec/test-vectors/kemloop/packet-v1.json spec/test-vectors/kemloop/directory-v1.json
       # Attestation batch trees (SHA3-256 Merkle roots and paths).
       - run: python3 spec/test-vectors/tools/check_batch.py spec/test-vectors/kemloop/attestation-batch-v1.json spec/test-vectors/kemloop/packet-v1.json
       # Device certificates (layout, addresses, fingerprints; signatures in the Go job).
       - run: python3 spec/test-vectors/tools/check_device.py spec/test-vectors/kemloop/device-v1.json spec/test-vectors/kemloop/identity-v1.json
+      # Directory objects for automatic delivery (KLPR keys, KLIQ queries; signatures in the Go job).
+      - run: python3 spec/test-vectors/tools/check_directory.py spec/test-vectors/kemloop/directory-v1.json spec/test-vectors/kemloop/device-v1.json
       # Recovery vectors (passphrase backups with Argon2id, threshold shares).
       - run: python3 spec/test-vectors/tools/check_recovery.py spec/test-vectors/kemloop/recovery-v1.json
       # Conversation vectors (KLCM frames, MLS key packages and identity binding, transcript structure).

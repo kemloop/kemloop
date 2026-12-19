@@ -21,7 +21,7 @@ pub mod node;
 pub mod protocol;
 pub mod store;
 
-pub use client::Client;
+pub use client::{Client, InboxPage, TakenKey};
 pub use mailbox::{Limits, Mailbox};
 pub use node::{Node, NodeConfig};
 pub use protocol::{Request, Response};

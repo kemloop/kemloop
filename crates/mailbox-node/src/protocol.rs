@@ -46,6 +46,32 @@ pub enum Request {
         /// Encoded `KLAT` attestation of kind `collected`.
         attestation: Vec<u8>,
     },
+    /// Keep one-time keys of a device for senders to take (`spec/05` §7).
+    PublishPrekeys {
+        /// The device's `KLDC` certificate, or empty for the identity key.
+        certificate: Vec<u8>,
+        /// Encoded `KLPR` keys, all of the same device and account.
+        prekeys: Vec<Vec<u8>>,
+    },
+    /// Take one key of `kind` from each device of `account`; each key is given once.
+    TakePrekeys {
+        /// The account.
+        account: [u8; 20],
+        /// [`packet::PrekeyKind`] as a byte.
+        kind: u8,
+    },
+    /// Put a receipt in its recipient's inbox.
+    Notify {
+        /// Encoded `KLRC` receipt.
+        receipt: Vec<u8>,
+    },
+    /// List the receipts in an account's inbox after a position.
+    Inbox {
+        /// The asking device's `KLDC` certificate, or empty for the identity key.
+        certificate: Vec<u8>,
+        /// Encoded `KLIQ` query.
+        query: Vec<u8>,
+    },
 }
 
 /// Error codes carried in [`Response::Error`].
@@ -91,6 +117,18 @@ pub enum Response {
     Indices(Vec<u16>),
     /// An encoded retention proof.
     Proof(Vec<u8>),
+    /// Keys taken: one `(certificate or empty, KLPR key)` pair per device.
+    Prekeys(Vec<(Vec<u8>, Vec<u8>)>),
+    /// Inbox entries, and what is left for the asking device.
+    Inbox {
+        /// Encoded `KLRC` receipts, oldest first.
+        receipts: Vec<Vec<u8>>,
+        /// More entries follow the last one.
+        more: bool,
+        /// Keys this node still holds for the asking device, per kind in
+        /// [`packet::PrekeyKind::ALL`] order.
+        prekeys_left: Vec<u16>,
+    },
     /// The request failed.
     Error {
         /// Machine-readable reason.
@@ -119,6 +157,13 @@ fn put_var(out: &mut Vec<u8>, b: &[u8]) {
     out.extend_from_slice(b);
 }
 
+fn put_list(out: &mut Vec<u8>, items: &[Vec<u8>]) {
+    out.extend_from_slice(&(items.len() as u16).to_be_bytes());
+    for i in items {
+        put_var(out, i);
+    }
+}
+
 struct Cursor<'a>(&'a [u8]);
 
 impl<'a> Cursor<'a> {
@@ -144,6 +189,10 @@ impl<'a> Cursor<'a> {
     fn var(&mut self) -> io::Result<Vec<u8>> {
         let n = u32::from_be_bytes(self.take(4)?.try_into().expect("4 bytes")) as usize;
         Ok(self.take(n)?.to_vec())
+    }
+    fn list(&mut self) -> io::Result<Vec<Vec<u8>>> {
+        let n = self.u16()?;
+        (0..n).map(|_| self.var()).collect()
     }
     fn end(self) -> io::Result<()> {
         if self.0.is_empty() {
@@ -181,6 +230,28 @@ impl Request {
                 o.push(0x05);
                 put_var(&mut o, attestation);
             }
+            Self::PublishPrekeys {
+                certificate,
+                prekeys,
+            } => {
+                o.push(0x06);
+                put_var(&mut o, certificate);
+                put_list(&mut o, prekeys);
+            }
+            Self::TakePrekeys { account, kind } => {
+                o.push(0x07);
+                o.extend_from_slice(account);
+                o.push(*kind);
+            }
+            Self::Notify { receipt } => {
+                o.push(0x08);
+                put_var(&mut o, receipt);
+            }
+            Self::Inbox { certificate, query } => {
+                o.push(0x09);
+                put_var(&mut o, certificate);
+                put_var(&mut o, query);
+            }
         }
         o
     }
@@ -205,6 +276,19 @@ impl Request {
             },
             0x05 => Self::Collected {
                 attestation: c.var()?,
+            },
+            0x06 => Self::PublishPrekeys {
+                certificate: c.var()?,
+                prekeys: c.list()?,
+            },
+            0x07 => Self::TakePrekeys {
+                account: c.take(20)?.try_into().expect("20 bytes"),
+                kind: c.u8()?,
+            },
+            0x08 => Self::Notify { receipt: c.var()? },
+            0x09 => Self::Inbox {
+                certificate: c.var()?,
+                query: c.var()?,
             },
             _ => return Err(bad("unknown request")),
         };
@@ -234,6 +318,27 @@ impl Response {
                 o.push(0x83);
                 put_var(&mut o, p);
             }
+            Self::Prekeys(v) => {
+                o.push(0x84);
+                o.extend_from_slice(&(v.len() as u16).to_be_bytes());
+                for (cert, key) in v {
+                    put_var(&mut o, cert);
+                    put_var(&mut o, key);
+                }
+            }
+            Self::Inbox {
+                receipts,
+                more,
+                prekeys_left,
+            } => {
+                o.push(0x85);
+                put_list(&mut o, receipts);
+                o.push(u8::from(*more));
+                o.push(prekeys_left.len() as u8);
+                for n in prekeys_left {
+                    o.extend_from_slice(&n.to_be_bytes());
+                }
+            }
             Self::Error { code, message } => {
                 o.push(0xff);
                 o.push(*code as u8);
@@ -254,6 +359,28 @@ impl Response {
                 Self::Indices((0..n).map(|_| c.u16()).collect::<io::Result<_>>()?)
             }
             0x83 => Self::Proof(c.var()?),
+            0x84 => {
+                let n = c.u16()?;
+                Self::Prekeys(
+                    (0..n)
+                        .map(|_| Ok((c.var()?, c.var()?)))
+                        .collect::<io::Result<_>>()?,
+                )
+            }
+            0x85 => {
+                let receipts = c.list()?;
+                let more = match c.u8()? {
+                    0 => false,
+                    1 => true,
+                    _ => return Err(bad("bad flag")),
+                };
+                let n = c.u8()?;
+                Self::Inbox {
+                    receipts,
+                    more,
+                    prekeys_left: (0..n).map(|_| c.u16()).collect::<io::Result<_>>()?,
+                }
+            }
             0xff => Self::Error {
                 code: ErrorCode::from_u8(c.u8()?)?,
                 message: String::from_utf8(c.var()?).map_err(|_| bad("bad utf-8"))?,
@@ -356,6 +483,21 @@ mod tests {
             Request::Collected {
                 attestation: vec![5; 10],
             },
+            Request::PublishPrekeys {
+                certificate: vec![],
+                prekeys: vec![vec![1; 3], vec![2]],
+            },
+            Request::TakePrekeys {
+                account: [6; 20],
+                kind: 2,
+            },
+            Request::Notify {
+                receipt: vec![7; 4],
+            },
+            Request::Inbox {
+                certificate: vec![8],
+                query: vec![9; 2],
+            },
         ];
         for r in reqs {
             assert_eq!(Request::decode(&r.encode()).unwrap(), r);
@@ -365,6 +507,12 @@ mod tests {
             Response::Fragment(vec![1; 5]),
             Response::Indices(vec![0, 3, 15]),
             Response::Proof(vec![2; 9]),
+            Response::Prekeys(vec![(vec![], vec![1, 2]), (vec![3], vec![4])]),
+            Response::Inbox {
+                receipts: vec![vec![5; 6]],
+                more: true,
+                prekeys_left: vec![12, 4],
+            },
             Response::error(ErrorCode::Gone, "expired"),
         ];
         for r in resps {

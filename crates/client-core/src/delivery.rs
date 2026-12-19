@@ -1,0 +1,216 @@
+//! Automatic delivery (spec/05 §7, ADR 0011): publishing one-time keys, sending
+//! to every device of an account, and reading the inbox.
+//!
+//! Each device keeps a few one-time receive keys on each of its account's
+//! directory nodes. A sender takes one key per device of the recipient, sends
+//! one packet per device, and puts each receipt in the recipient's inbox. A
+//! device reads the inbox after the position it saved (`inbox.pos`), collects
+//! the packets encrypted to its own keys, and tops its keys up.
+
+use std::fs;
+
+use mailbox_node::client::TakenKey;
+use mailbox_node::Client;
+use packet::{Digest32, Prekey, PrekeyKind, SignedPrekey};
+use pq_crypto::{Address, PublicKey};
+
+use crate::account::{io_err, Account, AccountError, Collected, Result, Sent};
+
+/// How long a published key stays usable.
+pub const PREKEY_TTL_SECS: u64 = 30 * 86400;
+/// Receive keys a device keeps on each directory node.
+pub const RECEIVE_KEYS_PER_NODE: u16 = 10;
+/// Below this many on a node, a device publishes more.
+pub const RECEIVE_KEYS_LOW: u16 = 4;
+
+const INBOX_POSITION: &str = "inbox.pos";
+
+/// One packet sent to one device of the recipient.
+#[derive(Debug)]
+pub struct Delivered {
+    /// The packet and its receipt.
+    pub sent: Sent,
+    /// How many of the recipient's directory nodes accepted the receipt.
+    pub notified: usize,
+}
+
+/// What a check of the inbox did.
+#[derive(Debug, Default)]
+pub struct InboxRun {
+    /// Packets collected, oldest first.
+    pub collected: Vec<Collected>,
+    /// Receipts for other devices of the account, skipped.
+    pub skipped: usize,
+    /// Receive keys published to top up the directory nodes.
+    pub published: usize,
+    /// Receipts left for the next run because the network failed (at least this many).
+    pub pending: usize,
+}
+
+impl Account {
+    /// Signs `payloads` of `kind` as published keys of this device.
+    pub fn sign_prekeys(
+        &self,
+        kind: PrekeyKind,
+        payloads: Vec<Vec<u8>>,
+        now: u64,
+    ) -> Result<Vec<SignedPrekey>> {
+        payloads
+            .into_iter()
+            .map(|payload| {
+                Ok(Prekey {
+                    kind,
+                    account: self.address(),
+                    device_key: self.identity_key().verifying_key(),
+                    created_at: now,
+                    expires_at: now + PREKEY_TTL_SECS,
+                    payload,
+                }
+                .sign(self.identity_key())?)
+            })
+            .collect()
+    }
+
+    /// Creates `n` one-time receive keys (kept on disk) and signs their public parts.
+    fn new_receive_prekeys(&self, n: u16, now: u64) -> Result<Vec<SignedPrekey>> {
+        let mut payloads = Vec::with_capacity(n as usize);
+        for _ in 0..n {
+            payloads.push(self.new_receive_key()?.to_bytes());
+        }
+        self.sign_prekeys(PrekeyKind::ReceiveKey, payloads, now)
+    }
+
+    /// Publishes [`RECEIVE_KEYS_PER_NODE`] new receive keys on each directory
+    /// node of this account. Returns how many were published.
+    pub async fn publish_receive_keys(&self, client: &Client, now: u64) -> Result<usize> {
+        let mut published = 0;
+        for peer in client.directory_nodes(&self.address()).await? {
+            let keys = self.new_receive_prekeys(RECEIVE_KEYS_PER_NODE, now)?;
+            client
+                .publish_prekeys(peer, self.device_certificate(), &keys)
+                .await?;
+            published += keys.len();
+        }
+        Ok(published)
+    }
+
+    /// Publishes other one-time keys (for example MLS key packages) on the
+    /// directory nodes, spread so that each node holds different ones.
+    pub async fn publish_prekeys(&self, client: &Client, keys: &[SignedPrekey]) -> Result<()> {
+        let nodes = client.directory_nodes(&self.address()).await?;
+        for (i, peer) in nodes.iter().enumerate() {
+            let share: Vec<SignedPrekey> =
+                keys.iter().skip(i).step_by(nodes.len()).cloned().collect();
+            if !share.is_empty() {
+                client
+                    .publish_prekeys(*peer, self.device_certificate(), &share)
+                    .await?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Sends `data` to every device of `recipient` that has a receive key
+    /// published, and puts each receipt in the recipient's inbox. An empty
+    /// result means the recipient has no keys available right now.
+    pub async fn send_to(
+        &self,
+        client: &Client,
+        recipient: Address,
+        data: &[u8],
+        now: u64,
+    ) -> Result<Vec<Delivered>> {
+        let keys = client
+            .take_prekeys(&recipient, PrekeyKind::ReceiveKey, now)
+            .await?;
+        let mut out = Vec::with_capacity(keys.len());
+        for TakenKey { key, .. } in keys {
+            let pk = PublicKey::from_bytes(&key.prekey.payload)?;
+            let sent = self.send(client, recipient, &pk, data, now).await?;
+            let notified = client.notify(&sent.receipt).await?;
+            out.push(Delivered { sent, notified });
+        }
+        Ok(out)
+    }
+
+    /// The saved inbox position: the last receipt handled.
+    fn inbox_position(&self) -> (u64, Digest32) {
+        match fs::read(self.dir().join(INBOX_POSITION)) {
+            Ok(b) if b.len() == 40 => (
+                u64::from_be_bytes(b[..8].try_into().expect("8 bytes")),
+                b[8..].try_into().expect("32 bytes"),
+            ),
+            _ => (0, [0; 32]),
+        }
+    }
+
+    fn save_inbox_position(&self, pos: (u64, Digest32)) -> Result<()> {
+        let path = self.dir().join(INBOX_POSITION);
+        let tmp = self.dir().join(format!("{INBOX_POSITION}.tmp"));
+        let mut b = pos.0.to_be_bytes().to_vec();
+        b.extend_from_slice(&pos.1);
+        fs::write(&tmp, b).map_err(io_err(&tmp))?;
+        fs::rename(&tmp, &path).map_err(io_err(&path))
+    }
+
+    /// Reads the inbox from the saved position, collects every packet encrypted
+    /// to this device's keys, skips those for other devices, and tops up the
+    /// receive keys on nodes that run low. The position only moves past a
+    /// packet once it is collected or known not to be for this device.
+    pub async fn check_inbox(&self, client: &Client, now: u64) -> Result<InboxRun> {
+        let mut run = InboxRun::default();
+        let mut pos = self.inbox_position();
+        let mut low_nodes = Vec::new();
+        'pages: loop {
+            let page = client
+                .inbox(
+                    self.identity_key(),
+                    self.device_certificate(),
+                    &self.address(),
+                    pos,
+                    now,
+                )
+                .await?;
+            if low_nodes.is_empty() {
+                low_nodes = page
+                    .prekeys_left
+                    .iter()
+                    .filter(|(_, left)| left.first().copied().unwrap_or(0) < RECEIVE_KEYS_LOW)
+                    .map(|(peer, _)| *peer)
+                    .collect();
+            }
+            for (i, receipt) in page.receipts.iter().enumerate() {
+                let r = &receipt.receipt;
+                if !self.holds_receive_key(&r.receive_key) {
+                    run.skipped += 1;
+                } else {
+                    match self.collect(client, receipt, now).await {
+                        Ok(c) => run.collected.push(c),
+                        Err(AccountError::Network(_)) => {
+                            run.pending = page.receipts.len() - i;
+                            break 'pages;
+                        }
+                        // A packet that cannot be opened will never open: move on.
+                        Err(_) => run.skipped += 1,
+                    }
+                }
+                pos = (r.created_at, r.packet_id);
+                self.save_inbox_position(pos)?;
+            }
+            if !page.more || page.receipts.is_empty() {
+                break;
+            }
+        }
+        for peer in low_nodes {
+            let keys = self.new_receive_prekeys(RECEIVE_KEYS_PER_NODE, now)?;
+            if client
+                .publish_prekeys(peer, self.device_certificate(), &keys)
+                .await
+                .is_ok()
+            {
+                run.published += keys.len();
+            }
+        }
+        Ok(run)
+    }
+}

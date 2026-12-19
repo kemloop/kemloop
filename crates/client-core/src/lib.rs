@@ -9,12 +9,17 @@
 //! * [`Account::collect`]: fetch and open a packet addressed to this account, delete the
 //!   receive key (forward secrecy), sign a `collected` attestation and confirm it to the nodes.
 //!
-//! In phase 1 the receipt travels from sender to recipient out of band (a file);
-//! from phase 1's chain work on it is published through `x/attestations`.
+//! * [`Account::send_to`] and [`Account::check_inbox`]: automatic delivery through the
+//!   account directories on mailbox nodes (spec/05 §7): published one-time keys and inboxes.
+//!
+//! [`Account::send`] and [`Account::collect`] also work with a receive key and a receipt
+//! carried by hand (the phase 1 flow of the command-line tool).
 
 #![forbid(unsafe_code)]
 
 mod account;
+mod delivery;
 
 pub use account::{Account, AccountError, Collected, Sent};
+pub use delivery::{Delivered, InboxRun, PREKEY_TTL_SECS, RECEIVE_KEYS_LOW, RECEIVE_KEYS_PER_NODE};
 pub use mailbox_node::Client as MailboxClient;

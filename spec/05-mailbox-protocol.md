@@ -1,6 +1,6 @@
 # 05 — Mailbox protocol
 
-Status: **v0.1** (2026-12-14). Implemented by `crates/mailbox-node` (node and client) and `crates/packet` (formats, retention proofs). Test vectors: [`test-vectors/kemloop/mailbox-v1.json`](test-vectors/kemloop/mailbox-v1.json) (code parameters for 1 to 20 nodes, placement keys, retention challenges and proofs, one frame of every message), checked by `crates/mailbox-node` and independently by `tools/check_mailbox.py`.
+Status: **v0.1** (2026-12-14), §7 added 2026-12-19 (ADR 0011, proposed). Implemented by `crates/mailbox-node` (node and client) and `crates/packet` (formats, retention proofs). Test vectors: [`test-vectors/kemloop/mailbox-v1.json`](test-vectors/kemloop/mailbox-v1.json) (code parameters for 1 to 20 nodes, placement keys, retention challenges and proofs, one frame of every message), checked by `crates/mailbox-node` and independently by `tools/check_mailbox.py`; the directory objects of §7 in [`test-vectors/kemloop/directory-v1.json`](test-vectors/kemloop/directory-v1.json), checked by `crates/packet`, by the chain with Cloudflare CIRCL (byte for byte) and by `tools/check_directory.py`.
 
 ## 1. Roles
 
@@ -67,6 +67,10 @@ Request-response over libp2p streams. Each message is one frame `length u32 ‖ 
 | List | `0x03` | `packet_id(32)` | Indices |
 | Challenge | `0x04` | `var(challenge)` | Proof or Error |
 | Collected | `0x05` | `var(attestation)` | Ok or Error |
+| PublishPrekeys | `0x06` | `var(KLDC certificate or empty) ‖ list(KLPR key)` | Ok or Error (§7.2) |
+| TakePrekeys | `0x07` | `account(20) ‖ kind u8` | Prekeys or Error (§7.2) |
+| Notify | `0x08` | `var(KLRC receipt)` | Ok or Error (§7.3) |
+| Inbox | `0x09` | `var(KLDC certificate or empty) ‖ var(KLIQ query)` | Inbox or Error (§7.3) |
 
 | Response | Tag | Body |
 |---|---|---|
@@ -74,7 +78,11 @@ Request-response over libp2p streams. Each message is one frame `length u32 ‖ 
 | Fragment | `0x81` | `var(KLFR fragment)` |
 | Indices | `0x82` | `count u16 ‖ index u16 × count` |
 | Proof | `0x83` | `var(retention proof)` |
+| Prekeys | `0x84` | `count u16 ‖ (var(certificate or empty) ‖ var(KLPR key)) × count` |
+| Inbox | `0x85` | `list(KLRC receipt) ‖ more u8 (0 or 1) ‖ count u8 ‖ keys_left u16 × count` (one count per prekey kind, in kind order, for the asking device) |
 | Error | `0xFF` | `code u8 ‖ var(UTF-8 message)`; codes: 1 malformed, 2 invalid, 3 not found, 4 gone, 5 limit, 6 internal |
+
+`list(x)` is `count u16 ‖ var(x) × count`.
 
 In phase 1 anyone may `Fetch` and `List` (content is encrypted); rate limits and payment come in phase 4.
 
@@ -84,9 +92,57 @@ In phase 1 anyone may `Fetch` and `List` (content is encrypted); rate limits and
 - Kademlia protocol `/kemloop/kad/1`; identify `/kemloop/id/1`; ping.
 - Peer identities are libp2p **Ed25519** keys (classical). That is acceptable for now because nothing a node stores or serves depends on transport authentication: content is end-to-end encrypted, and receipts, fragments and attestations carry their own ML-DSA-65 signatures and digests. Binding node ids to ML-DSA keys is future work, together with node bonds (phase 4).
 
+## 7. Automatic delivery (directory and inbox)
+
+Sections 1 to 4 assume the sender already holds a receive key of the recipient and that the recipient knows which packets to fetch. This section removes both manual steps (ADR 0011), so that two phones can exchange messages with nothing more than each other's address.
+
+### 7.1 Directory nodes
+
+The **directory key** of an account is `SHA3-256("kemloop/directory/v1" ‖ address(20))`. The account's **directory nodes** are the `R = 3` mailbox nodes closest to it (Kademlia, as in §2). Every device of the account publishes its one-time keys there, and every sender puts receipts for the account there. Using a fixed set derived from the address means the sender and the recipient find the same nodes without talking to each other first.
+
+### 7.2 One-time keys (`KLPR`)
+
+A device publishes keys that others take, once each:
+
+```text
+KLPR = "KLPR" ‖ 0x01 ‖ 0x0101 ‖ kind u8 ‖ account(20) ‖ device_key(1952) ‖
+       created_at u64 ‖ expires_at u64 ‖ var(payload) ‖ signature(3309)
+signature = ML-DSA-65(device key, everything before it, context "kemloop/prekey/v1")
+```
+
+| Kind | Value | Payload |
+|---|---|---|
+| Receive key | `0x01` | A `KLPK` ML-KEM-768 public key; the device keeps its secret part until it collects the one packet encrypted to it |
+| Key package | `0x02` | A `KLCM` frame of kind 1 (an MLS key package, [06](06-conversations.md)), to add the device to one conversation |
+
+The **device key** is the account's identity key on the device that holds it, or a linked device's own key; in that case `PublishPrekeys` carries the device's `KLDC` certificate ([01](01-identities-and-addresses.md) §6). A node accepts `PublishPrekeys` only if: every key parses and its signature verifies; all keys belong to the same account and device key; that key speaks for the account (it is the identity key, whose address is the account, or the certificate certifies it for the account); `expires_at` is in the future and at most 60 days after `created_at`; `created_at` is at most 5 minutes in the future; the payload is at most 32 KiB (a key package whose credential is a device certificate is about 18 KiB); and the request holds 1 to 100 keys. A node keeps at most 100 keys of each kind per device, and deletes them at `expires_at`.
+
+`TakePrekeys(account, kind)` returns **one key per device** of the account and deletes it, so the same key is never handed out twice by that node. Each device spreads different keys over the three nodes, so a key taken from one node is not also held by another. The sender verifies every key and its certificate again and drops any that fail.
+
+The reference client publishes 10 receive keys per node, valid 30 days, and publishes 10 more on a node whose count falls below 4 (the `keys_left` that `Inbox` returns).
+
+### 7.3 Inbox (`Notify`, `KLIQ`)
+
+To send, a client takes one receive key per device of the recipient, sends one packet per device as in §2 and §3, and sends its receipt with `Notify` to each directory node of the recipient. A node accepts `Notify` if the receipt parses and verifies, has not expired, and meets the retention limits of §3; it files it under the receipt's `recipient`, ordered by `(created_at, packet_id)`, keeps at most 10 000 entries per account, and deletes each at the receipt's `expires_at`. Notifying twice keeps one entry.
+
+A device reads its account's inbox with a signed query:
+
+```text
+KLIQ = "KLIQ" ‖ 0x01 ‖ 0x0101 ‖ account(20) ‖ device_key(1952) ‖
+       after_created u64 ‖ after_packet(32) ‖ time u64 ‖ signature(3309)
+signature = ML-DSA-65(device key, everything before it, context "kemloop/inbox/v1")
+```
+
+The node checks the signature, that `time` is within 5 minutes of its clock, and that the device key speaks for the account (with the certificate as in §7.2). It answers with up to 100 receipts after the position `(after_created, after_packet)` (all zeros: from the start), whether more follow, and how many keys of each kind the device has left on that node. Only devices of the account can list its inbox, so a stranger cannot learn when and how much an account receives from these nodes.
+
+The device asks all its directory nodes, merges and deduplicates the receipts, and handles them in order. A receipt names the receive key it was encrypted to (its `receive_key` fingerprint, [03](03-packets-and-receipts.md)); the device collects the packet if it holds that key's secret part and skips it otherwise (it is for another device of the account). It saves the position of the last receipt handled, and only moves past a packet once it has been collected or skipped, so a network failure never loses a message.
+
 ## Open points
 
 - **[O]** Requiring X25519MLKEM768 (refusing classical-only peers) needs a hook in `libp2p-quic`; today it is preferred, not enforced.
 - **[O]** Challenge frequency, deadlines, and what a failed challenge costs (phase 4, `x/mailbox`).
 - **[O]** Who challenges: the sender's client, other nodes chosen at random, or both.
+- **[O]** Directory nodes see which accounts receive packets and when (not from whom: receipts name only the recipient). Hiding this from the nodes (for example private information retrieval, or rotating directory keys) is future work.
+- **[O]** When an account runs out of receive keys on all its directory nodes, senders cannot reach it until one of its devices comes online. A last-resort key that may be used more than once, as in Signal, is a possible fallback.
+- **[O]** Taking keys is free, so a stranger can drain an account's keys. Rate limits per requester, or the anti-spam deposit, will address this in phase 4.
 - **[O]** Nodes that missed a collection could delete earlier by reading collected attestations from the chain (`x/attestations`) when they come back (phase 4).
