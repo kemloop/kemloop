@@ -84,6 +84,7 @@ MLS output is randomised (HPKE encapsulation, hedged signatures, fresh group sec
 
 - **[O]** Decryptable transcripts: vectors that an independent implementation can decrypt need the members' HPKE private keys and a deterministic random source in the reference code.
 - **[O]** Final IANA code points for the suite; a change of the wire format gets a new Kemloop suite id.
+- **[O]** Order within a second: inboxes order entries by the sender's `created_at` in seconds, so two messages sent in the same second may be shown in either order. A sequence number inside the message body would fix it.
 - **[O]** Sending frames to the account's own other devices, so that every device of the sender sees the conversation.
 - **[O]** Late messages: how many past epochs a client keeps decryptable, weighed against forward secrecy.
 - **[O]** Adding a newly linked device to every conversation of the account automatically (any device of the account can add it; the app will do it after linking).

@@ -70,6 +70,7 @@ All notable changes to this repository are documented here. The format follows [
 - CI: actions pinned to commit SHAs, `--locked` builds, Go job reads its version from `chain/go.mod`.
 
 ### Fixed
+- Automatic delivery could miss an inbox entry created in the same second as the last one a device handled, or a little earlier by another sender's clock: devices now re-read 30 minutes before their saved position (`client_core::INBOX_LOOKBACK_SECS`), and nodes refuse to notify receipts older than 15 minutes (`Limits::max_notify_age_secs`). Found by the new chat test in CI (spec/05 §7.3).
 - Mailbox client: when the recipient needed fragments from fewer nodes than hold the packet (for example 3 nodes, where 2 of them hold enough), the other nodes were never told about the collection and kept their fragments until expiry. The client now looks up every holder after rebuilding the packet and confirms to all of them. Found by the phase 1 gate script; covered by a new test in `crates/mailbox-node/tests/network.rs`.
 - Crypto cross-check job failed on the `ubuntu-26.04` runner (bindgen with the host libclang generated broken liboqs bindings); it now runs inside `nix develop`, whose devShell sets up bindgen through `bindgenHook`.
 - CI never ran: `hashFiles()` in a job-level `if` made the workflow file invalid. The Go job now checks for `chain/go.mod` in a step.

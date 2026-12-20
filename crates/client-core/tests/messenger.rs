@@ -89,7 +89,9 @@ async fn chat_by_address() {
     );
 
     bob.send_message(&c, &id, b"hi Alice", now).await.unwrap();
-    bob.send_message(&c, &id, b"how are you?", now)
+    // A second later: the inbox orders by the sender's time in seconds, so two
+    // messages sent in the same second may arrive in either order (spec/06 open points).
+    bob.send_message(&c, &id, b"how are you?", now + 1)
         .await
         .unwrap();
     let run = alice.sync(&c, now).await.unwrap();

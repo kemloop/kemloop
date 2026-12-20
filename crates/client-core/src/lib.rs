@@ -24,7 +24,10 @@ mod delivery;
 mod messenger;
 
 pub use account::{Account, AccountError, Collected, Sent};
-pub use delivery::{Delivered, InboxRun, PREKEY_TTL_SECS, RECEIVE_KEYS_LOW, RECEIVE_KEYS_PER_NODE};
+pub use delivery::{
+    Delivered, InboxRun, INBOX_LOOKBACK_SECS, PREKEY_TTL_SECS, RECEIVE_KEYS_LOW,
+    RECEIVE_KEYS_PER_NODE,
+};
 pub use mailbox_node::Client as MailboxClient;
 pub use mailbox_node::Multiaddr;
 pub use messenger::{
