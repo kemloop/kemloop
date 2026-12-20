@@ -2,6 +2,33 @@
 
 A dated summary of where the project stands: what is done, how it was checked, and what comes next. It complements the [changelog](../CHANGELOG.md) (what changed), the [decision log](decision-log.md) and [ADRs](adr/README.md) (why), and the [milestones](milestones.md) (the plan). Newest report first.
 
+## 2026-12-20: development paused after the app's chats
+
+Development is paused at the project lead's request once the app's chats (#41 part C, pull request #68) are merged. Work resumes, in this order, when the project lead says so.
+
+### Done since 2026-12-19
+
+| Item | Pull request | Decisions | How it is checked |
+|---|---|---|---|
+| Android app v0.1: account, contacts, my code, text size, English and Spanish; first test APK from CI | #61 | Decision log 2026-12-19 | Widget tests; Rust bridge tests; CI job "Android app (analyze, test, APK)" |
+| Automatic delivery: directory nodes, one-time keys (`KLPR`), inbox with signed queries (`KLIQ`) | #62 | [ADR 0011](adr/0011-automatic-delivery.md) (accepted) | `client-core` delivery test through 3 nodes; `directory-v1.json` checked in Rust, Go (CIRCL) and Python |
+| Security update of `go-jose` (indirect, chain) | #63 | Changelog "Security" | Go tests, Nix build |
+| CI action updates (Dependabot) | #64 | — | CI |
+| App v0.2.0: chats by address, device-change notice, network setting; fix for inbox entries missed in the same second | #68 | Decision log 2026-12-19 and 2026-12-20 | Chat tests in `client-core` and through the bridge functions; 13 widget tests |
+
+### Next steps, in order
+
+1. **Dependency updates** that Dependabot proposed in #65, #66 and #67, done together by hand: OpenMLS family to `0.10.0-rc.3` / `0.5.0-rc.3` / `0.7.0-rc.3` (Dependabot moved only part of it), `bech32` 0.12, `rand_chacha` 0.10 (the recovery vectors stay byte for byte the same), `tracing` patch releases. ADR 0008's pinned versions get a decision-log entry. Close #65 to #67 when merged.
+2. **Public testnet** (#48): three Oracle Cloud Always Free ARM machines run mailbox nodes and validators; their addresses become the app's default network nodes, replacing the empty list in `app/lib/settings.dart`.
+3. **Two-phone test** over the testnet with the test APK, then the closed test group (#53) through Google Play's internal testing, which needs a signed release build (#42).
+4. **Open points of the chats** (spec/06): copies of sent messages on the account's own other devices, message order within one second, notifications while the app is closed (a design that keeps Google out of the message path), Keystore encryption of keys and history.
+5. Remaining phase 2 issues: #42 (signing, F-Droid), #47, #49 to #52.
+
+### Waiting on the project lead
+
+- The testnet servers in Oracle Cloud (#48); the account exists, the machines are not created yet.
+- Apple developer account (#46), only when iOS starts.
+
 ## 2026-12-19: development resumed with the Android app
 
 The project lead resumed development. The Google Play developer account is an organization account, fully verified; the app (`com.kemloop.app`) will be created in Play Console once there is a test build worth sharing.
@@ -12,7 +39,7 @@ The Android app (#41) is built in three parts:
 |---|---|---|
 | A | App shell: account on the phone, contacts, my QR code and link, Settings with text size, English and Spanish; Rust core through flutter_rust_bridge; test APK from CI | Merged (#61) |
 | B | Automatic delivery through mailbox nodes: published one-time receive keys and an inbox of receipts, so phones no longer exchange keys and receipts by hand ([ADR 0011](adr/0011-automatic-delivery.md), accepted; spec/05 §7; vectors `directory-v1.json` checked in Rust, Go and Python) | Merged (#62) |
-| C | Conversations in the app (OpenMLS over part B), device-change warning, network setting (app v0.2.0). Test on two phones over the public testnet waits for its servers (#48) | In review |
+| C | Conversations in the app (OpenMLS over part B), device-change warning, network setting (app v0.2.0). Test on two phones over the public testnet waits for its servers (#48) | Merged (#68) |
 
 ## 2026-12-17: phase 2, development paused after account recovery
 
