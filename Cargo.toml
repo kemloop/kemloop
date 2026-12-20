@@ -38,7 +38,7 @@ pq-crypto = { path = "crates/pq-crypto" }
 # Formally verified ML-KEM implementation (Cryspen), see ADR 0003.
 libcrux-ml-kem = { version = "0.0.13", default-features = false, features = ["mlkem768"] }
 libcrux-ml-dsa = { version = "0.0.13", default-features = false, features = ["mldsa65"] }
-bech32 = "0.11"
+bech32 = "0.12"
 reed-solomon-simd = "3.1"
 blake3 = "1.8"
 thiserror = "2"
