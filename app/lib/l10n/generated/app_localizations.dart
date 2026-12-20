@@ -233,12 +233,6 @@ abstract class AppLocalizations {
   /// **'{name} added'**
   String contactAdded(String name);
 
-  /// No description provided for @chatComingSoon.
-  ///
-  /// In en, this message translates to:
-  /// **'Messages arrive in the next test version. For now you can collect your contacts.'**
-  String get chatComingSoon;
-
   /// No description provided for @myCodeTitle.
   ///
   /// In en, this message translates to:
@@ -376,6 +370,144 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Try again'**
   String get retry;
+
+  /// No description provided for @noMessagesYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No messages yet'**
+  String get noMessagesYet;
+
+  /// No description provided for @youSaid.
+  ///
+  /// In en, this message translates to:
+  /// **'You: {text}'**
+  String youSaid(String text);
+
+  /// No description provided for @notAContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Not in your contacts'**
+  String get notAContact;
+
+  /// No description provided for @unreadCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 unread message} other{{count} unread messages}}'**
+  String unreadCount(int count);
+
+  /// No description provided for @contactInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact details'**
+  String get contactInfo;
+
+  /// No description provided for @contactVerifyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'To be sure this is really {name}, compare this address with the one on their My code screen, in person.'**
+  String contactVerifyHint(String name);
+
+  /// No description provided for @chatEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Write your first message to {name}. Only you and {name} can read it.'**
+  String chatEmpty(String name);
+
+  /// No description provided for @messageHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get messageHint;
+
+  /// No description provided for @send.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get send;
+
+  /// No description provided for @noticeStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat started. Messages are end-to-end encrypted.'**
+  String get noticeStarted;
+
+  /// No description provided for @noticeAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} joined'**
+  String noticeAdded(String who);
+
+  /// No description provided for @noticeRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} left'**
+  String noticeRemoved(String who);
+
+  /// No description provided for @noticeRemovedMe.
+  ///
+  /// In en, this message translates to:
+  /// **'You are no longer in this chat.'**
+  String get noticeRemovedMe;
+
+  /// No description provided for @noticeDevicesChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} linked or removed a device. If you did not expect this, check with {name} in person.'**
+  String noticeDevicesChanged(String name);
+
+  /// No description provided for @noticeDevicesShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Devices changed: check it was them'**
+  String get noticeDevicesShort;
+
+  /// No description provided for @errorUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} has not opened Kemloop yet, so the message cannot be delivered. Try again later.'**
+  String errorUnreachable(String name);
+
+  /// No description provided for @errorNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot reach the network. Check your connection and the network setting.'**
+  String get errorNetwork;
+
+  /// No description provided for @network.
+  ///
+  /// In en, this message translates to:
+  /// **'Network'**
+  String get network;
+
+  /// No description provided for @networkConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting to the network…'**
+  String get networkConnecting;
+
+  /// No description provided for @networkNoNodes.
+  ///
+  /// In en, this message translates to:
+  /// **'No network set yet. Add a node in Settings › Network.'**
+  String get networkNoNodes;
+
+  /// No description provided for @networkOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected. Pull down to try again.'**
+  String get networkOffline;
+
+  /// No description provided for @networkOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Connected through 1 node} other{Connected through {count} nodes}}'**
+  String networkOnline(int count);
+
+  /// No description provided for @networkNodesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Addresses of the mailbox nodes to connect through, one per line. The test network will fill this in for you once it runs.'**
+  String get networkNodesHelp;
 }
 
 class _AppLocalizationsDelegate

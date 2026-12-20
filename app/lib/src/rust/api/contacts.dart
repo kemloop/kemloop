@@ -123,6 +123,24 @@ enum ErrorCode {
   /// No contact with that address.
   unknownContact,
 
+  /// No network nodes are set, or the app is not connected yet.
+  noNetwork,
+
+  /// The network could not be reached.
+  network,
+
+  /// A network node address is not valid.
+  invalidNode,
+
+  /// The contact has not been online yet, so they cannot be reached.
+  unreachable,
+
+  /// No chat with that id, or you are no longer in it.
+  unknownChat,
+
+  /// A message cannot be empty.
+  emptyMessage,
+
   /// Reading or writing the phone's storage failed, or another core error.
   storage,
 }

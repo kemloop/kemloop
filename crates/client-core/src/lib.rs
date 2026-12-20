@@ -11,6 +11,8 @@
 //!
 //! * [`Account::send_to`] and [`Account::check_inbox`]: automatic delivery through the
 //!   account directories on mailbox nodes (spec/05 §7): published one-time keys and inboxes.
+//! * [`Account::start_conversation`], [`Account::send_message`] and [`Account::sync`]:
+//!   conversations (spec/06) with a contact by address alone, over automatic delivery.
 //!
 //! [`Account::send`] and [`Account::collect`] also work with a receive key and a receipt
 //! carried by hand (the phase 1 flow of the command-line tool).
@@ -19,7 +21,15 @@
 
 mod account;
 mod delivery;
+mod messenger;
 
 pub use account::{Account, AccountError, Collected, Sent};
-pub use delivery::{Delivered, InboxRun, PREKEY_TTL_SECS, RECEIVE_KEYS_LOW, RECEIVE_KEYS_PER_NODE};
+pub use delivery::{
+    Delivered, InboxRun, INBOX_LOOKBACK_SECS, PREKEY_TTL_SECS, RECEIVE_KEYS_LOW,
+    RECEIVE_KEYS_PER_NODE,
+};
 pub use mailbox_node::Client as MailboxClient;
+pub use mailbox_node::Multiaddr;
+pub use messenger::{
+    ChatEvent, SyncRun, CONVERSATION_STATE, KEY_PACKAGES_LOW, KEY_PACKAGES_PER_NODE,
+};

@@ -45,6 +45,9 @@ pub struct Limits {
     pub max_prekeys_per_request: usize,
     /// Receipts kept in one account's inbox.
     pub max_inbox_entries: usize,
+    /// `Notify` refuses receipts created longer ago than this (spec/05 §7.3), so
+    /// that devices find every new entry by re-reading a short window.
+    pub max_notify_age_secs: u64,
     /// Receipts returned by one inbox request.
     pub inbox_page: usize,
 }
@@ -59,6 +62,7 @@ impl Default for Limits {
             max_prekeys_per_kind: 100,
             max_prekeys_per_request: 100,
             max_inbox_entries: 10_000,
+            max_notify_age_secs: 15 * 60,
             inbox_page: 100,
         }
     }
@@ -209,6 +213,9 @@ impl Mailbox {
             || r.created_at > now + self.limits.max_clock_skew_secs
         {
             return Response::error(ErrorCode::Limit, "retention time out of range");
+        }
+        if r.created_at + self.limits.max_notify_age_secs < now {
+            return Response::error(ErrorCode::Limit, "receipt too old to notify");
         }
         match self
             .store
@@ -709,5 +716,21 @@ mod tests {
             panic!("no inbox")
         };
         assert!(receipts.is_empty());
+    }
+
+    #[test]
+    fn notify_refuses_old_receipts() {
+        let fx = fixture();
+        // 16 minutes after the receipt was made: too late to put it in an inbox.
+        fx.now.fetch_add(16 * 60, Ordering::SeqCst);
+        assert!(matches!(
+            fx.mb.handle(Request::Notify {
+                receipt: fx.receipt.to_bytes()
+            }),
+            Response::Error {
+                code: ErrorCode::Limit,
+                ..
+            }
+        ));
     }
 }

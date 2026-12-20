@@ -123,7 +123,7 @@ The reference client publishes 10 receive keys per node, valid 30 days, and publ
 
 ### 7.3 Inbox (`Notify`, `KLIQ`)
 
-To send, a client takes one receive key per device of the recipient, sends one packet per device as in §2 and §3, and sends its receipt with `Notify` to each directory node of the recipient. A node accepts `Notify` if the receipt parses and verifies, has not expired, and meets the retention limits of §3; it files it under the receipt's `recipient`, ordered by `(created_at, packet_id)`, keeps at most 10 000 entries per account, and deletes each at the receipt's `expires_at`. Notifying twice keeps one entry.
+To send, a client takes one receive key per device of the recipient, sends one packet per device as in §2 and §3, and sends its receipt with `Notify` to each directory node of the recipient. A node accepts `Notify` if the receipt parses and verifies, has not expired, meets the retention limits of §3, and was created at most 15 minutes ago (by the node's clock); it files it under the receipt's `recipient`, ordered by `(created_at, packet_id)`, keeps at most 10 000 entries per account, and deletes each at the receipt's `expires_at`. Notifying twice keeps one entry.
 
 A device reads its account's inbox with a signed query:
 
@@ -135,7 +135,7 @@ signature = ML-DSA-65(device key, everything before it, context "kemloop/inbox/v
 
 The node checks the signature, that `time` is within 5 minutes of its clock, and that the device key speaks for the account (with the certificate as in §7.2). It answers with up to 100 receipts after the position `(after_created, after_packet)` (all zeros: from the start), whether more follow, and how many keys of each kind the device has left on that node. Only devices of the account can list its inbox, so a stranger cannot learn when and how much an account receives from these nodes.
 
-The device asks all its directory nodes, merges and deduplicates the receipts, and handles them in order. A receipt names the receive key it was encrypted to (its `receive_key` fingerprint, [03](03-packets-and-receipts.md)); the device collects the packet if it holds that key's secret part and skips it otherwise (it is for another device of the account). It saves the position of the last receipt handled, and only moves past a packet once it has been collected or skipped, so a network failure never loses a message.
+The device asks all its directory nodes, merges and deduplicates the receipts, and handles them in order. A receipt names the receive key it was encrypted to (its `receive_key` fingerprint, [03](03-packets-and-receipts.md)); the device collects the packet if it holds that key's secret part and skips it otherwise (it is for another device of the account). It saves the position of the last receipt handled, and only moves past a packet once it has been collected or skipped, so a network failure never loses a message. Entries are ordered by the sender's `created_at`, so an entry can appear before the saved position after it was read (another sender's clock, or the same second with a smaller packet id); a device therefore lists from 30 minutes before its saved position, twice the 15-minute limit of `Notify`, and recognises packets it already collected because their receive keys are gone.
 
 ## Open points
 

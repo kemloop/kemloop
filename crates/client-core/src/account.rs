@@ -49,6 +49,12 @@ pub enum AccountError {
     /// A device certificate is for another device key.
     #[error("this certificate is for another device")]
     WrongDevice,
+    /// A conversation operation failed.
+    #[error(transparent)]
+    Conversation(#[from] conversations::Error),
+    /// The contact has no keys published right now (none of their devices has been online).
+    #[error("{0} cannot be reached yet: none of their devices has published keys")]
+    Unreachable(Address),
 }
 
 pub(crate) type Result<T> = std::result::Result<T, AccountError>;

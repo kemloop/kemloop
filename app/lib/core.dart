@@ -2,6 +2,7 @@
 // the Rust library through flutter_rust_bridge, and tests use a fake.
 
 import 'src/rust/api/account.dart' as account;
+import 'src/rust/api/chats.dart' as rchat;
 import 'src/rust/api/contacts.dart' as rc;
 
 /// What the app shows about the account on this phone.
@@ -27,8 +28,71 @@ class Contact {
   final String address;
 }
 
+/// What a chat line is.
+enum ChatLineKind { text, started, added, removed, removedMe, devicesChanged }
+
+/// One line of a chat: a message or a notice.
+class ChatLine {
+  const ChatLine({
+    required this.seq,
+    required this.kind,
+    required this.from,
+    required this.outgoing,
+    required this.text,
+    required this.at,
+  });
+
+  final int seq;
+  final ChatLineKind kind;
+
+  /// The sender of a text, or the member a notice is about.
+  final String from;
+  final bool outgoing;
+  final String text;
+  final DateTime at;
+}
+
+/// A chat in the list.
+class ChatSummary {
+  const ChatSummary({
+    required this.id,
+    required this.members,
+    required this.last,
+    required this.unread,
+    required this.active,
+  });
+
+  final String id;
+
+  /// The other members' addresses.
+  final List<String> members;
+  final ChatLine? last;
+  final int unread;
+  final bool active;
+}
+
+/// What a sync brought.
+class SyncResult {
+  const SyncResult({required this.newMessages, required this.changed});
+
+  final int newMessages;
+  final List<String> changed;
+}
+
 /// Why a core call failed. Screens turn each value into their own message.
-enum CoreFailure { invalidContact, ownAddress, alreadyAdded, emptyName, other }
+enum CoreFailure {
+  invalidContact,
+  ownAddress,
+  alreadyAdded,
+  emptyName,
+  noNetwork,
+  network,
+  invalidNode,
+  unreachable,
+  unknownChat,
+  emptyMessage,
+  other,
+}
 
 class CoreException implements Exception {
   const CoreException(this.failure, [this.detail = '']);
@@ -50,6 +114,19 @@ abstract class Core {
   Future<Contact> renameContact(String address, String name);
   Future<void> removeContact(String address);
   String get coreVersion;
+
+  /// Connects to the mailbox network through [nodes]; returns how many nodes answered.
+  Future<int> connect(List<String> nodes);
+
+  /// Reads new messages from the network.
+  Future<SyncResult> sync();
+
+  /// The chat with one contact: the existing one, or a new one.
+  Future<String> openChat(String address);
+  Future<ChatLine> sendText(String chat, String text);
+  Future<List<ChatSummary>> chats();
+  Future<List<ChatLine>> chatLines(String chat);
+  Future<void> markRead(String chat);
 }
 
 /// The real core: the Rust library, with the account stored in [dir]
@@ -77,6 +154,12 @@ class FfiCore implements Core {
         rc.ErrorCode.ownAddress => CoreFailure.ownAddress,
         rc.ErrorCode.alreadyAdded => CoreFailure.alreadyAdded,
         rc.ErrorCode.emptyName => CoreFailure.emptyName,
+        rc.ErrorCode.noNetwork => CoreFailure.noNetwork,
+        rc.ErrorCode.network => CoreFailure.network,
+        rc.ErrorCode.invalidNode => CoreFailure.invalidNode,
+        rc.ErrorCode.unreachable => CoreFailure.unreachable,
+        rc.ErrorCode.unknownChat => CoreFailure.unknownChat,
+        rc.ErrorCode.emptyMessage => CoreFailure.emptyMessage,
         _ => CoreFailure.other,
       };
       throw CoreException(failure, '${e.code.name}: ${e.detail}');
@@ -112,4 +195,59 @@ class FfiCore implements Core {
 
   @override
   String get coreVersion => account.coreVersion();
+
+  static ChatLine _line(rchat.ChatLine l) => ChatLine(
+    seq: l.seq.toInt(),
+    kind: switch (l.kind) {
+      rchat.LineKind.text => ChatLineKind.text,
+      rchat.LineKind.started => ChatLineKind.started,
+      rchat.LineKind.added => ChatLineKind.added,
+      rchat.LineKind.removed => ChatLineKind.removed,
+      rchat.LineKind.removedMe => ChatLineKind.removedMe,
+      rchat.LineKind.devicesChanged => ChatLineKind.devicesChanged,
+    },
+    from: l.from,
+    outgoing: l.outgoing,
+    text: l.text,
+    at: DateTime.fromMillisecondsSinceEpoch(l.at.toInt() * 1000),
+  );
+
+  @override
+  Future<int> connect(List<String> nodes) => _guard(() => rchat.setNetwork(nodes: nodes));
+
+  @override
+  Future<SyncResult> sync() => _guard(() async {
+    final s = await rchat.syncChats(dir: dir);
+    return SyncResult(newMessages: s.newMessages, changed: s.changed);
+  });
+
+  @override
+  Future<String> openChat(String address) =>
+      _guard(() => rchat.startChat(dir: dir, address: address));
+
+  @override
+  Future<ChatLine> sendText(String chat, String text) =>
+      _guard(() async => _line(await rchat.sendText(dir: dir, conversation: chat, text: text)));
+
+  @override
+  Future<List<ChatSummary>> chats() => _guard(() async {
+    final list = await rchat.listChats(dir: dir);
+    return [
+      for (final c in list)
+        ChatSummary(
+          id: c.id,
+          members: c.members,
+          last: c.last == null ? null : _line(c.last!),
+          unread: c.unread,
+          active: c.active,
+        ),
+    ];
+  });
+
+  @override
+  Future<List<ChatLine>> chatLines(String chat) =>
+      _guard(() async => (await rchat.chatLines(dir: dir, conversation: chat)).map(_line).toList());
+
+  @override
+  Future<void> markRead(String chat) => _guard(() => rchat.markRead(dir: dir, conversation: chat));
 }

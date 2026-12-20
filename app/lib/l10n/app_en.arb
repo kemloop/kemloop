@@ -22,17 +22,34 @@
   "rename": "Rename",
   "remove": "Remove",
   "removeContactQuestion": "Remove {name} from your contacts?",
-  "@removeContactQuestion": {"placeholders": {"name": {"type": "String"}}},
+  "@removeContactQuestion": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "contactAdded": "{name} added",
-  "@contactAdded": {"placeholders": {"name": {"type": "String"}}},
-  "chatComingSoon": "Messages arrive in the next test version. For now you can collect your contacts.",
+  "@contactAdded": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "myCodeTitle": "My Kemloop code",
   "myCodeBody": "Show this code to someone, or send them the link, so they can add you.",
   "shareLink": "Share link",
   "copyLink": "Copy link",
   "linkCopied": "Link copied",
   "shareText": "Add me on Kemloop: {link}",
-  "@shareText": {"placeholders": {"link": {"type": "String"}}},
+  "@shareText": {
+    "placeholders": {
+      "link": {
+        "type": "String"
+      }
+    }
+  },
   "securityCode": "Security code",
   "securityCodeHelp": "Compare it in person to be sure it is really you.",
   "textSize": "Text size",
@@ -43,12 +60,107 @@
   "about": "About",
   "aboutBody": "Kemloop is open source (Apache-2.0) and has no owner. This is a test version that has not been audited.",
   "version": "Version {app} · core {core}",
-  "@version": {"placeholders": {"app": {"type": "String"}, "core": {"type": "String"}}},
+  "@version": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      },
+      "core": {
+        "type": "String"
+      }
+    }
+  },
   "linkedDevice": "Linked device",
   "errorInvalidContact": "That is not a Kemloop link or code.",
   "errorOwnAddress": "That is your own code.",
   "errorAlreadyAdded": "That contact is already in your list.",
   "errorEmptyName": "Write a name for this contact.",
   "errorGeneric": "Something went wrong. Please try again.",
-  "retry": "Try again"
+  "retry": "Try again",
+  "noMessagesYet": "No messages yet",
+  "youSaid": "You: {text}",
+  "@youSaid": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "notAContact": "Not in your contacts",
+  "unreadCount": "{count, plural, =1{1 unread message} other{{count} unread messages}}",
+  "@unreadCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "contactInfo": "Contact details",
+  "contactVerifyHint": "To be sure this is really {name}, compare this address with the one on their My code screen, in person.",
+  "@contactVerifyHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatEmpty": "Write your first message to {name}. Only you and {name} can read it.",
+  "@chatEmpty": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "messageHint": "Message",
+  "send": "Send",
+  "noticeStarted": "Chat started. Messages are end-to-end encrypted.",
+  "noticeAdded": "{who} joined",
+  "@noticeAdded": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "noticeRemoved": "{who} left",
+  "@noticeRemoved": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "noticeRemovedMe": "You are no longer in this chat.",
+  "noticeDevicesChanged": "{name} linked or removed a device. If you did not expect this, check with {name} in person.",
+  "@noticeDevicesChanged": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "noticeDevicesShort": "Devices changed: check it was them",
+  "errorUnreachable": "{name} has not opened Kemloop yet, so the message cannot be delivered. Try again later.",
+  "@errorUnreachable": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "errorNetwork": "Cannot reach the network. Check your connection and the network setting.",
+  "network": "Network",
+  "networkConnecting": "Connecting to the network…",
+  "networkNoNodes": "No network set yet. Add a node in Settings › Network.",
+  "networkOffline": "Not connected. Pull down to try again.",
+  "networkOnline": "{count, plural, =1{Connected through 1 node} other{Connected through {count} nodes}}",
+  "@networkOnline": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "networkNodesHelp": "Addresses of the mailbox nodes to connect through, one per line. The test network will fill this in for you once it runs."
 }

@@ -10,6 +10,7 @@ Today (phase 1):
 | Send: encrypt to the recipient's receive key, fragment for the current network, sign the receipt, place fragments on mailbox nodes | `Account::send` |
 | Collect: check the receipt is for this account, fetch any k fragments, open, **delete the receive key** (forward secrecy), sign and confirm a `collected` attestation | `Account::collect` |
 | Automatic delivery (spec/05 §7, ADR 0011): publish one-time receive keys on the account's directory nodes, send to every device of a contact by address alone, read the inbox from the saved position, collect what is for this device and top up keys | `Account::publish_receive_keys`, `Account::send_to`, `Account::check_inbox` (module `delivery`) |
+| Conversations by address (spec/06 §4): publish MLS key packages, start a conversation with contacts' key packages, send messages to every member's devices, apply welcomes and messages from the inbox | `Account::publish_key_packages`, `start_conversation`, `send_message`, `sync` (module `messenger`) |
 
 Account directory:
 
@@ -25,4 +26,4 @@ A linked device (ADR 0009) holds `device.klik` (its own key) and `device.kldc` (
 
 Planned: signed receive-key batches on the chain (spec/01 §3), light verification of the chain, wallet (phase 4), encrypted key storage (recovery).
 
-Tests: `tests/send_collect.rs` (two accounts, three local nodes); `tests/delivery.rs` (automatic delivery through three nodes to an account with a linked laptop, and to an account that has not published keys yet).
+Tests: `tests/send_collect.rs` (two accounts, three local nodes); `tests/messenger.rs` (two accounts chat by address); `tests/delivery.rs` (automatic delivery through three nodes to an account with a linked laptop, and to an account that has not published keys yet).

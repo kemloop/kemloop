@@ -24,6 +24,12 @@ pub const RECEIVE_KEYS_PER_NODE: u16 = 10;
 pub const RECEIVE_KEYS_LOW: u16 = 4;
 
 const INBOX_POSITION: &str = "inbox.pos";
+/// How far before the saved position a device reads its inbox again. Entries
+/// are ordered by the sender's `created_at`, so one created a little earlier
+/// than the last one handled (another sender's clock, the same second) can
+/// arrive later; nodes refuse to notify receipts older than 15 minutes
+/// (spec/05 §7.3), so re-reading 30 minutes finds every one.
+pub const INBOX_LOOKBACK_SECS: u64 = 30 * 60;
 
 /// One packet sent to one device of the recipient.
 #[derive(Debug)]
@@ -45,6 +51,8 @@ pub struct InboxRun {
     pub published: usize,
     /// Receipts left for the next run because the network failed (at least this many).
     pub pending: usize,
+    /// The fewest MLS key packages this device has left on any directory node.
+    pub key_packages_left: u16,
 }
 
 impl Account {
@@ -153,14 +161,19 @@ impl Account {
         fs::rename(&tmp, &path).map_err(io_err(&path))
     }
 
-    /// Reads the inbox from the saved position, collects every packet encrypted
-    /// to this device's keys, skips those for other devices, and tops up the
-    /// receive keys on nodes that run low. The position only moves past a
-    /// packet once it is collected or known not to be for this device.
+    /// Reads the inbox from [`INBOX_LOOKBACK_SECS`] before the saved position,
+    /// collects every packet encrypted to this device's keys that it still
+    /// holds (a collected packet's key is deleted, so nothing is collected
+    /// twice), skips those for other devices, and tops up the receive keys on
+    /// nodes that run low. The position only moves past a packet once it is
+    /// collected or known not to be for this device.
     pub async fn check_inbox(&self, client: &Client, now: u64) -> Result<InboxRun> {
         let mut run = InboxRun::default();
-        let mut pos = self.inbox_position();
+        let saved = self.inbox_position();
+        let mut pos = (saved.0.saturating_sub(INBOX_LOOKBACK_SECS), [0; 32]);
+        let mut newest = saved;
         let mut low_nodes = Vec::new();
+        let mut first_page = true;
         'pages: loop {
             let page = client
                 .inbox(
@@ -171,7 +184,14 @@ impl Account {
                     now,
                 )
                 .await?;
-            if low_nodes.is_empty() {
+            if first_page {
+                first_page = false;
+                run.key_packages_left = page
+                    .prekeys_left
+                    .iter()
+                    .map(|(_, left)| left.get(1).copied().unwrap_or(0))
+                    .min()
+                    .unwrap_or(0);
                 low_nodes = page
                     .prekeys_left
                     .iter()
@@ -181,8 +201,12 @@ impl Account {
             }
             for (i, receipt) in page.receipts.iter().enumerate() {
                 let r = &receipt.receipt;
+                let at = (r.created_at, r.packet_id);
                 if !self.holds_receive_key(&r.receive_key) {
-                    run.skipped += 1;
+                    // Entries re-read from the look-back window were counted before.
+                    if at > saved {
+                        run.skipped += 1;
+                    }
                 } else {
                     match self.collect(client, receipt, now).await {
                         Ok(c) => run.collected.push(c),
@@ -194,8 +218,11 @@ impl Account {
                         Err(_) => run.skipped += 1,
                     }
                 }
-                pos = (r.created_at, r.packet_id);
-                self.save_inbox_position(pos)?;
+                pos = at;
+                if at > newest {
+                    newest = at;
+                    self.save_inbox_position(newest)?;
+                }
             }
             if !page.more || page.receipts.is_empty() {
                 break;

@@ -4,16 +4,18 @@ Flutter app on top of the Rust core (`crates/client-core`, `crates/pq-crypto`), 
 
 Package name: **`com.kemloop.app`** (fixed forever once on Google Play). `minSdk` 26 (Android 8.0), `targetSdk` 36 (required by Google Play since 31 August 2026).
 
-## What v0.1 does (issue #41, part A)
+## What the app does (issue #41: v0.1 part A, v0.2 part C)
 
 - **Welcome**: creates the account on the phone (an ML-DSA-65 identity key, no phone number or email).
-- **Chats**: the contact list; add a contact from a pasted link or address; rename and remove. Contact links (`https://kemloop.com/add#kem1…`) that the phone opens, for example from the camera app, open the add screen already filled in.
+- **Chats**: every contact with the last message of the chat with them, unread counts, and chats started by people who are not contacts yet. Add a contact from a pasted link or address; rename and remove. Contact links (`https://kemloop.com/add#kem1…`) that the phone opens, for example from the camera app, open the add screen already filled in.
+- **Conversation**: messages with one contact, end-to-end encrypted with MLS (spec/06). The chat is created when the first message is sent; a contact who has never opened Kemloop cannot be reached yet, and the app says so. A notice warns when a contact links or removes a device, so the user can check it was them.
+- **Network**: the app connects to the mailbox nodes set in Settings › Network (one multiaddress per line; empty until the public testnet runs, #48), reads new messages when it opens, every 15 seconds while it is on screen, and when the list is pulled down. Coming online publishes the phone's one-time keys and key packages (spec/05 §7).
 - **My code**: the account's QR code and contact link (share or copy), and the security code (identity key fingerprint) to compare in person.
-- **Settings**: text size (normal, large, largest; never smaller than the phone's own setting), my code, version.
+- **Settings**: text size (normal, large, largest; never smaller than the phone's own setting), network, my code, version.
 
 The launcher icon (a loop and a dot on the brand teal) is a placeholder until the project has a logo.
 
-Not yet: messages between phones (part B: automatic delivery through mailbox nodes; part C: conversations), scanning QR codes inside the app (an F-Droid-compatible scanner), keys wrapped by the Android Keystore, Money and My Roots (phases 3–4).
+Not yet: notifications while the app is closed (it reads messages only while open), group chats in the app, copies of sent messages on the account's other devices, scanning QR codes inside the app (an F-Droid-compatible scanner), keys wrapped by the Android Keystore, Money and My Roots (phases 3–4).
 
 ## Layout
 
@@ -22,6 +24,7 @@ Not yet: messages between phones (part B: automatic delivery through mailbox nod
 | `lib/main.dart` | Starts the Rust library, opens the app's private storage, runs the app |
 | `lib/app.dart` | Theme, languages, text size, welcome or home |
 | `lib/core.dart` | `Core`: what the screens need from Rust; `FfiCore` calls the bridge |
+| `lib/messenger.dart` | `Messenger`: connects to the network and reads new messages while the app is on screen |
 | `lib/screens/` | One file per screen |
 | `lib/l10n/` | Strings (`app_en.arb`, `app_es.arb`); `generated/` is produced by `flutter gen-l10n` |
 | `lib/links.dart` | Contact links handed over by `MainActivity.kt` |
@@ -54,4 +57,4 @@ Every CI run builds a debug APK and publishes it as the `kemloop-test-apk` artif
 
 ## Storage and security
 
-The account lives in the app's private storage (`<app support dir>/account`, the same layout as `kemloop --home`: `identity.klik`, `receive/`, `attestations/`, plus `contacts.json`). Android backup and device transfer are turned off for all of it: moving an account uses Kemloop recovery (spec/09). The key files are not yet encrypted with a Keystore key; until then a rooted phone or a forensic copy exposes them. Not audited: do not use it for anything important yet.
+The account lives in the app's private storage (`<app support dir>/account`, the same layout as `kemloop --home`: `identity.klik`, `receive/`, `attestations/`, plus `contacts.json`, `conversations.klcs` with the MLS state and `history.json` with the messages, at most 5000 per chat). Android backup and device transfer are turned off for all of it: moving an account uses Kemloop recovery (spec/09). The key files and the message history are not yet encrypted with a Keystore key; until then a rooted phone or a forensic copy exposes them. Not audited: do not use it for anything important yet.

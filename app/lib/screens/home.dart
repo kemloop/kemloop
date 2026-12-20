@@ -5,23 +5,26 @@ import 'package:material_ui/material_ui.dart';
 import '../core.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../links.dart';
+import '../messenger.dart';
 import '../settings.dart';
 import 'add_contact.dart';
 import 'chats.dart';
 import 'settings_screen.dart';
 
-/// The two tabs of phase 2: Chats and Settings.
+/// The two tabs: Chats and Settings.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
     required this.core,
     required this.settings,
+    required this.messenger,
     required this.account,
     this.links,
   });
 
   final Core core;
   final AppSettings settings;
+  final Messenger messenger;
   final AccountInfo account;
   final IncomingLinks? links;
 
@@ -37,6 +40,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    widget.messenger.start();
     final links = widget.links;
     if (links != null) {
       _sub = links.links.listen(_openLink);
@@ -73,8 +77,18 @@ class _HomeScreenState extends State<HomeScreen> {
       body: IndexedStack(
         index: _tab,
         children: [
-          ChatsScreen(key: _chatsKey, core: widget.core, account: widget.account),
-          SettingsScreen(core: widget.core, settings: widget.settings, account: widget.account),
+          ChatsScreen(
+            key: _chatsKey,
+            core: widget.core,
+            messenger: widget.messenger,
+            account: widget.account,
+          ),
+          SettingsScreen(
+            core: widget.core,
+            settings: widget.settings,
+            messenger: widget.messenger,
+            account: widget.account,
+          ),
         ],
       ),
       bottomNavigationBar: NavigationBar(

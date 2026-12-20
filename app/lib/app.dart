@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'core.dart';
 import 'links.dart';
+import 'messenger.dart';
 import 'l10n/generated/app_localizations.dart';
 import 'screens/home.dart';
 import 'screens/welcome.dart';
@@ -17,6 +18,7 @@ class KemloopApp extends StatefulWidget {
     required this.settings,
     this.locale,
     this.links,
+    this.syncInterval = const Duration(seconds: 15),
   });
 
   final Core core;
@@ -28,17 +30,31 @@ class KemloopApp extends StatefulWidget {
   /// Contact links that open the app (none in tests).
   final IncomingLinks? links;
 
+  /// How often to read new messages while the app is on screen (null in tests).
+  final Duration? syncInterval;
+
   @override
   State<KemloopApp> createState() => _KemloopAppState();
 }
 
 class _KemloopAppState extends State<KemloopApp> {
   late Future<AccountInfo?> _account;
+  late final Messenger _messenger = Messenger(
+    widget.core,
+    widget.settings,
+    interval: widget.syncInterval,
+  );
 
   @override
   void initState() {
     super.initState();
     _account = _load();
+  }
+
+  @override
+  void dispose() {
+    _messenger.dispose();
+    super.dispose();
   }
 
   Future<AccountInfo?> _load() async => widget.core.hasAccount ? widget.core.loadAccount() : null;
@@ -99,6 +115,7 @@ class _KemloopAppState extends State<KemloopApp> {
                 : HomeScreen(
                     core: widget.core,
                     settings: widget.settings,
+                    messenger: _messenger,
                     account: info,
                     links: widget.links,
                   );

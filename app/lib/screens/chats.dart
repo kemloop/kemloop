@@ -1,17 +1,34 @@
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core.dart';
 import '../l10n/generated/app_localizations.dart';
+import '../messenger.dart';
 import 'add_contact.dart';
-import 'contact.dart';
+import 'chat.dart';
 import 'my_code.dart';
 
-/// The contact list. Conversations open from here once delivery between
-/// phones arrives (issue #41, part C).
+/// One row of the list: a contact, a chat, or both.
+class _Row {
+  _Row({required this.address, this.contact, this.chat});
+
+  final String address;
+  final Contact? contact;
+  final ChatSummary? chat;
+}
+
+/// The chat list: every contact, with the last message of the chat with them
+/// first, and chats with people who are not contacts yet.
 class ChatsScreen extends StatefulWidget {
-  const ChatsScreen({super.key, required this.core, required this.account});
+  const ChatsScreen({
+    super.key,
+    required this.core,
+    required this.messenger,
+    required this.account,
+  });
 
   final Core core;
+  final Messenger messenger;
   final AccountInfo account;
 
   @override
@@ -19,12 +36,66 @@ class ChatsScreen extends StatefulWidget {
 }
 
 class ChatsScreenState extends State<ChatsScreen> {
-  late Future<List<Contact>> _contacts = widget.core.contacts();
+  late Future<List<_Row>> _rows = _load();
+  int _seen = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _seen = widget.messenger.revision;
+    widget.messenger.addListener(_messengerChanged);
+  }
+
+  @override
+  void dispose() {
+    widget.messenger.removeListener(_messengerChanged);
+    super.dispose();
+  }
+
+  void _messengerChanged() {
+    if (widget.messenger.revision != _seen) {
+      _seen = widget.messenger.revision;
+      _reload();
+    } else {
+      setState(() {});
+    }
+  }
+
+  Future<List<_Row>> _load() async {
+    final contacts = await widget.core.contacts();
+    final chats = await widget.core.chats();
+    final rows = <_Row>[];
+    final used = <String>{};
+    // One-to-one chats, matched to contacts by address.
+    final byAddress = <String, ChatSummary>{};
+    for (final c in chats) {
+      if (c.members.length == 1 && !byAddress.containsKey(c.members.first)) {
+        byAddress[c.members.first] = c;
+      }
+    }
+    for (final c in contacts) {
+      rows.add(_Row(address: c.address, contact: c, chat: byAddress[c.address]));
+      if (byAddress.containsKey(c.address)) used.add(byAddress[c.address]!.id);
+    }
+    for (final c in chats) {
+      if (!used.contains(c.id) && c.members.length == 1) {
+        rows.add(_Row(address: c.members.first, chat: c));
+      }
+    }
+    int when(_Row r) => r.chat?.last?.at.millisecondsSinceEpoch ?? 0;
+    String name(_Row r) => (r.contact?.name ?? r.address).toLowerCase();
+    rows.sort((a, b) {
+      final t = when(b).compareTo(when(a));
+      return t != 0 ? t : name(a).compareTo(name(b));
+    });
+    return rows;
+  }
 
   void _reload() {
-    final next = widget.core.contacts();
+    if (!mounted) return;
+    final next = _load();
     setState(() {
-      _contacts = next;
+      _rows = next;
     });
   }
 
@@ -47,18 +118,36 @@ class ChatsScreenState extends State<ChatsScreen> {
       Navigator.of(context)
           .push(MaterialPageRoute(builder: (_) => MyCodeScreen(account: widget.account)));
 
-  Future<void> _open(Contact c) async {
+  Future<void> _open(_Row r) async {
     await Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => ContactScreen(core: widget.core, contact: c),
+        builder: (_) => ChatScreen(
+          core: widget.core,
+          messenger: widget.messenger,
+          address: r.address,
+          contact: r.contact,
+          chatId: r.chat?.id,
+        ),
       ),
     );
     _reload();
   }
 
+  String _preview(AppLocalizations l, _Row r) {
+    final last = r.chat?.last;
+    if (last == null) return l.noMessagesYet;
+    return switch (last.kind) {
+      ChatLineKind.text => last.outgoing ? l.youSaid(last.text) : last.text,
+      ChatLineKind.devicesChanged => l.noticeDevicesShort,
+      ChatLineKind.removedMe => l.noticeRemovedMe,
+      _ => l.noticeStarted,
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
         title: Text(l.tabChats),
@@ -71,32 +160,125 @@ class ChatsScreenState extends State<ChatsScreen> {
         icon: const Icon(Icons.person_add_alt_1),
         label: Text(l.addContact),
       ),
-      body: FutureBuilder<List<Contact>>(
-        future: _contacts,
-        builder: (context, snap) {
-          if (snap.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          final list = snap.data ?? const [];
-          if (snap.hasError || list.isEmpty) {
-            return _Empty(onMyCode: _myCode, error: snap.hasError);
-          }
-          return ListView.separated(
-            padding: const EdgeInsets.only(bottom: 96),
-            itemCount: list.length,
-            separatorBuilder: (_, _) => const Divider(height: 1),
-            itemBuilder: (context, i) {
-              final c = list[i];
-              return ListTile(
-                leading: CircleAvatar(child: Text(c.name.characters.first.toUpperCase())),
-                title: Text(c.name),
-                subtitle: Text(l.chatComingSoon, maxLines: 1, overflow: TextOverflow.ellipsis),
-                onTap: () => _open(c),
-              );
-            },
-          );
-        },
+      body: Column(
+        children: [
+          NetworkBanner(messenger: widget.messenger),
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: () async {
+                await widget.messenger.refresh();
+                _reload();
+              },
+              child: FutureBuilder<List<_Row>>(
+                future: _rows,
+                builder: (context, snap) {
+                  if (snap.connectionState != ConnectionState.done && !snap.hasData) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+                  final list = snap.data ?? const [];
+                  if (snap.hasError || list.isEmpty) {
+                    return _Empty(onMyCode: _myCode, error: snap.hasError);
+                  }
+                  return ListView.separated(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.only(bottom: 96),
+                    itemCount: list.length,
+                    separatorBuilder: (_, _) => const Divider(height: 1),
+                    itemBuilder: (context, i) {
+                      final r = list[i];
+                      final name = r.contact?.name ?? shortAddress(r.address);
+                      final unread = r.chat?.unread ?? 0;
+                      final at = r.chat?.last?.at;
+                      return ListTile(
+                        leading: CircleAvatar(
+                          child: r.contact == null
+                              ? const Icon(Icons.person_outline)
+                              : Text(name.characters.first.toUpperCase()),
+                        ),
+                        title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                        subtitle: Text(
+                          r.contact == null ? l.notAContact : _preview(l, r),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: unread > 0 ? const TextStyle(fontWeight: FontWeight.bold) : null,
+                        ),
+                        trailing: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            if (at != null)
+                              Text(formatTime(context, at), style: theme.textTheme.bodySmall),
+                            if (unread > 0)
+                              Semantics(
+                                label: l.unreadCount(unread),
+                                excludeSemantics: true,
+                                child: Badge(label: Text('$unread')),
+                              ),
+                          ],
+                        ),
+                        onTap: () => _open(r),
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
+          ),
+        ],
       ),
+    );
+  }
+}
+
+/// `kem1abcd…wxyz`, for people who are not contacts.
+String shortAddress(String a) =>
+    a.length > 16 ? '${a.substring(0, 8)}…${a.substring(a.length - 4)}' : a;
+
+/// The time for today's messages, the date otherwise.
+String formatTime(BuildContext context, DateTime at) {
+  final locale = Localizations.localeOf(context).toString();
+  final now = DateTime.now();
+  final today = at.year == now.year && at.month == now.month && at.day == now.day;
+  return today ? DateFormat.Hm(locale).format(at) : DateFormat.MMMd(locale).format(at);
+}
+
+/// A line at the top when the app cannot reach the network.
+class NetworkBanner extends StatelessWidget {
+  const NetworkBanner({super.key, required this.messenger});
+
+  final Messenger messenger;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return ListenableBuilder(
+      listenable: messenger,
+      builder: (context, _) {
+        final text = switch (messenger.status) {
+          NetworkStatus.online => null,
+          NetworkStatus.connecting => l.networkConnecting,
+          NetworkStatus.noNodes => l.networkNoNodes,
+          NetworkStatus.offline => l.networkOffline,
+        };
+        if (text == null) return const SizedBox.shrink();
+        return Material(
+          color: theme.colorScheme.secondaryContainer,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Row(
+              children: [
+                Icon(
+                  messenger.status == NetworkStatus.connecting ? Icons.sync : Icons.cloud_off,
+                  size: 20,
+                ),
+                const SizedBox(width: 12),
+                Expanded(child: Text(text)),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -111,28 +293,34 @@ class _Empty extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    return Center(
-      child: SingleChildScrollView(
+    return LayoutBuilder(
+      builder: (context, box) => SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.people_outline, size: 64, color: theme.colorScheme.primary),
-            const SizedBox(height: 16),
-            Text(
-              error ? l.errorGeneric : l.chatsEmptyTitle,
-              style: theme.textTheme.titleLarge,
-              textAlign: TextAlign.center,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: box.maxHeight - 64),
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.people_outline, size: 64, color: theme.colorScheme.primary),
+                const SizedBox(height: 16),
+                Text(
+                  error ? l.errorGeneric : l.chatsEmptyTitle,
+                  style: theme.textTheme.titleLarge,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 8),
+                Text(l.chatsEmptyBody, textAlign: TextAlign.center),
+                const SizedBox(height: 24),
+                OutlinedButton.icon(
+                  onPressed: onMyCode,
+                  icon: const Icon(Icons.qr_code),
+                  label: Text(l.myCode),
+                ),
+              ],
             ),
-            const SizedBox(height: 8),
-            Text(l.chatsEmptyBody, textAlign: TextAlign.center),
-            const SizedBox(height: 24),
-            OutlinedButton.icon(
-              onPressed: onMyCode,
-              icon: const Icon(Icons.qr_code),
-              label: Text(l.myCode),
-            ),
-          ],
+          ),
         ),
       ),
     );
