@@ -75,7 +75,7 @@
           # Hash of the Go module dependencies pinned in chain/go.sum. When
           # go.sum changes, set it to pkgs.lib.fakeHash, run
           # `nix build .#kemloopd` and copy the hash it prints.
-          vendorHash = "sha256-S8/+hb+lT7ANCzt0IJCb1izDH+1TlChe44FTimbfmJI=";
+          vendorHash = "sha256-xa/lC+JX3sJq98Id9ebEIKmYfuiVmFQc2/t0bFJuqXI=";
           subPackages = [ "cmd/kemloopd" ];
           doCheck = false;
           ldflags = [ "-s" "-w" ];

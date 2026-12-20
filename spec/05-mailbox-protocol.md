@@ -1,6 +1,6 @@
 # 05 — Mailbox protocol
 
-Status: **v0.1** (2026-12-14), §7 added 2026-12-19 (ADR 0011, proposed). Implemented by `crates/mailbox-node` (node and client) and `crates/packet` (formats, retention proofs). Test vectors: [`test-vectors/kemloop/mailbox-v1.json`](test-vectors/kemloop/mailbox-v1.json) (code parameters for 1 to 20 nodes, placement keys, retention challenges and proofs, one frame of every message), checked by `crates/mailbox-node` and independently by `tools/check_mailbox.py`; the directory objects of §7 in [`test-vectors/kemloop/directory-v1.json`](test-vectors/kemloop/directory-v1.json), checked by `crates/packet`, by the chain with Cloudflare CIRCL (byte for byte) and by `tools/check_directory.py`.
+Status: **v0.1** (2026-12-14), §7 added 2026-12-19 (ADR 0011). Implemented by `crates/mailbox-node` (node and client) and `crates/packet` (formats, retention proofs). Test vectors: [`test-vectors/kemloop/mailbox-v1.json`](test-vectors/kemloop/mailbox-v1.json) (code parameters for 1 to 20 nodes, placement keys, retention challenges and proofs, one frame of every message), checked by `crates/mailbox-node` and independently by `tools/check_mailbox.py`; the directory objects of §7 in [`test-vectors/kemloop/directory-v1.json`](test-vectors/kemloop/directory-v1.json), checked by `crates/packet`, by the chain with Cloudflare CIRCL (byte for byte) and by `tools/check_directory.py`.
 
 ## 1. Roles
 
