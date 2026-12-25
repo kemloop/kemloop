@@ -11,7 +11,7 @@
 //! (only when the format changes on purpose; record why in the changelog).
 
 use pq_crypto::{hazmat as pq_hazmat, IdentityKey, SecretKey};
-use rand_chacha::rand_core::{RngCore, SeedableRng};
+use rand_chacha::rand_core::{Rng, SeedableRng};
 use recovery::backup::{self, Cost};
 use recovery::{hazmat, shares, transfer};
 use serde_json::{json, Value};

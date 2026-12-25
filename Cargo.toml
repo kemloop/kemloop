@@ -38,7 +38,7 @@ pq-crypto = { path = "crates/pq-crypto" }
 # Formally verified ML-KEM implementation (Cryspen), see ADR 0003.
 libcrux-ml-kem = { version = "0.0.13", default-features = false, features = ["mlkem768"] }
 libcrux-ml-dsa = { version = "0.0.13", default-features = false, features = ["mldsa65"] }
-bech32 = "0.11"
+bech32 = "0.12"
 reed-solomon-simd = "3.1"
 blake3 = "1.8"
 thiserror = "2"
@@ -57,11 +57,11 @@ client-core = { path = "crates/client-core" }
 conversations = { path = "crates/conversations" }
 recovery = { path = "crates/recovery" }
 # Group chat (ADR 0002, ADR 0008): OpenMLS with the draft post-quantum cipher suites,
-# libcrux crypto provider. Release candidates, pinned exactly.
-openmls = { version = "=0.10.0-rc.2", default-features = false, features = ["draft-ietf-mls-pq-ciphersuites"] }
-openmls_libcrux_crypto = { version = "=0.5.0-rc.2", features = ["draft-ietf-mls-pq-ciphersuites"] }
-openmls_traits = { version = "=0.7.0-rc.2", features = ["draft-ietf-mls-pq-ciphersuites"] }
-openmls_memory_storage = { version = "=0.7.0-rc.2", features = ["draft-ietf-mls-pq-ciphersuites"] }
+# libcrux crypto provider. Pinned exactly.
+openmls = { version = "=0.10.0", default-features = false, features = ["draft-ietf-mls-pq-ciphersuites"] }
+openmls_libcrux_crypto = { version = "=0.5.0", features = ["draft-ietf-mls-pq-ciphersuites"] }
+openmls_traits = { version = "=0.7.0", features = ["draft-ietf-mls-pq-ciphersuites"] }
+openmls_memory_storage = { version = "=0.7.0", features = ["draft-ietf-mls-pq-ciphersuites"] }
 # Networking (spec/05): QUIC with rustls + aws-lc-rs, which negotiates X25519MLKEM768 first.
 libp2p = { version = "0.57", default-features = false, features = ["tokio", "quic", "kad", "request-response", "cbor", "identify", "ping", "macros", "ed25519"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "signal"] }
