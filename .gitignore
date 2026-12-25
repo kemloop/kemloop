@@ -7,3 +7,6 @@ __pycache__/
 .venv/
 chain/build/
 result-*
+
+# Keys, stored fragments and logs of scripts/local-nodes
+/scripts/local-nodes/data/
