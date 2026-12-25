@@ -359,9 +359,9 @@ checksum = "2af50177e190e07a26ab74f8b1efbfe2ef87da2116221318cb1c2e82baf7de06"
 
 [[package]]
 name = "bech32"
-version = "0.11.1"
+version = "0.12.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "32637268377fc7b10a8c6d51de3e7fba1ce5dd371a96e342b34e6078db558e7f"
+checksum = "efbd3e1070bbdf4cd88a75264e18e8a26f7cb5c6949eadf0ceb85fb159cf08f8"
 
 [[package]]
 name = "bindgen"
@@ -547,7 +547,7 @@ dependencies = [
  "cfg-if",
  "cipher",
  "cpufeatures 0.3.2",
- "rand_core 0.10.1",
+ "rand_core",
 ]
 
 [[package]]
@@ -861,7 +861,7 @@ dependencies = [
  "getrandom 0.4.4",
  "hybrid-array",
  "num-traits",
- "rand_core 0.10.1",
+ "rand_core",
  "subtle",
  "zeroize",
 ]
@@ -884,7 +884,7 @@ checksum = "ce6e4c961d6cd6c9a86db418387425e8bdeaf05b3c8bc1411e6dca4c252f1453"
 dependencies = [
  "getrandom 0.4.4",
  "hybrid-array",
- "rand_core 0.10.1",
+ "rand_core",
 ]
 
 [[package]]
@@ -933,7 +933,7 @@ dependencies = [
  "curve25519-dalek-derive",
  "digest 0.11.3",
  "fiat-crypto",
- "rand_core 0.10.1",
+ "rand_core",
  "rustc_version",
  "subtle",
  "zeroize",
@@ -1120,7 +1120,7 @@ checksum = "6ebaa1a2bf1290ab3bfe5a7b771d050ebffab2711c19a81691c683a5144a25de"
 dependencies = [
  "curve25519-dalek",
  "ed25519",
- "rand_core 0.10.1",
+ "rand_core",
  "sha2",
  "signature",
  "subtle",
@@ -1149,7 +1149,7 @@ dependencies = [
  "hybrid-array",
  "pem-rfc7468",
  "pkcs8",
- "rand_core 0.10.1",
+ "rand_core",
  "sec1",
  "subtle",
  "zeroize",
@@ -1217,7 +1217,7 @@ version = "0.14.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a1f686ab92a9fb0eaf188f6c6c87b89490baa6fdb0db4544ba4dc47f7942489f"
 dependencies = [
- "rand_core 0.10.1",
+ "rand_core",
  "subtle",
 ]
 
@@ -1464,7 +1464,7 @@ dependencies = [
  "js-sys",
  "libc",
  "r-efi",
- "rand_core 0.10.1",
+ "rand_core",
  "wasm-bindgen",
 ]
 
@@ -1508,7 +1508,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7fd1a1c7a5206c5b7a3f5a0d7ccd3ff85d0c8f5133d62a02680255b0004af5f4"
 dependencies = [
  "ff",
- "rand_core 0.10.1",
+ "rand_core",
  "subtle",
 ]
 
@@ -1746,7 +1746,7 @@ dependencies = [
  "hpke-rs-crypto",
  "hpke-rs-libcrux",
  "hpke-rs-rust-crypto",
- "libcrux-sha3 0.0.13",
+ "libcrux-sha3",
  "serde",
  "subtle",
  "tls_codec",
@@ -1770,14 +1770,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3de8474a5289cda5db7a74abc0321b0070a0c04beb3a96856bdc5f43e6804497"
 dependencies = [
  "hpke-rs-crypto",
- "libcrux-aead 0.0.12",
+ "libcrux-aead",
  "libcrux-ecdh",
- "libcrux-hkdf 0.0.11",
- "libcrux-hmac-drbg 0.0.4",
+ "libcrux-hkdf",
+ "libcrux-hmac-drbg",
  "libcrux-kem",
- "libcrux-p384",
- "libcrux-sha3 0.0.13",
- "libcrux-traits 0.0.11",
+ "libcrux-p384 0.0.3",
+ "libcrux-sha3",
+ "libcrux-traits",
  "rand",
 ]
 
@@ -1797,8 +1797,8 @@ dependencies = [
  "p256",
  "p384",
  "rand",
- "rand_chacha 0.10.0",
- "rand_core 0.10.1",
+ "rand_chacha",
+ "rand_core",
  "sha2",
  "subtle",
  "x-wing",
@@ -2217,7 +2217,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "01737161ba802849cfd486b5bd209d38ba4943494c249a8126005170c7621edd"
 dependencies = [
  "crypto-common 0.2.2",
- "rand_core 0.10.1",
+ "rand_core",
 ]
 
 [[package]]
@@ -2267,38 +2267,14 @@ checksum = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
 
 [[package]]
 name = "libcrux-aead"
-version = "0.0.11"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4670ccc1c140172ef7f18d6b9751910b0a8304b948fe8580de20f95bfc4158f7"
-dependencies = [
- "libcrux-aes 0.0.11",
- "libcrux-chacha20poly1305 0.0.11",
- "libcrux-secrets 0.0.8",
- "libcrux-traits 0.0.10",
-]
-
-[[package]]
-name = "libcrux-aead"
 version = "0.0.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "311f04a25aa30eba8c6000e09d4ff3a513367ad811e3bf96c75fa8a9875d1c0e"
 dependencies = [
- "libcrux-aes 0.0.12",
- "libcrux-chacha20poly1305 0.0.12",
- "libcrux-secrets 0.0.9",
- "libcrux-traits 0.0.11",
-]
-
-[[package]]
-name = "libcrux-aes"
-version = "0.0.11"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cd421cee7cda4921fdcb732104f9ce74ebaaf04bfb27bed8b9061f39b88f712c"
-dependencies = [
- "libcrux-intrinsics 0.0.10",
- "libcrux-platform 0.0.4",
- "libcrux-secrets 0.0.8",
- "libcrux-traits 0.0.10",
+ "libcrux-aes",
+ "libcrux-chacha20poly1305",
+ "libcrux-secrets",
+ "libcrux-traits",
 ]
 
 [[package]]
@@ -2307,23 +2283,10 @@ version = "0.0.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d5d8f68f18b51d99a5dda08ed2a98c63ac2345b91809d41f107d23e52ae07072"
 dependencies = [
- "libcrux-intrinsics 0.0.11",
- "libcrux-platform 0.0.5",
- "libcrux-secrets 0.0.9",
- "libcrux-traits 0.0.11",
-]
-
-[[package]]
-name = "libcrux-chacha20poly1305"
-version = "0.0.11"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3502cb17f64544a4360dc6b63b54cd98796fe5e8ba0d276cb018610a2a5d9518"
-dependencies = [
- "libcrux-hacl-rs 0.0.7",
- "libcrux-macros 0.0.4",
- "libcrux-poly1305 0.0.8",
- "libcrux-secrets 0.0.8",
- "libcrux-traits 0.0.10",
+ "libcrux-intrinsics",
+ "libcrux-platform",
+ "libcrux-secrets",
+ "libcrux-traits",
 ]
 
 [[package]]
@@ -2332,11 +2295,11 @@ version = "0.0.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1ce02454d84a881abbf3c296e51ed56eca8972fc1dee5291729b0b459bfd661c"
 dependencies = [
- "libcrux-hacl-rs 0.0.8",
- "libcrux-macros 0.0.5",
- "libcrux-poly1305 0.0.9",
- "libcrux-secrets 0.0.9",
- "libcrux-traits 0.0.11",
+ "libcrux-hacl-rs",
+ "libcrux-macros",
+ "libcrux-poly1305",
+ "libcrux-secrets",
+ "libcrux-traits",
 ]
 
 [[package]]
@@ -2345,10 +2308,10 @@ version = "0.0.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7d5e3b4ea279b2ba7c8501e65641fe957b03166ca075eeebfe783d2fd8e51d20"
 dependencies = [
- "libcrux-hacl-rs 0.0.8",
- "libcrux-macros 0.0.5",
- "libcrux-secrets 0.0.9",
- "libcrux-traits 0.0.11",
+ "libcrux-hacl-rs",
+ "libcrux-macros",
+ "libcrux-secrets",
+ "libcrux-traits",
 ]
 
 [[package]]
@@ -2358,42 +2321,34 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "77f27332b4c9a43e28f9c5e8a51d060d98296a8024c57af7f3b76ef552501d10"
 dependencies = [
  "libcrux-curve25519",
- "libcrux-p256 0.0.11",
+ "libcrux-p256",
  "rand",
  "tls_codec",
 ]
 
 [[package]]
 name = "libcrux-ecdsa"
-version = "0.0.10"
+version = "0.0.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3af5b5f805000fda917050e58b09822db569b778c95fd7eb22cb28bd5b8f2e25"
+checksum = "a73ca9454cf0ceba6e1dda766e88d46723925408c3e74e1473d8e296bc538706"
 dependencies = [
- "libcrux-p256 0.0.10",
- "libcrux-secrets 0.0.8",
- "libcrux-sha2 0.0.10",
+ "libcrux-p256",
+ "libcrux-p384 0.0.4",
+ "libcrux-secrets",
+ "libcrux-sha2",
  "rand",
 ]
 
 [[package]]
 name = "libcrux-ed25519"
-version = "0.0.11"
+version = "0.0.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "717c0581e0ac46a8e1f60c38373990c3157deed0c5c9870295bf97252d98a841"
+checksum = "8944c60d79b54abdc89aeff71afce81599c71e77f05b7e6edeefc513680a1ec5"
 dependencies = [
- "libcrux-hacl-rs 0.0.7",
- "libcrux-macros 0.0.4",
- "libcrux-sha2 0.0.10",
- "rand_core 0.10.1",
-]
-
-[[package]]
-name = "libcrux-hacl-rs"
-version = "0.0.7"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "762189c1588b1b79ebd035cb7685d9c4eb5ecf4a8cd39806e33f3850ac25bc8c"
-dependencies = [
- "libcrux-macros 0.0.4",
+ "libcrux-hacl-rs",
+ "libcrux-macros",
+ "libcrux-sha2",
+ "rand_core",
 ]
 
 [[package]]
@@ -2402,18 +2357,7 @@ version = "0.0.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "97ee551d9b8d0819a50b0de481e6a53914d58d1fff89b392f0fd8b878066f463"
 dependencies = [
- "libcrux-macros 0.0.5",
-]
-
-[[package]]
-name = "libcrux-hkdf"
-version = "0.0.10"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "489c3077fbf3f63f68351d1ba0fa810b091444d00bda6d1c55bb63e77d436d76"
-dependencies = [
- "libcrux-hacl-rs 0.0.7",
- "libcrux-hmac 0.0.10",
- "libcrux-secrets 0.0.8",
+ "libcrux-macros",
 ]
 
 [[package]]
@@ -2422,22 +2366,9 @@ version = "0.0.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8807b62a55dc237cf1e875a89be55cb28b3bd908c335f654a3b9387d8d08e9bc"
 dependencies = [
- "libcrux-hacl-rs 0.0.8",
- "libcrux-hmac 0.0.11",
- "libcrux-secrets 0.0.9",
-]
-
-[[package]]
-name = "libcrux-hmac"
-version = "0.0.10"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e044c92f0ef65178844b641eae56f85039b5a5a1f191c54eb09b63204ca492c6"
-dependencies = [
- "libcrux-hacl-rs 0.0.7",
- "libcrux-macros 0.0.4",
- "libcrux-sha2 0.0.10",
- "libcrux-sha3 0.0.12",
- "libcrux-traits 0.0.10",
+ "libcrux-hacl-rs",
+ "libcrux-hmac",
+ "libcrux-secrets",
 ]
 
 [[package]]
@@ -2446,22 +2377,12 @@ version = "0.0.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d7f92240b4f18d5cc2ea24fd67c5fda319c02220bccb8ead294b39f1de263944"
 dependencies = [
- "libcrux-hacl-rs 0.0.8",
- "libcrux-macros 0.0.5",
- "libcrux-secrets 0.0.9",
- "libcrux-sha2 0.0.11",
- "libcrux-sha3 0.0.13",
- "libcrux-traits 0.0.11",
-]
-
-[[package]]
-name = "libcrux-hmac-drbg"
-version = "0.0.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "79917d8e5bd4955c1747d61747f9cb58b7c7abc1645c85886f9b8d3d7641785a"
-dependencies = [
- "libcrux-hmac 0.0.10",
- "rand",
+ "libcrux-hacl-rs",
+ "libcrux-macros",
+ "libcrux-secrets",
+ "libcrux-sha2",
+ "libcrux-sha3",
+ "libcrux-traits",
 ]
 
 [[package]]
@@ -2470,18 +2391,8 @@ version = "0.0.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7c0e18f4b278af2ad5b2671c6b56081e9e21e8d7fc48185214317b2ef618c061"
 dependencies = [
- "libcrux-hmac 0.0.11",
+ "libcrux-hmac",
  "rand",
-]
-
-[[package]]
-name = "libcrux-intrinsics"
-version = "0.0.10"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "93e52c8c9f6647d6a288272a4384d1c0163a81df32d248e9be84ac65dee8246b"
-dependencies = [
- "core-models",
- "hax-lib 0.4.2",
 ]
 
 [[package]]
@@ -2492,7 +2403,7 @@ checksum = "8030d9236ae55f63ae88d52cbe528b36bd654918e9fcbe5fcf357395a410c0ab"
 dependencies = [
  "core-models",
  "hax-lib 0.4.2",
- "libcrux-secrets 0.0.9",
+ "libcrux-secrets",
 ]
 
 [[package]]
@@ -2504,20 +2415,10 @@ dependencies = [
  "libcrux-curve25519",
  "libcrux-ecdh",
  "libcrux-ml-kem",
- "libcrux-p256 0.0.11",
- "libcrux-sha3 0.0.13",
- "libcrux-traits 0.0.11",
+ "libcrux-p256",
+ "libcrux-sha3",
+ "libcrux-traits",
  "rand",
-]
-
-[[package]]
-name = "libcrux-macros"
-version = "0.0.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2afdd4da30d6e23f76bd6f3ad61be5c773720349eef3e791f8b79cfea3fe1436"
-dependencies = [
- "quote",
- "syn 3.0.10",
 ]
 
 [[package]]
@@ -2532,33 +2433,18 @@ dependencies = [
 
 [[package]]
 name = "libcrux-ml-dsa"
-version = "0.0.12"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "dd80cac96e7f4a231afcb3369332c3f0718dfba76cf03312506f4388c9de91fa"
-dependencies = [
- "core-models",
- "hax-lib 0.4.2",
- "libcrux-intrinsics 0.0.10",
- "libcrux-macros 0.0.4",
- "libcrux-platform 0.0.4",
- "libcrux-secrets 0.0.8",
- "libcrux-sha3 0.0.12",
- "tls_codec",
-]
-
-[[package]]
-name = "libcrux-ml-dsa"
 version = "0.0.13"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2b00332309ea847bf528a0676c6115b506711fa755a9546949d72291d849b1c5"
 dependencies = [
  "core-models",
  "hax-lib 0.4.2",
- "libcrux-intrinsics 0.0.11",
- "libcrux-macros 0.0.5",
- "libcrux-platform 0.0.5",
- "libcrux-secrets 0.0.9",
- "libcrux-sha3 0.0.13",
+ "libcrux-intrinsics",
+ "libcrux-macros",
+ "libcrux-platform",
+ "libcrux-secrets",
+ "libcrux-sha3",
+ "tls_codec",
 ]
 
 [[package]]
@@ -2568,26 +2454,13 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "39c44bacc9330cc97492ab535ac35edcb65085509e6643a9d17366eaf91f2949"
 dependencies = [
  "hax-lib 0.4.2",
- "libcrux-intrinsics 0.0.11",
- "libcrux-platform 0.0.5",
- "libcrux-secrets 0.0.9",
- "libcrux-sha3 0.0.13",
- "libcrux-traits 0.0.11",
+ "libcrux-intrinsics",
+ "libcrux-platform",
+ "libcrux-secrets",
+ "libcrux-sha3",
+ "libcrux-traits",
  "rand",
  "tls_codec",
-]
-
-[[package]]
-name = "libcrux-p256"
-version = "0.0.10"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bee2eda64c3f3a0a1d825e1da106bdae0bf45507df0f4cca9b502651f590412f"
-dependencies = [
- "libcrux-hacl-rs 0.0.7",
- "libcrux-macros 0.0.4",
- "libcrux-secrets 0.0.8",
- "libcrux-sha2 0.0.10",
- "libcrux-traits 0.0.10",
 ]
 
 [[package]]
@@ -2596,11 +2469,11 @@ version = "0.0.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7cfd6a39a99ea9975cd0f5be62b8c7e602c73c9355cb35e74cf68f29ca305210"
 dependencies = [
- "libcrux-hacl-rs 0.0.8",
- "libcrux-macros 0.0.5",
- "libcrux-secrets 0.0.9",
- "libcrux-sha2 0.0.11",
- "libcrux-traits 0.0.11",
+ "libcrux-hacl-rs",
+ "libcrux-macros",
+ "libcrux-secrets",
+ "libcrux-sha2",
+ "libcrux-traits",
 ]
 
 [[package]]
@@ -2609,17 +2482,17 @@ version = "0.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1edd50db79a73e44204e221ffc866df5ae1e6b9fa7dc4bd77b71397a14386bf4"
 dependencies = [
- "libcrux-secrets 0.0.9",
+ "libcrux-secrets",
  "rand",
 ]
 
 [[package]]
-name = "libcrux-platform"
+name = "libcrux-p384"
 version = "0.0.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8bf8bee8c35d34867a3762d6ee7b74e8523a882855c3cfce30484e9554342206"
+checksum = "0a64d784e48ab6c73635a2f8ed78839713065efeb380be82d48517126eabc604"
 dependencies = [
- "libc",
+ "libcrux-secrets",
 ]
 
 [[package]]
@@ -2633,32 +2506,12 @@ dependencies = [
 
 [[package]]
 name = "libcrux-poly1305"
-version = "0.0.8"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "095f778be28b50af4c32887b31c8cc1911c8cd3cb3d51529232f17434cb90c20"
-dependencies = [
- "libcrux-hacl-rs 0.0.7",
- "libcrux-macros 0.0.4",
-]
-
-[[package]]
-name = "libcrux-poly1305"
 version = "0.0.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "63810fd2ba42055e19befe5468da3bf97a084a31d093c6e5d25dbd91afd8376f"
 dependencies = [
- "libcrux-hacl-rs 0.0.8",
- "libcrux-macros 0.0.5",
-]
-
-[[package]]
-name = "libcrux-secrets"
-version = "0.0.8"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "38ae376c1514520cad255b2b199f9163c1825822df7d42efb9c835b0332af546"
-dependencies = [
- "crabgrind",
- "hax-lib 0.4.2",
+ "libcrux-hacl-rs",
+ "libcrux-macros",
 ]
 
 [[package]]
@@ -2673,37 +2526,14 @@ dependencies = [
 
 [[package]]
 name = "libcrux-sha2"
-version = "0.0.10"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "265e84d299a82d5c1ad8dbabff693dbd667ae71bbbeb1af45b1447d95acc2428"
-dependencies = [
- "libcrux-hacl-rs 0.0.7",
- "libcrux-macros 0.0.4",
- "libcrux-traits 0.0.10",
-]
-
-[[package]]
-name = "libcrux-sha2"
 version = "0.0.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4e64b97997dc1ce9a094ae81abbfa6c32372a34c3c0cc55528100a618bd801fa"
 dependencies = [
- "libcrux-hacl-rs 0.0.8",
- "libcrux-macros 0.0.5",
- "libcrux-secrets 0.0.9",
- "libcrux-traits 0.0.11",
-]
-
-[[package]]
-name = "libcrux-sha3"
-version = "0.0.12"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "90b0cf80f6519037036d7a6ccfb9e0e38364584f185c03ee53a09f593578fa32"
-dependencies = [
- "hax-lib 0.4.2",
- "libcrux-intrinsics 0.0.10",
- "libcrux-platform 0.0.4",
- "libcrux-traits 0.0.10",
+ "libcrux-hacl-rs",
+ "libcrux-macros",
+ "libcrux-secrets",
+ "libcrux-traits",
 ]
 
 [[package]]
@@ -2713,19 +2543,9 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "820f37a6e9c7ced5eeb3e8b48217ec0a23a950ca0ffadecfa0e55c837af36734"
 dependencies = [
  "hax-lib 0.4.2",
- "libcrux-intrinsics 0.0.11",
- "libcrux-secrets 0.0.9",
- "libcrux-traits 0.0.11",
-]
-
-[[package]]
-name = "libcrux-traits"
-version = "0.0.10"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "14512aa663bde41efb5ec4a709f768530441ec25b7159d3bb8fe4145081c6b3d"
-dependencies = [
- "libcrux-secrets 0.0.8",
- "rand",
+ "libcrux-intrinsics",
+ "libcrux-secrets",
+ "libcrux-traits",
 ]
 
 [[package]]
@@ -2734,7 +2554,7 @@ version = "0.0.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "14202d9a914ad4658ebbc78472a761819535f9915d32ff73f65af1d2097067fa"
 dependencies = [
- "libcrux-secrets 0.0.9",
+ "libcrux-secrets",
  "rand",
 ]
 
@@ -3259,7 +3079,7 @@ dependencies = [
  "kem",
  "module-lattice",
  "pkcs8",
- "rand_core 0.10.1",
+ "rand_core",
  "sha3",
  "shake",
 ]
@@ -3513,9 +3333,9 @@ checksum = "384b8ab6d37215f3c5301a95a4accb5d64aa607f1fcb26a11b5303878451b4fe"
 
 [[package]]
 name = "openmls"
-version = "0.10.0-rc.2"
+version = "0.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b14e060486439ab29cc92828546d63cf2f35453e11e4bba58c392f14603f08e5"
+checksum = "36162dca903ac9162dd359d6683b343373028bdc16a2fff2701ab4b614b207b7"
 dependencies = [
  "log",
  "openmls_basic_credential",
@@ -3536,9 +3356,9 @@ dependencies = [
 
 [[package]]
 name = "openmls_basic_credential"
-version = "0.7.0-rc.2"
+version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "368c6434f3fe5260030472f4d7a69aed858c44307ad3e99d3c37afa895edca99"
+checksum = "be447e7659659971f879830a3f1eb6b3537b308f658dc2d27b54e76961373041"
 dependencies = [
  "ed25519-dalek",
  "getrandom 0.4.4",
@@ -3546,7 +3366,7 @@ dependencies = [
  "openmls_traits",
  "p256",
  "p384",
- "rand_core 0.10.1",
+ "rand_core",
  "serde",
  "tls_codec",
  "zeroize",
@@ -3554,22 +3374,22 @@ dependencies = [
 
 [[package]]
 name = "openmls_libcrux_crypto"
-version = "0.5.0-rc.2"
+version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5090ac548864891f6f89e9f704c985b9d05c05352cc2b1f68936836d1358e8f3"
+checksum = "a5dc00d4a8255058c84d142e88eef14d5285bfb7a5399e01e3ac458ed7cfc590"
 dependencies = [
  "hpke-rs",
  "hpke-rs-crypto",
  "hpke-rs-libcrux",
- "libcrux-aead 0.0.11",
+ "libcrux-aead",
  "libcrux-ecdsa",
  "libcrux-ed25519",
- "libcrux-hkdf 0.0.10",
- "libcrux-hmac 0.0.10",
- "libcrux-hmac-drbg 0.0.3",
- "libcrux-ml-dsa 0.0.12",
- "libcrux-sha2 0.0.10",
- "libcrux-traits 0.0.10",
+ "libcrux-hkdf",
+ "libcrux-hmac",
+ "libcrux-hmac-drbg",
+ "libcrux-ml-dsa",
+ "libcrux-sha2",
+ "libcrux-traits",
  "openmls_memory_storage",
  "openmls_traits",
  "rand",
@@ -3578,9 +3398,9 @@ dependencies = [
 
 [[package]]
 name = "openmls_memory_storage"
-version = "0.7.0-rc.2"
+version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5425e14a085a2a3b8ff5fafab2f5c50725bd12f574121bbbfb304d1340ca44e7"
+checksum = "ee9949127e387f0d9e890421606a55086aac1c78adbd3d4eaec7fa5127f296cc"
 dependencies = [
  "hex",
  "log",
@@ -3592,9 +3412,9 @@ dependencies = [
 
 [[package]]
 name = "openmls_rust_crypto"
-version = "0.7.0-rc.2"
+version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "443ae26da42577b47c9625322e0655609d7b491202f37e3ff962028c1f1ca0f8"
+checksum = "2de8d769a3eaf9f67dc3dd06f087a39ec2de6ec942894e20a1d3dcbbcd8b3e3c"
 dependencies = [
  "aes-gcm",
  "chacha20poly1305",
@@ -3610,8 +3430,8 @@ dependencies = [
  "openmls_traits",
  "p256",
  "p384",
- "rand_chacha 0.10.0",
- "rand_core 0.10.1",
+ "rand_chacha",
+ "rand_core",
  "sha2",
  "thiserror 2.0.21",
  "tls_codec",
@@ -3619,9 +3439,9 @@ dependencies = [
 
 [[package]]
 name = "openmls_serialization_helpers"
-version = "0.1.1-rc.2"
+version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2dc71b32afe21a963fd11c70cf8b2265d2f7f0a38fd6c17137725824e9a73d89"
+checksum = "cc41d8dfd435b9215fd5adb9dd6c424b220f0c3a5e1166fef52949530d3e22f4"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -3631,9 +3451,9 @@ dependencies = [
 
 [[package]]
 name = "openmls_sqlite_storage"
-version = "0.4.0-rc.2"
+version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2bb8484ef686e3a6adc9a70df682b547b4f17d200b9b915739960218e3679be9"
+checksum = "9adf676c8f99b8852d57000b4fc86711f0ee627d899d2b4bc276b945eab2c70e"
 dependencies = [
  "openmls_traits",
  "refinery",
@@ -3643,9 +3463,9 @@ dependencies = [
 
 [[package]]
 name = "openmls_test"
-version = "0.4.0-rc.2"
+version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a8783469ba6ba80e0f93621e116bff97f2eba752595919eccaecae29638ed5bb"
+checksum = "420e515f01d64419a0b63accdce50f57dac36f33d57e48e2b20ee2c7770fb538"
 dependencies = [
  "openmls_libcrux_crypto",
  "openmls_rust_crypto",
@@ -3657,9 +3477,9 @@ dependencies = [
 
 [[package]]
 name = "openmls_traits"
-version = "0.7.0-rc.2"
+version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "065e969f6363bb9bed0e7a58f63f7af9f2bf72030194a175eaf91d751b7c33bb"
+checksum = "dde5fa55156feb1164629d3026842e09904dd23d59015d0656788611893a3206"
 dependencies = [
  "maybe-async",
  "serde",
@@ -3942,7 +3762,7 @@ dependencies = [
  "getrandom 0.4.4",
  "hex",
  "hkdf",
- "libcrux-ml-dsa 0.0.13",
+ "libcrux-ml-dsa",
  "libcrux-ml-kem",
  "serde",
  "serde_json",
@@ -4009,7 +3829,7 @@ dependencies = [
  "crypto-bigint",
  "crypto-common 0.2.2",
  "ff",
- "rand_core 0.10.1",
+ "rand_core",
  "subtle",
  "zeroize",
 ]
@@ -4205,34 +4025,18 @@ checksum = "c3c39e495a89562f371647a166266ac5e2e5e1734a9961edbf41222eab2697d7"
 dependencies = [
  "chacha20",
  "getrandom 0.4.4",
- "rand_core 0.10.1",
+ "rand_core",
 ]
 
 [[package]]
 name = "rand_chacha"
-version = "0.3.1"
+version = "0.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e6c10a63a0fa32252be49d21e7709d4d4baf8d231c2dbce1eaa8141b9b127d88"
+checksum = "436542124ba846055e06bed3f40c2705a86c310daa8bb89c8304ff34f0e4a69c"
 dependencies = [
  "ppv-lite86",
- "rand_core 0.6.4",
+ "rand_core",
 ]
-
-[[package]]
-name = "rand_chacha"
-version = "0.10.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3e6af7f3e25ded52c41df4e0b1af2d047e45896c2f3281792ed68a1c243daedb"
-dependencies = [
- "ppv-lite86",
- "rand_core 0.10.1",
-]
-
-[[package]]
-name = "rand_core"
-version = "0.6.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ec0be4795e2f6a28069bec0b5ff3e2ac9bafc99e6a9a7dc3547996c5c816922c"
 
 [[package]]
 name = "rand_core"
@@ -4246,7 +4050,7 @@ version = "0.10.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "eb95882a1e14462c69aea9984bb261293ccfe6022ef8de0eda18bd5afb0052df"
 dependencies = [
- "rand_core 0.10.1",
+ "rand_core",
 ]
 
 [[package]]
@@ -4297,7 +4101,7 @@ dependencies = [
  "getrandom 0.4.4",
  "hex",
  "pq-crypto",
- "rand_chacha 0.3.1",
+ "rand_chacha",
  "serde_json",
  "thiserror 2.0.21",
  "zeroize",
@@ -4782,7 +4586,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "28d567dcbaf0049cb8ac2608a76cd95ff9e4412e1899d389ee400918ca7537f5"
 dependencies = [
  "digest 0.11.3",
- "rand_core 0.10.1",
+ "rand_core",
 ]
 
 [[package]]
@@ -5194,9 +4998,9 @@ checksum = "8df9b6e13f2d32c91b9bd719c00d1958837bc7dec474d94952798cc8e69eeec3"
 
 [[package]]
 name = "tracing"
-version = "0.1.44"
+version = "0.1.45"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "63e71662fa4b2a2c3a26f570f037eb95bb1f85397f3cd8076caed2f026a6d100"
+checksum = "9261c4c33832b1ab2d4467efefbcb48b616461db0bc85dbbb398ef8058d71e77"
 dependencies = [
  "log",
  "pin-project-lite",
@@ -5237,9 +5041,9 @@ dependencies = [
 
 [[package]]
 name = "tracing-subscriber"
-version = "0.3.23"
+version = "0.3.24"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cb7f578e5945fb242538965c2d0b04418d38ec25c79d160cd279bf0731c8d319"
+checksum = "9e98ad6ef3fc67ef03a0d0907ced80cb96de58862a9bcca4cb7b97405178c213"
 dependencies = [
  "matchers",
  "nu-ansi-term",
@@ -5766,7 +5570,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e7e8131a03190127fb2263afc72b322ecadae46b6ff8c6f399ff5d02f5559af6"
 dependencies = [
  "curve25519-dalek",
- "rand_core 0.10.1",
+ "rand_core",
  "zeroize",
 ]
 

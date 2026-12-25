@@ -2,6 +2,10 @@
 
 A dated summary of where the project stands: what is done, how it was checked, and what comes next. It complements the [changelog](../CHANGELOG.md) (what changed), the [decision log](decision-log.md) and [ADRs](adr/README.md) (why), and the [milestones](milestones.md) (the plan). Newest report first.
 
+## 2026-12-25: development resumed
+
+The project lead resumed development. Following the plan below: first the dependency updates (OpenMLS final releases, `bech32`, `rand_chacha`, `tracing`), then the public testnet (#48), whose servers the project lead is choosing.
+
 ## 2026-12-20: development paused after the app's chats
 
 Development is paused at the project lead's request once the app's chats (#41 part C, pull request #68) are merged. Work resumes, in this order, when the project lead says so.
