@@ -6,16 +6,15 @@ Facts marked **[V]** were verified on 2026-12-13 in the AI Studio documentation 
 
 ---
 
-## 0. First step: the download page
+## 0. Where the downloads are
 
-Until the full website below exists, kemloop.com serves one page, kept in this repository under [`site/`](../site/): what Kemloop is in one sentence, the button to download the Android test version, how to install it, and how to check it. It is plain HTML, CSS and JavaScript with no build step, in English and Spanish (`site/locales/`), and follows the principles in §2 and the colors in §6.
+The download buttons are on **kooment.com**, the project lead's website made with Google AI Studio (decision log, 2026-12-25). The rest of this document is the earlier plan for a separate kemloop.com site.
 
-- **Which version it offers:** the page asks the GitHub API for the newest published release whose tag starts with `app-v` and links to its `.apk`. Publishing a release is enough; the page needs no change.
-- **How it is published:** `.github/workflows/pages.yml` deploys `site/` when it changes on `main`. `site/tools/check.py` checks that both languages have the same texts.
-- **Try it locally:** `python3 -m http.server -d site 8000`, then open http://localhost:8000.
-- **Settings, once:** repository → Settings → Pages → source "GitHub Actions"; then the custom domain and DNS records in §7, step 1 (points 4 to 7), using this repository instead of `kemloop/website`.
+The path of a new user: **download → install → create the account in the app → chat**. Accounts are not created on the web.
 
-When the full website is ready, it takes over the domain and `site/` is removed.
+- **Two buttons, Android and Windows**, with the one for the visitor's device highlighted.
+- **Which files they offer:** the newest published release of this repository whose tag starts with `app-v`, read from `https://api.github.com/repos/kemloop/kemloop/releases` (`releases/latest` skips pre-releases). Android is the asset ending in `.apk`; Windows, the one ending in `-windows.exe`. Without a release, the buttons say "Coming soon".
+- **Entering the web with a code** (planned): the browser becomes a linked device of the account ([ADR 0009](adr/0009-device-keys.md)). It needs a scanner in the app, the Rust core compiled for browsers, and nodes that browsers can reach (they only speak QUIC today).
 
 ---
 
