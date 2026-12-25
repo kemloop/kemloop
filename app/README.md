@@ -53,7 +53,7 @@ After changing `rust/src/api/`, regenerate the bindings with `flutter_rust_bridg
 
 ## Test APK
 
-Every CI run builds a debug APK and publishes it as the `kemloop-test-apk` artifact of the "Android app" job, with its SHA-256. It is signed with the CI runner's temporary debug key, so installing a newer test build may require uninstalling the previous one (which deletes the test account). Signed release builds, Google Play and F-Droid come with issue #42.
+Every CI run builds a debug APK and publishes it as the `kemloop-test-apk` artifact of the "Android app" job, with its SHA-256. It is signed with the CI runner's temporary debug key, so installing a newer test build may require uninstalling the previous one (which deletes the test account). Signed test versions for the website are made by the `app-release` workflow ([android-release-plan.md](../docs/android-release-plan.md) §7). Reproducible builds, Google Play and F-Droid come with issue #42.
 
 ## Storage and security
 

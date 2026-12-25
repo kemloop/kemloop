@@ -6,6 +6,19 @@ Facts marked **[V]** were verified on 2026-12-13 in the AI Studio documentation 
 
 ---
 
+## 0. First step: the download page
+
+Until the full website below exists, kemloop.com serves one page, kept in this repository under [`site/`](../site/): what Kemloop is in one sentence, the button to download the Android test version, how to install it, and how to check it. It is plain HTML, CSS and JavaScript with no build step, in English and Spanish (`site/locales/`), and follows the principles in §2 and the colors in §6.
+
+- **Which version it offers:** the page asks the GitHub API for the newest published release whose tag starts with `app-v` and links to its `.apk`. Publishing a release is enough; the page needs no change.
+- **How it is published:** `.github/workflows/pages.yml` deploys `site/` when it changes on `main`. `site/tools/check.py` checks that both languages have the same texts.
+- **Try it locally:** `python3 -m http.server -d site 8000`, then open http://localhost:8000.
+- **Settings, once:** repository → Settings → Pages → source "GitHub Actions"; then the custom domain and DNS records in §7, step 1 (points 4 to 7), using this repository instead of `kemloop/website`.
+
+When the full website is ready, it takes over the domain and `site/` is removed.
+
+---
+
 ## 1. Goals
 
 1. Explain Kemloop in plain language to non-technical people (families, older adults).
