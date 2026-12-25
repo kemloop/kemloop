@@ -17,7 +17,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get welcomeBody =>
-      'Private chats with your family, protected with post-quantum encryption. Your keys stay on this phone: no phone number or email is needed.';
+      'Private chats with your family, protected with post-quantum encryption. Your keys stay on this device: no phone number or email is needed.';
 
   @override
   String get welcomeTestNotice =>

@@ -4,6 +4,7 @@ Chronological record of project-level decisions. Newest first. Each entry states
 
 | Date | Decision | Decided by | Rationale | Details |
 |---|---|---|---|---|
+| 2026-12-25 | The app is offered for **Android and Windows** from the website: the user picks one, clicks and installs. The Windows app is the same Flutter app; this moves the Windows part of #46 ahead of the Android launch | Project lead | People should install Kemloop on what they have with one click | [app/README.md](../app/README.md) |
 | 2026-12-25 | The Android app is offered for download on the website, as a direct APK | Project lead | People install it on their phone without a store | [website-plan.md](website-plan.md) §0 |
 | 2026-12-25 | Until the full website exists, kemloop.com serves a single download page kept in this repository (`site/`), published on GitHub Pages at no cost; the site made with Google AI Studio replaces it later | Project lead | kemloop.com has no site yet; a download needs one page, not twelve | [website-plan.md](website-plan.md) §0 |
 | 2026-12-25 | Test versions of the APK are signed in CI with a separate **test key** kept in GitHub Actions secrets, and published as pre-releases tagged `app-v…`. The final release key stays offline as planned and is never used in CI | Project lead | Test versions can update each other, unlike CI debug builds; a leaked test key does not compromise the final app | [android-release-plan.md](android-release-plan.md) §7 |

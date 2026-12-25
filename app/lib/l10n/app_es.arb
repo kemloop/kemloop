@@ -2,7 +2,7 @@
   "@@locale": "es",
   "appName": "Kemloop",
   "welcomeTitle": "Bienvenido a Kemloop",
-  "welcomeBody": "Chats privados con tu familia, protegidos con cifrado poscuántico. Tus claves quedan en este teléfono: no hace falta número de teléfono ni correo.",
+  "welcomeBody": "Chats privados con tu familia, protegidos con cifrado poscuántico. Tus claves quedan en este dispositivo: no hace falta número de teléfono ni correo.",
   "welcomeTestNotice": "Versión de prueba: todavía no la uses para nada importante.",
   "createAccount": "Crear mi cuenta",
   "creatingAccount": "Creando tu cuenta…",
