@@ -12,8 +12,8 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await RustLib.init();
   // Private storage of the app on Android, or of the user on Windows
-  // (%APPDATA%\\Kemloop\\Kemloop). Android backup is
-  // turned off for it (android/app/src/main/res/xml/data_extraction_rules.xml).
+  // (%APPDATA%\Kemloop\Kemloop). Android backup is turned off for it
+  // (android/app/src/main/res/xml/data_extraction_rules.xml).
   final dir = await getApplicationSupportDirectory();
   final prefs = await SharedPreferencesWithCache.create(
     cacheOptions: const SharedPreferencesWithCacheOptions(),
