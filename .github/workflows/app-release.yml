@@ -1,5 +1,6 @@
 # Builds the optimized Android APK and the Windows installer. Started by hand on main, it also signs the
-# APK with the test key and leaves a draft release for a maintainer to publish
+# APK with the test key and leaves a draft release for a maintainer to publish. Without the test key the
+# release has only the Windows installer, and a later run on the same commit adds the APK
 # (docs/android-release-plan.md §7). Pull requests only build it, unsigned.
 name: app-release
 
@@ -151,29 +152,55 @@ jobs:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_TEST_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_TEST_KEYSTORE_PASSWORD }}
         run: |
-          test -n "$KEYSTORE_BASE64" || { echo "::error::Set the test key secrets first (docs/android-release-plan.md §7)"; exit 1; }
           version=$(sed -n 's/^version: \([0-9.]*\)+.*/\1/p' app/pubspec.yaml)
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::warning::No test key secrets, so this release has no APK (docs/android-release-plan.md §7)"
+            exit 0
+          fi
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           keystore="$RUNNER_TEMP/test.p12"
           trap 'rm -f "$keystore"' EXIT
           (umask 077; printf %s "$KEYSTORE_BASE64" | base64 -d > "$keystore")
-          "$tools/zipalign" -P 16 -f 4 app-release.apk "kemloop-$version.apk"
-          "$tools/apksigner" sign --ks "$keystore" --ks-type PKCS12 --ks-pass env:KEYSTORE_PASSWORD "kemloop-$version.apk"
+          "$tools/zipalign" -P 16 -f 4 app-release.apk aligned.apk
+          "$tools/apksigner" sign --ks "$keystore" --ks-type PKCS12 --ks-pass env:KEYSTORE_PASSWORD \
+            --out "kemloop-$version.apk" aligned.apk
           "$tools/apksigner" verify --print-certs "kemloop-$version.apk" | tee certs.txt
           cert=$(sed -n 's/.*certificate SHA-256 digest: \([0-9a-f]\{64\}\).*/\1/p' certs.txt | head -1)
           test -n "$cert"
           {
-            echo "Test version of the Kemloop app for Android 8.0 or later and Windows 10 or later. Not audited: do not use it for anything important yet."
             echo
-            echo "SHA-256 (Android): $(sha256sum "kemloop-$version.apk" | cut -d' ' -f1)"
-            echo "SHA-256 (Windows): $(sha256sum "kemloop-$version-windows.exe" | cut -d' ' -f1)"
-            echo "Certificate SHA-256: $cert"
-          } > notes.md
-          echo "VERSION=$version" >> "$GITHUB_ENV"
-      - name: Draft the release
+            echo "SHA-256 (Android 8.0 or later): $(sha256sum "kemloop-$version.apk" | cut -d' ' -f1)"
+            echo
+            echo "Android certificate SHA-256: $cert"
+          } > android.md
+      - name: Draft the release, or add the APK to it
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          gh release create "app-v$VERSION" "kemloop-$VERSION.apk" "kemloop-$VERSION-windows.exe" --repo "$GITHUB_REPOSITORY" \
-            --draft --prerelease --target "$GITHUB_SHA" \
+          tag="app-v$VERSION"
+          apk="kemloop-$VERSION.apk"
+          exe="kemloop-$VERSION-windows.exe"
+          if target=$(gh release view "$tag" --json targetCommitish --jq .targetCommitish); then
+            # Both files of a version come from the same commit, and a file already offered never changes.
+            test "$target" = "$GITHUB_SHA" || { echo "::error::$tag was built from another commit: raise the version"; exit 1; }
+            test -f "$apk" || { echo "::error::$tag exists and there is no APK to add"; exit 1; }
+            gh release upload "$tag" "$apk"
+            gh release view "$tag" --json body --jq .body > notes.md
+            cat android.md >> notes.md
+            gh release edit "$tag" --notes-file notes.md
+            exit 0
+          fi
+          {
+            echo "Test version of the Kemloop app. Not audited: do not use it for anything important yet."
+            echo
+            echo "SHA-256 (Windows 10 or later): $(sha256sum "$exe" | cut -d' ' -f1)"
+          } > notes.md
+          files=("$exe")
+          if [ -f "$apk" ]; then
+            files+=("$apk")
+            cat android.md >> notes.md
+          fi
+          gh release create "$tag" "${files[@]}" --draft --prerelease --target "$GITHUB_SHA" \
             --title "Kemloop $VERSION (test)" --notes-file notes.md
