@@ -105,7 +105,7 @@ Lifecycle of a delivery (summary of the design document, with concrete component
 
 ## 4. Phased plan
 
-**Where the project is (2026-12-26):** phase 1 is done, phase 0 has two small items open, and phase 2 is in progress. [docs/milestones.md](docs/milestones.md) says what is done and what comes next.
+**Where the project is (2026-12-26):** phase 1 is done, phase 0 has one small item open, and phase 2 is in progress. [docs/milestones.md](docs/milestones.md) says what is done and what comes next.
 
 A part of a later phase may be tried early with coins without value. A trial does not count for the gate of its phase, and nothing has real value before the gate of phase 5.
 

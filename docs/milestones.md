@@ -4,7 +4,7 @@ What is done and what is missing in each phase, reviewed against the code on 202
 
 | Phase | State | What is missing |
 |---|---|---|
-| 0. Foundations | Goal met, two small items open | The redirect of kemloo.com, and what to do about files of the original encryption tool |
+| 0. Foundations | Goal met, one small item open | The redirect of kemloo.com |
 | 1. Specification and prototype | **Done** | Nothing |
 | 2. Open network and chat | **In progress: this is the current phase** | More nodes, the missing parts of the app, sealed delivery, the trial with a closed group |
 | 3. Identities, verification and Roots | Not started | Everything |
@@ -26,8 +26,8 @@ What is done and what is missing in each phase, reviewed against the code on 202
 - [ ] kemloo.com redirects to kemloop.com (#13): on 2026-12-26 it still shows the registrar's page. Project lead, in the registrar's settings ([website-plan.md](website-plan.md), the GoDaddy steps)
 - [x] Add a code of conduct
 - [x] Enable GitHub Discussions, private vulnerability reporting and the `main` ruleset ([repository-settings.md](repository-settings.md))
-- [ ] Confirm byte compatibility with files made by the original encryption tool (#12): needs its source code, or the project lead's decision that no old files have to be opened. Nothing in later phases depends on it
-- [ ] **Gate** (#15): ADRs approved and `pq-crypto` passes the vectors. Both conditions are met since 2026-12-13; it closes with the two items above, done or deferred by the project lead
+- [x] Files made by the original encryption tool (#12): closed without a converter. There are none that have to be opened (project lead, 2026-12-26)
+- [ ] **Gate** (#15): ADRs approved and `pq-crypto` passes the vectors. Both conditions are met since 2026-12-13; it closes when kemloo.com redirects
 
 ## Phase 1 — Specification and local prototype
 - [x] `packet`: format, Reed-Solomon, Merkle, receipts (and ML-DSA-65 identities and addresses in `pq-crypto`)

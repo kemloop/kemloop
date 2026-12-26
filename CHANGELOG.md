@@ -99,7 +99,7 @@ All notable changes to this repository are documented here. The format follows [
 - `flake.nix` rewritten: pinned toolchain through `rust-overlay`, reproducible package, checks; `flake-utils` dropped.
 - `deny.toml` extended: source and wildcard checks, documented advisory exception.
 - CI: actions pinned to commit SHAs, `--locked` builds, Go job reads its version from `chain/go.mod`.
-- The plan and the milestones say what the project does today: phase 2 runs on volunteers' computers instead of rented servers, its open items are in order, and phase 0 lists the two that are left.
+- The plan and the milestones say what the project does today: phase 2 runs on volunteers' computers instead of rented servers, its open items are in order, and phase 0 lists the one that is left.
 
 ### Fixed
 - A phone that is allowed to chat outside the Wi-Fi only after leaving home now finds its node: the app remembers the nodes of its Wi-Fi that can be reached from outside before the user allows it. Nothing leaves the device until then.
