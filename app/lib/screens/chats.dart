@@ -1,10 +1,12 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../brand_icons.dart';
 import '../core.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../messenger.dart';
 import '../node.dart';
+import '../theme.dart';
 import 'add_contact.dart';
 import 'chat.dart';
 import 'my_code.dart';
@@ -159,12 +161,12 @@ class ChatsScreenState extends State<ChatsScreen> {
       appBar: AppBar(
         title: Text(l.tabChats),
         actions: [
-          IconButton(icon: const Icon(Icons.qr_code), tooltip: l.myCode, onPressed: _myCode),
+          IconButton(icon: const Icon(BrandIcons.qrCode), tooltip: l.myCode, onPressed: _myCode),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _add,
-        icon: const Icon(Icons.person_add_alt_1),
+        icon: const Icon(BrandIcons.userPlus),
         label: Text(l.addContact),
       ),
       body: Column(
@@ -202,8 +204,10 @@ class ChatsScreenState extends State<ChatsScreen> {
                       final at = r.chat?.last?.at;
                       return ListTile(
                         leading: CircleAvatar(
+                          backgroundColor: theme.colorScheme.tertiaryContainer,
+                          foregroundColor: theme.colorScheme.tertiary,
                           child: r.contact == null
-                              ? const Icon(Icons.person_outline)
+                              ? const Icon(BrandIcons.user)
                               : Text(name.characters.first.toUpperCase()),
                         ),
                         title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -287,14 +291,17 @@ class NetworkBanner extends StatelessWidget {
         };
         if (text == null) return const SizedBox.shrink();
         return Material(
-          color: theme.colorScheme.secondaryContainer,
+          color: theme.colorScheme.surfaceContainerHigh,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: Row(
               children: [
                 Icon(
-                  messenger.status == NetworkStatus.connecting ? Icons.sync : Icons.cloud_off,
+                  messenger.status == NetworkStatus.connecting
+                      ? BrandIcons.refreshCw
+                      : BrandIcons.wifiOff,
                   size: 20,
+                  color: BrandColors.of(context).warning,
                 ),
                 const SizedBox(width: 12),
                 Expanded(child: Text(text)),
@@ -335,7 +342,7 @@ class _NodeOffer extends StatelessWidget {
             FilledButton.icon(
               key: const Key('node-offer'),
               onPressed: starting ? null : node.turnOn,
-              icon: const Icon(Icons.power_settings_new),
+              icon: const Icon(BrandIcons.power),
               label: Text(starting ? l.nodeStarting : l.nodeTurnOn),
             ),
           ],
@@ -365,7 +372,7 @@ class _Empty extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.people_outline, size: 64, color: theme.colorScheme.primary),
+                Icon(BrandIcons.users, size: 64, color: theme.colorScheme.tertiary),
                 const SizedBox(height: 16),
                 Text(
                   error ? l.errorGeneric : l.chatsEmptyTitle,
@@ -377,7 +384,7 @@ class _Empty extends StatelessWidget {
                 const SizedBox(height: 24),
                 OutlinedButton.icon(
                   onPressed: onMyCode,
-                  icon: const Icon(Icons.qr_code),
+                  icon: const Icon(BrandIcons.qrCode),
                   label: Text(l.myCode),
                 ),
               ],

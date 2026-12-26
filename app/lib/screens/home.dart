@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../brand_icons.dart';
 import '../core.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../links.dart';
@@ -120,12 +121,12 @@ class _HomeScreenState extends State<HomeScreen> {
         selectedIndex: _tab,
         onDestinationSelected: (i) => setState(() => _tab = i),
         destinations: [
-          NavigationDestination(icon: const Icon(Icons.chat_bubble_outline), label: l.tabChats),
+          NavigationDestination(icon: const Icon(BrandIcons.messagesSquare), label: l.tabChats),
           NavigationDestination(
-            icon: const Icon(Icons.hub_outlined),
+            icon: const Icon(BrandIcons.server),
             label: widget.node.available ? l.tabMyNode : l.tabNode,
           ),
-          NavigationDestination(icon: const Icon(Icons.settings_outlined), label: l.tabSettings),
+          NavigationDestination(icon: const Icon(BrandIcons.settings), label: l.tabSettings),
         ],
       ),
     );

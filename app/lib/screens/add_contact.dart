@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../brand_icons.dart';
 import '../core.dart';
 import '../l10n/generated/app_localizations.dart';
 
@@ -82,7 +83,7 @@ class _AddContactScreenState extends State<AddContactScreen> {
               errorText: _linkError,
               errorMaxLines: 3,
               suffixIcon: IconButton(
-                icon: const Icon(Icons.content_paste),
+                icon: const Icon(BrandIcons.clipboardPaste),
                 tooltip: l.paste,
                 onPressed: _paste,
               ),

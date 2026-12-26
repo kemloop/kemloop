@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart' show ThemeMode;
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Text sizes offered in Settings, on top of the phone's own setting.
@@ -52,16 +53,32 @@ class AppSettings extends ChangeNotifier {
     : _textSize = TextSize.values.firstWhere(
         (t) => t.name == _prefs.getString(_textSizeKey),
         orElse: () => TextSize.normal,
+      ),
+      _themeMode = ThemeMode.values.firstWhere(
+        (m) => m.name == _prefs.getString(_themeModeKey),
+        orElse: () => ThemeMode.system,
       );
 
   static const _textSizeKey = 'text_size';
+  static const _themeModeKey = 'theme_mode';
   static const _nodesKey = 'network_nodes';
   static const _nodeOnKey = 'node_on';
 
   final PreferenceStore _prefs;
   TextSize _textSize;
+  ThemeMode _themeMode;
 
   TextSize get textSize => _textSize;
+
+  /// Light, dark, or whichever the device uses.
+  ThemeMode get themeMode => _themeMode;
+
+  set themeMode(ThemeMode value) {
+    if (value == _themeMode) return;
+    _themeMode = value;
+    _prefs.setString(_themeModeKey, value.name);
+    notifyListeners();
+  }
 
   /// Whether this computer's node starts with the app.
   bool get nodeOn => _prefs.getString(_nodeOnKey) == 'true';

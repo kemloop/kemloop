@@ -6,14 +6,20 @@ Facts marked **[V]** were verified on 2026-12-13 in the AI Studio documentation 
 
 ---
 
-## 0. Where the downloads are
+## 0. The site today
 
-The download buttons are on **kooment.com**, the project lead's website made with Google AI Studio (decision log, 2026-12-25). The rest of this document is the earlier plan for a separate kemloop.com site.
+[kemloop.com](https://kemloop.com) is a small static site in this repository, [`site/`](../site/): plain HTML, CSS and JavaScript with no build step, published on GitHub Pages by [`pages.yml`](../.github/workflows/pages.yml) on every merge to `main` that changes it (decision log, 2026-12-26). It follows the [brand guide](brand.md) and uses one name for people, Kemloop. The rest of this document is the earlier plan for a larger site in its own repository.
 
 The path of a new user: **download → install → create the account in the app → chat**. Accounts are not created on the web.
 
+- **`/` ([`index.html`](../site/index.html))** has the downloads.
+- **`/add` ([`add.html`](../site/add.html))** receives contact links (`https://kemloop.com/add#kem1…`) when the app does not open them, and helps copy the link into the app. The address goes after the `#`, so browsers never send it to the server.
+- **[`.well-known/assetlinks.json`](../site/.well-known/assetlinks.json)** lets Android open contact links directly in the app. It lists the certificate that signs the app: add the new one there before the signing key changes, such as for Google Play.
+- **Texts** are in [`locales/`](../site/locales/), and the English ones also in the pages, so that they work without JavaScript. `python3 site/tools/check.py` checks that they match; CI runs it.
+- To try it: `python3 -m http.server -d site`.
+- **kooment.com is a separate product** of the project lead, with its own accounts and app connections. It is not part of this site.
 - **Two buttons, Android and Windows**, with the one for the visitor's device highlighted.
-- **Which files they offer:** the newest published release of this repository whose tag starts with `app-v`, read from `https://api.github.com/repos/kemloop/kemloop/releases` (`releases/latest` skips pre-releases). Android is the asset ending in `.apk`; Windows, the one ending in `-windows.exe`. Without a release, the buttons say "Coming soon".
+- **Which files they offer:** the newest published release of this repository whose tag starts with `app-v`, read from `https://api.github.com/repos/kemloop/kemloop/releases` (`releases/latest` skips pre-releases). Android is the asset ending in `.apk`; Windows, the one ending in `-windows.exe`. Without a file to offer, a button opens the list of releases.
 - **Entering the web with a code** (planned): the browser becomes a linked device of the account ([ADR 0009](adr/0009-device-keys.md)). It needs a scanner in the app, the Rust core compiled for browsers, and nodes that browsers can reach (they only speak QUIC today).
 
 ---
@@ -103,17 +109,7 @@ Why not deploy from AI Studio directly: AI Studio deployments run on Cloud Run u
 
 ## 6. Design system
 
-| Token | Value **[A]** |
-|---|---|
-| Primary color | Deep teal `#0F766E` |
-| Accent | Warm amber `#F59E0B` |
-| Text | `#0F172A` on `#FFFFFF`; dark mode `#E2E8F0` on `#0B1120` |
-| Font | System font stack (no external fonts) |
-| Base size | 18 px body, 1.6 line height |
-| Radius | 12 px cards, 999 px buttons |
-| Icons | Inline SVG, no icon CDN |
-
-The logo and final palette are a brand decision **[O]**; record it in the decision log when made.
+The colors, typography, shapes, logo and voice are in [brand.md](brand.md). They replace the teal and amber palette of the first version of this plan.
 
 ## 7. Step by step with Google AI Studio
 
@@ -150,7 +146,7 @@ Build the public website for Kemloop, an open, ownerless network for private cha
 Hard technical rules:
 - React + TypeScript + Vite, built as a fully static single-page app (output in dist/). No server code, no Node runtime in production.
 - Do NOT call the Gemini API or any AI service. No API keys anywhere.
-- No analytics, cookies, trackers, third-party scripts, CDNs or external fonts. Use the system font stack and inline SVG icons.
+- No analytics, cookies, trackers, third-party scripts, CDNs or external fonts. Serve Plus Jakarta Sans from the site itself and use inline SVG icons.
 - Tailwind CSS bundled locally.
 - Client-side routing with these routes: /, /download, /how-it-works, /security, /transparency, /run-a-node, /roadmap, /community, /faq, /privacy, /terms, /brand. Add a 404.html fallback for GitHub Pages.
 - Internationalization: English (default) and Spanish. All visible text lives in src/locales/en.json and src/locales/es.json. Language switch in the header; remember the choice in localStorage only.
@@ -158,7 +154,7 @@ Hard technical rules:
 - Light and dark mode following the system setting.
 - All code, comments, file names and commit messages in English.
 
-Design: calm and trustworthy. Primary #0F766E, accent #F59E0B, text #0F172A on white (dark: #E2E8F0 on #0B1120), 12px card radius, pill buttons, generous spacing, large tap targets.
+Design: calm and trustworthy. Dark mode: background #000000, cards #0E0E10, text #FFFFFF, muted text #9A9AA0. Light mode: background #FFFFFF, cards #F6F6F7, text #0E0E10, muted text #5C5C62. Accent #FF4500 in both (orange text on white is #C23400), font Plus Jakarta Sans, 16px card radius, 12px button radius, generous spacing, large tap targets.
 
 Global elements: header with logo text "Kemloop", navigation, language switch and a "Download" button; a thin banner on every page: "Kemloop is in public testing. Do not use it for real money yet."; footer with links to GitHub (https://github.com/kemloop/kemloop), Docs, Status (https://status.kemloop.com), Privacy, Terms.
 
@@ -207,7 +203,7 @@ FAQ: accordion with questions: Is Kemloop free? Who owns Kemloop? Can Kemloop re
 Build three pages with clear headings and short paragraphs.
 Privacy: this website collects no data, uses no cookies and no analytics. The Kemloop app keeps messages end-to-end encrypted on users' devices; mailbox nodes hold only encrypted pieces for at most 72 hours; the public chain contains public keys, delivery proofs and payments, which are public by design. Contact: privacy@kemloop.com. Add "Last updated" with a date.
 Terms: open-source software provided as is, test network without real-money value, users are responsible for their keys, no warranty. Mark the page with a visible note "Draft".
-Brand: show the "Kemloop" wordmark in the primary color on light and dark backgrounds, the color palette with hex values, and simple usage rules.
+Brand: show the logo files from the repository's brand/ folder on light and dark backgrounds, the color palette with hex values, and simple usage rules.
 Translate to Spanish.
 ```
 

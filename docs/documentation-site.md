@@ -1,6 +1,6 @@
 # Documentation site (GitBook)
 
-The public documentation is written in [`gitbook/`](../gitbook/README.md) and published with [GitBook](https://gitbook.com), which reads that folder from GitHub. This page explains how to connect it and how to keep it in good shape.
+The public documentation is written in [`gitbook/`](../gitbook/README.md) and published at [kemloop.gitbook.io/kemloop-docs](https://kemloop.gitbook.io/kemloop-docs/) with [GitBook](https://gitbook.com), which reads that folder from GitHub. This page explains how to connect it and how to keep it in good shape.
 
 ## What goes where
 
@@ -38,6 +38,28 @@ git push
 
 GitBook's free plan includes GitHub synchronization ([plans](https://gitbook.com/docs/account-and-billing/plans)). A custom domain such as docs.kemloop.com needs a higher plan. GitBook offers a sponsored plan and a community plan for open-source projects at no cost ([open source](https://gitbook.com/solutions/open-source)); the sponsored plan may show ads.
 
+## Look
+
+The site follows the [brand guide](brand.md). GitBook keeps these settings itself (**Customize** in the site's menu), not in this repository, so write any change here too.
+
+| Setting | Light | Dark |
+|---|---|---|
+| Logo in the header | Symbol and name, for light backgrounds | Symbol and name, for dark backgrounds |
+| Icon | App icon: orange symbol on black | The same |
+| Primary color (links, active page) | `#C23400` | `#FF4500` |
+| Custom tint (background) | `#FFFFFF` | `#000000` |
+| Info | `#006C8C` | `#4CC9F0` |
+| Success | `#0B7A4F` | `#34D399` |
+| Warning | `#8A5A00` | `#FBBF24` |
+| Danger | `#C2214A` | `#FF6B8A` |
+
+- Theme **Clean**, corners **Rounded**, depth **Flat**.
+- The site follows the visitor's system, with a switch for light and dark.
+- Fonts: Plus Jakarta Sans (uploaded, weights 400, 600 and 700) and IBM Plex Mono for code.
+- Image for shared links: [`cover-kemloop.png`](../brand/images/cover-kemloop.png).
+- Links are orange, although the guide uses light blue for links: GitBook has one color for links and for the active page.
+- GitBook lists the custom logo, the uploaded font and the state colors as features of a paid plan ([customization](https://gitbook.com/docs/docs-site/customization)). If they go away when the trial ends, the icon, the title and the primary color remain.
+
 ## Rules for the pages
 
 - Say what works today, and mark clearly what is planned.
@@ -49,7 +71,7 @@ GitBook's free plan includes GitHub synchronization ([plans](https://gitbook.com
 
 ## Search engines
 
-GitBook creates the sitemap (`/sitemap-pages.xml`), the canonical addresses and the preview images by itself ([SEO](https://gitbook.com/docs/publish/seo)). After publishing:
+GitBook creates the sitemap ([sitemap-pages.xml](https://kemloop.gitbook.io/kemloop-docs/sitemap-pages.xml)), the canonical addresses and the preview images by itself ([SEO](https://gitbook.com/docs/publish/seo)). After publishing:
 
 1. Link to the site from the repository, the project's website and the GitHub organization.
 2. Once the site has its own domain, add it to Google Search Console and submit the sitemap.
