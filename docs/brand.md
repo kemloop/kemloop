@@ -80,7 +80,7 @@ Flat: layers are separated by tone and thin borders, without shadows or gradient
 
 - Corners: 16 px cards and messages, 12 px buttons, 8 px fields.
 - Spacing: 4, 8, 12, 16, 24, 32, 48 px. Minimum touch target: 48 px.
-- Icons: outline, 2 px stroke, rounded ends, like [Lucide](https://lucide.dev).
+- Icons: see section 6.
 
 | Component | Appearance |
 |---|---|
@@ -92,7 +92,47 @@ Flat: layers are separated by tone and thin borders, without shadows or gradient
 | Unread counter | `accent` background, black number |
 | Node status | Colored dot, a word (On, Connecting, Off) and one line that explains it |
 
-## 6. Voice
+## 6. Icons
+
+[Lucide](https://lucide.dev) outline icons: 24-unit grid, 2 px stroke, rounded ends. The set in [`brand/icons/`](../brand/icons/) covers the current screens (Lucide 1.96.0; ISC license, some icons MIT; keep [`LICENSE`](../brand/icons/LICENSE) with the files). One meaning, one icon, on every product:
+
+| Meaning | Icon | Meaning | Icon |
+|---|---|---|---|
+| Chats | `messages-square` | Sent | `check` |
+| Send | `send` | Delivered | `check-check` |
+| Add contact | `user-plus` | Waiting | `clock` |
+| Contact | `user` | Warning | `triangle-alert` |
+| My code | `qr-code` | Error | `circle-x` |
+| Share | `share-2` | Verified | `shield-check` |
+| Copy | `copy` | Recover account | `key-round` |
+| Search | `search` | Private | `lock` |
+| My node | `server` | Delete | `trash-2` |
+| Turn on or off | `power` | Download | `download` |
+| Online | `wifi` | Settings | `settings` |
+| Offline | `wifi-off` | About | `info` |
+
+- Size: 24 px; 20 px next to text; 32 px on an empty screen. The touch target stays at 48 px.
+- Color: `text`, or `textMuted` when inactive. `accent` only for the active item. State colors only for states.
+- Put a word next to the icon. An icon alone is fine for send, back and search, with a label for screen readers.
+- Need another one? Take it from Lucide and add it here. Do not mix icon families or use emoji as icons.
+
+## 7. Images
+
+| File | Use |
+|---|---|
+| [`cover-kemloop`](../brand/images/cover-kemloop.png), [`cover-kooment`](../brand/images/cover-kooment.png) | Preview when a link is shared, 1200 × 630 px |
+| [`play-feature-graphic`](../brand/images/play-feature-graphic.png) | Google Play header, 1024 × 500 px |
+| [`app-icon-512`](../brand/images/app-icon-512.png) | Google Play icon, 512 × 512 px |
+| [`background`](../brand/images/background.svg) | Background for front pages and presentations |
+
+The covers also have an SVG source next to the PNG.
+
+- The brand graphic is the symbol, very large and cropped, in `surfaceRaised` on black. No other illustrations are needed.
+- Screenshots are real, in dark mode and with invented names and messages. Never show a real person's chat, address or code.
+- Photos, if any, show everyday people and phones, in natural light. No padlocks, hooded hackers, green code or coins.
+- Every image has alternative text.
+
+## 8. Voice
 
 Friendly and direct; in Spanish, address the user as "tú". Use words that someone without technical knowledge understands.
 
@@ -107,7 +147,23 @@ Friendly and direct; in Spanish, address the user as "tú". Use words that someo
 - Technical names go in "About" or in the website's footer.
 - Never promise what does not exist. While it is a test version, say so.
 
-## 7. Flutter mapping
+## 9. How to use it
+
+**In a new screen:** black background; one `title`; content in `surface` cards; one orange button; everything else secondary. Then check: does the text fit with the largest text size, does each state have an icon and a word, is there only one orange action?
+
+**On the website:** load both fonts from the site itself, copy the values of `tokens.json` into CSS variables, and set `cover-*.png` as the sharing image.
+
+**In a document or on paper:** white background, black text, the `-on-light` logo and `accentOnLight` for orange text.
+
+| Do | Do not |
+|---|---|
+| Logo on black or white, with clear space | Rotate, recolor or stretch it |
+| One orange action per screen | Orange on every button |
+| Black small text on orange | White small text on orange |
+| State with icon and word | A colored dot alone |
+| Flat tones | Orange backgrounds or gradients |
+
+## 10. Flutter mapping
 
 For the app's `ThemeData` (Material 3, `Brightness.dark`), set the roles by hand. Do not use `colorSchemeSeed`: it generates other tones.
 
@@ -125,12 +181,13 @@ For the app's `ThemeData` (Material 3, `Brightness.dark`), set the roles by hand
 
 `success` and `warning` have no Material role: use a `ThemeExtension`. Set the badge theme to `accent` with black text.
 
-## 8. Current state (2026-12-26)
+## 11. Current state (2026-12-26)
 
 | Element | kooment.com | App 0.2.0 |
 |---|---|---|
 | Colors | Follows the guide | Teal `#1B6E6A`: replace |
 | Icon and logo | Follows the guide | Placeholder icon: replace |
+| Icons | Lucide | Material Icons: replace with the set in section 6 |
 | Typeface | Follows the guide; technical data still shows the system's monospace font | System font: bundle both fonts |
 | Appearance | Dark | Follows the system: make it always dark |
 | Sizes | Some text at 10 and 11 px and buttons at 16 px: raise to 12 and 19 px | Buttons to 19 px |
