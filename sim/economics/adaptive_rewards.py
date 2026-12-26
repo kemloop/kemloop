@@ -46,7 +46,7 @@ class Case:
     vault_share: float = 0.03            # users who pay for a vault plan
     shock_day: int | None = None         # demand is multiplied from this day on
     shock: float = 1.0
-    reserve_usd: float = 500_000.0       # 5 % of 10^9 tokens at the assumed $0.01
+    reserve_usd: float = 1_500_000.0     # 15 % of 10^9 tokens at the assumed $0.01
     reserve_release: float = 1 / 1000    # largest part of what is left, per day
     issuance_usd_day: float = 0.0        # new tokens, valued at the assumed $0.01
     owners: float = 0.05                 # users with a computer they could leave on

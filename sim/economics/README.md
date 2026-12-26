@@ -40,7 +40,7 @@ Every input is an assumption **[A]**. Protocol constants come from the code: ML-
 | Token | 10^9 supply, 5 %/year issuance, $0.01 constant, half to nodes | Placeholder; the token price is not modelled |
 | Lending space (`mini_node.py`) | 50 GB kept per vault plan, stored twice over; data proven 80 % of the time on phones, 90 % on home computers; 10 % of users lend 5 GB from a phone | Guesses, to be replaced by the measurements of PRP-0002. The market price is Storj's published rate |
 | Computers at home (`adaptive_rewards.py`) | 5 % of users own one they could leave on (1.5 % in the cases with few); half of them want at least $60 a year to lend 500 GB, $15 to deliver messages; 3 % of those convinced join each day; demand falls 0.8 % when the price rises 1 % | Guesses, to be replaced by testnet data |
-| Reserve | $500 000, 5 % of the tokens at $0.01 | Placeholder. Bridges are counted with message delivery, by traffic |
+| Reserve | $1 500 000, 15 % of the tokens at $0.01 | Share decided by the project lead (PRP-0004 §5); the token price is a placeholder. Bridges are counted with message delivery, by traffic |
 
 The scenarios change a few of these: `small` (50 000 users, 7 validators), `large` (10 million users, 50 validators), `issuance-only` (no fees, no vault), `slow-collection` (24 h to collect, 20 % never collected).
 

@@ -8,7 +8,7 @@
 | 4 | Anti-spam deposit amounts and the stable reference unit | 3 | Set through simulation |
 | 5 | Counting blocks without revealing who blocked whom | 3 | Research on-device counting or commitments |
 | 6 | Payment privacy vs traceability | 4 | **Decided 2026-12-26: public payments** (wallets, amount and time), never the IP address or place of who pays or is paid. Rules in [PRP-0003](proposals/PRP-0003-metadata-privacy.md) §5 |
-| 7 | Issuance schedule, development fund, seed nodes | 4 | Simulation + economic advice |
+| 7 | Issuance schedule (validators), development fund, seed nodes: how the 85% of the tokens outside the reserve for nodes is shared (decision 20) | 4 | Simulation + economic advice |
 | 8 | Initial number of validators | 4 | 21–50, because of ML-DSA signature size |
 | 9 | Legal entity | 5 | Non-profit foundation or association |
 | 10 | Pricing of the business and bot API | 4–5 | Set through simulation |
@@ -20,4 +20,4 @@
 | 16 | Who may submit attestation batches, and what a batch unlocks | 4 | Any account in phase 1; decide with `x/mailbox` |
 | 17 | How devices in different homes reach each other, and who runs the bridges | 2 | How: accepted in [ADR 0014](adr/0014-chat-between-homes.md), through the public bridges of the iroh project, only for test versions. **Still open:** who runs the bridges for a public launch (the project, volunteers or both), since the public ones have no guarantee and are for development and hobby use |
 | 18 | Mini nodes on phones: rewards as vault space first, or as money from the start | 4 | **Decided 2026-12-26: money from the start**, once real payments exist ([PRP-0002](proposals/PRP-0002-mini-node.md) §5) |
-| 20 | Where node rewards come from before there are paying customers | 4 | **Decided 2026-12-26: a fixed reserve set aside at the start**, released little by little and never refilled with new tokens ([PRP-0004](proposals/PRP-0004-adaptive-rewards.md) §5). **Still open:** its size (5% of all tokens is the example used in the simulation) |
+| 20 | Where node rewards come from before there are paying customers | 4 | **Decided 2026-12-26: a fixed reserve of 15% of all tokens**, set aside at the start, released little by little and never refilled with new tokens ([PRP-0004](proposals/PRP-0004-adaptive-rewards.md) §5) |

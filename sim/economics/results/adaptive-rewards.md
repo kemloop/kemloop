@@ -12,7 +12,7 @@ Five years. The columns up to the peak look at years 3 to 5. Rewards are per TB 
 | Fixed reward, demand triples in year 3 | 15 | 33% | $14 | $14 | $20 | 22,665 | $57 | $10 | $1 |
 | Adaptive reward, demand triples in year 3 | 21 | 44% | $29 | $18 | $26 | 23,276 | $59 | $7 | $60,125 |
 | Fixed reward, demand triples, few computers available | 1095 | 61% | $14 | $14 | $20 | 8,720 | $76 | $17 | $69,341 |
-| Adaptive reward, demand triples, few computers available | 67 | 44% | $56 | $42 | $59 | 12,003 | $135 | $16 | $167,716 |
+| Adaptive reward, demand triples, few computers available | 67 | 44% | $56 | $42 | $59 | 12,003 | $135 | $16 | $184,508 |
 | Adaptive reward, demand falls to a third in year 3 | 0 | 0% | $11 | $7 | $10 | 5,484 | $23 | $3 | $0 |
 | Adaptive reward, steady growth | 0 | 0% | $11 | $11 | $15 | 11,801 | $35 | $4 | $0 |
 | No customers, reserve only | – | – | – | – | – | – | – | $4 | $19,531 |
@@ -29,8 +29,8 @@ Five years. The columns up to the peak look at years 3 to 5. Rewards are per TB 
 | 30 | 100% | 19% | $47 | $32 | $256 |
 | 60 | 100% | 3% | $50 | $33 | $269 |
 | 90 | 95% | 0% | $52 | $35 | $268 |
-| 180 | 82% | 0% | $55 | $40 | $243 |
-| 365 | 65% | 0% | $54 | $55 | $190 |
+| 180 | 82% | 0% | $56 | $40 | $249 |
+| 365 | 65% | 0% | $56 | $55 | $196 |
 
 ## Cheating
 
@@ -38,8 +38,8 @@ Change in an operator's yearly income against behaving normally. *Tight*: demand
 
 | Share of the capacity | Buys fake data (5 % of demand) | The same, tight | Switches off 20 % of its computers | The same, tight |
 |---|---|---|---|---|
-| 10% | -214% | -192% | -20% | -20% |
-| 30% | -66% | -54% | -19% | -20% |
+| 10% | -214% | -186% | -20% | -20% |
+| 30% | -66% | -53% | -19% | -20% |
 | 50% | -35% | -26% | -17% | -20% |
 | 80% | -4% | -9% | -3% | -20% |
 
