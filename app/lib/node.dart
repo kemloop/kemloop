@@ -9,7 +9,9 @@ enum NodeState { off, starting, on, failed }
 /// Turns this computer's node on and off, and remembers the choice: once on,
 /// the node starts with the app. Phones only use nodes ([available] is false).
 class NodeController extends ChangeNotifier {
-  NodeController(this.core, this.settings);
+  NodeController(this.core, this.settings) {
+    settings.addListener(_settingsChanged);
+  }
 
   final Core core;
   final AppSettings settings;
@@ -29,6 +31,21 @@ class NodeController extends ChangeNotifier {
 
   bool _disposed = false;
 
+  /// Whether the running node can be reached from outside this Wi-Fi.
+  bool _outside = false;
+
+  /// Starts the node again when the user allows or stops reaching it from outside.
+  Future<void> _settingsChanged() async {
+    if (_state != NodeState.on || (settings.outside ?? false) == _outside) return;
+    try {
+      await stop();
+    } on CoreException {
+      _set(NodeState.failed);
+      return;
+    }
+    await _run(ask: false);
+  }
+
   /// Starts the node if it was on the last time. Never asks the user anything.
   Future<void> start() async {
     if (available && settings.nodeOn && _state == NodeState.off) await _run(ask: false);
@@ -47,7 +64,8 @@ class NodeController extends ChangeNotifier {
       // Before the node listens; otherwise Windows asks a question of its own.
       _firewallOpen = await core.firewallOpen();
       if (!_firewallOpen && ask) _firewallOpen = await core.openFirewall();
-      await core.startNode();
+      _outside = settings.outside ?? false;
+      await core.startNode(outside: _outside);
       _status = await core.nodeStatus();
       _set(NodeState.on);
     } on CoreException {
@@ -63,6 +81,15 @@ class NodeController extends ChangeNotifier {
     } on CoreException {
       // It is off either way for this app; nothing the user can do about it.
     }
+    _status = null;
+    _set(NodeState.off);
+  }
+
+  /// Stops the node before the app closes to be updated. It starts again with
+  /// the new version, because the choice to have it on is kept.
+  Future<void> stop() async {
+    if (_state != NodeState.on) return;
+    await core.stopNode();
     _status = null;
     _set(NodeState.off);
   }
@@ -99,6 +126,7 @@ class NodeController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    settings.removeListener(_settingsChanged);
     super.dispose();
   }
 }

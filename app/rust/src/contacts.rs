@@ -15,6 +15,9 @@ pub(crate) struct StoredContact {
     pub name: String,
     pub address: String,
     pub added_at: u64,
+    /// Peer ids of the nodes where they read their messages, from their link.
+    #[serde(default)]
+    pub nodes: Vec<String>,
 }
 
 /// Version 1 of the file. New fields get defaults, so older files keep loading.
@@ -48,15 +51,20 @@ impl Book {
     }
 
     pub fn save(&self, dir: &Path) -> Result<(), CoreError> {
-        let tmp = dir.join(format!("{FILE}.tmp"));
         let bytes = serde_json::to_vec_pretty(&Book {
             version: 1,
             contacts: self.contacts.clone(),
         })
         .map_err(storage)?;
-        let mut f = fs::File::create(&tmp).map_err(storage)?;
-        f.write_all(&bytes).map_err(storage)?;
-        f.sync_all().map_err(storage)?;
-        fs::rename(&tmp, dir.join(FILE)).map_err(storage)
+        write_atomic(dir, FILE, &bytes)
     }
+}
+
+/// Replaces `dir/name` at once, so that a crash never leaves half a file.
+pub(crate) fn write_atomic(dir: &Path, name: &str, bytes: &[u8]) -> Result<(), CoreError> {
+    let tmp = dir.join(format!("{name}.tmp"));
+    let mut f = fs::File::create(&tmp).map_err(storage)?;
+    f.write_all(bytes).map_err(storage)?;
+    f.sync_all().map_err(storage)?;
+    fs::rename(&tmp, dir.join(name)).map_err(storage)
 }

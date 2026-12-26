@@ -41,6 +41,7 @@ Progress and what is open are summarised in [status-report.md](status-report.md)
 - [ ] Play internal and closed testing (≥ 14 days)
 - [ ] Website download page with digests and verification guide
 - [ ] iOS and desktop app (after the Android launch, when usage justifies the cost)
+- [ ] Chat between different homes through public bridges, without servers of the project (ADR 0014); done in code, to be tried by two real homes
 - [x] Recovery layers 1 and 2 (devices, Argon2 + Shamir): library, spec/09, vectors, `kemloop recovery` and `scripts/recovery-demo.sh`
 - [ ] Infrastructure as code in `infra/` (OpenTofu + Ansible)
 - [ ] Public testnet (`networks/kemloop-testnet-1/`), lean launch: 2–3 low-cost servers with validators and mailbox nodes together, plus volunteer nodes; 3–5 seed nodes as it grows
@@ -48,6 +49,7 @@ Progress and what is open are summarised in [status-report.md](status-report.md)
 - [ ] Load tests with Shadow
 - [ ] Prometheus/Grafana dashboards
 - [ ] Content and node-operator liability policy
+- [ ] Measure phones as mini nodes, opt-in and without rewards (proposed, [PRP-0002](proposals/PRP-0002-mini-node.md) §7)
 - [ ] **Gate:** closed group using the chat for 2 months, delivery > 99%
 
 ## Phase 3 — Identities, verification and Roots
@@ -70,6 +72,7 @@ Progress and what is open are summarised in [status-report.md](status-report.md)
 - [ ] Economic simulation v2 with real data
 - [ ] Business and bot API v0
 - [ ] Encrypted vault prototype on testnet (proposed, PRP-0001; compare with existing storage networks first)
+- [ ] Mini node prototype with test rewards, after the vault prototype (proposed, [PRP-0002](proposals/PRP-0002-mini-node.md))
 - [ ] **Gate:** profitable nodes in simulation
 
 ## Phase 5 — Audit and mainnet

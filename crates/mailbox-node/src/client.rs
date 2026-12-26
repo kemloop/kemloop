@@ -2,12 +2,14 @@
 //! recipient fetches them and confirms collection (`spec/05-mailbox-protocol.md` §2).
 
 use std::collections::hash_map::Entry;
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
+
+use std::time::Duration;
 
 use futures::StreamExt;
 use libp2p::kad::{self, QueryId, QueryResult};
 use libp2p::request_response::{self, Message, OutboundRequestId};
-use libp2p::swarm::SwarmEvent;
+use libp2p::swarm::{DialError, SwarmEvent};
 use libp2p::{identify, identity, Multiaddr, PeerId};
 use packet::{
     device_authorized, reassemble, Attestation, Challenge, Digest32, Fragment, FragmentParams,
@@ -16,8 +18,10 @@ use packet::{
 use pq_crypto::{Address, DeviceCertificate, IdentityKey};
 use sha3::{Digest, Sha3_256};
 use tokio::sync::{mpsc, oneshot};
+use tokio::time::Instant;
 
 use crate::net::{self, BehaviourEvent, Role};
+use crate::outside::{self, Bridges};
 use crate::protocol::{Request, Response};
 
 /// Client errors.
@@ -47,6 +51,12 @@ pub enum ClientError {
     #[error("client stopped")]
     Stopped,
 }
+
+/// How long a client leaves alone a node that did not answer. Home computers
+/// come and go, and every lookup would wait again for those that are off.
+const REST: Duration = Duration::from_secs(300);
+/// After the first node answers, how long [`Client::connect`] waits for others.
+const MORE_NODES: Duration = Duration::from_millis(2500);
 
 /// The key a fragment is placed near: `SHA3-256(packet_id ‖ index u16)` (spec/05 §2).
 pub fn placement_key(packet_id: &Digest32, index: u16) -> Vec<u8> {
@@ -125,6 +135,8 @@ enum Cmd {
     Closest(Vec<u8>, oneshot::Sender<Vec<PeerId>>),
     Request(PeerId, Request, oneshot::Sender<Result<Response, String>>),
     Peers(oneshot::Sender<Vec<PeerId>>),
+    Outside(oneshot::Sender<Vec<PeerId>>),
+    Connected(oneshot::Sender<usize>),
 }
 
 /// A connection to the mailbox network. Cheap to clone.
@@ -137,16 +149,36 @@ pub struct Client {
 impl Client {
     /// Joins the network through `bootstrap` nodes (`/…/p2p/<peer id>`), with a fresh key.
     pub async fn connect(bootstrap: &[Multiaddr]) -> Result<Self, ClientError> {
-        Self::connect_with(identity::Keypair::generate_ed25519(), bootstrap).await
+        Self::connect_with(identity::Keypair::generate_ed25519(), bootstrap, None).await
     }
 
-    /// Like [`Client::connect`], with a given libp2p key.
+    /// Like [`Client::connect`], also reaching nodes outside the local network
+    /// through `bridges`; their addresses are [`outside::address`].
+    pub async fn connect_outside(
+        bootstrap: &[Multiaddr],
+        bridges: &Bridges,
+    ) -> Result<Self, ClientError> {
+        let key = identity::Keypair::generate_ed25519();
+        Self::connect_with(key, bootstrap, Some(bridges)).await
+    }
+
+    /// Like [`Client::connect`], with a given libp2p key and, if any, the bridges
+    /// of [`Client::connect_outside`].
     pub async fn connect_with(
         keypair: identity::Keypair,
         bootstrap: &[Multiaddr],
+        bridges: Option<&Bridges>,
     ) -> Result<Self, ClientError> {
         let peer_id = keypair.public().to_peer_id();
-        let mut swarm = net::build_swarm(keypair, Role::Client);
+        let endpoint = match bridges {
+            Some(b) => Some(
+                outside::bind(&keypair, b, false)
+                    .await
+                    .map_err(|e| ClientError::Network(e.to_string()))?,
+            ),
+            None => None,
+        };
+        let mut swarm = net::build_swarm(keypair, Role::Client, endpoint);
         if net::bootstrap(&mut swarm, bootstrap) == 0 {
             return Err(ClientError::NoNodes);
         }
@@ -161,8 +193,23 @@ impl Client {
                 oneshot::Sender<Result<Response, String>>,
             > = HashMap::new();
             let mut same_computer = HashSet::new();
+            let mut connected: HashSet<PeerId> = HashSet::new();
+            let mut resting: VecDeque<(Instant, PeerId)> = VecDeque::new();
+            let mut wait: Option<Instant> = None;
+            let mut tick = tokio::time::interval(Duration::from_millis(500));
             loop {
                 tokio::select! {
+                    _ = tick.tick() => {
+                        while resting.front().is_some_and(|(at, _)| at.elapsed() > REST) {
+                            let Some((_, p)) = resting.pop_front() else { break };
+                            swarm.behaviour_mut().resting.unblock_peer(p);
+                        }
+                        if wait.is_some_and(|w| w.elapsed() > MORE_NODES) {
+                            if let Some(r) = ready.take() {
+                                let _ = r.send(());
+                            }
+                        }
+                    }
                     cmd = rx.recv() => match cmd {
                         None => break,
                         Some(Cmd::Closest(key, reply)) => {
@@ -182,6 +229,20 @@ impl Client {
                                     b.iter().map(|e| *e.node.key.preimage()).collect::<Vec<_>>()
                                 })
                                 .collect();
+                            let _ = reply.send(peers);
+                        }
+                        Some(Cmd::Connected(reply)) => {
+                            let _ = reply.send(connected.len());
+                        }
+                        Some(Cmd::Outside(reply)) => {
+                            let mut peers = Vec::new();
+                            for bucket in swarm.behaviour_mut().kad.kbuckets() {
+                                for e in bucket.iter() {
+                                    if e.node.value.iter().any(|a| outside::peer_of(a).is_some()) {
+                                        peers.push(*e.node.key.preimage());
+                                    }
+                                }
+                            }
                             let _ = reply.send(peers);
                         }
                     },
@@ -236,8 +297,24 @@ impl Client {
                         SwarmEvent::Behaviour(BehaviourEvent::Identify(
                             identify::Event::Received { peer_id, info, .. },
                         )) => {
+                            if net::is_node(&info) {
+                                connected.insert(peer_id);
+                                wait.get_or_insert_with(Instant::now);
+                            }
                             let same = same_computer.contains(&peer_id);
                             net::learn(&mut swarm, peer_id, &info, same);
+                        }
+                        SwarmEvent::ConnectionClosed { peer_id, num_established: 0, .. } => {
+                            connected.remove(&peer_id);
+                        }
+                        SwarmEvent::OutgoingConnectionError {
+                            peer_id: Some(p),
+                            error: DialError::Transport(_),
+                            ..
+                        } if !swarm.is_connected(&p) => {
+                            if swarm.behaviour_mut().resting.block_peer(p) {
+                                resting.push_back((Instant::now(), p));
+                            }
                         }
                         SwarmEvent::ConnectionEstablished { peer_id, endpoint, .. }
                             if net::is_loopback(endpoint.get_remote_address()) =>
@@ -271,6 +348,33 @@ impl Client {
     /// Mailbox nodes in the local routing table.
     pub async fn nodes(&self) -> Result<Vec<PeerId>, ClientError> {
         self.call(Cmd::Peers).await
+    }
+
+    /// How many nodes this client is connected to now.
+    pub async fn connected_nodes(&self) -> Result<usize, ClientError> {
+        self.call(Cmd::Connected).await
+    }
+
+    /// Those of [`Client::nodes`] that can be reached from outside their local network.
+    pub async fn outside_nodes(&self) -> Result<Vec<PeerId>, ClientError> {
+        self.call(Cmd::Outside).await
+    }
+
+    /// Introduces the nodes of different homes that this client knows to each
+    /// other, so that all of them, and everyone who uses them, see one network
+    /// (spec/05 §9). Nodes that do not answer are skipped.
+    pub async fn introduce(&self) -> Result<(), ClientError> {
+        let nodes = self.outside_nodes().await?;
+        if nodes.len() < 2 {
+            return Ok(());
+        }
+        let asks = nodes.iter().map(|to| {
+            let others = nodes.iter().filter(|n| *n != to).take(8);
+            let nodes = others.map(|n| n.to_bytes()).collect();
+            self.request(*to, Request::Meet { nodes })
+        });
+        futures::future::join_all(asks).await;
+        Ok(())
     }
 
     /// Nodes closest to `key`, nearest first (Kademlia distance).

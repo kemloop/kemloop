@@ -6,7 +6,10 @@ import '../l10n/generated/app_localizations.dart';
 import '../messenger.dart';
 import '../settings.dart';
 import '../theme.dart';
+import '../update.dart';
 import 'my_code.dart';
+import 'outside.dart';
+import 'update_card.dart';
 
 /// Settings: my code, text size, network, and what this app is.
 class SettingsScreen extends StatelessWidget {
@@ -15,15 +18,15 @@ class SettingsScreen extends StatelessWidget {
     required this.core,
     required this.settings,
     required this.messenger,
+    required this.updates,
     required this.account,
   });
 
   final Core core;
   final AppSettings settings;
   final Messenger messenger;
+  final UpdateController updates;
   final AccountInfo account;
-
-  static const appVersion = '0.4.0';
 
   Future<void> _editNodes(BuildContext context) async {
     final l = AppLocalizations.of(context);
@@ -88,9 +91,11 @@ class SettingsScreen extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
-              onTap: () =>
-                  Navigator.of(context)
-                      .push(MaterialPageRoute(builder: (_) => MyCodeScreen(account: account))),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => MyCodeScreen(core: core, settings: settings, account: account),
+                ),
+              ),
             ),
             const Divider(),
             Padding(
@@ -143,7 +148,12 @@ class SettingsScreen extends StatelessWidget {
               }),
               onTap: () => _editNodes(context),
             ),
+            OutsideSwitch(settings: settings),
             const Divider(),
+            if (updates.available) ...[
+              UpdateSettings(updates: updates, settings: settings),
+              const Divider(),
+            ],
             ListTile(
               leading: const Icon(BrandIcons.info),
               title: Text(l.about),

@@ -13,4 +13,6 @@ mod firewall;
 #[allow(clippy::all, missing_docs, unused_qualifications)]
 mod frb_generated;
 mod history;
+mod journal;
+pub mod outside;
 mod runtime;

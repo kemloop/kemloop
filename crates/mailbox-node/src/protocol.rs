@@ -72,6 +72,11 @@ pub enum Request {
         /// Encoded `KLIQ` query.
         query: Vec<u8>,
     },
+    /// Join these other nodes, so that everyone sees the same network (`spec/05` §9).
+    Meet {
+        /// Their peer ids (libp2p multihash bytes).
+        nodes: Vec<Vec<u8>>,
+    },
 }
 
 impl Request {
@@ -87,6 +92,7 @@ impl Request {
             Self::TakePrekeys { .. } => "take-prekeys",
             Self::Notify { .. } => "notify",
             Self::Inbox { .. } => "inbox",
+            Self::Meet { .. } => "meet",
         }
     }
 }
@@ -283,6 +289,10 @@ impl Request {
                 put_var(&mut o, certificate);
                 put_var(&mut o, query);
             }
+            Self::Meet { nodes } => {
+                o.push(0x0a);
+                put_list(&mut o, nodes);
+            }
         }
         o
     }
@@ -321,6 +331,7 @@ impl Request {
                 certificate: c.var()?,
                 query: c.var()?,
             },
+            0x0a => Self::Meet { nodes: c.list()? },
             _ => return Err(bad("unknown request")),
         };
         c.end()?;
@@ -545,6 +556,9 @@ mod tests {
             Request::Inbox {
                 certificate: vec![8],
                 query: vec![9; 2],
+            },
+            Request::Meet {
+                nodes: vec![vec![1; 38], vec![2; 38]],
             },
         ];
         for r in reqs {

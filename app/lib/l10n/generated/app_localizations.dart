@@ -707,18 +707,6 @@ abstract class AppLocalizations {
   /// **'The node stops when you close the app or the computer sleeps. Waiting messages are kept, for up to 72 hours.'**
   String get nodeKeepOpenBody;
 
-  /// No description provided for @nodeOtherNetworks.
-  ///
-  /// In en, this message translates to:
-  /// **'Only on this Wi-Fi for now'**
-  String get nodeOtherNetworks;
-
-  /// No description provided for @nodeOtherNetworksBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Away from it, messages wait until the device is back on the same Wi-Fi as the node.'**
-  String get nodeOtherNetworksBody;
-
   /// No description provided for @nodeAdvanced.
   ///
   /// In en, this message translates to:
@@ -778,6 +766,300 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Search again'**
   String get nodeSearchAgain;
+
+  /// No description provided for @activityTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent activity'**
+  String get activityTitle;
+
+  /// No description provided for @activitySeeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'See all'**
+  String get activitySeeAll;
+
+  /// No description provided for @activityEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing yet.'**
+  String get activityEmpty;
+
+  /// No description provided for @activityNoProblems.
+  ///
+  /// In en, this message translates to:
+  /// **'No problems.'**
+  String get activityNoProblems;
+
+  /// No description provided for @activityProblemsOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only problems'**
+  String get activityProblemsOnly;
+
+  /// No description provided for @activityPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'It stays on this device. It does not include your messages or who you talk to.'**
+  String get activityPrivacy;
+
+  /// No description provided for @activityCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get activityCopy;
+
+  /// No description provided for @activityCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity copied'**
+  String get activityCopied;
+
+  /// No description provided for @activityClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the list'**
+  String get activityClear;
+
+  /// No description provided for @activityNodeStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Your node turned on'**
+  String get activityNodeStarted;
+
+  /// No description provided for @activityNodeStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Your node turned off'**
+  String get activityNodeStopped;
+
+  /// No description provided for @activityNodeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your node could not turn on'**
+  String get activityNodeFailed;
+
+  /// No description provided for @activityDeviceConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'A device connected'**
+  String get activityDeviceConnected;
+
+  /// No description provided for @activityDeviceLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'A device disconnected'**
+  String get activityDeviceLeft;
+
+  /// No description provided for @activityOtherNodeConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Another node connected'**
+  String get activityOtherNodeConnected;
+
+  /// No description provided for @activityOtherNodeLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Another node disconnected'**
+  String get activityOtherNodeLeft;
+
+  /// No description provided for @activityMessageStored.
+  ///
+  /// In en, this message translates to:
+  /// **'Encrypted message received by your node'**
+  String get activityMessageStored;
+
+  /// No description provided for @activityMessageDelivered.
+  ///
+  /// In en, this message translates to:
+  /// **'Encrypted message delivered by your node'**
+  String get activityMessageDelivered;
+
+  /// No description provided for @activityMessagesExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 message expired without being collected} other{{count} messages expired without being collected}}'**
+  String activityMessagesExpired(int count);
+
+  /// No description provided for @activityRequestRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Your node refused a request'**
+  String get activityRequestRefused;
+
+  /// No description provided for @activityConnectionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not connect to a node'**
+  String get activityConnectionFailed;
+
+  /// No description provided for @activityMessageSent.
+  ///
+  /// In en, this message translates to:
+  /// **'You sent a message'**
+  String get activityMessageSent;
+
+  /// No description provided for @activityMessagesReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{You received 1 message} other{You received {count} messages}}'**
+  String activityMessagesReceived(int count);
+
+  /// No description provided for @activitySendFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'A message could not be sent'**
+  String get activitySendFailed;
+
+  /// No description provided for @activityReceiveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'New messages could not be read'**
+  String get activityReceiveFailed;
+
+  /// No description provided for @activityAppError.
+  ///
+  /// In en, this message translates to:
+  /// **'The app had an error'**
+  String get activityAppError;
+
+  /// No description provided for @updateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New version {version}'**
+  String updateTitle(String version);
+
+  /// No description provided for @updateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account and messages stay as they are. Kemloop closes for a moment to update.'**
+  String get updateBody;
+
+  /// No description provided for @updateNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get updateNow;
+
+  /// No description provided for @updateDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading the new version… {percent}%'**
+  String updateDownloading(int percent);
+
+  /// No description provided for @updateInstalling.
+  ///
+  /// In en, this message translates to:
+  /// **'Installing. If your device asks, accept.'**
+  String get updateInstalling;
+
+  /// No description provided for @updateAllowBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Android needs your permission once for Kemloop to update itself. Turn it on for Kemloop, come back here and tap Update.'**
+  String get updateAllowBody;
+
+  /// No description provided for @updateAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Give permission'**
+  String get updateAllow;
+
+  /// No description provided for @updateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The new version could not be installed. Your Kemloop has not changed. Try again.'**
+  String get updateFailed;
+
+  /// No description provided for @updateCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Look for a new version'**
+  String get updateCheck;
+
+  /// No description provided for @updateChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking…'**
+  String get updateChecking;
+
+  /// No description provided for @updateUpToDate.
+  ///
+  /// In en, this message translates to:
+  /// **'You have the newest version'**
+  String get updateUpToDate;
+
+  /// No description provided for @updateCheckFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check. Is there an internet connection?'**
+  String get updateCheckFailed;
+
+  /// No description provided for @updateAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell me about new versions'**
+  String get updateAuto;
+
+  /// No description provided for @updateAutoBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Asks GitHub, where the versions are published. It does not send your account or messages.'**
+  String get updateAutoBody;
+
+  /// No description provided for @outsideTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat outside this Wi-Fi too?'**
+  String get outsideTitle;
+
+  /// No description provided for @outsideBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Kemloop will use a public bridge to connect you with people in other homes. Your internet address (IP) will be visible to the people you chat with, to other Kemloop nodes and to the bridge. None of them but your contact can read your messages.'**
+  String get outsideBody;
+
+  /// No description provided for @outsideAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get outsideAllow;
+
+  /// No description provided for @outsideNotNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get outsideNotNow;
+
+  /// No description provided for @outsideSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat outside this Wi-Fi'**
+  String get outsideSwitch;
+
+  /// No description provided for @outsideOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off: Kemloop only works on this Wi-Fi. If you turn it on, your internet address (IP) will be visible to your contacts, to other nodes and to the public bridge.'**
+  String get outsideOff;
+
+  /// No description provided for @outsideOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On. Send your code to people in other homes so that they can write to you.'**
+  String get outsideOn;
+
+  /// No description provided for @outsideWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting to the public bridge… Without internet, your node keeps working on this Wi-Fi.'**
+  String get outsideWaiting;
+
+  /// No description provided for @myCodeLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'This code only works for people on your Wi-Fi. For someone in another home, turn on the chat outside this Wi-Fi and connect to a node; then share your code again.'**
+  String get myCodeLocal;
 }
 
 class _AppLocalizationsDelegate

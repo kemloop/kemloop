@@ -9,6 +9,7 @@ import '../links.dart';
 import '../messenger.dart';
 import '../node.dart';
 import '../settings.dart';
+import '../update.dart';
 import 'add_contact.dart';
 import 'chats.dart';
 import 'node_screen.dart';
@@ -22,6 +23,7 @@ class HomeScreen extends StatefulWidget {
     required this.settings,
     required this.messenger,
     required this.node,
+    required this.updates,
     required this.account,
     this.links,
   });
@@ -30,6 +32,7 @@ class HomeScreen extends StatefulWidget {
   final AppSettings settings;
   final Messenger messenger;
   final NodeController node;
+  final UpdateController updates;
   final AccountInfo account;
   final IncomingLinks? links;
 
@@ -105,6 +108,7 @@ class _HomeScreenState extends State<HomeScreen> {
             core: widget.core,
             messenger: widget.messenger,
             node: widget.node,
+            updates: widget.updates,
             onOpenNode: () => setState(() => _tab = 1),
             account: widget.account,
           ),
@@ -113,6 +117,7 @@ class _HomeScreenState extends State<HomeScreen> {
             core: widget.core,
             settings: widget.settings,
             messenger: widget.messenger,
+            updates: widget.updates,
             account: widget.account,
           ),
         ],

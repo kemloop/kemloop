@@ -10,13 +10,16 @@ Package name: **`com.kemloop.app`** (fixed forever once on Google Play). `minSdk
 - **Chats**: every contact with the last message of the chat with them, unread counts, and chats started by people who are not contacts yet. Add a contact from a pasted link or address; rename and remove. Contact links (`https://kemloop.com/add#kem1…`) that the phone opens, for example from the camera app, open the add screen already filled in.
 - **Conversation**: messages with one contact, end-to-end encrypted with MLS (spec/06). The chat is created when the first message is sent; a contact who has never opened Kemloop cannot be reached yet, and the app says so. A notice warns when a contact links or removes a device, so the user can check it was them.
 - **My node** (computers): one button turns the computer into a mailbox node that runs inside the app; afterwards it starts with the app. The tab shows its state, connected devices and nodes, messages waiting and delivered, and space used. Windows asks once to let the local network reach it ([ADR 0012](../docs/adr/0012-node-in-the-app.md)). On phones the tab shows the node in use.
+- **Recent activity** (in the node tab): what the app and its node did and what failed, newest first. "See all" opens the whole list, where it can be filtered to problems, copied and deleted. It stays on the device, in `activity.log` next to the account folder (last 500 events), and never holds message text, contacts, accounts or packet ids. To report a failure, copy the list and paste it in the issue.
 - **Network**: the app finds the nodes on its Wi-Fi by itself and adds those set in Settings › Network (one multiaddress per line, normally none). It tries again every 15 seconds while it is not connected. Once connected it reads new messages when it opens, every 15 seconds while it is on screen, and when the list is pulled down. Coming online publishes the phone's one-time keys and key packages (spec/05 §7).
+- **Outside the Wi-Fi**: a card asks once whether to chat with people in other homes, which shows the user's IP address to their contacts, to other nodes and to a public bridge. If the user accepts, the node becomes reachable from other homes, links from "My code" name up to two nodes, and the app also uses its contacts' nodes. One of the homes needs a computer with its node on ([ADR 0014](../docs/adr/0014-chat-between-homes.md)).
 - **My code**: the account's QR code and contact link (share or copy), and the security code (identity key fingerprint) to compare in person.
+- **Updates**: when there is a new version, a card above the chats offers it with one button. The app looks when it opens and twice a day; Settings has a button to look now and a switch to stop the automatic check ([ADR 0013](../docs/adr/0013-app-updates.md)).
 - **Settings**: text size (normal, large, largest; never smaller than the phone's own setting), network, my code, version.
 
 The look follows [docs/brand.md](../docs/brand.md): colors and text styles in `lib/theme.dart`, icons in `lib/brand_icons.dart`, fonts in `assets/fonts/`. It has a light and a dark mode: it follows the device unless the user picks one in Settings.
 
-Not yet: chatting between different networks (it needs a node reachable from the internet), a node that keeps running with the app closed, notifications while the app is closed (it reads messages only while open), group chats in the app, copies of sent messages on the account's other devices, scanning QR codes inside the app (an F-Droid-compatible scanner), keys wrapped by the Android Keystore, Money and My Roots (phases 3–4).
+Not yet: a node that keeps running with the app closed, notifications while the app is closed (it reads messages only while open), group chats in the app, copies of sent messages on the account's other devices, scanning QR codes inside the app (an F-Droid-compatible scanner), keys wrapped by the Android Keystore, Money and My Roots (phases 3–4).
 
 ## Layout
 
@@ -27,6 +30,8 @@ Not yet: chatting between different networks (it needs a node reachable from the
 | `lib/core.dart` | `Core`: what the screens need from Rust; `FfiCore` calls the bridge |
 | `lib/messenger.dart` | `Messenger`: connects to the network and reads new messages while the app is on screen |
 | `lib/node.dart` | `NodeController`: turns this computer's node on and off |
+| `lib/update.dart` | `UpdateController`: finds, downloads and installs new versions; `Updates.kt` does the Android part |
+| `lib/activity.dart`, `lib/screens/activity_screen.dart` | The activity log on screen; it is kept by `rust/src/journal.rs` |
 | `lib/screens/` | One file per screen |
 | `lib/l10n/` | Strings (`app_en.arb`, `app_es.arb`); `generated/` is produced by `flutter gen-l10n` |
 | `lib/links.dart` | Contact links handed over by `MainActivity.kt` |

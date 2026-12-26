@@ -3,6 +3,7 @@
 //! is enough.
 
 use kemloop_bridge::api::account::create_account;
+use kemloop_bridge::api::activity::{clear_activity, list_activity, open_activity, ActivityKind};
 use kemloop_bridge::api::chats::{chat_lines, send_text, set_network, start_chat, sync_chats};
 use kemloop_bridge::api::node::{find_nodes, node_status, start_node, stop_node};
 
@@ -17,16 +18,19 @@ fn chat_through_the_node_in_the_app() {
     create_account(a.clone()).unwrap();
     let bob = create_account(b.clone()).unwrap();
 
+    let log = dirs[0].path().join("activity.log");
+    open_activity(log.to_string_lossy().into_owned());
+    assert_eq!(find_nodes(), Vec::<String>::new());
     assert_eq!(node_status().unwrap(), None);
-    start_node(node.clone()).unwrap();
-    start_node(node.clone()).unwrap(); // already on: nothing happens
+    start_node(node.clone(), false).unwrap();
+    start_node(node.clone(), false).unwrap(); // already on: nothing happens
     let status = node_status().unwrap().unwrap();
     assert_eq!((status.waiting, status.delivered), (0, 0));
 
     let found = find_nodes();
     assert_eq!(found.len(), 1, "{found:?}");
     let began = std::time::Instant::now();
-    assert_eq!(set_network(found.clone()).unwrap(), 1);
+    assert_eq!(set_network(a.clone(), found.clone(), false).unwrap(), 1);
     assert!(
         began.elapsed().as_secs() < 6,
         "a lone node must not make the user wait: {:?}",
@@ -35,7 +39,7 @@ fn chat_through_the_node_in_the_app() {
 
     sync_chats(a.clone()).unwrap();
     sync_chats(b.clone()).unwrap();
-    let id = start_chat(a.clone(), bob.address).unwrap();
+    let id = start_chat(a.clone(), bob.address.clone()).unwrap();
     send_text(a.clone(), id.clone(), "hello".into()).unwrap();
     let status = node_status().unwrap().unwrap();
     assert!(status.waiting >= 1 && status.stored_bytes > 0);
@@ -44,17 +48,45 @@ fn chat_through_the_node_in_the_app() {
     // same node, and it still has the message.
     stop_node().unwrap();
     assert_eq!(node_status().unwrap(), None);
-    start_node(node).unwrap();
+    start_node(node, false).unwrap();
     let again = find_nodes();
     assert_eq!(again.len(), 1);
     let id_of = |a: &str| a.rsplit('/').next().map(str::to_owned);
     assert_eq!(id_of(&again[0]), id_of(&found[0]));
-    set_network(again).unwrap();
+    set_network(a.clone(), again, false).unwrap();
 
     assert_eq!(sync_chats(b.clone()).unwrap().new_messages, 1);
-    assert_eq!(chat_lines(b, id).unwrap().last().unwrap().text, "hello");
+    assert_eq!(
+        chat_lines(b, id.clone()).unwrap().last().unwrap().text,
+        "hello"
+    );
     let status = node_status().unwrap().unwrap();
     assert_eq!(status.waiting, 0, "collected messages are deleted");
     assert!(status.delivered >= 1);
     stop_node().unwrap();
+    assert!(send_text(a, id, "lost".into()).is_err());
+
+    // The log tells the story, oldest last, and nothing about who or what.
+    let events: Vec<_> = list_activity().into_iter().rev().collect();
+    let kinds: Vec<_> = events.iter().map(|e| e.kind).collect();
+    for kind in [
+        ActivityKind::NoNodeFound,
+        ActivityKind::NodeStarted,
+        ActivityKind::Connected,
+        ActivityKind::MessageStored,
+        ActivityKind::MessageSent,
+        ActivityKind::MessageDelivered,
+        ActivityKind::MessagesReceived,
+        ActivityKind::NodeStopped,
+        ActivityKind::SendFailed,
+    ] {
+        assert!(kinds.contains(&kind), "{kind:?} missing in {kinds:?}");
+    }
+    assert_eq!(kinds[0], ActivityKind::NoNodeFound);
+    let last = events.last().unwrap();
+    assert!(last.problem && last.kind == ActivityKind::SendFailed);
+    let text = std::fs::read_to_string(&log).unwrap();
+    assert!(!text.contains("hello") && !text.contains(&bob.address) && !text.contains("12D3"));
+    clear_activity();
+    assert!(list_activity().is_empty());
 }

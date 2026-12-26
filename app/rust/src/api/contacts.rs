@@ -6,6 +6,7 @@ use pq_crypto::Address;
 
 use crate::api::account::CONTACT_LINK_PREFIX;
 use crate::contacts::{self, Book, StoredContact};
+use crate::outside::valid_nodes;
 
 /// What went wrong, as a code the app turns into its own message.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -108,22 +109,34 @@ impl From<&StoredContact> for Contact {
 /// or a bare address, as scanned or pasted.
 #[flutter_rust_bridge::frb(sync)]
 pub fn parse_contact_link(link: String) -> Result<String, CoreError> {
+    Ok(parse_link(&link)?.0)
+}
+
+/// The address and the nodes in a link: `…/add#kem1…&n=<peer id>,<peer id>`.
+/// Parts with other names are for later versions and are ignored.
+fn parse_link(link: &str) -> Result<(String, Vec<String>), CoreError> {
     let text = link.trim();
-    let address = text.strip_prefix(CONTACT_LINK_PREFIX).unwrap_or(text);
-    address
-        .parse::<Address>()
-        .map(|a| a.to_string())
-        .map_err(|_| CoreError::from(ErrorCode::InvalidContact))
+    let mut parts = text
+        .strip_prefix(CONTACT_LINK_PREFIX)
+        .unwrap_or(text)
+        .split('&');
+    let address = parts
+        .next()
+        .and_then(|a| a.parse::<Address>().ok())
+        .ok_or(CoreError::from(ErrorCode::InvalidContact))?;
+    let nodes = parts.find_map(|p| p.strip_prefix("n=")).unwrap_or_default();
+    Ok((address.to_string(), valid_nodes(nodes)))
 }
 
 fn own_address(dir: &Path) -> Result<String, CoreError> {
     Ok(client_core::Account::open(dir)?.address().to_string())
 }
 
-/// Adds a contact from a link or address, with the name given on this phone.
+/// Adds a contact from a link or address, with the name given on this phone. The
+/// link of someone already added only updates where to leave their messages.
 pub fn add_contact(dir: String, name: String, link: String) -> Result<Contact, CoreError> {
     let dir = Path::new(&dir);
-    let address = parse_contact_link(link)?;
+    let (address, nodes) = parse_link(&link)?;
     if address == own_address(dir)? {
         return Err(CoreError::from(ErrorCode::OwnAddress));
     }
@@ -132,13 +145,20 @@ pub fn add_contact(dir: String, name: String, link: String) -> Result<Contact, C
         return Err(CoreError::from(ErrorCode::EmptyName));
     }
     let mut book = Book::load(dir)?;
-    if book.contacts.iter().any(|c| c.address == address) {
+    if let Some(c) = book.contacts.iter_mut().find(|c| c.address == address) {
+        if !nodes.is_empty() && c.nodes != nodes {
+            c.nodes = nodes;
+            let out = Contact::from(&*c);
+            book.save(dir)?;
+            return Ok(out);
+        }
         return Err(CoreError::from(ErrorCode::AlreadyAdded));
     }
     let contact = StoredContact {
         name: name.to_owned(),
         address,
         added_at: contacts::now(),
+        nodes,
     };
     book.contacts.push(contact.clone());
     book.save(dir)?;
@@ -219,6 +239,33 @@ mod tests {
             parse_contact_link(bad),
             Err(CoreError::from(ErrorCode::InvalidContact))
         );
+    }
+
+    #[test]
+    fn links_with_nodes() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (dir, d) = (tmp.path(), tmp.path().to_string_lossy().into_owned());
+        create_account(d.clone()).unwrap();
+        let bob = other();
+        let node = "12D3KooWEyoppNCUx8Yx66oV9fJnriXwCcXwDDUA2kj6vnc6iDEp";
+        let link = format!("{CONTACT_LINK_PREFIX}{bob}&x=1&n=nonsense,{node}");
+        assert_eq!(parse_contact_link(link.clone()), Ok(bob.clone()));
+
+        // Added long ago without nodes; the new link tells where to find them.
+        add_contact(d.clone(), "Bob".into(), bob.clone()).unwrap();
+        assert!(crate::outside::addresses(dir).unwrap().is_empty());
+        let same = add_contact(d.clone(), "Other".into(), link.clone()).unwrap();
+        assert_eq!(same.name, "Bob", "the name does not change");
+        assert_eq!(
+            crate::outside::addresses(dir).unwrap(),
+            [format!("/p2p/{node}").parse().unwrap()]
+        );
+        assert_eq!(
+            add_contact(d.clone(), "Bob".into(), link),
+            Err(CoreError::from(ErrorCode::AlreadyAdded))
+        );
+        let mine = crate::api::account::contact_link(d, true).unwrap();
+        assert!(mine.ends_with(&format!("&n={node}")), "{mine}");
     }
 
     #[test]

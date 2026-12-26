@@ -372,13 +372,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'The node stops when you close the app or the computer sleeps. Waiting messages are kept, for up to 72 hours.';
 
   @override
-  String get nodeOtherNetworks => 'Only on this Wi-Fi for now';
-
-  @override
-  String get nodeOtherNetworksBody =>
-      'Away from it, messages wait until the device is back on the same Wi-Fi as the node.';
-
-  @override
   String get nodeAdvanced => 'Address of the node';
 
   @override
@@ -409,4 +402,183 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get nodeSearchAgain => 'Search again';
+
+  @override
+  String get activityTitle => 'Recent activity';
+
+  @override
+  String get activitySeeAll => 'See all';
+
+  @override
+  String get activityEmpty => 'Nothing yet.';
+
+  @override
+  String get activityNoProblems => 'No problems.';
+
+  @override
+  String get activityProblemsOnly => 'Only problems';
+
+  @override
+  String get activityPrivacy =>
+      'It stays on this device. It does not include your messages or who you talk to.';
+
+  @override
+  String get activityCopy => 'Copy';
+
+  @override
+  String get activityCopied => 'Activity copied';
+
+  @override
+  String get activityClear => 'Delete the list';
+
+  @override
+  String get activityNodeStarted => 'Your node turned on';
+
+  @override
+  String get activityNodeStopped => 'Your node turned off';
+
+  @override
+  String get activityNodeFailed => 'Your node could not turn on';
+
+  @override
+  String get activityDeviceConnected => 'A device connected';
+
+  @override
+  String get activityDeviceLeft => 'A device disconnected';
+
+  @override
+  String get activityOtherNodeConnected => 'Another node connected';
+
+  @override
+  String get activityOtherNodeLeft => 'Another node disconnected';
+
+  @override
+  String get activityMessageStored => 'Encrypted message received by your node';
+
+  @override
+  String get activityMessageDelivered =>
+      'Encrypted message delivered by your node';
+
+  @override
+  String activityMessagesExpired(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count messages expired without being collected',
+      one: '1 message expired without being collected',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get activityRequestRefused => 'Your node refused a request';
+
+  @override
+  String get activityConnectionFailed => 'Could not connect to a node';
+
+  @override
+  String get activityMessageSent => 'You sent a message';
+
+  @override
+  String activityMessagesReceived(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'You received $count messages',
+      one: 'You received 1 message',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get activitySendFailed => 'A message could not be sent';
+
+  @override
+  String get activityReceiveFailed => 'New messages could not be read';
+
+  @override
+  String get activityAppError => 'The app had an error';
+
+  @override
+  String updateTitle(String version) {
+    return 'New version $version';
+  }
+
+  @override
+  String get updateBody =>
+      'Your account and messages stay as they are. Kemloop closes for a moment to update.';
+
+  @override
+  String get updateNow => 'Update';
+
+  @override
+  String updateDownloading(int percent) {
+    return 'Downloading the new version… $percent%';
+  }
+
+  @override
+  String get updateInstalling => 'Installing. If your device asks, accept.';
+
+  @override
+  String get updateAllowBody =>
+      'Android needs your permission once for Kemloop to update itself. Turn it on for Kemloop, come back here and tap Update.';
+
+  @override
+  String get updateAllow => 'Give permission';
+
+  @override
+  String get updateFailed =>
+      'The new version could not be installed. Your Kemloop has not changed. Try again.';
+
+  @override
+  String get updateCheck => 'Look for a new version';
+
+  @override
+  String get updateChecking => 'Looking…';
+
+  @override
+  String get updateUpToDate => 'You have the newest version';
+
+  @override
+  String get updateCheckFailed =>
+      'Could not check. Is there an internet connection?';
+
+  @override
+  String get updateAuto => 'Tell me about new versions';
+
+  @override
+  String get updateAutoBody =>
+      'Asks GitHub, where the versions are published. It does not send your account or messages.';
+
+  @override
+  String get outsideTitle => 'Chat outside this Wi-Fi too?';
+
+  @override
+  String get outsideBody =>
+      'Kemloop will use a public bridge to connect you with people in other homes. Your internet address (IP) will be visible to the people you chat with, to other Kemloop nodes and to the bridge. None of them but your contact can read your messages.';
+
+  @override
+  String get outsideAllow => 'Turn on';
+
+  @override
+  String get outsideNotNow => 'Not now';
+
+  @override
+  String get outsideSwitch => 'Chat outside this Wi-Fi';
+
+  @override
+  String get outsideOff =>
+      'Off: Kemloop only works on this Wi-Fi. If you turn it on, your internet address (IP) will be visible to your contacts, to other nodes and to the public bridge.';
+
+  @override
+  String get outsideOn =>
+      'On. Send your code to people in other homes so that they can write to you.';
+
+  @override
+  String get outsideWaiting =>
+      'Connecting to the public bridge… Without internet, your node keeps working on this Wi-Fi.';
+
+  @override
+  String get myCodeLocal =>
+      'This code only works for people on your Wi-Fi. For someone in another home, turn on the chat outside this Wi-Fi and connect to a node; then share your code again.';
 }

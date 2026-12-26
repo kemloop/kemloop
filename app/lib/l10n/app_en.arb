@@ -196,8 +196,6 @@
   "nodeAddPhoneBody": "Install Kemloop on it and connect it to this same Wi-Fi. There is nothing to set up.",
   "nodeKeepOpen": "Keep Kemloop open",
   "nodeKeepOpenBody": "The node stops when you close the app or the computer sleeps. Waiting messages are kept, for up to 72 hours.",
-  "nodeOtherNetworks": "Only on this Wi-Fi for now",
-  "nodeOtherNetworksBody": "Away from it, messages wait until the device is back on the same Wi-Fi as the node.",
   "nodeAdvanced": "Address of the node",
   "nodeAddressHelp": "Only if a device does not find the node by itself: paste this in Settings › Network there.",
   "nodeCopy": "Copy",
@@ -207,5 +205,82 @@
   "nodeSearchingBody": "This takes a few seconds.",
   "nodeNotFound": "No node found",
   "nodeNotFoundBody": "Open Kemloop on a computer on this same Wi-Fi and turn on its node. This phone will find it by itself.",
-  "nodeSearchAgain": "Search again"
+  "nodeSearchAgain": "Search again",
+  "activityTitle": "Recent activity",
+  "activitySeeAll": "See all",
+  "activityEmpty": "Nothing yet.",
+  "activityNoProblems": "No problems.",
+  "activityProblemsOnly": "Only problems",
+  "activityPrivacy": "It stays on this device. It does not include your messages or who you talk to.",
+  "activityCopy": "Copy",
+  "activityCopied": "Activity copied",
+  "activityClear": "Delete the list",
+  "activityNodeStarted": "Your node turned on",
+  "activityNodeStopped": "Your node turned off",
+  "activityNodeFailed": "Your node could not turn on",
+  "activityDeviceConnected": "A device connected",
+  "activityDeviceLeft": "A device disconnected",
+  "activityOtherNodeConnected": "Another node connected",
+  "activityOtherNodeLeft": "Another node disconnected",
+  "activityMessageStored": "Encrypted message received by your node",
+  "activityMessageDelivered": "Encrypted message delivered by your node",
+  "activityMessagesExpired": "{count, plural, =1{1 message expired without being collected} other{{count} messages expired without being collected}}",
+  "@activityMessagesExpired": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "activityRequestRefused": "Your node refused a request",
+  "activityConnectionFailed": "Could not connect to a node",
+  "activityMessageSent": "You sent a message",
+  "activityMessagesReceived": "{count, plural, =1{You received 1 message} other{You received {count} messages}}",
+  "@activityMessagesReceived": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "activitySendFailed": "A message could not be sent",
+  "activityReceiveFailed": "New messages could not be read",
+  "activityAppError": "The app had an error",
+  "updateTitle": "New version {version}",
+  "@updateTitle": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateBody": "Your account and messages stay as they are. Kemloop closes for a moment to update.",
+  "updateNow": "Update",
+  "updateDownloading": "Downloading the new version… {percent}%",
+  "@updateDownloading": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "updateInstalling": "Installing. If your device asks, accept.",
+  "updateAllowBody": "Android needs your permission once for Kemloop to update itself. Turn it on for Kemloop, come back here and tap Update.",
+  "updateAllow": "Give permission",
+  "updateFailed": "The new version could not be installed. Your Kemloop has not changed. Try again.",
+  "updateCheck": "Look for a new version",
+  "updateChecking": "Looking…",
+  "updateUpToDate": "You have the newest version",
+  "updateCheckFailed": "Could not check. Is there an internet connection?",
+  "updateAuto": "Tell me about new versions",
+  "updateAutoBody": "Asks GitHub, where the versions are published. It does not send your account or messages.",
+  "outsideTitle": "Chat outside this Wi-Fi too?",
+  "outsideBody": "Kemloop will use a public bridge to connect you with people in other homes. Your internet address (IP) will be visible to the people you chat with, to other Kemloop nodes and to the bridge. None of them but your contact can read your messages.",
+  "outsideAllow": "Turn on",
+  "outsideNotNow": "Not now",
+  "outsideSwitch": "Chat outside this Wi-Fi",
+  "outsideOff": "Off: Kemloop only works on this Wi-Fi. If you turn it on, your internet address (IP) will be visible to your contacts, to other nodes and to the public bridge.",
+  "outsideOn": "On. Send your code to people in other homes so that they can write to you.",
+  "outsideWaiting": "Connecting to the public bridge… Without internet, your node keeps working on this Wi-Fi.",
+  "myCodeLocal": "This code only works for people on your Wi-Fi. For someone in another home, turn on the chat outside this Wi-Fi and connect to a node; then share your code again."
 }

@@ -49,6 +49,12 @@ android {
         }
     }
 
+    // For app stores, which update the app themselves: `flutter build appbundle -P store=true`
+    // leaves out the permissions to install new versions (ADR 0013).
+    if (project.hasProperty("store")) {
+        sourceSets.getByName("release").manifest.srcFile("src/store/AndroidManifest.xml")
+    }
+
     buildTypes {
         release {
             signingConfig = signingConfigs.findByName("release")

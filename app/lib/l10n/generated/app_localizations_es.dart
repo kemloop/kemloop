@@ -375,13 +375,6 @@ class AppLocalizationsEs extends AppLocalizations {
       'El nodo se detiene si cierras la app o la computadora se suspende. Los mensajes en espera se guardan, hasta 72 horas.';
 
   @override
-  String get nodeOtherNetworks => 'Por ahora, solo en este Wi-Fi';
-
-  @override
-  String get nodeOtherNetworksBody =>
-      'Fuera de él, los mensajes esperan a que el dispositivo vuelva al mismo Wi-Fi que el nodo.';
-
-  @override
   String get nodeAdvanced => 'Dirección del nodo';
 
   @override
@@ -412,4 +405,183 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get nodeSearchAgain => 'Buscar otra vez';
+
+  @override
+  String get activityTitle => 'Actividad reciente';
+
+  @override
+  String get activitySeeAll => 'Ver todo';
+
+  @override
+  String get activityEmpty => 'Todavía nada.';
+
+  @override
+  String get activityNoProblems => 'Sin problemas.';
+
+  @override
+  String get activityProblemsOnly => 'Solo problemas';
+
+  @override
+  String get activityPrivacy =>
+      'Se queda en este dispositivo. No incluye tus mensajes ni con quién hablas.';
+
+  @override
+  String get activityCopy => 'Copiar';
+
+  @override
+  String get activityCopied => 'Actividad copiada';
+
+  @override
+  String get activityClear => 'Borrar la lista';
+
+  @override
+  String get activityNodeStarted => 'Tu nodo se activó';
+
+  @override
+  String get activityNodeStopped => 'Tu nodo se apagó';
+
+  @override
+  String get activityNodeFailed => 'Tu nodo no se pudo activar';
+
+  @override
+  String get activityDeviceConnected => 'Se conectó un dispositivo';
+
+  @override
+  String get activityDeviceLeft => 'Se desconectó un dispositivo';
+
+  @override
+  String get activityOtherNodeConnected => 'Se conectó otro nodo';
+
+  @override
+  String get activityOtherNodeLeft => 'Se desconectó otro nodo';
+
+  @override
+  String get activityMessageStored => 'Llegó un mensaje cifrado a tu nodo';
+
+  @override
+  String get activityMessageDelivered => 'Tu nodo entregó un mensaje cifrado';
+
+  @override
+  String activityMessagesExpired(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count mensajes vencieron sin que los recogieran',
+      one: '1 mensaje venció sin que lo recogieran',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get activityRequestRefused => 'Tu nodo rechazó un pedido';
+
+  @override
+  String get activityConnectionFailed => 'No se pudo conectar a un nodo';
+
+  @override
+  String get activityMessageSent => 'Enviaste un mensaje';
+
+  @override
+  String activityMessagesReceived(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Recibiste $count mensajes',
+      one: 'Recibiste 1 mensaje',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get activitySendFailed => 'No se pudo enviar un mensaje';
+
+  @override
+  String get activityReceiveFailed => 'No se pudieron leer los mensajes nuevos';
+
+  @override
+  String get activityAppError => 'La app tuvo un error';
+
+  @override
+  String updateTitle(String version) {
+    return 'Nueva versión $version';
+  }
+
+  @override
+  String get updateBody =>
+      'Tu cuenta y tus mensajes quedan como están. Kemloop se cierra un momento para actualizarse.';
+
+  @override
+  String get updateNow => 'Actualizar';
+
+  @override
+  String updateDownloading(int percent) {
+    return 'Descargando la nueva versión… $percent %';
+  }
+
+  @override
+  String get updateInstalling =>
+      'Instalando. Si tu dispositivo pregunta, acepta.';
+
+  @override
+  String get updateAllowBody =>
+      'Android necesita tu permiso una sola vez para que Kemloop se actualice. Actívalo para Kemloop, vuelve aquí y toca Actualizar.';
+
+  @override
+  String get updateAllow => 'Dar permiso';
+
+  @override
+  String get updateFailed =>
+      'No se pudo instalar la nueva versión. Tu Kemloop no cambió. Vuelve a intentarlo.';
+
+  @override
+  String get updateCheck => 'Buscar una versión nueva';
+
+  @override
+  String get updateChecking => 'Buscando…';
+
+  @override
+  String get updateUpToDate => 'Tienes la versión más nueva';
+
+  @override
+  String get updateCheckFailed =>
+      'No se pudo comprobar. ¿Hay conexión a internet?';
+
+  @override
+  String get updateAuto => 'Avisarme de versiones nuevas';
+
+  @override
+  String get updateAutoBody =>
+      'Pregunta a GitHub, donde se publican las versiones. No envía tu cuenta ni tus mensajes.';
+
+  @override
+  String get outsideTitle => '¿Chatear también fuera de este Wi-Fi?';
+
+  @override
+  String get outsideBody =>
+      'Kemloop usará un puente público para conectarte con personas en otras casas. Tu dirección de internet (IP) será visible para las personas con las que chateas, para otros nodos de Kemloop y para el puente. Solo tu contacto puede leer tus mensajes.';
+
+  @override
+  String get outsideAllow => 'Activar';
+
+  @override
+  String get outsideNotNow => 'Ahora no';
+
+  @override
+  String get outsideSwitch => 'Chatear fuera de este Wi-Fi';
+
+  @override
+  String get outsideOff =>
+      'Apagado: Kemloop solo funciona en este Wi-Fi. Si lo activas, tu dirección de internet (IP) será visible para tus contactos, para otros nodos y para el puente público.';
+
+  @override
+  String get outsideOn =>
+      'Activado. Envía tu código a las personas de otras casas para que puedan escribirte.';
+
+  @override
+  String get outsideWaiting =>
+      'Conectando con el puente público… Sin internet, tu nodo sigue funcionando en este Wi-Fi.';
+
+  @override
+  String get myCodeLocal =>
+      'Este código solo sirve para personas de tu Wi-Fi. Para alguien de otra casa, activa el chat fuera de este Wi-Fi y conéctate a un nodo; luego comparte tu código otra vez.';
 }

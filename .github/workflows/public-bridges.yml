@@ -1,0 +1,35 @@
+# A chat between two homes through the real public bridges (ADR 0014). They
+# belong to the iroh project and come without a guarantee, so this is apart from
+# ci.yml: a failure may mean that they are down or no longer accept our version.
+name: public-bridges
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/public-bridges.yml
+      - Cargo.toml
+      - app/rust/src/outside.rs
+      - app/rust/tests/outside.rs
+      - crates/mailbox-node/src/outside.rs
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  chat:
+    name: Chat through the public bridges
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: cargo test -p kemloop_bridge --test outside --locked -- --ignored --nocapture

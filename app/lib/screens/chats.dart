@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -7,9 +9,12 @@ import '../l10n/generated/app_localizations.dart';
 import '../messenger.dart';
 import '../node.dart';
 import '../theme.dart';
+import '../update.dart';
 import 'add_contact.dart';
 import 'chat.dart';
 import 'my_code.dart';
+import 'outside.dart';
+import 'update_card.dart';
 
 /// One row of the list: a contact, a chat, or both.
 class _Row {
@@ -28,6 +33,7 @@ class ChatsScreen extends StatefulWidget {
     required this.core,
     required this.messenger,
     required this.node,
+    required this.updates,
     required this.onOpenNode,
     required this.account,
   });
@@ -35,6 +41,7 @@ class ChatsScreen extends StatefulWidget {
   final Core core;
   final Messenger messenger;
   final NodeController node;
+  final UpdateController updates;
 
   /// Shows the node tab.
   final VoidCallback onOpenNode;
@@ -121,11 +128,18 @@ class ChatsScreenState extends State<ChatsScreen> {
       SnackBar(content: Text(AppLocalizations.of(context).contactAdded(contact.name))),
     );
     _reload();
+    widget.messenger.contactAdded();
   }
 
-  void _myCode() =>
-      Navigator.of(context)
-          .push(MaterialPageRoute(builder: (_) => MyCodeScreen(account: widget.account)));
+  void _myCode() => Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (_) => MyCodeScreen(
+        core: widget.core,
+        settings: widget.messenger.settings,
+        account: widget.account,
+      ),
+    ),
+  );
 
   Future<void> _open(_Row r) async {
     await Navigator.of(context).push(
@@ -171,10 +185,33 @@ class ChatsScreenState extends State<ChatsScreen> {
       ),
       body: Column(
         children: [
-          NetworkBanner(
-            messenger: widget.messenger,
-            node: widget.node,
-            onOpenNode: widget.onOpenNode,
+          // In a small window, or with large text, the notices scroll and
+          // leave room for the chats.
+          ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.5),
+            child: SingleChildScrollView(
+              child: Column(
+                children: [
+                  UpdateCard(updates: widget.updates),
+                  NetworkBanner(
+                    messenger: widget.messenger,
+                    node: widget.node,
+                    onOpenNode: widget.onOpenNode,
+                  ),
+                  ListenableBuilder(
+                    listenable: Listenable.merge([widget.messenger.settings, widget.node]),
+                    builder: (context, _) {
+                      // One question at a time: the node of a computer comes first.
+                      final node = !widget.node.available || widget.node.state == NodeState.on;
+                      final ask = node && widget.messenger.settings.outside == null;
+                      return ask
+                          ? OutsideCard(settings: widget.messenger.settings)
+                          : const SizedBox.shrink();
+                    },
+                  ),
+                ],
+              ),
+            ),
           ),
           Expanded(
             child: RefreshIndicator(
@@ -367,7 +404,7 @@ class _Empty extends StatelessWidget {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(32),
         child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: box.maxHeight - 64),
+          constraints: BoxConstraints(minHeight: math.max(0, box.maxHeight - 64)),
           child: Center(
             child: Column(
               mainAxisSize: MainAxisSize.min,

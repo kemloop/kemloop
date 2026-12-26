@@ -8,14 +8,15 @@ import 'contacts.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `node_error`, `running`
+// These functions are ignored because they are not marked as `pub`: `log_event`, `node_error`, `running`, `start`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Running`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `eq`, `fmt`
 
 /// Starts this computer's node, which keeps its data in `dir`. Does nothing if
-/// it is already running.
-Future<void> startNode({required String dir}) =>
-    RustLib.instance.api.crateApiNodeStartNode(dir: dir);
+/// it is already running. With `outside`, people in other homes can reach it
+/// through a public bridge, which shows the bridge and them its IP address.
+Future<void> startNode({required String dir, required bool outside}) =>
+    RustLib.instance.api.crateApiNodeStartNode(dir: dir, outside: outside);
 
 /// Stops this computer's node. What it keeps stays on disk for the next start.
 Future<void> stopNode() => RustLib.instance.api.crateApiNodeStopNode();
@@ -59,6 +60,10 @@ class NodeStatus {
   /// Whether devices on this network find it by themselves.
   final bool discoverable;
 
+  /// Whether it can be reached from outside this network now. Nothing if the
+  /// user has not allowed it; false while no bridge answers.
+  final bool? outside;
+
   /// Its addresses on the computer's networks, to type in by hand elsewhere.
   /// Empty when the computer is on no network.
   final List<String> addresses;
@@ -71,6 +76,7 @@ class NodeStatus {
     required this.delivered,
     required this.since,
     required this.discoverable,
+    this.outside,
     required this.addresses,
   });
 
@@ -83,6 +89,7 @@ class NodeStatus {
       delivered.hashCode ^
       since.hashCode ^
       discoverable.hashCode ^
+      outside.hashCode ^
       addresses.hashCode;
 
   @override
@@ -97,5 +104,6 @@ class NodeStatus {
           delivered == other.delivered &&
           since == other.since &&
           discoverable == other.discoverable &&
+          outside == other.outside &&
           addresses == other.addresses;
 }

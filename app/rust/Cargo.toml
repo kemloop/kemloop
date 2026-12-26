@@ -19,9 +19,11 @@ pq-crypto.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 hex.workspace = true
+ring.workspace = true
 tokio.workspace = true
 
 [dev-dependencies]
+iroh-relay = { version = "1.7", default-features = false, features = ["server", "tls-aws-lc-rs"] }
 tempfile.workspace = true
 tokio.workspace = true
 

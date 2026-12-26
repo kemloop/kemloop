@@ -8,13 +8,22 @@ import 'contacts.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `client`, `conversation_id`, `device_list`, `line`, `map`, `network_error`, `note_device_changes`, `others`
+// These functions are ignored because they are not marked as `pub`: `client`, `connect`, `conversation_id`, `device_list`, `line`, `log`, `map`, `network_error`, `note_device_changes`, `open_chat`, `others`, `peer_id`, `send`, `sync`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
 
 /// Connects to the mailbox network through `nodes` (multiaddresses ending in
-/// `/p2p/<peer id>`). Returns how many nodes it found. Replaces any earlier connection.
-Future<int> setNetwork({required List<String> nodes}) =>
-    RustLib.instance.api.crateApiChatsSetNetwork(nodes: nodes);
+/// `/p2p/<peer id>`). With `outside`, also through this account's home node when
+/// away from it and the nodes of its contacts. Returns how many nodes it found.
+/// Replaces any earlier connection.
+Future<int> setNetwork({
+  required String dir,
+  required List<String> nodes,
+  required bool outside,
+}) => RustLib.instance.api.crateApiChatsSetNetwork(
+  dir: dir,
+  nodes: nodes,
+  outside: outside,
+);
 
 /// Whether the app is connected to the network.
 bool networkReady() => RustLib.instance.api.crateApiChatsNetworkReady();

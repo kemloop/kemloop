@@ -34,13 +34,21 @@ Nodes also see the IP address of each device that connects, as any internet serv
 
 Anyone on the same Wi-Fi can find out that a computer runs a Kemloop node: devices look for nodes with a short question on the local network, and nodes answer it.
 
+## Chatting outside your Wi-Fi
+
+The app asks before it does this. If you accept, your IP address is visible to your contacts, to other nodes and to a public bridge run by n0.computer. The bridge also sees when and how much data passes, but not its content or your Kemloop address. Your node publishes which bridge it uses, so whoever has your contact link can find out when it is on. You can turn it off in **Settings › Chat outside this Wi-Fi**.
+
 ## On the chain
 
 The app does not use the chain yet. When it does, identities and delivery records will be public and permanent. Content will never be there. See [The chain](../how-it-works/chain.md).
 
+## Looking for new versions
+
+From version 0.5.0, the app asks GitHub for the newest version when it opens and twice a day. GitHub sees your IP address, as any website does, and that the request comes from Kemloop. The app does not send your account, contacts or messages. You can turn this off in **Settings**, with **Tell me about new versions**.
+
 ## Links and codes
 
-A contact link has your address after the `#` sign. Browsers do not send that part to the website's server when they open the link.
+A contact link has your address after the `#` sign and, if you chat outside your Wi-Fi, the identifiers of up to two nodes. It never has an IP address. Browsers do not send that part to the website's server when they open the link.
 
 ## How to share less
 

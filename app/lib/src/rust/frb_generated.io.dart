@@ -4,15 +4,18 @@
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
 import 'api/account.dart';
+import 'api/activity.dart';
 import 'api/chats.dart';
 import 'api/contacts.dart';
 import 'api/node.dart';
+import 'api/update.dart';
 
 import 'dart:async';
 import 'dart:convert';
 import 'dart:ffi' as ffi;
 
 import 'frb_generated.dart';
+import 'journal.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated_io.dart';
 
@@ -31,13 +34,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AccountInfo dco_decode_account_info(dynamic raw);
 
   @protected
+  ActivityEntry dco_decode_activity_entry(dynamic raw);
+
+  @protected
+  ActivityKind dco_decode_activity_kind(dynamic raw);
+
+  @protected
   bool dco_decode_bool(dynamic raw);
+
+  @protected
+  bool dco_decode_box_autoadd_bool(dynamic raw);
 
   @protected
   ChatLine dco_decode_box_autoadd_chat_line(dynamic raw);
 
   @protected
   NodeStatus dco_decode_box_autoadd_node_status(dynamic raw);
+
+  @protected
+  UpdateFile dco_decode_box_autoadd_update_file(dynamic raw);
 
   @protected
   ChatLine dco_decode_chat_line(dynamic raw);
@@ -64,6 +79,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<String> dco_decode_list_String(dynamic raw);
 
   @protected
+  List<ActivityEntry> dco_decode_list_activity_entry(dynamic raw);
+
+  @protected
   List<ChatLine> dco_decode_list_chat_line(dynamic raw);
 
   @protected
@@ -73,16 +91,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<Contact> dco_decode_list_contact(dynamic raw);
 
   @protected
+  List<int> dco_decode_list_prim_u_8_loose(dynamic raw);
+
+  @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
 
   @protected
   NodeStatus dco_decode_node_status(dynamic raw);
 
   @protected
+  bool? dco_decode_opt_box_autoadd_bool(dynamic raw);
+
+  @protected
   ChatLine? dco_decode_opt_box_autoadd_chat_line(dynamic raw);
 
   @protected
   NodeStatus? dco_decode_opt_box_autoadd_node_status(dynamic raw);
+
+  @protected
+  UpdateFile? dco_decode_opt_box_autoadd_update_file(dynamic raw);
 
   @protected
   SyncSummary dco_decode_sync_summary(dynamic raw);
@@ -100,19 +127,34 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void dco_decode_unit(dynamic raw);
 
   @protected
+  UpdateFile dco_decode_update_file(dynamic raw);
+
+  @protected
   String sse_decode_String(SseDeserializer deserializer);
 
   @protected
   AccountInfo sse_decode_account_info(SseDeserializer deserializer);
 
   @protected
+  ActivityEntry sse_decode_activity_entry(SseDeserializer deserializer);
+
+  @protected
+  ActivityKind sse_decode_activity_kind(SseDeserializer deserializer);
+
+  @protected
   bool sse_decode_bool(SseDeserializer deserializer);
+
+  @protected
+  bool sse_decode_box_autoadd_bool(SseDeserializer deserializer);
 
   @protected
   ChatLine sse_decode_box_autoadd_chat_line(SseDeserializer deserializer);
 
   @protected
   NodeStatus sse_decode_box_autoadd_node_status(SseDeserializer deserializer);
+
+  @protected
+  UpdateFile sse_decode_box_autoadd_update_file(SseDeserializer deserializer);
 
   @protected
   ChatLine sse_decode_chat_line(SseDeserializer deserializer);
@@ -139,6 +181,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<String> sse_decode_list_String(SseDeserializer deserializer);
 
   @protected
+  List<ActivityEntry> sse_decode_list_activity_entry(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<ChatLine> sse_decode_list_chat_line(SseDeserializer deserializer);
 
   @protected
@@ -148,16 +195,27 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<Contact> sse_decode_list_contact(SseDeserializer deserializer);
 
   @protected
+  List<int> sse_decode_list_prim_u_8_loose(SseDeserializer deserializer);
+
+  @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
 
   @protected
   NodeStatus sse_decode_node_status(SseDeserializer deserializer);
 
   @protected
+  bool? sse_decode_opt_box_autoadd_bool(SseDeserializer deserializer);
+
+  @protected
   ChatLine? sse_decode_opt_box_autoadd_chat_line(SseDeserializer deserializer);
 
   @protected
   NodeStatus? sse_decode_opt_box_autoadd_node_status(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  UpdateFile? sse_decode_opt_box_autoadd_update_file(
     SseDeserializer deserializer,
   );
 
@@ -177,13 +235,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_decode_unit(SseDeserializer deserializer);
 
   @protected
+  UpdateFile sse_decode_update_file(SseDeserializer deserializer);
+
+  @protected
   void sse_encode_String(String self, SseSerializer serializer);
 
   @protected
   void sse_encode_account_info(AccountInfo self, SseSerializer serializer);
 
   @protected
+  void sse_encode_activity_entry(ActivityEntry self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_activity_kind(ActivityKind self, SseSerializer serializer);
+
+  @protected
   void sse_encode_bool(bool self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_bool(bool self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_chat_line(
@@ -194,6 +264,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_node_status(
     NodeStatus self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_update_file(
+    UpdateFile self,
     SseSerializer serializer,
   );
 
@@ -222,6 +298,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_String(List<String> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_activity_entry(
+    List<ActivityEntry> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_chat_line(List<ChatLine> self, SseSerializer serializer);
 
   @protected
@@ -234,6 +316,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_contact(List<Contact> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_prim_u_8_loose(List<int> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_prim_u_8_strict(
     Uint8List self,
     SseSerializer serializer,
@@ -241,6 +326,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_node_status(NodeStatus self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_bool(bool? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_chat_line(
@@ -251,6 +339,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_node_status(
     NodeStatus? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_update_file(
+    UpdateFile? self,
     SseSerializer serializer,
   );
 
@@ -268,6 +362,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_unit(void self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_update_file(UpdateFile self, SseSerializer serializer);
 }
 
 // Section: wire_class

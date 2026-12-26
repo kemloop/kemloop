@@ -32,7 +32,8 @@ async fn two_phones_chat() {
         dirs.push(dir);
     }
     let boot: Vec<String> = nodes[0].addresses().iter().map(|a| a.to_string()).collect();
-    let found = call(move || set_network(boot)).await.unwrap();
+    let any = dirs[0].path().to_string_lossy().into_owned();
+    let found = call(move || set_network(any, boot, false)).await.unwrap();
     assert!(found >= 1 && network_ready());
 
     let phones: Vec<_> = (0..2).map(|_| tempfile::tempdir().unwrap()).collect();

@@ -7,7 +7,7 @@ description: "Turn a Windows computer into a Kemloop node with one button, so th
 The Kemloop app for Windows includes a [mailbox node](mailbox-nodes.md). One button turns it on, and the phones and computers with Kemloop on the same Wi-Fi find it by themselves. There is nothing else to download and no address to copy.
 
 {% hint style="warning" %}
-The node is a test version without an independent audit. It serves your local network only.
+The node is a test version without an independent audit. It serves your local network, and other homes only if you allow it.
 {% endhint %}
 
 ## Turn it on
@@ -54,7 +54,7 @@ From then on, the node starts with the app. To stop it, choose **Turn off my nod
 ## What to keep in mind
 
 * **Keep Kemloop open.** The node stops when you close the app or the computer sleeps. Waiting messages stay on the disk, for up to 72 hours.
-* **It works on your Wi-Fi only.** A phone away from home gets its messages when it is back on the same Wi-Fi as the node. Two homes cannot reach each other's nodes yet.
+* **It works on your Wi-Fi, and outside only if you accept.** From version 0.6.0 the app asks whether to [chat with people in other homes](../using-the-app/connect-to-a-network.md#chat-with-people-in-other-homes). Otherwise, a phone away from home gets its messages when it is back.
 * **One node is enough to chat, but it has no spare.** If two computers on the same Wi-Fi turn on their nodes, the nodes join by themselves. [More nodes](mailbox-nodes.md#how-many-nodes-are-needed) tolerate failures.
 * **Others on the network can notice it.** Anyone on the same Wi-Fi can find out that a computer runs a Kemloop node, but not read its messages.
 

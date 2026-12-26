@@ -18,6 +18,10 @@ Nobody owns the network. The code is open source under Apache-2.0, and anyone ca
 
 No. Your account is a key created on your device.
 
+### Does Kemloop update itself?
+
+From version 0.5.0 it tells you when there is a new version, and you install it with one button. See [Update to a newer version](../get-started/install-kemloop.md#update-to-a-newer-version).
+
 ### Is there an iPhone app?
 
 Not yet. It is planned after the Android launch.
@@ -52,7 +56,7 @@ On your own Wi-Fi, yes, once the app is installed and a Windows computer has [it
 
 ### Can I chat with someone in another house?
 
-Not with the node in the app: it serves its own Wi-Fi only. Chatting between networks needs a public network, which is [planned](../project/roadmap.md).
+Yes, from version 0.6.0, if both of you allow it and one of the homes has a computer with its node on. See [Chat with people in other homes](connect-to-a-network.md#chat-with-people-in-other-homes).
 
 ### Is it a blockchain messenger?
 

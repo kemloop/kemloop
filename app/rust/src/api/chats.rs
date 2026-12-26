@@ -15,6 +15,8 @@ use pq_crypto::Address;
 use crate::api::contacts::{CoreError, ErrorCode};
 use crate::contacts::now;
 use crate::history::{History, Kind, Thread};
+use crate::journal::{self, ActivityKind};
+use crate::outside;
 use crate::runtime::RUNTIME;
 
 /// The connection to the network, once [`set_network`] succeeded.
@@ -113,6 +115,20 @@ fn map(e: AccountError) -> CoreError {
     }
 }
 
+/// Puts how an operation ended in the activity log. What the user can correct
+/// (an empty message, a wrong address) is not a problem of the app.
+fn log<T>(result: &Result<T, CoreError>, failed: ActivityKind) {
+    if let Err(e) = result {
+        match e.code {
+            ErrorCode::Network | ErrorCode::NoNetwork | ErrorCode::Storage => {
+                journal::record(failed, format!("{:?}: {}", e.code, e.detail));
+            }
+            ErrorCode::Unreachable => journal::record(failed, "the contact has no keys published"),
+            _ => {}
+        }
+    }
+}
+
 fn client() -> Result<MailboxClient, CoreError> {
     NETWORK
         .lock()
@@ -122,9 +138,20 @@ fn client() -> Result<MailboxClient, CoreError> {
 }
 
 /// Connects to the mailbox network through `nodes` (multiaddresses ending in
-/// `/p2p/<peer id>`). Returns how many nodes it found. Replaces any earlier connection.
-pub fn set_network(nodes: Vec<String>) -> Result<u32, CoreError> {
-    let addrs = nodes
+/// `/p2p/<peer id>`). With `outside`, also through this account's home node when
+/// away from it and the nodes of its contacts. Returns how many nodes it found.
+/// Replaces any earlier connection.
+pub fn set_network(dir: String, nodes: Vec<String>, outside: bool) -> Result<u32, CoreError> {
+    let result = connect(Path::new(&dir), &nodes, outside);
+    if let Ok(found) = result {
+        journal::record(ActivityKind::Connected, found);
+    }
+    log(&result, ActivityKind::ConnectionFailed);
+    result
+}
+
+fn connect(dir: &Path, nodes: &[String], outside: bool) -> Result<u32, CoreError> {
+    let mut addrs = nodes
         .iter()
         .map(|n| n.trim())
         .filter(|n| !n.is_empty())
@@ -134,20 +161,26 @@ pub fn set_network(nodes: Vec<String>) -> Result<u32, CoreError> {
             code: ErrorCode::InvalidNode,
             detail: e.to_string(),
         })?;
+    let near: Vec<String> = addrs.iter().filter_map(peer_id).collect();
+    if outside {
+        addrs.extend(outside::addresses(dir)?);
+    }
     if addrs.is_empty() {
         *NETWORK.lock().map_err(CoreError::storage)? = None;
         return Err(ErrorCode::NoNetwork.into());
     }
-    let (client, found) = RUNTIME.block_on(async {
-        let c = MailboxClient::connect(&addrs)
-            .await
-            .map_err(network_error)?;
+    let (client, found, far) = RUNTIME.block_on(async {
+        let c = if outside {
+            MailboxClient::connect_outside(&addrs, &outside::bridges()).await
+        } else {
+            MailboxClient::connect(&addrs).await
+        }
+        .map_err(network_error)?;
         let deadline = tokio::time::Instant::now() + CONNECT_WAIT;
         let mut found = 0;
         let mut grew = tokio::time::Instant::now();
         while tokio::time::Instant::now() < deadline {
-            // Only nodes that answer are listed here.
-            let answering = c.closest(vec![0; 32]).await.map_err(network_error)?.len();
+            let answering = c.connected_nodes().await.map_err(network_error)?;
             if answering > found {
                 found = answering;
                 grew = tokio::time::Instant::now();
@@ -157,10 +190,22 @@ pub fn set_network(nodes: Vec<String>) -> Result<u32, CoreError> {
             }
             tokio::time::sleep(Duration::from_millis(300)).await;
         }
-        Ok::<_, CoreError>((c, found))
+        // Which of the nodes of this Wi-Fi can be reached when away from it.
+        let far = c.outside_nodes().await.map_err(network_error)?;
+        Ok::<_, CoreError>((c, found, far))
     })?;
     if found == 0 {
         return Err(network_error("no mailbox node answered"));
+    }
+    if outside {
+        let home: Vec<String> = far
+            .iter()
+            .map(ToString::to_string)
+            .filter(|p| near.contains(p))
+            .collect();
+        outside::remember_home(dir, &home)?;
+        let c = client.clone();
+        RUNTIME.spawn(async move { c.introduce().await });
     }
     *NETWORK.lock().map_err(CoreError::storage)? = Some(client);
     Ok(found as u32)
@@ -170,6 +215,12 @@ pub fn set_network(nodes: Vec<String>) -> Result<u32, CoreError> {
 #[flutter_rust_bridge::frb(sync)]
 pub fn network_ready() -> bool {
     NETWORK.lock().map(|n| n.is_some()).unwrap_or(false)
+}
+
+/// The peer id at the end of a node's address.
+fn peer_id(addr: &Multiaddr) -> Option<String> {
+    let text = addr.to_string();
+    text.rsplit_once("/p2p/").map(|(_, id)| id.to_owned())
 }
 
 fn others(members: &[Address], me: &Address) -> Vec<String> {
@@ -226,8 +277,21 @@ fn note_device_changes(
 /// Reads new messages from the network and stores them. Also publishes this
 /// phone's keys when they run low, so contacts can keep reaching it.
 pub fn sync_chats(dir: String) -> Result<SyncSummary, CoreError> {
+    let result = sync(&dir);
+    if let Ok(SyncSummary {
+        new_messages: n @ 1..,
+        ..
+    }) = result
+    {
+        journal::record(ActivityKind::MessagesReceived, n);
+    }
+    log(&result, ActivityKind::ReceiveFailed);
+    result
+}
+
+fn sync(dir: &str) -> Result<SyncSummary, CoreError> {
     let _busy = BUSY.lock().map_err(CoreError::storage)?;
-    let dir = Path::new(&dir);
+    let dir = Path::new(dir);
     let account = Account::open(dir).map_err(map)?;
     let c = client()?;
     let at = now();
@@ -287,11 +351,17 @@ pub fn sync_chats(dir: String) -> Result<SyncSummary, CoreError> {
 /// Opens the chat with one contact: the existing one if there is an active
 /// chat with only them, otherwise a new one. Returns its id.
 pub fn start_chat(dir: String, address: String) -> Result<String, CoreError> {
+    let result = open_chat(&dir, &address);
+    log(&result, ActivityKind::SendFailed);
+    result
+}
+
+fn open_chat(dir: &str, address: &str) -> Result<String, CoreError> {
     let contact: Address = address
         .parse()
         .map_err(|_| CoreError::from(ErrorCode::InvalidContact))?;
     let _busy = BUSY.lock().map_err(CoreError::storage)?;
-    let dir = Path::new(&dir);
+    let dir = Path::new(dir);
     let mut history = History::load(dir)?;
     let target = vec![contact.to_string()];
     if let Some((id, _)) = history
@@ -326,23 +396,32 @@ fn conversation_id(id: &str) -> Result<Vec<u8>, CoreError> {
 
 /// Sends a text message. Returns the line as stored.
 pub fn send_text(dir: String, conversation: String, text: String) -> Result<ChatLine, CoreError> {
+    let result = send(&dir, &conversation, &text);
+    if result.is_ok() {
+        journal::record(ActivityKind::MessageSent, "");
+    }
+    log(&result, ActivityKind::SendFailed);
+    result
+}
+
+fn send(dir: &str, conversation: &str, text: &str) -> Result<ChatLine, CoreError> {
     let text = text.trim().to_owned();
     if text.is_empty() {
         return Err(ErrorCode::EmptyMessage.into());
     }
     let _busy = BUSY.lock().map_err(CoreError::storage)?;
-    let dir = Path::new(&dir);
+    let dir = Path::new(dir);
     let mut history = History::load(dir)?;
     let thread = history
         .threads
-        .get_mut(&conversation)
+        .get_mut(conversation)
         .filter(|t| t.active)
         .ok_or(CoreError::from(ErrorCode::UnknownChat))?;
     let account = Account::open(dir).map_err(map)?;
     let c = client()?;
     let at = now();
     RUNTIME
-        .block_on(account.send_message(&c, &conversation_id(&conversation)?, text.as_bytes(), at))
+        .block_on(account.send_message(&c, &conversation_id(conversation)?, text.as_bytes(), at))
         .map_err(map)?;
     let me = account.address().to_string();
     let line = line(thread.push(Kind::Text, &me, true, &text, at));
@@ -417,10 +496,15 @@ mod tests {
             ErrorCode::UnknownChat
         );
         assert_eq!(
-            set_network(vec!["not an address".into()]).unwrap_err().code,
+            set_network(d.clone(), vec!["not an address".into()], false)
+                .unwrap_err()
+                .code,
             ErrorCode::InvalidNode
         );
-        assert_eq!(set_network(vec![]).unwrap_err().code, ErrorCode::NoNetwork);
+        assert_eq!(
+            set_network(d.clone(), vec![], true).unwrap_err().code,
+            ErrorCode::NoNetwork
+        );
         assert!(!network_ready());
         assert_eq!(
             sync_chats(d.clone()).unwrap_err().code,

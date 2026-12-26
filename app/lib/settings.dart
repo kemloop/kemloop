@@ -63,6 +63,8 @@ class AppSettings extends ChangeNotifier {
   static const _themeModeKey = 'theme_mode';
   static const _nodesKey = 'network_nodes';
   static const _nodeOnKey = 'node_on';
+  static const _outsideKey = 'outside';
+  static const _findUpdatesKey = 'find_updates';
 
   final PreferenceStore _prefs;
   TextSize _textSize;
@@ -84,6 +86,28 @@ class AppSettings extends ChangeNotifier {
   bool get nodeOn => _prefs.getString(_nodeOnKey) == 'true';
 
   set nodeOn(bool value) => _prefs.setString(_nodeOnKey, '$value');
+
+  /// Whether to chat with people outside this Wi-Fi, which shows them and a
+  /// public bridge the IP address. Null until the user answers.
+  bool? get outside => switch (_prefs.getString(_outsideKey)) {
+    'true' => true,
+    'false' => false,
+    _ => null,
+  };
+
+  set outside(bool? value) {
+    if (value == null || value == outside) return;
+    _prefs.setString(_outsideKey, '$value');
+    notifyListeners();
+  }
+
+  /// Whether the app looks for new versions by itself.
+  bool get findUpdates => _prefs.getString(_findUpdatesKey) != 'false';
+
+  set findUpdates(bool value) {
+    _prefs.setString(_findUpdatesKey, '$value');
+    notifyListeners();
+  }
 
   /// The mailbox nodes to connect through besides the ones
   /// found on the local network (multiaddresses), one per entry.

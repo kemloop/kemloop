@@ -120,6 +120,8 @@ impl Mailbox {
             } => self.publish_prekeys(&certificate, &prekeys),
             Request::TakePrekeys { account, kind } => self.take_prekeys(&account, kind),
             Request::Notify { receipt } => self.notify(&receipt),
+            // For the node, which has the connections; nothing to keep here.
+            Request::Meet { .. } => Response::Ok,
             Request::Inbox { certificate, query } => self.inbox(&certificate, &query),
         }
     }
