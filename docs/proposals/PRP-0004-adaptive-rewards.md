@@ -99,7 +99,7 @@ Full tables: [`adaptive-rewards.md`](../../sim/economics/results/adaptive-reward
 
 ### 7. Privacy
 
-- Rewards are paid to a wallet, and payments on the chain are public. A node's network key can be tied to its IP address, so **the chain must never show which node earned a payment**. How to prove work without publishing the node is open, and has to be solved together with the privacy plan (PRP-0003).
+- Rewards are paid to a wallet, and payments on the chain are public. A node's network key can be tied to its IP address, so **the chain must never show which node earned a payment**. How to prove work without publishing the node is open, and has to be solved together with the privacy plan ([PRP-0003](PRP-0003-metadata-privacy.md)).
 - The reward goes to a wallet of its own, not to the chat account.
 
 ### 8. Changing the rule

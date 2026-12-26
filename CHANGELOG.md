@@ -6,6 +6,7 @@ All notable changes to this repository are documented here. The format follows [
 
 ### Added
 - PRP-0004 (adaptive rewards, under discussion): node rewards that rise when capacity is missing and fall when there is too much, within the money that came in. The economic simulation gains `adaptive_rewards.py`, its tests and `results/adaptive-rewards.md`, with shortages, falls in demand, no customers and cheating.
+- PRP-0003 (accepted into the plan): how to protect who writes to or pays whom, and from where, with what each step hides and what stays visible.
 - App v0.6.0: **chat between different homes** (ADR 0014). The app asks once whether to work outside the Wi-Fi and says who will see the user's IP address; Settings and "My node" can change it. If both people accept, adding a contact from their link is enough, provided that one of the two homes has a computer with its node on. Nodes reach each other through the public bridges of the iroh project, without opening ports. Contact links may name up to two nodes (`&n=`, spec/05 §9), which versions up to 0.5.0 do not accept.
 - `mailbox-node`: `NodeConfig::outside`, `Client::connect_outside`, the options `--outside`, `--relay` and `--directory`, and the `Meet` request (`0x0A`), which introduces nodes to each other. `mailbox-v1.json` gains its frame; nothing else in the file changed.
 - `public-bridges.yml`: a test of a chat through the real public bridges, on changes to that code and every week.
