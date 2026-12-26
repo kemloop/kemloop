@@ -31,7 +31,7 @@ The keys and the message history are not encrypted by the app itself yet. Androi
 2. Create a new account on another device and share the new link.
 3. Ask them to remove the old contact.
 
-The node of the Windows app keeps its own data in `%APPDATA%\Kemloop\Kemloop\node`, apart from your account.
+On Windows, the node keeps its own data in `%APPDATA%\Kemloop\Kemloop\node`, apart from your account. The [test wallets](test-payments.md) are in `…\wallets` and the test chain in `…\chain`. Wallets have no backup either.
 
 ## What is coming
 

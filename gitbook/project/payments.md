@@ -1,5 +1,5 @@
 ---
-description: "Kemloop payments are planned, not available: no token exists or is for sale. Read how payments, node rewards and paid services are meant to work."
+description: "Kemloop payments with real value are planned: no token exists or is for sale. Read how payments, node rewards and paid services are meant to work."
 ---
 
 # Payments and network economy
