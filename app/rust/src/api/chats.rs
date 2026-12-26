@@ -15,6 +15,7 @@ use pq_crypto::Address;
 use crate::api::contacts::{CoreError, ErrorCode};
 use crate::contacts::now;
 use crate::history::{History, Kind, Thread};
+use crate::journal::{self, ActivityKind};
 use crate::runtime::RUNTIME;
 
 /// The connection to the network, once [`set_network`] succeeded.
@@ -113,6 +114,20 @@ fn map(e: AccountError) -> CoreError {
     }
 }
 
+/// Puts how an operation ended in the activity log. What the user can correct
+/// (an empty message, a wrong address) is not a problem of the app.
+fn log<T>(result: &Result<T, CoreError>, failed: ActivityKind) {
+    if let Err(e) = result {
+        match e.code {
+            ErrorCode::Network | ErrorCode::NoNetwork | ErrorCode::Storage => {
+                journal::record(failed, format!("{:?}: {}", e.code, e.detail));
+            }
+            ErrorCode::Unreachable => journal::record(failed, "the contact has no keys published"),
+            _ => {}
+        }
+    }
+}
+
 fn client() -> Result<MailboxClient, CoreError> {
     NETWORK
         .lock()
@@ -124,6 +139,15 @@ fn client() -> Result<MailboxClient, CoreError> {
 /// Connects to the mailbox network through `nodes` (multiaddresses ending in
 /// `/p2p/<peer id>`). Returns how many nodes it found. Replaces any earlier connection.
 pub fn set_network(nodes: Vec<String>) -> Result<u32, CoreError> {
+    let result = connect(&nodes);
+    if let Ok(found) = result {
+        journal::record(ActivityKind::Connected, found);
+    }
+    log(&result, ActivityKind::ConnectionFailed);
+    result
+}
+
+fn connect(nodes: &[String]) -> Result<u32, CoreError> {
     let addrs = nodes
         .iter()
         .map(|n| n.trim())
@@ -226,8 +250,21 @@ fn note_device_changes(
 /// Reads new messages from the network and stores them. Also publishes this
 /// phone's keys when they run low, so contacts can keep reaching it.
 pub fn sync_chats(dir: String) -> Result<SyncSummary, CoreError> {
+    let result = sync(&dir);
+    if let Ok(SyncSummary {
+        new_messages: n @ 1..,
+        ..
+    }) = result
+    {
+        journal::record(ActivityKind::MessagesReceived, n);
+    }
+    log(&result, ActivityKind::ReceiveFailed);
+    result
+}
+
+fn sync(dir: &str) -> Result<SyncSummary, CoreError> {
     let _busy = BUSY.lock().map_err(CoreError::storage)?;
-    let dir = Path::new(&dir);
+    let dir = Path::new(dir);
     let account = Account::open(dir).map_err(map)?;
     let c = client()?;
     let at = now();
@@ -287,11 +324,17 @@ pub fn sync_chats(dir: String) -> Result<SyncSummary, CoreError> {
 /// Opens the chat with one contact: the existing one if there is an active
 /// chat with only them, otherwise a new one. Returns its id.
 pub fn start_chat(dir: String, address: String) -> Result<String, CoreError> {
+    let result = open_chat(&dir, &address);
+    log(&result, ActivityKind::SendFailed);
+    result
+}
+
+fn open_chat(dir: &str, address: &str) -> Result<String, CoreError> {
     let contact: Address = address
         .parse()
         .map_err(|_| CoreError::from(ErrorCode::InvalidContact))?;
     let _busy = BUSY.lock().map_err(CoreError::storage)?;
-    let dir = Path::new(&dir);
+    let dir = Path::new(dir);
     let mut history = History::load(dir)?;
     let target = vec![contact.to_string()];
     if let Some((id, _)) = history
@@ -326,23 +369,32 @@ fn conversation_id(id: &str) -> Result<Vec<u8>, CoreError> {
 
 /// Sends a text message. Returns the line as stored.
 pub fn send_text(dir: String, conversation: String, text: String) -> Result<ChatLine, CoreError> {
+    let result = send(&dir, &conversation, &text);
+    if result.is_ok() {
+        journal::record(ActivityKind::MessageSent, "");
+    }
+    log(&result, ActivityKind::SendFailed);
+    result
+}
+
+fn send(dir: &str, conversation: &str, text: &str) -> Result<ChatLine, CoreError> {
     let text = text.trim().to_owned();
     if text.is_empty() {
         return Err(ErrorCode::EmptyMessage.into());
     }
     let _busy = BUSY.lock().map_err(CoreError::storage)?;
-    let dir = Path::new(&dir);
+    let dir = Path::new(dir);
     let mut history = History::load(dir)?;
     let thread = history
         .threads
-        .get_mut(&conversation)
+        .get_mut(conversation)
         .filter(|t| t.active)
         .ok_or(CoreError::from(ErrorCode::UnknownChat))?;
     let account = Account::open(dir).map_err(map)?;
     let c = client()?;
     let at = now();
     RUNTIME
-        .block_on(account.send_message(&c, &conversation_id(&conversation)?, text.as_bytes(), at))
+        .block_on(account.send_message(&c, &conversation_id(conversation)?, text.as_bytes(), at))
         .map_err(map)?;
     let me = account.address().to_string();
     let line = line(thread.push(Kind::Text, &me, true, &text, at));

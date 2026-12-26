@@ -4,13 +4,14 @@
 //! encrypted messages until the devices they are for collect them.
 
 use std::path::Path;
-use std::sync::{Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard};
 
-use mailbox_node::{lan, load_or_create_key, Multiaddr, Node, NodeConfig};
+use mailbox_node::{lan, load_or_create_key, Multiaddr, Node, NodeConfig, NodeEvent};
 
 use crate::api::contacts::{CoreError, ErrorCode};
 use crate::contacts::now;
 use crate::firewall;
+use crate::journal::{self, ActivityKind};
 use crate::runtime::RUNTIME;
 
 /// The UDP port the node prefers; any free one if it is taken.
@@ -58,24 +59,45 @@ fn running() -> Result<MutexGuard<'static, Option<Running>>, CoreError> {
     NODE.lock().map_err(node_error)
 }
 
+fn log_event(e: NodeEvent) {
+    use ActivityKind as K;
+    match e {
+        NodeEvent::DeviceConnected => journal::record(K::DeviceConnected, ""),
+        NodeEvent::DeviceLeft => journal::record(K::DeviceLeft, ""),
+        NodeEvent::NodeConnected => journal::record(K::OtherNodeConnected, ""),
+        NodeEvent::NodeLeft => journal::record(K::OtherNodeLeft, ""),
+        NodeEvent::PacketStored => journal::record(K::MessageStored, ""),
+        NodeEvent::PacketDelivered => journal::record(K::MessageDelivered, ""),
+        NodeEvent::PacketsExpired(n) => journal::record(K::MessagesExpired, n),
+        NodeEvent::Refused { request, reason } => {
+            journal::record(K::RequestRefused, format!("{request}: {reason}"));
+        }
+    }
+}
+
 /// Starts this computer's node, which keeps its data in `dir`. Does nothing if
 /// it is already running.
 pub fn start_node(dir: String) -> Result<(), CoreError> {
+    start(&dir).inspect_err(|e| journal::record(ActivityKind::NodeFailed, &e.detail))
+}
+
+fn start(dir: &str) -> Result<(), CoreError> {
     let mut slot = running()?;
     if slot.is_some() {
         return Ok(());
     }
-    let dir = Path::new(&dir);
-    let start = |port: u16| {
+    let dir = Path::new(dir);
+    let listen_on = |port: u16| {
         let listen: Multiaddr = format!("/ip4/0.0.0.0/udp/{port}/quic-v1")
             .parse()
             .map_err(node_error)?;
         let mut cfg = NodeConfig::new(dir.to_path_buf(), vec![listen], Vec::new());
         cfg.keypair = load_or_create_key(dir).map_err(node_error)?;
         cfg.lan = Some(lan::LAN_PORT);
+        cfg.events = Some(Arc::new(log_event));
         RUNTIME.block_on(Node::start(cfg)).map_err(node_error)
     };
-    let node = start(NODE_PORT).or_else(|_| start(0))?;
+    let node = listen_on(NODE_PORT).or_else(|_| listen_on(0))?;
     let address = node.addresses().first().map(ToString::to_string);
     let rest = address
         .as_deref()
@@ -86,6 +108,7 @@ pub fn start_node(dir: String) -> Result<(), CoreError> {
         since: now(),
         rest,
     });
+    journal::record(ActivityKind::NodeStarted, "");
     Ok(())
 }
 
@@ -93,6 +116,7 @@ pub fn start_node(dir: String) -> Result<(), CoreError> {
 pub fn stop_node() -> Result<(), CoreError> {
     if let Some(r) = running()?.take() {
         RUNTIME.block_on(r.node.stop());
+        journal::record(ActivityKind::NodeStopped, "");
     }
     Ok(())
 }
@@ -133,6 +157,9 @@ pub fn find_nodes() -> Vec<String> {
                 }
             }
         }
+    }
+    if found.is_empty() {
+        journal::record(ActivityKind::NoNodeFound, "");
     }
     found.iter().map(ToString::to_string).collect()
 }

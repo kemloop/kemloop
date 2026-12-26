@@ -205,4 +205,13 @@ class FakeCore implements Core {
 
   @override
   Future<bool> openFirewall() async => firewall = userAllows;
+
+  /// The activity log, the newest first.
+  List<ActivityEntry> log = [];
+
+  @override
+  Future<List<ActivityEntry>> activity() async => [...log];
+
+  @override
+  Future<void> clearActivity() async => log = [];
 }
