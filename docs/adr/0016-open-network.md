@@ -1,6 +1,6 @@
 # ADR 0016: One open network that devices enter by themselves
 
-Status: **proposed** (2026-12-26). It changes points 3 and 4 of [ADR 0014](0014-chat-between-homes.md), and its direct connections.
+Status: **accepted** (2026-12-26, project lead). It changes points 3 and 4 of [ADR 0014](0014-chat-between-homes.md), and its direct connections.
 
 ## Context
 

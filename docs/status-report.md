@@ -4,7 +4,7 @@ A dated summary of where the project stands: what is done, how it was checked, a
 
 ## 2026-12-26: entering the global network without a Wi-Fi
 
-The code for one open network that the app enters by itself is written ([ADR 0016](adr/0016-open-network.md), proposed, for app v0.7.0).
+The code for one open network that the app enters by itself is written ([ADR 0016](adr/0016-open-network.md), accepted, for app v0.7.0).
 
 | Check | Result |
 |---|---|
