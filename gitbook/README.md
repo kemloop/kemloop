@@ -7,7 +7,7 @@ description: "Kemloop is an open-source, decentralized messenger with post-quant
 Kemloop is an open network for private messages, files and, later, payments between people. Everything is encrypted on your device with [post-quantum cryptography](how-it-works/post-quantum-cryptography.md), designed to resist both today's computers and future quantum ones. No company owns the network, and you need no phone number or email to join.
 
 {% hint style="warning" %}
-**Kemloop is a test version.** It has not been independently audited, and it has no public network or payment system yet. Do not use it for anything important. See [what works today](get-started/project-status.md).
+**Kemloop is a test version.** It has not been independently audited, its network runs on volunteers' computers without any guarantee, and it has no payment system yet. Do not use it for anything important. See [what works today](get-started/project-status.md).
 {% endhint %}
 
 ## Start here

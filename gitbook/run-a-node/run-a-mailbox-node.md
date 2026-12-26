@@ -61,7 +61,7 @@ If the computer has a firewall, allow incoming **UDP** traffic on ports 4100 (th
 
 ## 4. Connect the app
 
-Open Kemloop on a device on the same network. It finds the node by itself. If it does not, copy the printed address into **Settings › Network**. See [Connect to a network](../using-the-app/connect-to-a-network.md).
+Open Kemloop on a device on the same network. It finds the node by itself. If it does not, copy the printed address into **Settings › Network**. See [Add a node by hand](../using-the-app/connect-to-a-network.md#add-a-node-by-hand).
 
 ## Add more nodes
 

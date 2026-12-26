@@ -1,6 +1,18 @@
 # Milestones and issues by phase
 
-Each line is an issue to create on GitHub with its phase label. Control gates close each phase.
+What is done and what is missing in each phase, reviewed against the code on 2026-12-26. Most lines have an issue on GitHub (its number is in parentheses where it is still open). Control gates close each phase.
+
+| Phase | State | What is missing |
+|---|---|---|
+| 0. Foundations | Goal met, one small item open | The redirect of kemloo.com |
+| 1. Specification and prototype | **Done** | Nothing |
+| 2. Open network and chat | **In progress: this is the current phase** | More nodes, the missing parts of the app, sealed delivery, the trial with a closed group |
+| 3. Identities, verification and Roots | Not started | Everything |
+| 4. Payments and incentives | Not started as a phase; its rules are decided and a trial with test coins is in preparation | Everything that has to resist people who cheat |
+| 5. Audit and mainnet | Not started | Everything |
+| 6. Organizations | Not started | Everything |
+
+**Trials of later phases.** A part of a later phase may be tried early, to learn from it. A trial uses coins without value, does not count for the gate of its phase, and does not replace what the phase has to build. Nothing has real value before the gate of phase 5.
 
 ## Phase 0 — Foundations
 - [x] Choose the license (ADR 0004)
@@ -11,11 +23,12 @@ Each line is an issue to create on GitHub with its phase label. Control gates cl
 - [x] Test vectors cross-checked against liboqs and NIST ACVP
 - [x] Draft of `spec/`: packet, receipt, attestation, address
 - [x] Create the `kemloop` GitHub organization, transfer and rename the repository, make it public
-- [ ] Website v1 on kemloop.com (AI Studio → `kemloop/website` → GitHub Pages), kemloo.com redirect
+- [x] Website v1 on kemloop.com: static site in [`site/`](../site/), on GitHub Pages with HTTPS (it replaced the AI Studio site in a separate repository)
+- [ ] kemloo.com redirects to kemloop.com (#13): on 2026-12-26 it still shows the registrar's page. Project lead, in the registrar's settings ([website-plan.md](website-plan.md), the GoDaddy steps)
 - [x] Add a code of conduct
 - [x] Enable GitHub Discussions, private vulnerability reporting and the `main` ruleset ([repository-settings.md](repository-settings.md))
-- [ ] Confirm byte compatibility with files made by the original encryption tool
-- [ ] **Gate:** ADRs approved and `pq-crypto` passes the vectors
+- [x] Files made by the original encryption tool (#12): closed without a converter. There are none that have to be opened (project lead, 2026-12-26)
+- [ ] **Gate** (#15): ADRs approved and `pq-crypto` passes the vectors. Both conditions are met since 2026-12-13; it closes when kemloo.com redirects
 
 ## Phase 1 — Specification and local prototype
 - [x] `packet`: format, Reed-Solomon, Merkle, receipts (and ML-DSA-65 identities and addresses in `pq-crypto`)
@@ -29,54 +42,103 @@ Each line is an issue to create on GitHub with its phase label. Control gates cl
 - [x] Specification v0.1 published with vectors
 - [x] **Gate:** file A→B through 5 nodes, tolerates 2 failures, deleted on collection, attestation on chain ([phase1-gate.md](phase1-gate.md), `scripts/phase1-gate.sh`, run in CI)
 
-## Phase 2 — Transport on a testnet and family chat
-Progress and what is open are summarised in [status-report.md](status-report.md).
-- [x] OpenMLS integration with a PQ suite over mailboxes (1:1 and groups): `crates/conversations` with saved state, and the `kemloop chat` commands (app in a later item)
+## Phase 2 — Open network and chat
+The network runs on computers of volunteers, without rented servers (decision log, 2026-12-25 and 2026-12-26). Dated summaries are in [status-report.md](status-report.md).
+
+**Done**
+- [x] OpenMLS integration with a PQ suite over mailboxes (1:1 and groups): `crates/conversations` with saved state, and the `kemloop chat` commands
 - [x] Specification chapter 06 (conversations) v0.1 with test vectors
 - [x] Link multiple devices by QR: device certificates, multi-device conversations with unlinking, `kemloop device` commands
-- [ ] Flutter Android app: Chats, Settings, QR/link invite, key-change warning (part A done: app shell, account, contacts, my QR code and link, text size, test APK in CI; next: automatic delivery and conversations)
-- [x] Node inside the desktop app, found on the local network without typing addresses, with a "My node" section (ADR 0012)
-- [ ] Google Play organization account, developer verification, package `com.kemloop.app` registered
-- [ ] Reproducible Android build; signed APK in GitHub Releases; F-Droid submission
-- [ ] Play internal and closed testing (≥ 14 days)
-- [ ] Website download page with digests and verification guide
-- [ ] iOS and desktop app (after the Android launch, when usage justifies the cost)
-- [ ] Chat between different homes through public bridges, without servers of the project (ADR 0014); done in code, to be tried by two real homes
 - [x] Recovery layers 1 and 2 (devices, Argon2 + Shamir): library, spec/09, vectors, `kemloop recovery` and `scripts/recovery-demo.sh`
-- [ ] Infrastructure as code in `infra/` (OpenTofu + Ansible)
-- [ ] Public testnet (`networks/kemloop-testnet-1/`), lean launch: 2–3 low-cost servers with validators and mailbox nodes together, plus volunteer nodes; 3–5 seed nodes as it grows
-- [ ] Status page, explorer, public metrics, faucet
-- [ ] Load tests with Shadow
-- [ ] Prometheus/Grafana dashboards
-- [ ] Content and node-operator liability policy
-- [ ] Measure phones as mini nodes, opt-in and without rewards (proposed, [PRP-0002](proposals/PRP-0002-mini-node.md) §7)
-- [ ] Metadata privacy ([PRP-0003](proposals/PRP-0003-metadata-privacy.md)): bridge only; sealed delivery before the network is offered to the general public; two hops when there are several independent operators
-- [ ] **Gate:** closed group using the chat for 2 months, delivery > 99%
+- [x] Automatic delivery to people who are offline (ADR 0011)
+- [x] App with one-to-one chats, contacts by QR or link, notice when a contact's devices change, and text size
+- [x] The app for Windows, ahead of the Android launch
+- [x] Node inside the desktop app, found on the local network without typing addresses, with a "My node" section (ADR 0012). Tried with a laptop and a phone on one Wi-Fi
+- [x] New versions offered and installed inside the app (ADR 0013)
+- [x] Chat outside the own Wi-Fi through public bridges, without servers of the project (ADR 0014). Tried with a phone on mobile data
+- [x] One open network that the app enters by itself (ADR 0016), which is also step 1 of [PRP-0003](proposals/PRP-0003-metadata-privacy.md) (bridge only). In the code for app v0.7.0; to be tried on real phones
+- [x] Google Play organization account and developer verification
+
+**Next, in this order**
+1. A network that does not depend on one computer
+   - [ ] Three or more nodes in different homes, some always on (#48). Today there is one, and while it is off nobody can send or receive
+   - [ ] Test between two homes and with two phones (#41)
+   - [ ] Who runs the bridges for a public launch ([open decision 17](open-decisions.md))
+2. What the app still lacks for a family
+   - [ ] Notifications while the app is closed
+   - [ ] Account recovery and linked devices in the app (they exist only in the command line)
+   - [ ] Photos and files in the app (the command line already sends files), without the place stored inside photos
+   - [ ] Group chats in the app (they exist only in the command line). Whoever is invited accepts before receiving messages
+   - [ ] Block and report a person; the content goes with the report only if the user attaches it
+   - [ ] Edit and delete own messages. The app says that this cannot remove copies already made
+   - [ ] Open the app with fingerprint or face
+   - [ ] Keys and history encrypted with the phone's Keystore
+3. Privacy and rules, before the network is offered to the general public
+   - [ ] Sealed delivery: nodes do not see who writes to whom ([PRP-0003](proposals/PRP-0003-metadata-privacy.md))
+   - [ ] Content and node-operator liability policy (#52)
+   - [ ] Load tests with Shadow (#50)
+4. Distribution
+   - [ ] Signed releases with the final key, reproducible Android build, F-Droid (#42). Test versions are already signed with a test key
+   - [ ] Download page: it is online with SHA-256 codes; missing, the guide to verify a reproducible build (#45)
+   - [ ] Package `com.kemloop.app` registered with the first build uploaded to Google Play (#43), then internal and closed testing (#44)
+5. The trial
+   - [ ] **Gate** (#53): a closed group uses the chat for 2 months, delivery > 99%, no security incidents
+
+**When there is a reason**
+- [ ] Public test chain, at first with one validator on a computer of the project ([open decision 19](open-decisions.md)); `networks/kemloop-testnet-1/` with several validators when there are people to run them (#48)
+- [ ] Live data in the explorer (its page, kemloop.com/scan, is done), status page, public metrics, faucet (#49): with the public test chain
+- [ ] Prometheus/Grafana dashboards (#51) and infrastructure as code in `infra/` (#47): only if the project comes to run servers
+- [ ] Two hops for every request (PRP-0003): when there are several independent operators
+- [ ] Measure phones as mini nodes, opt-in and without rewards ([PRP-0002](proposals/PRP-0002-mini-node.md) §7)
+- [ ] iOS, macOS and Linux apps (#46): when usage justifies the cost
 
 ## Phase 3 — Identities, verification and Roots
-- [ ] Complete `x/identity` (key batches, revocation, devices)
-- [ ] In-person QR vouches
-- [ ] `x/credentials` with W3C VC 2.0 (`ssi` + ML-DSA suite)
-- [ ] `crates/roots`: gravity, weighted blocks, decay, 1–100 score
-- [ ] `x/roots`: signed level on chain
-- [ ] `x/antispam`: first-contact deposit and levels
-- [ ] Attack simulations (Mesa + NetworkX)
-- [ ] Recovery layer 3: guardians with a cancellable delay
-- [ ] Chosen solution for counting blocks without revealing who blocked
+In order: each group needs the one before it.
+
+1. Identity on the chain
+   - [ ] Complete `x/identity` (key batches, revocation, devices)
+   - [ ] Recovery layer 3: guardians with a cancellable delay
+   - [ ] Printed last-resort key, optional ([spec/09](../spec/09-recovery.md) leaves its encoding open)
+2. Vouches between people
+   - [ ] In-person QR vouches, mutual if both want, that can be withdrawn
+   - [ ] Vouches and levels expire slowly when an account is not used, and renew by themselves with normal use
+   - [ ] Vouches between several people at an event; many made at once count less
+   - [ ] Shared task: a short optional exchange after scanning the QR code, which adds a small extra level to the vouch. Computed on the phones; no profile of anyone is kept, and it must be usable by people with impaired sight or movement
+3. Roots
+   - [ ] `crates/roots`: gravity, weighted blocks, decay, 1–100 score
+   - [ ] Main spam signal: messages to strangers that nobody answers, in a recent window. Many strangers who do answer cost nothing
+   - [ ] Chosen solution for counting blocks without revealing who blocked
+   - [ ] `x/roots`: signed level on chain
+   - [ ] "My Roots" screen: own tree, level and number, how many people blocked you, and simple advice to improve. Others see an organic image, the level and the number, never connections. Hidden connections do not add to the number
+4. Anti-spam
+   - [ ] `x/antispam`: first-contact deposit and levels
+   - [ ] Voluntary deposit for more reach; it adds to vouches and never replaces them
+5. Bots
+   - [ ] Accounts declare that they are bots, and the profile shows it before the chat starts. Bots neither give nor receive vouches of humanity
+   - [ ] Each person chooses whether to accept messages from bots
+   - [ ] How to mark an assistant that acts for a person ([open decision 21](open-decisions.md))
+6. Verified accounts
+   - [ ] `x/credentials` with W3C VC 2.0 (`ssi` + ML-DSA suite)
+   - [ ] Account levels 0 to 3 and what each allows. Anyone can be a verifier, and each user chooses which ones to trust; the badge shows only the level unless the person shows more
+
+**Not tied to that order**
 - [ ] Tor as a function the user turns on ([PRP-0003](proposals/PRP-0003-metadata-privacy.md) §4)
+- [ ] Attack simulations (Mesa + NetworkX), including fake vouches at events and unanswered messages from a real shop
 - [ ] **Gate:** simulations show that mass spam is not profitable
 
 ## Phase 4 — Payments and incentives
+Decided ahead of the phase: payment privacy, separate wallets, the reserve of 15% for nodes and the rule for rewards. A trial of wallets and rewards with test coins is in preparation. Its nodes prove only that they are on, not that they store anything, so the items below stay open.
 - [ ] `x/mailbox`: deposit on send, payout on proof, bond and slashing
-- [ ] Money screen with payment protections
+- [ ] Entry of a node without tokens: a bond that starts small, with little data, and grows as the node proves its work; then a small starting loan, limited per identity, after a trial period
+- [ ] Money screen with payment protections: fingerprint, warnings, a daily limit set by the user, low limits for new accounts, and the "recently recovered" mode
 - [ ] Issuance and genesis parameters (test tokens)
 - [x] Payment privacy decision: public payments, without the IP address or place of anyone ([PRP-0003](proposals/PRP-0003-metadata-privacy.md) §5)
 - [ ] Wallets apart from the chat account, as many as the user wants and each made with one tap, that use only the private network path; no chain record per message; test of a payer who wants to locate the receiver
 - [ ] Economic simulation v2 with real data
-- [ ] Business and bot API v0
+- [ ] Business and bot API v0: scoped keys that can be revoked, signed webhooks. A connected system is one more device of the account, with its own keys, and the other person sees it
 - [ ] Encrypted vault prototype on testnet (proposed, PRP-0001; compare with existing storage networks first)
-- [ ] Mini node prototype with test rewards, after the vault prototype (proposed, [PRP-0002](proposals/PRP-0002-mini-node.md))
-- [ ] Rewards that follow the need for capacity, with test tokens (proposed, [PRP-0004](proposals/PRP-0004-adaptive-rewards.md))
+- [ ] Mini node prototype with test rewards, after the vault prototype ([PRP-0002](proposals/PRP-0002-mini-node.md))
+- [ ] Rewards that follow the need for capacity, with test tokens and proofs of work done ([PRP-0004](proposals/PRP-0004-adaptive-rewards.md))
 - [ ] **Gate:** profitable nodes in simulation
 
 ## Phase 5 — Audit and mainnet
@@ -86,7 +148,24 @@ Progress and what is open are summarised in [status-report.md](status-report.md)
 - [ ] Releases signed with SLH-DSA, 3 of 5
 - [ ] Genesis and distribution published
 - [ ] Legal entity incorporated
+- [ ] Rules for changing the rules: who proposes, who decides, the majority needed and the delay before a change applies, for the software, the consensus rules and the parameters ([open decision 22](open-decisions.md))
+- [ ] Development fund that needs several signatures, with public spending reports
+- [ ] Incident procedure and roles written and practised
 - [ ] Sunset clause for initial control
 - [ ] Anchoring with OpenTimestamps
 - [ ] Initial liquidity (in-network pool or payment in an existing currency)
 - [ ] **Gate:** no open critical findings, incident drill completed
+
+## Phase 6 — Organizations
+Paid accounts for companies, on the same app and network. It needs groups (phase 2), credentials (phase 3), the API (phase 4) and the audits (phase 5). Messages, images and files only: no office suite and no video calls.
+
+- [ ] Business account, with a visible sign that it belongs to an organization and which one
+- [ ] Secure zones: closed groups for accounts with a credential of the organization, whose keys change when someone leaves
+- [ ] Entry with a QR code or credential of the organization, removal of employees and lost phones, and the organization as recovery guardian
+- [ ] Permissions by group and by person: enter, read, write, edit, delete
+- [ ] Two administrators approve sensitive changes, and members are told when someone joins
+- [ ] Audit log, off by default and kept only in the organization's own node. Members are told before they join what is kept and who can read it
+- [ ] Business node, run by the organization or hosted for it ([open decision 23](open-decisions.md)), with update alerts
+- [ ] Team inbox: several people answer for one account, with assigned conversations
+- [ ] Connectors for customer and shop systems, on the API
+- [ ] **Gate (proposed):** one real organization uses a secure zone for 2 months; removing a member works in practice; the business node passes an external audit

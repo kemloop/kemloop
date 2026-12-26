@@ -60,12 +60,13 @@ Also: CAA records limiting certificate issuers, DNSSEC enabled, SPF/DMARC set to
 | Phase | What runs | Servers **[A]** | Monthly cost **[A]** |
 |---|---|---|---|
 | Phase 1 (local prototype) | Everything on developer machines with Docker Compose | 0 | 0 |
-| Phase 2 (public testnet, v0.1) | 4 validators, 4 sentries, 2 seeds (on sentries), 3–5 mailbox nodes, 1–2 RPC + explorer, 1 monitoring, 2 relays, faucet + push on one small VPS | ~15 | USD 400–900 |
+| Phase 2 (now) | Nodes on volunteers' computers, public bridges, static pages; no rented servers ([deployment-and-gaps.md](deployment-and-gaps.md) §2.0) | 0 | 0 |
+| Full testnet, only if use justifies it | 4 validators, 4 sentries, 2 seeds (on sentries), 3–5 mailbox nodes, 1–2 RPC + explorer, 1 monitoring, 2 relays, faucet + push on one small VPS | ~15 | USD 400–900 |
 | Phases 3–4 (testnet growth) | Add community validators and mailbox nodes; maintainers keep seeds, RPC, relays, monitoring | ~10 run by maintainers | USD 300–700 |
 | Phase 5 (mainnet) | 21–50 independent validators; maintainers run seeds, archive, RPC pool, relays, monitoring; testnet stays up | ~20 run by maintainers | USD 1,500–3,000 |
 
 Rules for decentralization:
-- At least **two cloud providers and three regions** from phase 2.
+- At least **two cloud providers and three regions** as soon as the project rents servers.
 - No single provider may host more than **one third** of validators on mainnet.
 - Maintainers' validators together stay below one third of voting power.
 

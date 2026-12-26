@@ -32,12 +32,12 @@ Each release lists the SHA-256 of its files. Comparing it with your download sho
 
 ## Update to a newer version
 
-From version **0.5.0**, Kemloop tells you when there is a new version. Tap **Update** above your chats. Your account and messages stay.
+From version **0.5.0**, Kemloop tells you when there is a new version. Tap **Update** above your chats or, from version 0.6.1, in the **Network** tab (**My node** on a computer). Your account and messages stay.
 
 * **Windows:** Kemloop closes, updates and opens again.
 * **Android:** the first time, Android asks you to let Kemloop install apps. Turn it on, go back and tap **Update** again. Android may also ask you to confirm. When it finishes, open Kemloop again.
 
-To look for a new version yourself, go to **Settings** and choose **Look for a new version**.
+The app looks for new versions about every hour while it is open; versions 0.5.0 and 0.6.0 look only twice a day. To look yourself, go to **Settings** and choose **Look for a new version**.
 
 With an older version, or if the update fails, download the new version and install it over the old one.
 

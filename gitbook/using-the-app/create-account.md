@@ -32,4 +32,4 @@ The app follows the light or dark mode of your device. To fix one, go to **Setti
 
 ## Next step
 
-[Connect to a network](connect-to-a-network.md).
+The app enters [the global network](connect-to-a-network.md) by itself, so you can [add a contact](contacts.md) right away.

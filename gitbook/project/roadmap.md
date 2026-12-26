@@ -1,5 +1,5 @@
 ---
-description: "The Kemloop roadmap in six phases: foundations, local prototype, test network and chat, identities and trust, payments, and audited main network."
+description: "The Kemloop roadmap in phases: foundations, local prototype, open network and chat, identities and trust, payments, audited main network, and organizations."
 ---
 
 # Kemloop roadmap
@@ -14,6 +14,7 @@ The project advances in phases. Each one ends with a condition that must be met 
 | **3. Identities and trust** | Vouches in person, reputation and protection against spam | Planned |
 | **4. Payments and incentives** | People pay each other and nodes earn, with test tokens | Planned |
 | **5. Audit and main network** | External audits without open critical findings, then launch | Planned |
+| **6. Organizations** | A company uses its own secure zone for 2 months | Planned |
 
 ## In progress: phase 2
 
@@ -25,11 +26,12 @@ Done:
 * A node inside the Windows app, found by the devices on the same Wi-Fi.
 * A first test on real devices: an Android phone found the node of a Windows laptop by itself, and messages arrived both ways.
 * Chats between different homes, through public bridges.
+* A first test away from home: a phone on mobile data chatted through the node of a laptop at home.
 * A global network that the app enters by itself (version 0.7.0).
 
 Next:
 
-* A test of that with two real homes.
+* A test between two real homes.
 * A longer trial with more people on nodes run at home.
 * Nodes and bridges that are always on.
 * Notifications, and linked devices and recovery in the app.

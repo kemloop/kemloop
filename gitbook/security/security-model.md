@@ -22,7 +22,7 @@ This page says what Kemloop aims to protect, how, and where it falls short today
 
 ## What it does not protect
 
-* **Metadata.** Nodes can see which address sends to which, when, and roughly how much. There is a [plan](https://github.com/kemloop/kemloop/blob/main/docs/proposals/PRP-0003-metadata-privacy.md) to hide most of this step by step; none of it is built yet.
+* **Metadata.** Nodes can see which address sends to which, when, and roughly how much. There is a [plan](https://github.com/kemloop/kemloop/blob/main/docs/proposals/PRP-0003-metadata-privacy.md) to hide most of this step by step. The first step is in version 0.7.0: nodes and contacts outside your own network do not see your IP address. Hiding who writes to whom is not built yet.
 * **A device with malware.** Whoever controls your device sees what you see.
 * **An unlocked or lost device.** The app does not yet encrypt keys and history with the system's key store.
 * **A false address.** If you add the wrong person, encryption works, but with the wrong person.
