@@ -5,6 +5,7 @@ All notable changes to this repository are documented here. The format follows [
 ## [Unreleased]
 
 ### Added
+- The public documentation for app 0.8.0: results of the tests of 0.7.0, a test of the marks of a message, and what to do if a message is not sent.
 - App v0.8.0: **payments and node rewards to try out in the app, with test coins that have no value** (ADR 0017). The new Wallet tab makes wallets with one touch, separate from the chat account, and pays, receives and lists payments. "My node" shows what nodes earn, and collects it in a wallet. On Windows, one button turns on the test chain, changes how many nodes the network needs, and lists the errors, which can be copied. Links to a wallet (`https://kemloop.com/pay#…`) open the app on Android.
 - `chain/x/rewards`: pays nodes from a fixed fund, with a price that rises when capacity is missing. `kemloopd init-test-chain` makes a chain with one validator, a fixed supply and 15 % of it in the fund; `kemloopd start --with-parent` ends when the program that started it does.
 - `crates/payments`: wallets, transactions signed with ML-DSA-65, and the program that keeps the test chain. `mailbox-node`: the `Chain` request (`0x0B`, spec/05 §11), which carries questions about the chain. `mailbox-v1.json` gains its two frames; nothing else in the file changed.

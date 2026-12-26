@@ -22,7 +22,7 @@ Use test messages only. Kemloop has not been independently audited.
 
 | Test | State |
 |---|---|
-| 1. Enter the network with no Wi-Fi in common | Pending |
+| 1. Enter the network with no Wi-Fi in common | Tried in part |
 | 2. Two different homes | Pending |
 | 3. Message to a device that is off | Pending |
 | 4. The computer sleeps and wakes | Pending |
@@ -32,6 +32,7 @@ Use test messages only. Kemloop has not been independently audited.
 | 8. Several days of use | Pending |
 | 9. Pay from a phone | Pending |
 | 10. Rewards for a node | Pending |
+| 11. The marks of a message | Pending |
 
 ## The tests
 
@@ -44,7 +45,7 @@ Use test messages only. Kemloop has not been independently audited.
 
 **Expected:** within a minute or so the tab says "Connected through 1 node" or more, and messages arrive both ways.
 
-**So far:** passes in the automatic tests, also through the real public bridges. Not tried on a phone. With 0.6.0, a phone on mobile data worked after it had first been on the home Wi-Fi.
+**So far:** passes in the automatic tests, also through the real public bridges. With 0.7.0, a phone on mobile data exchanged messages both ways, but its account and chat already existed. Missing: a new account on a phone that was never on the Wi-Fi of a node.
 
 ### 2. Two different homes
 
@@ -84,7 +85,7 @@ Use test messages only. Kemloop has not been independently audited.
 
 **Expected:** the new version opens with the same account and messages, and the node is on.
 
-**So far:** Android offered 0.6.0 by itself. After the update to 0.6.1 on a Windows computer, the messages were intact and the node was on. To confirm: the **Update** button on Windows, and the update to 0.7.0.
+**So far:** Android offered 0.6.0 by itself. After the update to 0.6.1, the messages were kept and the node of the computer connected again, and both devices were later updated to 0.7.0. To confirm: that Windows updates with the button and opens again by itself.
 
 ### 6. Contact link on Android
 
@@ -132,6 +133,19 @@ Use Kemloop with another person for a few days and note what fails, when, and on
 
 **So far:** passes in the automatic tests.
 
+### 11. The marks of a message
+
+Both devices need version 0.8.0.
+
+1. Turn on airplane mode on a phone, write a message and look at its [mark](../using-the-app/messages.md#follow-your-message).
+2. Turn off airplane mode and watch the mark, with Kemloop closed on the other device.
+3. Open Kemloop on the other device, and then open the chat.
+4. Repeat step 1 and wait two minutes before you turn off airplane mode.
+
+**Expected:** the mark goes from a clock to one check, two checks and two blue checks. In step 4 the app says that the message was not sent and offers to try again. Also note how long messages take to leave on mobile data: with 0.7.0 they were slow.
+
+**So far:** passes in the automatic tests.
+
 ## Tell us the result
 
 Success is useful too. Write in [GitHub Discussions](https://github.com/kemloop/kemloop/discussions), or [open an issue](https://github.com/kemloop/kemloop/issues/new/choose) if something fails, with:
@@ -149,5 +163,6 @@ Leave out addresses, keys, IP addresses and private messages: these pages are pu
 | A phone finds the node of a computer on the same Wi-Fi, and messages go both ways | 0.4.0 | Passed |
 | A phone on mobile data chats through a node at home, after being once on the home Wi-Fi | 0.6.0 | Passed, after some failed attempts that 0.6.1 corrects |
 | The node turns off, on and reconnects on Windows | 0.6.1 | Passed |
+| A phone on mobile data and a computer at home write to each other through the global network | 0.7.0 | Passed. Messages from the phone were slow to leave; 0.8.0 sends them faster |
 
 The [status report](https://github.com/kemloop/kemloop/blob/main/docs/status-report.md) has the details.
