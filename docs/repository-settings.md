@@ -5,8 +5,9 @@ Some project rules are enforced by GitHub settings rather than by files. They ar
 | Setting | Where (GitHub → Settings) | Value | Status |
 |---|---|---|---|
 | Visibility | General | Public | Done 2026-12-13 |
-| Social preview | General → Social preview | [`github-social.png`](../brand/images/github-social.png) | Pending |
-| Avatar of the `kemloop` organization | Organization → Settings → Profile | [`app-icon-512.png`](../brand/images/app-icon-512.png) | Pending |
+| Social preview | General → Social preview | [`github-social.png`](../brand/images/github-social.png) | Done 2026-12-25 |
+| Profile of the `kemloop` organization | Organization → Settings → General | Name "Kemloop", description, URL https://kemloop.com, no public email | Done 2026-12-25 |
+| Avatar of the `kemloop` organization | Organization → Settings → Profile | [`app-icon-512.png`](../brand/images/app-icon-512.png) | Done 2026-12-25 |
 | Discussions | General → Features | Enabled | Done 2026-12-13 |
 | Private vulnerability reporting | Advanced Security | Enabled | Done 2026-12-13 |
 | Dependency graph, Dependabot alerts and security updates | Advanced Security | Enabled | Done 2026-12-13 |
