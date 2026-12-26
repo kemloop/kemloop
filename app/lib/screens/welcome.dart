@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core.dart';
 import '../l10n/generated/app_localizations.dart';
+import '../theme.dart';
 
 /// First start: explains Kemloop in one paragraph and creates the account.
 class WelcomeScreen extends StatefulWidget {
@@ -47,7 +48,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Icon(Icons.forum_outlined, size: 72, color: theme.colorScheme.primary),
+                const Center(child: BrandSymbol(size: 88)),
                 const SizedBox(height: 24),
                 Text(
                   l.welcomeTitle,
@@ -59,7 +60,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                 const SizedBox(height: 16),
                 Text(
                   l.welcomeTestNotice,
-                  style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.error),
+                  style: theme.textTheme.bodyMedium?.copyWith(color: BrandColors.warning),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 32),

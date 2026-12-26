@@ -9,6 +9,7 @@ import 'l10n/generated/app_localizations.dart';
 import 'screens/home.dart';
 import 'screens/welcome.dart';
 import 'settings.dart';
+import 'theme.dart';
 
 /// The Kemloop app: the welcome screen until an account exists, then home.
 class KemloopApp extends StatefulWidget {
@@ -78,12 +79,7 @@ class _KemloopAppState extends State<KemloopApp> {
           ...GlobalMaterialLocalizations.delegates,
         ],
         supportedLocales: AppLocalizations.supportedLocales,
-        theme: ThemeData(colorSchemeSeed: const Color(0xFF1B6E6A), useMaterial3: true),
-        darkTheme: ThemeData(
-          colorSchemeSeed: const Color(0xFF1B6E6A),
-          brightness: Brightness.dark,
-          useMaterial3: true,
-        ),
+        theme: brandTheme(),
         // The chosen size never makes text smaller than the phone's own setting.
         builder: (context, child) {
           final media = MediaQuery.of(context);

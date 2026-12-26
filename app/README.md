@@ -13,7 +13,7 @@ Package name: **`com.kemloop.app`** (fixed forever once on Google Play). `minSdk
 - **My code**: the account's QR code and contact link (share or copy), and the security code (identity key fingerprint) to compare in person.
 - **Settings**: text size (normal, large, largest; never smaller than the phone's own setting), network, my code, version.
 
-The look follows [docs/brand.md](../docs/brand.md). The current teal theme and launcher icon are placeholders from before that guide and are still to be replaced.
+The look follows [docs/brand.md](../docs/brand.md): colors and text styles in `lib/theme.dart`, icons in `lib/brand_icons.dart`, fonts in `assets/fonts/`. Always dark.
 
 Not yet: notifications while the app is closed (it reads messages only while open), group chats in the app, copies of sent messages on the account's other devices, scanning QR codes inside the app (an F-Droid-compatible scanner), keys wrapped by the Android Keystore, Money and My Roots (phases 3–4).
 

@@ -5,7 +5,8 @@ All notable changes to this repository are documented here. The format follows [
 ## [Unreleased]
 
 ### Added
-- Brand guide (`docs/brand.md`) with the logos, icons, images and design tokens in `brand/`: colors, typography, components, icons, images, voice, how to use them and the mapping to the Flutter theme. The website plan now points to it. The app does not use it yet.
+- Brand guide (`docs/brand.md`) with the logos, icons, images and design tokens in `brand/`: colors, typography, components, icons, images, voice, how to use them and the mapping to the Flutter theme. The website plan now points to it.
+- The app takes that identity: always dark, black and orange with light blue as second accent, Plus Jakarta Sans and IBM Plex Mono bundled, Lucide icons, and the new launcher icon on Android (adaptive and monochrome) and Windows.
 - Local test on one Wi-Fi: `scripts/local-nodes/` runs mailbox nodes on a Windows computer, shows what they do as it happens, and serves a page (English and Spanish) from which phones go to the app download and copy the node addresses. Guide in `docs/local-test.md`; new CI job "Local nodes on Windows", which publishes the `kemloop-local-nodes-windows` ZIP file. Mailbox nodes log requests at `debug` level without contents.
 - The app for Windows 10 and later (part of #46): the same Flutter app and Rust core, with an installer that needs no administrator (`app/windows/installer.iss`). The `app-release` workflow builds it, installs it and checks that it opens. It is not signed yet, so Windows warns before running it.
 - Workflow `app-release.yml`: builds the optimized APK for phones (arm64 and armv7) and the Windows installer, and, started by hand on `main`, signs the APK with the test key and drafts a GitHub release for the download buttons of the website (docs/android-release-plan.md §7). Without the test key, the release has only the Windows installer, and a later run on the same commit adds the APK.

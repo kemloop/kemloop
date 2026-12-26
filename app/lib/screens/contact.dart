@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../brand_icons.dart';
 import '../core.dart';
 import '../l10n/generated/app_localizations.dart';
+import '../theme.dart';
 
 /// One contact: name, address, rename and remove. Pops with `true` when removed.
 class ContactScreen extends StatefulWidget {
@@ -52,7 +54,11 @@ class _ContactScreenState extends State<ContactScreen> {
         content: Text(l.removeContactQuestion(_contact.name)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l.cancel)),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(l.remove)),
+          FilledButton(
+            style: destructiveButtonStyle(),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l.remove),
+          ),
         ],
       ),
     );
@@ -69,18 +75,14 @@ class _ContactScreenState extends State<ContactScreen> {
       appBar: AppBar(
         title: Text(_contact.name),
         actions: [
-          IconButton(icon: const Icon(Icons.edit_outlined), tooltip: l.rename, onPressed: _rename),
-          IconButton(
-            icon: const Icon(Icons.person_remove_outlined),
-            tooltip: l.remove,
-            onPressed: _remove,
-          ),
+          IconButton(icon: const Icon(BrandIcons.pencil), tooltip: l.rename, onPressed: _rename),
+          IconButton(icon: const Icon(BrandIcons.userMinus), tooltip: l.remove, onPressed: _remove),
         ],
       ),
       body: ListView(
         padding: const EdgeInsets.all(24),
         children: [
-          Icon(Icons.verified_user_outlined, size: 56, color: theme.colorScheme.primary),
+          Icon(BrandIcons.shieldCheck, size: 56, color: theme.colorScheme.tertiary),
           const SizedBox(height: 16),
           Text(
             l.contactVerifyHint(_contact.name),
@@ -90,7 +92,7 @@ class _ContactScreenState extends State<ContactScreen> {
           const SizedBox(height: 24),
           SelectableText(
             _contact.address,
-            style: theme.textTheme.bodySmall,
+            style: theme.textTheme.bodyMedium?.copyWith(fontFamily: brandMono),
             textAlign: TextAlign.center,
           ),
         ],

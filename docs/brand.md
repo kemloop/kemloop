@@ -1,13 +1,13 @@
 # Brand and visual identity
 
-This guide defines how every Kemloop product looks and sounds: the Android and Windows app, the website and any new screen. Black background, one accent color (orange `#FF4500`), bold white titles, short texts. The base is the look of the project's website, [kooment.com](https://kooment.com).
+This guide defines how every Kemloop product looks and sounds: the Android and Windows app, the website and any new screen. Black background, orange `#FF4500` for actions, light blue `#4CC9F0` for information, bold white titles, short texts. The base is the look of the project's website, [kooment.com](https://kooment.com).
 
 Files: the logos and the machine-readable values are in [`brand/`](../brand/). If this page and [`brand/tokens.json`](../brand/tokens.json) differ, fix both in the same pull request.
 
 ## 1. Principles
 
 - **Black first.** The background is pure black; cards are only slightly lighter.
-- **Orange has a meaning.** It marks the main action or what is active. It is never decoration.
+- **Orange acts, light blue informs.** Orange marks the main action or what is active. Light blue marks links, people and what is verified. Neither is decoration.
 - **Clear for anyone.** Large text, common words, one step per screen.
 - **No mascot.** The symbol, the color and the typeface identify the brand.
 
@@ -34,9 +34,12 @@ There is one name for people, on the app and on the website: **Kemloop**. The we
 | `background` | `#000000` | Background of every screen |
 | `surface` | `#0E0E10` | Cards, panels, bars |
 | `surfaceRaised` | `#1A1A1D` | Secondary buttons, fields, received messages |
-| `accent` | `#FF4500` | Main action, active item, links, symbol |
+| `accent` | `#FF4500` | Main action, active item, symbol |
 | `accentContainer` | `#331306` | Sent messages, selected option |
 | `accentOnLight` | `#C23400` | Orange text on white: paper and documents |
+| `info` | `#4CC9F0` | Second accent: links, contacts' initials, verified, the field being edited |
+| `infoContainer` | `#06242E` | Background behind `info` |
+| `infoOnLight` | `#006C8C` | Light blue text on white: paper and documents |
 | `text` | `#FFFFFF` | Titles and main text |
 | `textSoft` | `#E4E4E7` | Long text |
 | `textMuted` | `#9A9AA0` | Dates, help, details |
@@ -50,6 +53,7 @@ Rules:
 
 - **White text on orange only when large**: 19 px bold or more. Its contrast is 3.4:1, enough for large text (3:1) and not for small text (4.5:1, [WCAG 2.2](https://www.w3.org/TR/WCAG22/#contrast-minimum)).
 - **Small text on orange, such as a counter, is black** (6.1:1).
+- **`info` is never a button background.** It reads well at any size on black (10.9:1), but the action is always orange.
 - **Color is never the only sign of a state.** Add an icon and a word.
 - **One orange action per screen.** The others are dark buttons.
 - **QR codes are black on white**, so that any camera reads them.
@@ -109,9 +113,13 @@ Flat: layers are separated by tone and thin borders, without shadows or gradient
 | Turn on or off | `power` | Download | `download` |
 | Online | `wifi` | Settings | `settings` |
 | Offline | `wifi-off` | About | `info` |
+| Back | `arrow-left` | Paste | `clipboard-paste` |
+| Several people | `users` | Remove contact | `user-minus` |
+| Edit | `pencil` | Connecting | `refresh-cw` |
+| Network | `network` | | |
 
 - Size: 24 px; 20 px next to text; 32 px on an empty screen. The touch target stays at 48 px.
-- Color: `text`, or `textMuted` when inactive. `accent` only for the active item. State colors only for states.
+- Color: `text`, or `textMuted` when inactive. `accent` only for the active item, `info` for verified. State colors only for states.
 - Put a word next to the icon. An icon alone is fine for send, back and search, with a label for screen readers.
 - Need another one? Take it from Lucide and add it here. Do not mix icon families or use emoji as icons.
 
@@ -164,7 +172,7 @@ Friendly and direct; in Spanish, address the user as "tú". Use words that someo
 
 ## 10. Flutter mapping
 
-For the app's `ThemeData` (Material 3, `Brightness.dark`), set the roles by hand. Do not use `colorSchemeSeed`: it generates other tones.
+The app's theme is [`app/lib/theme.dart`](../app/lib/theme.dart) (Material 3, `Brightness.dark`), with the roles set by hand; a test compares its colors with `tokens.json`. Take colors from `Theme.of(context)`, and icons from [`app/lib/brand_icons.dart`](../app/lib/brand_icons.dart). Do not use `colorSchemeSeed`: it generates other tones.
 
 | `ColorScheme` role | Token |
 |---|---|
@@ -173,20 +181,20 @@ For the app's `ThemeData` (Material 3, `Brightness.dark`), set the roles by hand
 | `surfaceContainerHigh`, `surfaceContainerHighest` | `surfaceRaised` |
 | `primary` / `onPrimary` | `accent` / `text` (large text only) |
 | `primaryContainer` / `onPrimaryContainer` | `accentContainer` / `text` |
+| `secondaryContainer` / `onSecondaryContainer` | `accentContainer` / `text` |
+| `tertiary` / `onTertiary` | `info` / `background` |
+| `tertiaryContainer` / `onTertiaryContainer` | `infoContainer` / `info` |
 | `secondary` / `onSecondary` | `surfaceRaised` / `text` |
 | `onSurface` / `onSurfaceVariant` | `text` / `textMuted` |
 | `outlineVariant` / `outline` | `border` / `borderStrong` |
 | `error` / `onError` | `error` / `#000000` |
 
-`success` and `warning` have no Material role: use a `ThemeExtension`. Set the badge theme to `accent` with black text.
+`success` and `warning` have no Material role: use `BrandColors`. In the text theme, `headlineMedium` is `title`, `titleLarge` is `heading` (also the title of a top bar), `bodyLarge` is `body`, `labelLarge` is `label`, `bodySmall` is `caption`, and `bodyMedium` is secondary text at 14 px, weight 400.
 
 ## 11. Current state (2026-12-26)
 
-| Element | Website (today at kooment.com) | App 0.2.0 |
-|---|---|---|
-| Colors | Follows the guide | Teal `#1B6E6A`: replace |
-| Name and logo | Symbol follows the guide; the name says kooment: change to kemloop, and move the site to kemloop.com | Placeholder icon: replace |
-| Icons | Lucide | Material Icons: replace with the set in section 6 |
-| Typeface | Follows the guide; technical data still shows the system's monospace font | System font: bundle both fonts |
-| Appearance | Dark | Follows the system: make it always dark |
-| Sizes | Some text at 10 and 11 px and buttons at 16 px: raise to 12 and 19 px | Buttons to 19 px |
+The app follows this guide from the version after 0.2.0. The website still has to:
+
+- change the name kooment to kemloop, and move to kemloop.com;
+- show technical data in IBM Plex Mono instead of the system's monospace font;
+- raise text at 10 and 11 px to 12 px, and buttons at 16 px to 19 px.
