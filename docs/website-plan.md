@@ -13,6 +13,7 @@ Facts marked **[V]** were verified on 2026-12-13 in the AI Studio documentation 
 The path of a new user: **download → install → create the account in the app → chat**. Accounts are not created on the web.
 
 - **`/` ([`index.html`](../site/index.html))** has the downloads.
+- **`/how` ([`how.html`](../site/how.html))** explains the whole system with one diagram for people without technical knowledge: what works today (app, bridge, nodes) apart from what is planned (chain, payments, mini node). Move a part to "Works today" only when people can use it. The front page links to it from the foot.
 - **`/add` ([`add.html`](../site/add.html))** receives contact links (`https://kemloop.com/add#kem1…`) when the app does not open them, and helps copy the link into the app. The address goes after the `#`, so browsers never send it to the server.
 - **`/pay` ([`pay.html`](../site/pay.html))** does the same for the address of a test-coin wallet (`https://kemloop.com/pay#kem1…`, ADR 0017).
 - **[`.well-known/assetlinks.json`](../site/.well-known/assetlinks.json)** lets Android open contact links directly in the app. It lists the certificate that signs the app: add the new one there before the signing key changes, such as for Google Play.

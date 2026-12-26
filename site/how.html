@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta name="description" content="How Kemloop carries a private message, in one simple diagram: the app, the nodes, the bridge, and what comes later.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Kemloop">
+  <meta property="og:title" content="How Kemloop works">
+  <meta property="og:description" content="How Kemloop carries a private message, in one simple diagram: the app, the nodes, the bridge, and what comes later.">
+  <meta property="og:url" content="https://kemloop.com/how">
+  <meta property="og:image" content="https://kemloop.com/cover.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <title>How Kemloop works</title>
+  <link rel="canonical" href="https://kemloop.com/how">
+  <link rel="icon" href="symbol.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="bar">
+    <a href="./"><picture><source srcset="logo-light.svg" media="(prefers-color-scheme: light)"><img src="logo.svg" alt="Kemloop" width="130" height="28"></picture></a>
+    <div class="langs" role="group" aria-label="Language / Idioma">
+      <button type="button" data-lang="es" lang="es" aria-label="Español" aria-pressed="false">ES</button>
+      <button type="button" data-lang="en" lang="en" aria-label="English" aria-pressed="true">EN</button>
+    </div>
+  </header>
+
+  <main class="how">
+    <h1><span data-i18n="how_title">How</span> <em data-i18n="how_title_accent">Kemloop works.</em></h1>
+    <p class="lead" data-i18n="how_lead">Your message is encrypted on your device, waits in pieces on several computers, and only the other person can open it.</p>
+
+    <section>
+      <h2 class="today" data-i18n="how_today">Works today</h2>
+      <ol class="flow">
+        <li class="box">
+          <span class="sign phone"></span>
+          <h3 data-i18n="how_you">Your app</h3>
+          <p data-i18n="how_you_text">Encrypts the message and cuts it into pieces.</p>
+        </li>
+        <li class="via">
+          <span class="sign bridge"></span>
+          <span data-i18n="how_bridge">Bridge</span>
+        </li>
+        <li class="box">
+          <span class="sign node"></span>
+          <h3 data-i18n="how_nodes">Nodes</h3>
+          <p data-i18n="how_nodes_text">People's computers. They keep the pieces for up to 72 hours and delete them once delivered.</p>
+        </li>
+        <li class="via">
+          <span class="sign bridge"></span>
+          <span data-i18n="how_bridge">Bridge</span>
+        </li>
+        <li class="box">
+          <span class="sign phone"></span>
+          <h3 data-i18n="how_them">The other person's app</h3>
+          <p data-i18n="how_them_text">Puts the pieces together and opens the message.</p>
+        </li>
+      </ol>
+      <p class="muted" data-i18n="how_bridge_text">The bridge connects people in different places over the internet. It cannot read messages either.</p>
+    </section>
+
+    <section>
+      <h2 data-i18n="how_soon">Coming later</h2>
+      <ul class="flow planned">
+        <li class="box">
+          <span class="sign payments"></span>
+          <h3 data-i18n="how_payments">Payments</h3>
+          <p data-i18n="how_payments_text">Send money to a contact from the chat.</p>
+        </li>
+        <li class="box">
+          <span class="sign chain"></span>
+          <h3 data-i18n="how_chain">Chain</h3>
+          <p data-i18n="how_chain_text">A public record of accounts, deliveries and payments. It never holds your messages.</p>
+        </li>
+        <li class="box">
+          <span class="sign mini"></span>
+          <h3 data-i18n="how_mini">Mini node</h3>
+          <p data-i18n="how_mini_text">Your phone helps the network while it charges and earns a small reward.</p>
+        </li>
+      </ul>
+      <p class="muted" data-i18n="how_soon_text">The chain runs only in our own tests. Payments and the mini node are still being designed.</p>
+    </section>
+
+    <p class="privacy" data-i18n="how_privacy">Nobody on the way can read your messages. Today the nodes can see which account writes to which.</p>
+    <p class="next"><a class="button main" href="./" data-i18n="how_download">Download Kemloop</a> <a href="https://kemloop.gitbook.io/kemloop-docs/" data-i18n="how_docs">Full documentation</a></p>
+  </main>
+</body>
+</html>
