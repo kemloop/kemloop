@@ -11,7 +11,7 @@
 
 An open, ownerless network for messages, files and payments between people, built on NIST post-quantum cryptography (ML-KEM-768, ML-DSA-65, SLH-DSA). Files travel encrypted and wait in mailboxes that expire after 72 hours; the chain stores only identities, delivery attestations and payments, never content.
 
-> **Status: phase 0 (foundations).** The encryption layer (ML-KEM-768 + HKDF-SHA256 + AES-256-GCM, crate `pq-crypto` and the `kemloop` command) is implemented and cross-checked against NIST vectors, liboqs and RustCrypto, but it has **not been independently audited**. Everything else is design. Do not use this project with real data or real money.
+> **Status: phase 2 (open network and chat), test versions.** The app for Android and Windows chats one to one through nodes on volunteers' computers. The chain is a local prototype, and there are no real payments. Nothing here has been **independently audited**: do not use this project with real data or real money. What is done and what is missing in each phase: [docs/milestones.md](docs/milestones.md).
 
 ## Documentation: where to start
 
@@ -23,7 +23,7 @@ New here? The user and node guides, with an overview of the project, are at [kem
 | 2 | [docs/deployment-and-gaps.md](docs/deployment-and-gaps.md) | Resources needed to deploy the first version, and what is missing for a complete, scalable and secure network |
 | 3 | [docs/adr/](docs/adr/) | Technical decisions with their alternatives (chain, chat, cryptography, license, hashing) |
 | 4 | [docs/open-decisions.md](docs/open-decisions.md) | What still has to be decided, and in which phase |
-| 5 | [docs/milestones.md](docs/milestones.md) | Tasks for each phase, ready to be loaded as issues |
+| 5 | [docs/milestones.md](docs/milestones.md) | What is done, what is missing and what comes next, by phase |
 | 6 | [docs/threat-model.md](docs/threat-model.md) | What is protected, from whom, and how |
 | 7 | [docs/glossary.md](docs/glossary.md) | Project terminology |
 | 8 | [spec/](spec/) | Public protocol specification (in progress) |
