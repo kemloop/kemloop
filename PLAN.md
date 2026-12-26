@@ -175,7 +175,7 @@ Deliverables:
 - `x/mailbox`: payment locked on send, payouts against retention proofs, node bond with slashing, release on collection or expiry.
 - Money screen: one balance, "Send money" from the chat, fingerprint confirmation, warnings for new contacts or unusual amounts, limits that rise with use, "recently recovered" mode.
 - Useful-work issuance, development fund with gradual vesting, tester allocation with per-device limits: genesis parameters **[O]**.
-- Payments are public (wallets, amount and time), but never the IP address or place of anyone: decided 2026-12-26. The wallet uses only the private network path and the chain holds no record per message. **Proposed:** the wallet has a key apart from the chat account ([PRP-0003](docs/proposals/PRP-0003-metadata-privacy.md) §5).
+- Payments are public (wallets, amount and time), but never the IP address or place of anyone: decided 2026-12-26. The wallet uses only the private network path and the chain holds no record per message. Wallets have keys apart from the chat account, and a user makes as many as they want with one tap ([PRP-0003](docs/proposals/PRP-0003-metadata-privacy.md) §5).
 - Economic simulation v2 with real testnet data.
 - API for businesses and bots v0 (scoped keys, signed webhooks) — may move to phase 5.
 - **Proposed:** encrypted vault (PRP-0001): spec, `x/storage` sharing code with `x/mailbox`, testnet prototype; compare first with existing storage networks. Paid launch with mainnet (phase 5).

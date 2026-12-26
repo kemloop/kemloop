@@ -25,4 +25,5 @@
 | **Secure zone** | Closed group of an organization that only accounts with its credential can join |
 | **SLH-DSA** | Hash-based post-quantum signature, NIST standard FIPS 205; used for long-lived items (releases, genesis) |
 | **Vouch** | ML-DSA signature by one person over another's identity, made face to face with a QR code |
+| **Wallet** | Planned: a key that holds money, apart from the chat account. A person can have several (PRP-0003 §5) |
 | **X25519MLKEM768** | Hybrid (classical + post-quantum) key exchange for the node-to-node channel |

@@ -1,7 +1,7 @@
 # PRP-0003: Privacy of who, with whom and from where
 
 - Author: project lead (goal), maintainers (write-up)
-- Status: steps 1 to 4 accepted into the plan (2026-12-26), with step 4 as a function the user turns on; public payments decided (§5). The wallet apart from the chat account (§5) is still proposed
+- Status: steps 1 to 4 accepted into the plan (2026-12-26), with step 4 as a function the user turns on; public payments, and wallets apart from the chat account, decided (§5)
 - Type: protocol
 - Target: steps 1 and 2 in phase 2, before the network is offered to the general public; step 3 in phases 2 and 3; payments in phase 4 (see [PLAN.md](../../PLAN.md) §4)
 
@@ -109,21 +109,36 @@ A payment needs nothing from the person who receives it: the chain changes the b
 
 **Gate:** a test in which the payer controls the node that the receiver asks, sends payments with every kind of note, and learns neither an IP address nor whether the receiver is online.
 
-#### The wallet is not the chat account (proposed)
+#### Wallets are not the chat account
+
+**Decided by the project lead on 2026-12-26:** wallets are separate from the chat, and a user can make as many as they want, each with one tap, and change from one to another.
 
 Today the Kemloop identity **is** the chain account, with the same key and address ([spec/01](../../spec/01-identities-and-addresses.md) §2). With public payments, every contact, and anyone who sees a contact code, could read a person's balance and history. No payments exist yet, so this can change without a migration:
 
-- **The wallet has its own key**, made separately and kept in the same backup. Nothing public links it to the chat address.
+- **Each wallet has its own key.** All of them derive from one wallet secret, which is not the secret of the chat account and is kept in the same backup, so a new wallet needs no new backup **[A]**. Without that secret, nobody can tell that two wallets come from it, or link them to the chat address.
+- **One tap makes a wallet, on the device.** Nothing is sent or registered. The chain first knows the wallet when it receives money, and never who made it.
 - **The contact code never holds the wallet address**, and the payment code never holds the chat address.
 - **Paying a contact:** the app asks for the wallet address inside the encrypted chat, and the other person **accepts once for each contact**. The app says what it means: "This person will be able to see the balance and the payments of this wallet." Without that yes, nothing is sent, and the payer sees only that there is no answer yet.
-- **More than one wallet.** A person can make another one for sales or for strangers. Moving money between their own wallets links them in public, and the app says so.
+- **Each wallet asks for its balance on its own**, over separate connections and at different times, also when a backup is restored. Asking for all of them together would show a node that they belong to one person.
 - **Fees.** Registering a chat identity (`x/identity`) must not be paid from the wallet, because that would link the two for ever. Who pays instead is open **[O]**.
 
-The person who is paid by a contact still shows that wallet to the contact, and the contact can tell others. Public payments make this unavoidable.
+What several wallets separate, and what they do not:
+
+| Action | Does it leave a public trace between the wallets? |
+|---|---|
+| Make a new wallet | No |
+| Use one for sales, another for friends, each paid by different people | No, if no money moves between them |
+| Restore the wallets on another phone | No |
+| **Move money from one own wallet to another** | **Yes, for ever**: the chain shows the payment, its amount and its time. Going through a third wallet only makes the chain of payments longer |
+| Empty one wallet into another | Yes, and it suggests that both belong to one person |
+
+So a person can start again with a new wallet without a trace, but cannot carry the old money there without one. The app says so before a transfer between own wallets. Hiding that link needs private payments, which were not chosen.
+
+A contact who pays or is paid still knows whose wallet it is, and can tell others. Public payments make this unavoidable.
 
 #### Alternatives considered for payments
 
-- **A new address for each payment.** Hides who is paid, until the money is spent together. Possible later as an option: more than one wallet already allows a part of it.
+- **A new address for each payment.** Hides who is paid, until the money is spent together. Possible later as an option: more than one wallet allows a part of it now.
 - **Private pool with zero-knowledge proofs.** Would hide wallets and amounts. We found none in production that is post-quantum. Zcash's project for one, Epoch, aims at production-ready cryptography at the end of 2027 **[V]** 2026-12-26 ([report](https://www.kucoin.com/blog/shielded-labs-epoch-zcash-quantum-resistant-privacy-pool)). The maintainers had recommended this as the goal; the project lead chose public payments.
 
 ## Order and gates

@@ -71,7 +71,7 @@ Progress and what is open are summarised in [status-report.md](status-report.md)
 - [ ] Money screen with payment protections
 - [ ] Issuance and genesis parameters (test tokens)
 - [x] Payment privacy decision: public payments, without the IP address or place of anyone ([PRP-0003](proposals/PRP-0003-metadata-privacy.md) §5)
-- [ ] Wallet that uses only the private network path, with a key apart from the chat account (proposed); no chain record per message; test of a payer who wants to locate the receiver
+- [ ] Wallets apart from the chat account, as many as the user wants and each made with one tap, that use only the private network path; no chain record per message; test of a payer who wants to locate the receiver
 - [ ] Economic simulation v2 with real data
 - [ ] Business and bot API v0
 - [ ] Encrypted vault prototype on testnet (proposed, PRP-0001; compare with existing storage networks first)
