@@ -86,9 +86,10 @@ summary { display: flex; justify-content: space-between; align-items: center; ga
 summary::-webkit-details-marker { display: none; }
 summary::after { content: ''; flex: none; width: .5rem; height: .5rem; margin-right: .25rem; border: solid var(--muted); border-width: 0 2px 2px 0; transform: translateY(-25%) rotate(45deg); }
 [open] > summary::after { transform: translateY(25%) rotate(225deg); }
-.qr { display: flex; align-items: center; gap: 1.25rem; margin: 0; padding-top: 1.25rem; border-top: 1px solid var(--border); color: var(--text); font-weight: 600; }
+.qr { display: flex; align-items: center; gap: 1rem; margin: 2rem 0 0; color: var(--muted); font-size: .875rem; }
+.qr figcaption { max-width: 12rem; }
 .qr img { border-radius: 8px; }
-.stores { padding-top: 1.25rem; border-top: 1px solid var(--border); }
+.card > .stores { margin-top: -1rem; }
 dl { margin: 0; }
 dt { font-weight: 600; }
 dd { margin: 0 0 .75rem; }
