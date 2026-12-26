@@ -4,7 +4,7 @@ description: "Help test Kemloop on real phones and computers: tests still pendin
 
 # Help test Kemloop
 
-Automatic tests run on every change, but they do not replace real phones, routers and people. This page lists what still has to be tried with the published app, **0.8.0**, and the last known result.
+Automatic tests run on every change, but they do not replace real phones, routers and people. This page lists what still has to be tried with the published app, **0.8.1**, and the last known result.
 
 Last updated: 26 December 2026.
 
