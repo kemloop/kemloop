@@ -110,7 +110,7 @@ abstract class AppLocalizations {
   /// No description provided for @welcomeBody.
   ///
   /// In en, this message translates to:
-  /// **'Private chats with your family, protected with post-quantum encryption. Your keys stay on this phone: no phone number or email is needed.'**
+  /// **'Private chats with your family, protected with post-quantum encryption. Your keys stay on this device: no phone number or email is needed.'**
   String get welcomeBody;
 
   /// No description provided for @welcomeTestNotice.

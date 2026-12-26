@@ -91,6 +91,31 @@ Package name: `com.kemloop.app` **[O]**. It cannot change after the first Play r
 3. Check the signing certificate fingerprint (`apksigner verify --print-certs kemloop.apk`) against the one published on the website.
 4. Advanced: rebuild from the tagged commit and compare with `diffoscope` (signature block excluded).
 
+## 7. Test versions on the website
+
+Before the first final release, the website offers **test versions**. They are optimized builds (not the debug APK of the `ci` workflow), signed with a **test key** that is separate from the release key and the upload key.
+
+A phone only updates an app when the new version has the same signing key. So test versions update each other, but moving from a test version to the final app, or from a CI debug build to a test version, requires uninstalling first, which deletes the account on that phone.
+
+### Test key, once
+
+The project lead creates it on their own computer, with a long password:
+
+```sh
+keytool -genkeypair -keystore kemloop-test.p12 -storetype PKCS12 -alias test \
+  -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Kemloop test"
+base64 -w0 kemloop-test.p12 > kemloop-test.txt
+```
+
+Then, in the repository's Settings → Secrets and variables → Actions, save the content of `kemloop-test.txt` as `ANDROID_TEST_KEYSTORE_BASE64` and the password as `ANDROID_TEST_KEYSTORE_PASSWORD`. Keep a backup of the `.p12` file and the password, delete the `.txt` file, and never commit any of them.
+
+### Each test version
+
+1. Raise `version` in `app/pubspec.yaml`: both the version and the number after `+`.
+2. On `main`, run the `app-release` workflow (Actions → app-release → Run workflow). It builds, signs, and leaves a **draft** release with the APK, the Windows installer, their SHA-256 and the certificate's SHA-256. If the test key secrets are not set yet, the draft has only the Windows installer; once they are, run the workflow again on the same commit to add the APK.
+3. Install the draft's APK on a real phone and send a message. The project lead can skip this step for a version meant to try the download itself.
+4. Publish the draft. The website offers it from that moment.
+
 ## Sources
 
 - Testing requirements for new personal accounts: https://support.google.com/googleplay/android-developer/answer/14151465

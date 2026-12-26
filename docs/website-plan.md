@@ -6,6 +6,18 @@ Facts marked **[V]** were verified on 2026-12-13 in the AI Studio documentation 
 
 ---
 
+## 0. Where the downloads are
+
+The download buttons are on **kooment.com**, the project lead's website made with Google AI Studio (decision log, 2026-12-25). The rest of this document is the earlier plan for a separate kemloop.com site.
+
+The path of a new user: **download → install → create the account in the app → chat**. Accounts are not created on the web.
+
+- **Two buttons, Android and Windows**, with the one for the visitor's device highlighted.
+- **Which files they offer:** the newest published release of this repository whose tag starts with `app-v`, read from `https://api.github.com/repos/kemloop/kemloop/releases` (`releases/latest` skips pre-releases). Android is the asset ending in `.apk`; Windows, the one ending in `-windows.exe`. Without a release, the buttons say "Coming soon".
+- **Entering the web with a code** (planned): the browser becomes a linked device of the account ([ADR 0009](adr/0009-device-keys.md)). It needs a scanner in the app, the Rust core compiled for browsers, and nodes that browsers can reach (they only speak QUIC today).
+
+---
+
 ## 1. Goals
 
 1. Explain Kemloop in plain language to non-technical people (families, older adults).

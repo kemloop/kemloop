@@ -17,7 +17,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get welcomeBody =>
-      'Chats privados con tu familia, protegidos con cifrado poscuántico. Tus claves quedan en este teléfono: no hace falta número de teléfono ni correo.';
+      'Chats privados con tu familia, protegidos con cifrado poscuántico. Tus claves quedan en este dispositivo: no hace falta número de teléfono ni correo.';
 
   @override
   String get welcomeTestNotice =>

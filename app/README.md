@@ -51,9 +51,13 @@ flutter build apk --debug          # build/app/outputs/flutter-apk/app-debug.apk
 
 After changing `rust/src/api/`, regenerate the bindings with `flutter_rust_bridge_codegen generate` (version 2.13.0) and run `cargo fmt --all`; after changing an `.arb` file, run `flutter gen-l10n`. CI fails if either is out of date.
 
+## Windows
+
+`flutter build windows --release` on Windows builds the app, and [`windows/installer.iss`](windows/installer.iss) (Inno Setup 6) packs it in an installer for the current user. The `app-release` workflow does both, installs the result and checks that the app opens. The account is in `%APPDATA%\Kemloop\Kemloop\account`; uninstalling keeps it. Contact links do not open the Windows app yet: paste them in the add screen. The installer is not signed yet, so Windows SmartScreen warns before running it.
+
 ## Test APK
 
-Every CI run builds a debug APK and publishes it as the `kemloop-test-apk` artifact of the "Android app" job, with its SHA-256. It is signed with the CI runner's temporary debug key, so installing a newer test build may require uninstalling the previous one (which deletes the test account). Signed release builds, Google Play and F-Droid come with issue #42.
+Every CI run builds a debug APK and publishes it as the `kemloop-test-apk` artifact of the "Android app" job, with its SHA-256. It is signed with the CI runner's temporary debug key, so installing a newer test build may require uninstalling the previous one (which deletes the test account). Signed test versions for the website are made by the `app-release` workflow ([android-release-plan.md](../docs/android-release-plan.md) §7). Reproducible builds, Google Play and F-Droid come with issue #42.
 
 ## Storage and security
 
