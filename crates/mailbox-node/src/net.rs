@@ -83,10 +83,34 @@ pub fn split_peer(addr: &Multiaddr) -> Option<(PeerId, Multiaddr)> {
     }
 }
 
+/// Whether an address is on this computer (`/ip4/127.0.0.1/…`).
+pub(crate) fn is_loopback(addr: &Multiaddr) -> bool {
+    match addr.iter().next() {
+        Some(Protocol::Ip4(ip)) => ip.is_loopback(),
+        Some(Protocol::Ip6(ip)) => ip.is_loopback(),
+        _ => false,
+    }
+}
+
+/// Whether a peer announces, through identify, that it is a node.
+pub(crate) fn is_node(info: &identify::Info) -> bool {
+    info.protocols.contains(&KAD_PROTOCOL)
+}
+
 /// Adds the addresses a peer announces through identify to Kademlia, if it is a node.
-pub(crate) fn learn(swarm: &mut Swarm<Behaviour>, peer: PeerId, info: &identify::Info) {
-    if info.protocols.contains(&KAD_PROTOCOL) {
+/// A node that listens on every interface also announces its loopback address, which
+/// is only of use when the peer is on this computer (`same_computer`).
+pub(crate) fn learn(
+    swarm: &mut Swarm<Behaviour>,
+    peer: PeerId,
+    info: &identify::Info,
+    same_computer: bool,
+) {
+    if is_node(info) {
         for a in &info.listen_addrs {
+            if is_loopback(a) && !same_computer {
+                continue;
+            }
             swarm.behaviour_mut().kad.add_address(&peer, a.clone());
         }
     }

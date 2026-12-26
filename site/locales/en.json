@@ -15,7 +15,7 @@
   "install_android": "open the downloaded file. If your phone asks, allow your browser to install apps.",
   "install_windows": "open the downloaded file. The test version is not signed yet, so Windows warns you: choose \"More info\" and then \"Run anyway\".",
   "network_title": "What do I need to send messages?",
-  "network": "There is no public network yet. The app needs the address of a node, which you enter in Settings › Network. If someone invited you to a test, ask them for it.",
+  "network": "There is no public network yet. On a Windows computer, open My node in the app and press Turn on my node (version 0.3.0 or later). Phones on the same Wi-Fi find it by themselves.",
   "verify_title": "How do I check my download?",
   "verify": "The SHA-256 code of your file must be the same as the one here:",
   "source": "Source code",

@@ -2,6 +2,8 @@
 
 Try Kemloop's chat without any server: a Windows computer runs three mailbox nodes, and two Android phones on the same Wi-Fi use them. It costs nothing, and messages do not leave your network.
 
+> **There is a quicker way.** Since version 0.3.0 the desktop app has its own node, and phones find it by themselves: press **Turn on my node** ([ADR 0012](adr/0012-node-in-the-app.md)). This guide is for watching what several nodes do.
+
 > **Test version, not audited.** Do not send anything important.
 
 ## What you need

@@ -15,7 +15,7 @@
   "install_android": "abre el archivo descargado. Si tu teléfono lo pide, permite que el navegador instale apps.",
   "install_windows": "abre el archivo descargado. La versión de prueba aún no está firmada, así que Windows te avisa: toca \"Más información\" y luego \"Ejecutar de todas formas\".",
   "network_title": "¿Qué necesito para enviar mensajes?",
-  "network": "Todavía no hay una red pública. La app necesita la dirección de un nodo, que se escribe en Ajustes › Red. Si alguien te invitó a una prueba, pídesela.",
+  "network": "Todavía no hay una red pública. En una computadora con Windows, abre Mi nodo en la app y toca Activar mi nodo (versión 0.3.0 o posterior). Los teléfonos en el mismo Wi-Fi lo encuentran solos.",
   "verify_title": "¿Cómo compruebo mi descarga?",
   "verify": "El código SHA-256 de tu archivo debe ser igual al de aquí:",
   "source": "Código fuente",
