@@ -1,1 +1,4 @@
 *.cmd text eol=crlf
+# Signed byte by byte, and keys: Git must not change their line endings on Windows.
+app/rust/tests/data/update* -text
+app/rust/keys/* -text
