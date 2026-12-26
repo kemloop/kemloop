@@ -113,6 +113,24 @@ class SettingsScreen extends StatelessWidget {
               child: Text(l.textSizePreview, style: theme.textTheme.bodyLarge),
             ),
             const Divider(),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              child: Text(l.appearance, style: theme.textTheme.titleMedium),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: SegmentedButton<ThemeMode>(
+                key: const Key('appearance'),
+                segments: [
+                  ButtonSegment(value: ThemeMode.system, label: Text(l.appearanceSystem)),
+                  ButtonSegment(value: ThemeMode.light, label: Text(l.appearanceLight)),
+                  ButtonSegment(value: ThemeMode.dark, label: Text(l.appearanceDark)),
+                ],
+                selected: {settings.themeMode},
+                onSelectionChanged: (s) => settings.themeMode = s.first,
+              ),
+            ),
+            const Divider(),
             ListTile(
               key: const Key('network'),
               leading: const Icon(BrandIcons.network),

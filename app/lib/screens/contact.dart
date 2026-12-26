@@ -55,7 +55,7 @@ class _ContactScreenState extends State<ContactScreen> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l.cancel)),
           FilledButton(
-            style: destructiveButtonStyle(),
+            style: destructiveButtonStyle(context),
             onPressed: () => Navigator.pop(context, true),
             child: Text(l.remove),
           ),

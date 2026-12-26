@@ -301,7 +301,7 @@ class NetworkBanner extends StatelessWidget {
                       ? BrandIcons.refreshCw
                       : BrandIcons.wifiOff,
                   size: 20,
-                  color: BrandColors.warning,
+                  color: BrandColors.of(context).warning,
                 ),
                 const SizedBox(width: 12),
                 Expanded(child: Text(text)),

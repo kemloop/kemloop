@@ -242,7 +242,7 @@ class _LineView extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             if (warning) ...[
-              Icon(BrandIcons.triangleAlert, color: BrandColors.warning, size: 20),
+              Icon(BrandIcons.triangleAlert, color: BrandColors.of(context).warning, size: 20),
               const SizedBox(width: 8),
             ],
             Flexible(
@@ -250,7 +250,7 @@ class _LineView extends StatelessWidget {
                 text,
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodySmall?.copyWith(
-                  color: warning ? BrandColors.warning : null,
+                  color: warning ? BrandColors.of(context).warning : null,
                 ),
               ),
             ),

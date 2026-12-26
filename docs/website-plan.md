@@ -148,7 +148,7 @@ Hard technical rules:
 - Light and dark mode following the system setting.
 - All code, comments, file names and commit messages in English.
 
-Design: calm and trustworthy, always dark. Background #000000, cards #0E0E10, single accent #FF4500, text #FFFFFF, muted text #9A9AA0, font Plus Jakarta Sans, 16px card radius, 12px button radius, generous spacing, large tap targets.
+Design: calm and trustworthy. Dark mode: background #000000, cards #0E0E10, text #FFFFFF, muted text #9A9AA0. Light mode: background #FFFFFF, cards #F6F6F7, text #0E0E10, muted text #5C5C62. Accent #FF4500 in both (orange text on white is #C23400), font Plus Jakarta Sans, 16px card radius, 12px button radius, generous spacing, large tap targets.
 
 Global elements: header with logo text "Kemloop", navigation, language switch and a "Download" button; a thin banner on every page: "Kemloop is in public testing. Do not use it for real money yet."; footer with links to GitHub (https://github.com/kemloop/kemloop), Docs, Status (https://status.kemloop.com), Privacy, Terms.
 

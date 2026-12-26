@@ -60,7 +60,9 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                 const SizedBox(height: 16),
                 Text(
                   l.welcomeTestNotice,
-                  style: theme.textTheme.bodyMedium?.copyWith(color: BrandColors.warning),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: BrandColors.of(context).warning,
+                  ),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 32),

@@ -82,7 +82,9 @@ class _KemloopAppState extends State<KemloopApp> {
           ...GlobalMaterialLocalizations.delegates,
         ],
         supportedLocales: AppLocalizations.supportedLocales,
-        theme: brandTheme(),
+        theme: brandTheme(BrandColors.light),
+        darkTheme: brandTheme(BrandColors.dark),
+        themeMode: widget.settings.themeMode,
         // The chosen size never makes text smaller than the phone's own setting.
         builder: (context, child) {
           final media = MediaQuery.of(context);

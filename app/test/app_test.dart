@@ -309,4 +309,24 @@ void main() {
     expect(find.text('Connected through 1 node'), findsWidgets);
     expect(core.connectedTo, ['laptop']);
   });
+
+  testWidgets('the appearance follows the device until one is chosen', (tester) async {
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    final store = MemoryPreferenceStore();
+    await start(tester, withAccount: true, settings: AppSettings(store));
+    Brightness shown() => Theme.of(tester.element(find.byType(Scaffold).first)).brightness;
+    expect(shown(), Brightness.dark);
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
+    await tester.pumpAndSettle();
+    expect(shown(), Brightness.light);
+
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Dark'));
+    await tester.pumpAndSettle();
+    expect(shown(), Brightness.dark);
+    expect(store.values['theme_mode'], 'dark');
+    expect(AppSettings(store).themeMode, ThemeMode.dark);
+  });
 }

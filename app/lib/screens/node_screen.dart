@@ -87,17 +87,17 @@ class _NodeScreenState extends State<NodeScreen> {
     return [
       switch (node.state) {
         NodeState.off => _StateCard(
-          color: BrandColors.textMuted,
+          color: BrandColors.of(context).textMuted,
           word: l.nodeOff,
           explanation: l.nodeOffBody,
         ),
         NodeState.starting => _StateCard(
-          color: BrandColors.warning,
+          color: BrandColors.of(context).warning,
           word: l.nodeStarting,
           explanation: l.nodeStartingBody,
         ),
         NodeState.on => _StateCard(
-          color: reachable ? BrandColors.success : BrandColors.warning,
+          color: reachable ? BrandColors.of(context).success : BrandColors.of(context).warning,
           word: l.nodeOn,
           explanation: reachable ? l.nodeOnBody : l.nodeOnAloneBody,
         ),
@@ -189,17 +189,17 @@ class _NodeScreenState extends State<NodeScreen> {
     return [
       switch (messenger.status) {
         NetworkStatus.online => _StateCard(
-          color: BrandColors.success,
+          color: BrandColors.of(context).success,
           word: l.networkOnline(messenger.nodeCount),
           explanation: l.nodeUsedBody,
         ),
         NetworkStatus.connecting => _StateCard(
-          color: BrandColors.warning,
+          color: BrandColors.of(context).warning,
           word: l.nodeSearching,
           explanation: l.nodeSearchingBody,
         ),
         NetworkStatus.noNodes || NetworkStatus.offline => _StateCard(
-          color: BrandColors.textMuted,
+          color: BrandColors.of(context).textMuted,
           word: l.nodeNotFound,
           explanation: l.nodeNotFoundBody,
         ),
@@ -295,7 +295,7 @@ class _Notice extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(BrandIcons.triangleAlert, color: BrandColors.warning),
+                Icon(BrandIcons.triangleAlert, color: BrandColors.of(context).warning),
                 const SizedBox(width: 12),
                 Expanded(child: Text(text)),
               ],

@@ -1,12 +1,12 @@
 # Brand and visual identity
 
-This guide defines how every Kemloop product looks and sounds: the Android and Windows app, the website and any new screen. Black background, orange `#FF4500` for actions, light blue `#4CC9F0` for information, bold white titles, short texts. The base is the look of the project's website, [kooment.com](https://kooment.com).
+This guide defines how every Kemloop product looks and sounds: the Android and Windows app, the website and any new screen. Black background (white in light mode), orange `#FF4500` for actions, light blue `#4CC9F0` for information, bold titles, short texts. The base is the look of the project's website, [kooment.com](https://kooment.com).
 
 Files: the logos and the machine-readable values are in [`brand/`](../brand/). If this page and [`brand/tokens.json`](../brand/tokens.json) differ, fix both in the same pull request.
 
 ## 1. Principles
 
-- **Black first.** The background is pure black; cards are only slightly lighter.
+- **Black first, and an equal light mode.** The background is pure black, or pure white in light mode; cards are only slightly different.
 - **Orange acts, light blue informs.** Orange marks the main action or what is active. Light blue marks links, people and what is verified. Neither is decoration.
 - **Clear for anyone.** Large text, common words, one step per screen.
 - **No mascot.** The symbol, the color and the typeface identify the brand.
@@ -29,35 +29,39 @@ There is one name for people, on the app and on the website: **Kemloop**. The we
 
 ## 3. Colors
 
-| Token | Value | Use |
-|---|---|---|
-| `background` | `#000000` | Background of every screen |
-| `surface` | `#0E0E10` | Cards, panels, bars |
-| `surfaceRaised` | `#1A1A1D` | Secondary buttons, fields, received messages |
-| `accent` | `#FF4500` | Main action, active item, symbol |
-| `accentContainer` | `#331306` | Sent messages, selected option |
-| `accentOnLight` | `#C23400` | Orange text on white: paper and documents |
-| `info` | `#4CC9F0` | Second accent: links, contacts' initials, verified, the field being edited |
-| `infoContainer` | `#06242E` | Background behind `info` |
-| `infoOnLight` | `#006C8C` | Light blue text on white: paper and documents |
-| `text` | `#FFFFFF` | Titles and main text |
-| `textSoft` | `#E4E4E7` | Long text |
-| `textMuted` | `#9A9AA0` | Dates, help, details |
-| `textDisabled` | `#6E6E73` | Disabled items only: 3.8:1 on `surface` |
-| `border` / `borderStrong` | white at 10 % / 15 % | Cards / buttons and fields |
-| `success` | `#34D399` | Delivered, node on |
-| `warning` | `#FBBF24` | Offline, waiting |
-| `error` | `#FF6B8A` | Something failed, destructive action |
+Every product has two modes with the same tokens. Black is the face of the brand: covers, icons and store images use the dark mode.
+
+| Token | Dark | Light | Use |
+|---|---|---|---|
+| `background` | `#000000` | `#FFFFFF` | Background of every screen |
+| `surface` | `#0E0E10` | `#F6F6F7` | Cards, panels, bars |
+| `surfaceRaised` | `#1A1A1D` | `#ECECEE` | Secondary buttons, fields, received messages |
+| `accent` | `#FF4500` | `#FF4500` | Main action, symbol |
+| `accentText` | `#FF4500` | `#C23400` | Orange text and small icons, such as the active tab |
+| `accentContainer` | `#331306` | `#FFE3D8` | Sent messages, selected option |
+| `info` | `#4CC9F0` | `#006C8C` | Second accent: links, contacts' initials, verified, the field being edited |
+| `infoContainer` | `#06242E` | `#D9F2FB` | Background behind `info` |
+| `text` | `#FFFFFF` | `#0E0E10` | Titles and main text |
+| `textSoft` | `#E4E4E7` | `#2A2A2E` | Long text |
+| `textMuted` | `#9A9AA0` | `#5C5C62` | Dates, help, details |
+| `textDisabled` | `#6E6E73` | `#8E8E94` | Disabled items only |
+| `border` / `borderStrong` | white at 10 % / 15 % | black at 10 % / 15 % | Cards / buttons and fields |
+| `success` | `#34D399` | `#0B7A4F` | Delivered, node on |
+| `warning` | `#FBBF24` | `#8A5A00` | Offline, waiting |
+| `error` | `#FF6B8A` | `#C2214A` | Something failed, destructive action |
+
+On paper and in documents, use the light column.
 
 Rules:
 
 - **White text on orange only when large**: 19 px bold or more. Its contrast is 3.4:1, enough for large text (3:1) and not for small text (4.5:1, [WCAG 2.2](https://www.w3.org/TR/WCAG22/#contrast-minimum)).
 - **Small text on orange, such as a counter, is black** (6.1:1).
-- **`info` is never a button background.** It reads well at any size on black (10.9:1), but the action is always orange.
+- **`info` is never a button background.** It reads well at any size (10.9:1 on black, 6:1 on white), but the action is always orange.
 - **Color is never the only sign of a state.** Add an icon and a word.
-- **One orange action per screen.** The others are dark buttons.
+- **One orange action per screen.** The others are gray buttons (`surfaceRaised`).
 - **QR codes are black on white**, so that any camera reads them.
-- **Apps are always dark**, also when the system uses light mode.
+- **Light and dark have the same rank.** An app follows the device, and lets the user choose one in Settings. Check every new screen in both.
+- **Do not reuse a dark value in light mode.** The dark green, yellow and pink do not reach 3:1 on white.
 
 ## 4. Typography
 
@@ -88,10 +92,10 @@ Flat: layers are separated by tone and thin borders, without shadows or gradient
 | Component | Appearance |
 |---|---|
 | Main button | `accent` background, white `button` text |
-| Secondary button | `surfaceRaised` background, `borderStrong`, white text |
+| Secondary button | `surfaceRaised` background, `borderStrong`, `text` |
 | Destructive button | `surfaceRaised` background, `error` text and border; asks for confirmation |
-| Sent message | `accentContainer`, on the right, white text |
-| Received message | `surfaceRaised`, on the left, white text |
+| Sent message | `accentContainer`, on the right, `text` |
+| Received message | `surfaceRaised`, on the left, `text` |
 | Unread counter | `accent` background, black number |
 | Node status | Colored dot, a word (On, Connecting, Off) and one line that explains it |
 
@@ -138,7 +142,7 @@ Flat: layers are separated by tone and thin borders, without shadows or gradient
 The cover and the header also have an SVG source next to the PNG.
 
 - The brand graphic is the symbol, very large and cropped, in `surfaceRaised` on black. No other illustrations are needed.
-- Screenshots are real, in dark mode and with invented names and messages. Never show a real person's chat, address or code.
+- Screenshots are real, in dark mode (add a light one when showing that mode) and with invented names and messages. Never show a real person's chat, address or code.
 - Photos, if any, show everyday people and phones, in natural light. No padlocks, hooded hackers, green code or coins.
 - Every image has alternative text.
 
@@ -159,11 +163,11 @@ Friendly and direct; in Spanish, address the user as "tú". Use words that someo
 
 ## 9. How to use it
 
-**In a new screen:** black background; one `title`; content in `surface` cards; one orange button; everything else secondary. Then check: does the text fit with the largest text size, does each state have an icon and a word, is there only one orange action?
+**In a new screen:** `background` behind everything; one `title`; content in `surface` cards; one orange button; everything else secondary. Then check: does the text fit with the largest text size, does each state have an icon and a word, is there only one orange action, does it read well in light and in dark mode?
 
-**On the website:** load both fonts from the site itself, copy the values of `tokens.json` into CSS variables, and set `cover-kemloop.png` as the sharing image.
+**On the website:** load both fonts from the site itself, copy the values of `tokens.json` into CSS variables (light and dark, following the system), and set `cover-kemloop.png` as the sharing image.
 
-**In a document or on paper:** white background, black text, the `-on-light` logo and `accentOnLight` for orange text.
+**In a document or on paper:** white background, black text, the `-on-light` logo and `accentText` of the light mode for orange text.
 
 | Do | Do not |
 |---|---|
@@ -175,14 +179,14 @@ Friendly and direct; in Spanish, address the user as "tú". Use words that someo
 
 ## 10. Flutter mapping
 
-The app's theme is [`app/lib/theme.dart`](../app/lib/theme.dart) (Material 3, `Brightness.dark`), with the roles set by hand; a test compares its colors with `tokens.json`. Take colors from `Theme.of(context)`, and icons from [`app/lib/brand_icons.dart`](../app/lib/brand_icons.dart). Do not use `colorSchemeSeed`: it generates other tones.
+The app's theme is [`app/lib/theme.dart`](../app/lib/theme.dart) (Material 3): `brandTheme(BrandColors.light)` and `brandTheme(BrandColors.dark)`, with the roles set by hand. A test compares the colors with `tokens.json` and checks the contrast of text in both modes. Take colors from `Theme.of(context)`, and icons from [`app/lib/brand_icons.dart`](../app/lib/brand_icons.dart). Do not use `colorSchemeSeed`: it generates other tones.
 
 | `ColorScheme` role | Token |
 |---|---|
 | `surface` | `background` |
 | `surfaceContainerLow`, `surfaceContainer` | `surface` |
 | `surfaceContainerHigh`, `surfaceContainerHighest` | `surfaceRaised` |
-| `primary` / `onPrimary` | `accent` / `text` (large text only) |
+| `primary` / `onPrimary` | `accent` / white (large text only) |
 | `primaryContainer` / `onPrimaryContainer` | `accentContainer` / `text` |
 | `secondaryContainer` / `onSecondaryContainer` | `accentContainer` / `text` |
 | `tertiary` / `onTertiary` | `info` / `background` |
@@ -190,9 +194,9 @@ The app's theme is [`app/lib/theme.dart`](../app/lib/theme.dart) (Material 3, `B
 | `secondary` / `onSecondary` | `surfaceRaised` / `text` |
 | `onSurface` / `onSurfaceVariant` | `text` / `textMuted` |
 | `outlineVariant` / `outline` | `border` / `borderStrong` |
-| `error` / `onError` | `error` / `#000000` |
+| `error` / `onError` | `error` / `background` |
 
-`success` and `warning` have no Material role: use `BrandColors`. In the text theme, `headlineMedium` is `title`, `titleLarge` is `heading` (also the title of a top bar), `bodyLarge` is `body`, `labelLarge` is `label`, `bodySmall` is `caption`, and `bodyMedium` is secondary text at 14 px, weight 400.
+`success` and `warning` have no Material role: use `BrandColors.of(context)`, never `BrandColors.dark` or `BrandColors.light` in a widget. In the text theme, `headlineMedium` is `title`, `titleLarge` is `heading` (also the title of a top bar), `bodyLarge` is `body`, `labelLarge` is `label`, `bodySmall` is `caption`, and `bodyMedium` is secondary text at 14 px, weight 400.
 
 ## 11. Current state (2026-12-26)
 
