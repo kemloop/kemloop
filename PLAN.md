@@ -1,6 +1,6 @@
 # Kemloop end-to-end plan: a decentralized post-quantum network for chat and payments
 
-Version 0.1 · December 13, 2026 · based on the design document "Decentralized post-quantum network for data transfer and payments" (December 12, 2026).
+Version 0.2 · December 26, 2026 (first version: December 13, 2026) · based on the design document "Decentralized post-quantum network for data transfer and payments" (December 12, 2026).
 
 > **How to read this plan.** Items marked **[A]** are assumptions that still need confirmation. Items marked **[V]** are facts about external projects verified on 2026-12-13; they change over time and must be re-checked at the start of each phase. Items marked **[O]** are open decisions already listed in the original design document.
 
@@ -45,7 +45,7 @@ Size **[V]**: with 100 validators and 6-second blocks, ML-DSA signatures add up 
 | Consensus and chain | **CometBFT v0.40 + Cosmos SDK v0.55** | Apache-2.0 | Custom modules (see `chain/README.md`) | Native ML-DSA-65 **[V]** |
 | General signatures | ML-DSA-65: Cosmos (Go) on-chain; in Rust **RustCrypto `ml-dsa`** or **libcrux** | Apache/MIT | Crypto-agile wrapper | No Rust PQ library has an independent audit **[V]** |
 | Long-lived signatures (releases, genesis) | **SLH-DSA**: RustCrypto `slh-dsa` | Apache/MIT | Release-signing tool | libcrux and aws-lc-rs do not implement SLH-DSA **[V]** |
-| File encryption | **ML-KEM-768 + AES-256-GCM + HKDF-SHA256** (the existing encryption tool) | — | Port it into the `pq-crypto` crate | **[A]** the existing tool is in Rust or can be ported; its code has not been reviewed yet |
+| File encryption | **ML-KEM-768 + AES-256-GCM + HKDF-SHA256** | — | The `pq-crypto` crate | Done in phase 0 ([spec/02](spec/02-envelope.md)) |
 | Cross-testing of crypto | **liboqs** (Open Quantum Safe) and NIST ACVP vectors | MIT | Compatibility tests between implementations | liboqs is not recommended for production **[V]**: tests only |
 | Node-to-node channel | **rust-libp2p** over **QUIC (quinn + rustls)** with the **aws-lc-rs** provider and the **X25519MLKEM768** group | MIT / Apache / ISC | Configure the transport to require the hybrid group; disable classical Noise/TCP | rustls offers it with aws-lc-rs, not by default **[V]** |
 | Mailbox discovery | **libp2p-kad** (Kademlia) | MIT | Per-mailbox record keys | |
@@ -105,6 +105,10 @@ Lifecycle of a delivery (summary of the design document, with concrete component
 
 ## 4. Phased plan
 
+**Where the project is (2026-12-26):** phase 1 is done, phase 0 has one small item open, and phase 2 is in progress. [docs/milestones.md](docs/milestones.md) says what is done and what comes next.
+
+A part of a later phase may be tried early with coins without value. A trial does not count for the gate of its phase, and nothing has real value before the gate of phase 5.
+
 Timing assumptions **[A]**: a small team of 3 to 5 developers (Rust, Go, Flutter, one with a cryptography background) plus outside economic advice. For a single person, multiply by 3 or 4. The design document notes that QRL has taken years: this plan targets **2.5 to 4 years to a mainnet with real money**, but family chat without a token is usable from phase 2.
 
 ### Phase 0 — Foundations (1–2 months)
@@ -136,17 +140,18 @@ Deliverables:
 
 Gate: a file travels from A to B through 5 nodes, survives 2 of them going down, is deleted on collection, and the attestation lands on the chain. The formal model finds no attacks on confidentiality or authenticity.
 
-### Phase 2 — Transport on a testnet and family chat (6–9 months)
+### Phase 2 — Open network and family chat (6–9 months)
 
 **Goal:** a group of families can really chat, still without money.
 
 Deliverables:
 - Chat with **OpenMLS** (PQ suite) over mailboxes: 1:1 and groups, multiple devices per account (linked by QR).
-- Flutter app (Android first **[A]**, then iOS and desktop): Chats and Settings, invite by QR/link, key-change warning, large text.
+- Flutter app (Android and Windows first; iOS, macOS and Linux when usage justifies them): Chats and Settings, invite by QR/link, key-change warning, large text.
 - Recovery layers 1 and 2: multiple devices and passphrase backup (Argon2 + Shamir).
-- Public testnet with volunteer mailbox nodes and 3–5 seed nodes, **launched lean**: 2–3 low-cost servers running validators and mailbox nodes together, under USD 100 per month **[A]**, scaled only when measured use justifies it ([deployment-and-gaps.md](docs/deployment-and-gaps.md) §2.0). Android first; iOS and desktop later.
+- An open network of nodes on volunteers' computers, which the app enters by itself ([ADR 0016](docs/adr/0016-open-network.md)): at least three nodes in different homes, some always on. No rented servers (decided 2026-12-25); renting them is considered again only if measured use justifies it ([deployment-and-gaps.md](docs/deployment-and-gaps.md) §2.0).
+- A public test chain, at first with one validator on a computer of the project ([ADR 0015](docs/adr/0015-network-explorer.md)), and its explorer.
+- Account recovery, linked devices, groups, photos and files in the app, not only in the command line; notifications, blocking and reporting, editing and deleting own messages, and opening the app with fingerprint or face.
 - Load tests with Shadow (hundreds of simulated nodes).
-- Prometheus/Grafana dashboards for the seed nodes.
 - Content and node-operator liability policy **[O]**.
 - Privacy of who, with whom and from where ([PRP-0003](docs/proposals/PRP-0003-metadata-privacy.md), accepted 2026-12-26): bridge only, then sealed delivery before the network is offered to the general public, then two hops. In phase 3, Tor as a function the user turns on.
 
@@ -163,7 +168,10 @@ Deliverables:
 - `roots` on the phone: personalized PageRank ("gravity"), weighted blocks, decay, 1–100 score and plain-word level; only the signed level goes to `x/roots`.
 - `x/antispam`: first-contact deposit, green/yellow/red levels, burn or node fund.
 - Attack simulations on Roots and anti-spam (Mesa + NetworkX): bot farms, coordinated blocking, throwaway accounts.
-- Recovery layer 3 (guardians with a cancellable delay) as a chain module.
+- Recovery layer 3 (guardians with a cancellable delay) as a chain module, and an optional printed key.
+- "My Roots" screen, slow expiry of vouches, vouches at events, the shared task, and unanswered messages to strangers as the main spam signal.
+- Bots that say they are bots, and a setting to accept them or not.
+- Account levels 0 to 3 and rules for verifiers; voluntary deposit for more reach.
 
 Gate: simulations show that mass messaging is not profitable and that a false-blocking attack does not sink a legitimate account. The open problem of **counting blocks without revealing who blocked whom** **[O]** has at least one chosen solution (e.g. aggregate counting on the blocked user's device, or commitments with proofs).
 
@@ -176,7 +184,8 @@ Deliverables:
 - Money screen: one balance, "Send money" from the chat, fingerprint confirmation, warnings for new contacts or unusual amounts, limits that rise with use, "recently recovered" mode.
 - Reserve for node rewards (15% of all tokens, PRP-0004), issuance for validators if any, development fund with gradual vesting, tester allocation with per-device limits: genesis parameters **[O]**.
 - Payments are public (wallets, amount and time), but never the IP address or place of anyone: decided 2026-12-26. The wallet uses only the private network path and the chain holds no record per message. Wallets have keys apart from the chat account, and a user makes as many as they want with one tap ([PRP-0003](docs/proposals/PRP-0003-metadata-privacy.md) §5).
-- Economic simulation v2 with real testnet data.
+- Entry of nodes without tokens: a bond that starts small and grows, and a small starting loan.
+- Economic simulation v2 with real data from the network.
 - API for businesses and bots v0 (scoped keys, signed webhooks) — may move to phase 5.
 - **Proposed:** encrypted vault (PRP-0001): spec, `x/storage` sharing code with `x/mailbox`, testnet prototype; compare first with existing storage networks. Paid launch with mainnet (phase 5).
 - **Proposed:** mini node (PRP-0002): phones that choose to help keep extra encrypted copies of vault files while charging on Wi-Fi, and earn for what they prove. Prototype after the vault's. A test without rewards can measure phones earlier, in phase 2.
@@ -194,15 +203,24 @@ Deliverables:
 - Reproducible builds verified by two independent people; releases signed with SLH-DSA, 3 of 5 release managers.
 - Public genesis with the distribution published before launch; seed nodes with a declared cap.
 - Legal entity to steward the project (foundation or association) **[O]**.
+- Rules for changing the software, the consensus rules and the parameters: who decides, with what majority and delay. A development fund that needs several signatures.
 - Sunset clause for the initial signing control, written into the code.
 - Periodic anchoring with OpenTimestamps.
 - Liquidity: first an in-network exchange pool or direct payment in an existing currency as a bridge (routes A/B in the design); IBC bridges only once Cosmos supports relayers with ML-DSA **[V]**.
 
 Gate: no open critical audit findings; incident drill and signing-key rotation drill completed.
 
-### After phase 5 (no date)
+### Phase 6 — Organizations (no date)
 
-Business mode and bank secure zones, full commercial API, protection against someone who watches the whole network (mixnet), bridges, exchanges, the Roots "immune system".
+**Goal:** an organization uses Kemloop for its internal messages, on its own terms, and pays for it.
+
+Deliverables: business accounts, secure zones with credentials of the organization, permissions by group and person, approval by two administrators, an optional audit log that members know about, business nodes (own or hosted), a team inbox, connectors and the full commercial API. The list is in [docs/milestones.md](docs/milestones.md).
+
+Gate (proposed): one real organization uses a secure zone for 2 months, removing a member works in practice, and the business node passes an external audit.
+
+### After phase 6 (no date)
+
+Protection against someone who watches the whole network (mixnet), bridges, exchanges, the Roots "immune system".
 
 ---
 
@@ -256,12 +274,12 @@ Each step points to the document that explains it in detail. Steps are in order;
 |---|---|---|---|
 | 1 | Move the repository to the `kemloop` GitHub organization, make it public, choose the license | 0 | [GUIDELINES.md](GUIDELINES.md), [ADR 0004](docs/adr/0004-license.md) |
 | 2 | Approve ADRs 0001 (chain) and 0002 (chat); load the milestones as issues | 0 | [docs/adr/](docs/adr/), [docs/milestones.md](docs/milestones.md) |
-| 3 | Publish the website (first version: home, how it works, transparency, community) | 0 | [docs/website-plan.md](docs/website-plan.md) |
+| 3 | Publish the website (done: downloads, how it works, network explorer) | 0 | [docs/website-plan.md](docs/website-plan.md) |
 | 4 | Bring the encryption tool into `pq-crypto`; draft the specification | 0 | [spec/](spec/) |
 | 5 | Build the local prototype: packet, mailbox node, client core, chain modules, formal models | 1 | §4 above, [docs/chain-deployment.md](docs/chain-deployment.md) stages 0–1 |
-| 6 | Provision the testnet infrastructure as code | 2 | [docs/infrastructure.md](docs/infrastructure.md) |
-| 7 | Launch the public testnet | 2 | [docs/chain-deployment.md](docs/chain-deployment.md) stage 2 |
-| 8 | Release the Android app: internal → closed testing → APK + F-Droid | 2 | [docs/android-release-plan.md](docs/android-release-plan.md) |
+| 6 | Open network on volunteers' computers: three or more nodes in different homes, some always on | 2 | [ADR 0016](docs/adr/0016-open-network.md), [docs/milestones.md](docs/milestones.md) |
+| 7 | Public test chain, at first with one validator | 2 | [ADR 0015](docs/adr/0015-network-explorer.md), [docs/chain-deployment.md](docs/chain-deployment.md) stage 2 |
+| 8 | Release the app: test versions from kemloop.com (done), then Google Play closed testing and F-Droid | 2 | [docs/android-release-plan.md](docs/android-release-plan.md) |
 | 9 | Family chat in real use for 2 months (first gate) | 2 | §4 above |
 | 10 | Identity, verification, Roots and anti-spam on the testnet | 3 | §4 above |
 | 11 | Payments and incentives with test tokens (second gate) | 4 | §4 above |

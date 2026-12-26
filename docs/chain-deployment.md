@@ -49,11 +49,13 @@ What it does, step by step (to do by hand, follow the script):
    ```
 5. End-to-end: send a file A → B through mailbox nodes (`scripts/local-demo.sh`), import B's identity seed into the chain keyring, register B in `x/identity`, submit B's "collected" attestation to `x/attestations`.
 
-Left for the phase 1 gate: the same scenario with 5 mailbox nodes and 2 of them stopped, and a Docker Compose file (`testnet/localnet/`) for people who do not use Nix.
+The same scenario with 5 mailbox nodes and 2 of them stopped is the [phase 1 gate](phase1-gate.md), done. Not made: a Docker Compose file (`testnet/localnet/`) for people who do not use Nix.
 
 ---
 
-## Stage 2 — Public testnet (phase 2)
+## Stage 2 — Public testnet
+
+Not started. The project rents no servers; the first public test chain has one validator on a computer of the project ([milestones](milestones.md)). These steps are for a chain with several validators.
 
 ### 2.1 Prepare
 

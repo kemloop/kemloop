@@ -69,4 +69,4 @@ ML-KEM decapsulation does not fail on a bad ciphertext: it returns a pseudorando
 
 ## 7. Compatibility with the original encryption tool
 
-The original tool used the same algorithms (ML-KEM-768 + AES-256-GCM, key derived with HKDF-SHA256). Its byte format has not been compared yet **[A]**: once its source is in the repository, either its files are shown to match this layout, or a converter is added and its format is documented here as "legacy, read-only".
+The original tool used the same algorithms (ML-KEM-768 + AES-256-GCM, key derived with HKDF-SHA256). Its byte format was not compared with this one, and its files are **not supported**: there are none that have to be opened (decision log, 2026-12-26). An implementation MUST NOT guess: input without the `KLPE` header is rejected (§5).
