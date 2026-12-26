@@ -12,7 +12,7 @@ import 'settings.dart';
 import 'src/rust/api/update.dart' as rust;
 
 /// This version of the app: the same as `version` in pubspec.yaml (a test checks it).
-const appVersion = '0.6.0';
+const appVersion = '0.6.1';
 
 /// A newer version that can be installed on this device.
 class AppUpdate {
@@ -217,8 +217,8 @@ enum UpdateState {
   failed,
 }
 
-/// Looks for new versions when the app opens and twice a day, and installs one
-/// when the user says so.
+/// Looks for new versions when the app opens, every hour, and when the user
+/// comes back to it, and installs one when the user says so.
 class UpdateController extends ChangeNotifier with WidgetsBindingObserver {
   UpdateController(
     this._source,
@@ -228,7 +228,12 @@ class UpdateController extends ChangeNotifier with WidgetsBindingObserver {
     this.now = DateTime.now,
   });
 
-  static const _interval = Duration(hours: 12);
+  /// A computer keeps the app open for days, because its node runs in it.
+  /// GitHub answers 60 questions an hour to all the devices behind one address.
+  static const _interval = Duration(hours: 1);
+
+  /// The least time between two checks when the user goes in and out of the app.
+  static const _pause = Duration(minutes: 10);
 
   final UpdateSource _source;
   final AppSettings _settings;
@@ -264,10 +269,10 @@ class UpdateController extends ChangeNotifier with WidgetsBindingObserver {
     }
     if (!_available || _disposed) return;
     WidgetsBinding.instance.addObserver(this);
-    // Every hour, so that a check that failed is tried again soon.
-    _timer = Timer.periodic(const Duration(hours: 1), (_) => _checkIfDue());
+    // More often than the interval, so that a check that failed is tried again soon.
+    _timer = Timer.periodic(const Duration(minutes: 15), (_) => _checkIfDue(_interval));
     _notify();
-    await _checkIfDue();
+    await _checkIfDue(_interval);
   }
 
   @override
@@ -281,12 +286,12 @@ class UpdateController extends ChangeNotifier with WidgetsBindingObserver {
       if (await _source.allowed && _state == UpdateState.needsPermission) _set(UpdateState.found);
       return;
     }
-    await _checkIfDue();
+    await _checkIfDue(_pause);
   }
 
-  Future<void> _checkIfDue() async {
+  Future<void> _checkIfDue(Duration interval) async {
     final last = _checked;
-    if (!_settings.findUpdates || (last != null && now().difference(last) < _interval)) return;
+    if (!_settings.findUpdates || (last != null && now().difference(last) < interval)) return;
     await check();
   }
 

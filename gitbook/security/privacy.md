@@ -44,7 +44,7 @@ The app does not use the chain yet. When it does, identities and delivery record
 
 ## Looking for new versions
 
-From version 0.5.0, the app asks GitHub for the newest version when it opens and twice a day. GitHub sees your IP address, as any website does, and that the request comes from Kemloop. The app does not send your account, contacts or messages. You can turn this off in **Settings**, with **Tell me about new versions**.
+From version 0.5.0, the app asks GitHub for the newest version when it opens and about every hour while it is open. GitHub sees your IP address, as any website does, and that the request comes from Kemloop. The app does not send your account, contacts or messages. You can turn this off in **Settings**, with **Tell me about new versions**.
 
 ## Links and codes
 
