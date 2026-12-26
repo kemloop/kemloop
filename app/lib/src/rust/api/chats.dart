@@ -8,12 +8,13 @@ import 'contacts.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `client`, `connect`, `conversation_id`, `device_list`, `line`, `log`, `map`, `network_error`, `note_device_changes`, `open_chat`, `others`, `peer_id`, `send`, `sync`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
+// These functions are ignored because they are not marked as `pub`: `client`, `connect`, `conversation_id`, `device_list`, `line`, `log`, `map`, `network_error`, `note_device_changes`, `open_chat`, `others`, `peer_id`, `remember_home`, `send`, `sync`
+// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Network`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
 
 /// Connects to the mailbox network through `nodes` (multiaddresses ending in
-/// `/p2p/<peer id>`). With `outside`, also through this account's home node when
-/// away from it and the nodes of its contacts. Returns how many nodes it found.
+/// `/p2p/<peer id>`). With `outside`, also to the global network, for which
+/// `nodes` may be empty. Returns how many nodes it found.
 /// Replaces any earlier connection.
 Future<int> setNetwork({
   required String dir,
@@ -24,6 +25,11 @@ Future<int> setNetwork({
   nodes: nodes,
   outside: outside,
 );
+
+/// The nodes that answer now. A small network is seen whole; of a large one,
+/// some dozens.
+Future<List<NetworkNode>> networkNodes() =>
+    RustLib.instance.api.crateApiChatsNetworkNodes();
 
 /// Whether the app is connected to the network.
 bool networkReady() => RustLib.instance.api.crateApiChatsNetworkReady();
@@ -184,6 +190,43 @@ enum LineKind {
 
   /// A member linked or unlinked a device (`from` is who): check it was them.
   devicesChanged,
+}
+
+/// A node of the network, for the map the app draws. It carries no address: the
+/// app does not know where a node is, only that it answers.
+class NetworkNode {
+  /// The end of its peer id, to tell it from others.
+  final String name;
+
+  /// This device is connected to it now.
+  final bool connected;
+
+  /// It runs on this computer.
+  final bool mine;
+
+  /// It is on this device's local network.
+  final bool near;
+
+  const NetworkNode({
+    required this.name,
+    required this.connected,
+    required this.mine,
+    required this.near,
+  });
+
+  @override
+  int get hashCode =>
+      name.hashCode ^ connected.hashCode ^ mine.hashCode ^ near.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is NetworkNode &&
+          runtimeType == other.runtimeType &&
+          name == other.name &&
+          connected == other.connected &&
+          mine == other.mine &&
+          near == other.near;
 }
 
 /// What a [`sync_chats`] brought.

@@ -4,9 +4,9 @@
 //! themselves. [iroh](https://github.com/n0-computer/iroh) solves it without
 //! opening ports: a node keeps a connection to a public *bridge* (a relay) and
 //! publishes, under its own key, which bridge that is. Whoever knows the node's
-//! peer id reaches it through the bridge, and both sides then try to connect
-//! directly. When their routers do not allow it, the bridge keeps passing the
-//! traffic, which is encrypted between the two ends.
+//! peer id reaches it through the bridge, which passes the traffic, encrypted
+//! between the two ends. iroh can also connect them directly; Kemloop does not
+//! let it, so that only the bridge sees IP addresses (ADR 0015).
 //!
 //! This module presents such connections to libp2p as one more transport, next
 //! to QUIC. The address of a node on it is just `/p2p/<peer id>`: iroh and
@@ -46,6 +46,20 @@ pub struct Bridges {
     pub relays: Vec<String>,
     /// Where nodes publish which relay they use (a pkarr relay).
     pub directory: String,
+    /// The open network to join ([`crate::entry`]): clients find its nodes there
+    /// without knowing any, and nodes announce themselves in it, for anyone to
+    /// use. `None` to reach only nodes whose peer id is known.
+    pub network: Option<String>,
+}
+
+impl Bridges {
+    /// The public bridges and the global Kemloop network.
+    pub fn global() -> Self {
+        Self {
+            network: Some(crate::entry::GLOBAL.to_owned()),
+            ..Self::default()
+        }
+    }
 }
 
 impl Default for Bridges {
@@ -53,6 +67,7 @@ impl Default for Bridges {
         Self {
             relays: Vec::new(),
             directory: N0_DNS_PKARR_RELAY_PROD.to_owned(),
+            network: None,
         }
     }
 }
@@ -71,7 +86,7 @@ pub fn peer_of(addr: &Multiaddr) -> Option<PeerId> {
     }
 }
 
-fn endpoint_id(peer: &PeerId) -> Option<EndpointId> {
+pub(crate) fn endpoint_id(peer: &PeerId) -> Option<EndpointId> {
     // An Ed25519 peer id holds the public key itself.
     let key = identity::PublicKey::try_decode_protobuf(peer.as_ref().digest()).ok()?;
     EndpointId::from_bytes(&key.try_into_ed25519().ok()?.to_bytes()).ok()
@@ -166,6 +181,9 @@ pub(crate) async fn bind(
     };
     let directory: url::Url = bridges.directory.parse().map_err(io::Error::other)?;
     let mut builder = Endpoint::builder(presets::Empty)
+        // Only the bridge: a direct connection would show each end the IP
+        // address of the other.
+        .clear_ip_transports()
         .crypto_provider(Arc::new(provider))
         .secret_key(SecretKey::from_bytes(&secret))
         .relay_mode(relays)

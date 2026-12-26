@@ -1,13 +1,13 @@
 ---
-description: "Turn a Windows computer into a Kemloop node with one button, so that the phones and computers on your Wi-Fi can chat. Status, limits and fixes."
+description: "Turn a Windows computer into a Kemloop node with one button, to carry encrypted messages in the global network. What it uses, status and fixes."
 ---
 
 # Turn on your Kemloop node in the Windows app
 
-The Kemloop app for Windows includes a [mailbox node](mailbox-nodes.md). One button turns it on, and the phones and computers with Kemloop on the same Wi-Fi find it by themselves. There is nothing else to download and no address to copy.
+The Kemloop app for Windows includes a [mailbox node](mailbox-nodes.md). One button turns it on, and it joins the global network by itself. There is nothing else to download and no address to copy.
 
 {% hint style="warning" %}
-The node is a test version without an independent audit. It serves your local network, and other homes only if you allow it.
+The node is a test version without an independent audit. It carries encrypted messages for other people too, with up to 5 GB of disk and your internet connection. It serves only your own network if you turn off **Global network** in Settings.
 {% endhint %}
 
 ## Turn it on
@@ -28,13 +28,13 @@ Windows asks for permission to let other devices reach the node. Answer **Yes**.
 {% step %}
 ### Check that it says On
 
-The app shows **On** and "Phones and computers with Kemloop on this Wi-Fi find it by themselves."
+The app shows **On** and "Your node is part of the network and carries encrypted messages for you and for other people."
 {% endstep %}
 
 {% step %}
 ### Add your phones
 
-Install Kemloop on each phone and connect it to the same Wi-Fi. There is nothing to set up. On the phone, the **Node** tab shows "Connected through 1 node".
+Install Kemloop on each phone and open it. There is nothing to set up. On the phone, the **Network** tab shows how many nodes answer.
 {% endstep %}
 {% endstepper %}
 
@@ -54,17 +54,18 @@ From then on, the node starts with the app. To stop it, choose **Turn off my nod
 ## What to keep in mind
 
 * **Keep Kemloop open.** The node stops when you close the app or the computer sleeps. Waiting messages stay on the disk, for up to 72 hours.
-* **It works on your Wi-Fi, and outside only if you accept.** From version 0.6.0 the app asks whether to [chat with people in other homes](../using-the-app/connect-to-a-network.md#chat-with-people-in-other-homes). Otherwise, a phone away from home gets its messages when it is back.
-* **One node is enough to chat, but it has no spare.** If two computers on the same Wi-Fi turn on their nodes, the nodes join by themselves. [More nodes](mailbox-nodes.md#how-many-nodes-are-needed) tolerate failures.
+* **Strangers use it, and cannot see where you are.** Other people's nodes and devices reach yours through a public bridge, the only one that sees your IP address. See [who sees what](../using-the-app/connect-to-a-network.md#who-sees-what).
+* **One node is enough to chat, but it has no spare.** Nodes join by themselves. [More nodes](mailbox-nodes.md#how-many-nodes-are-needed) tolerate failures.
 * **Others on the network can notice it.** Anyone on the same Wi-Fi can find out that a computer runs a Kemloop node, but not read its messages.
 
 ## If something fails
 
 | The app says | What to do |
 |---|---|
-| "It works on this computer, but other devices cannot find it yet." | Follow the notice below that line |
+| "It works, but the devices next to this computer cannot find it directly yet." | Follow the notice below that line |
 | "Windows is not letting other devices reach your node." | Choose **Allow** and answer **Yes** to Windows |
 | "Another program on this computer is using the port that phones search on." | Close other Kemloop nodes, then turn yours off and on |
+| "It is on, and still joining the global network." | Check that the computer has internet |
 | "Could not turn on" | Check that Kemloop is not open twice, and try again |
 
 If the node is on and a phone does not find it, see [Troubleshooting](../using-the-app/troubleshooting.md). As a last resort, open **Address of the node** on the My node screen, copy the address, and paste it in **Settings › Network** on the phone.

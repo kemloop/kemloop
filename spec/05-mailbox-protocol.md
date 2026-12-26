@@ -161,7 +161,8 @@ A node in one home reaches a node in another through a public **bridge**, withou
 - **Transport.** [iroh](https://github.com/n0-computer/iroh) 1.x connections, with the ALPN `/kemloop/outside/1` and the TLS rules of §6 (X25519MLKEM768 first). Each libp2p stream is one bidirectional QUIC stream of the connection. The iroh key is the node's libp2p Ed25519 key, so the two identities are the same.
 - **Address.** `/p2p/<peer id>`, with no IP address or port.
 - **Directory.** A node publishes, signed with its key, the URL of the bridge it is connected to as a [pkarr](https://github.com/pubky/pkarr) record at the directory service. It does not publish its IP addresses. A client publishes nothing.
-- **Once connected**, the two ends exchange their IP addresses through the encrypted connection and try to connect directly. If they cannot, the traffic stays on the bridge.
+- **No direct connections (ADR 0015).** iroh runs without IP transports: the traffic stays on the bridge, and neither end learns the IP address of the other.
+- **IP addresses stay private.** A node that uses this part announces through identify only its `/p2p/<peer id>` address. Such nodes and clients connect directly (§6) only to IP addresses given by their user or found as in §8, never to one that another peer told.
 
 **Contact link.** `https://kemloop.com/add#<address>[&n=<peer id>[,<peer id>]]` names up to two nodes that the account uses. A reader ignores parts it does not know and peer ids that are not Ed25519. Everything after `#` stays out of the request that a browser sends to the website.
 
@@ -169,14 +170,36 @@ A node in one home reaches a node in another through a public **bridge**, withou
 
 **Nodes that are off.** The reference client waits at most 12 seconds for an outside node, tries again every 2 seconds for 20 seconds while none has answered, starts working 2.5 seconds after the first node answers, and leaves alone for 5 minutes a node that did not. The addresses of a node on the Wi-Fi and outside it are one attempt.
 
+## 10. Entering the open network
+
+A device that knows no node finds one without a server of the project (ADR 0015). Nodes and clients take part only when their user allowed it.
+
+A network has a name (`global`; tests use others) and **8 entry slots** per hour. A slot is a record in the directory of §9, under an Ed25519 key that anyone can derive:
+
+```text
+period = unix_time / 3600
+seed   = SHA3-256("kemloop/entry/v1" ‖ network ‖ period u64 ‖ slot u8)      (seed of the slot's key pair)
+record = pkarr packet of the slot's key, with a TXT record named _kemloop:
+         "1 " ‖ hex(node_key(32) ‖ time u64 ‖ signature(64))
+signature = Ed25519(node key, "kemloop/entry/v1" ‖ slot_public_key(32) ‖ node_key ‖ time)
+```
+
+Check: the public key of slot 0 of `global` in period 500000 is `c51715f0c60f5b2cf255686337055a5480edb46d8d6e496f3ed49c54aaad0094`.
+
+- **Offering.** Every 10 minutes, a node connected to a bridge reads the 8 slots of the current period. It refreshes the slot that holds its own entry or, if none does, takes a free one: without an entry, or with one that is not valid. If there is none it writes nothing, because the network has entries enough. It also connects to the nodes it reads.
+- **Reading.** An entry is valid if its signature verifies and its `time` is at most 30 minutes old and at most 5 minutes in the future. If the current period has none, the reader looks at the previous one. The reference client looks again every 4 seconds, for 20 seconds, until a node answers.
+- An entry is a hint, as in `Meet`: it proves that the node offered itself, not that it behaves well. The rest of the network is learned through Kademlia.
+
+**Limits of an open node.** The reference node keeps at most 4 GiB of fragments and 1 GiB of keys, certificates and inbox entries, and answers `Limit` (code 5) to what does not fit and to a peer that sends more than 1200 requests in a minute; senders go on to the next node. It accepts at most 512 incoming connections.
+
 ## Open points
 
 - **[O]** Who runs the bridges when the network is public (open decision 17).
-- **[O]** Whoever knows a node's peer id can connect to it and use it. Limits per peer come with the anti-spam work (phase 4).
+- **[O]** Anyone can use an open node, or write in the entry slots. The limits of §10 stop accidents and simple abuse, not someone with many identities; a cost for abuse comes with the anti-spam work (phase 4).
 - **[O]** Requiring X25519MLKEM768 (refusing classical-only peers) needs a hook in `libp2p-quic`; today it is preferred, not enforced.
 - **[O]** Challenge frequency, deadlines, and what a failed challenge costs (phase 4, `x/mailbox`).
 - **[O]** Who challenges: the sender's client, other nodes chosen at random, or both.
-- **[O]** Directory nodes see which accounts receive packets and when (not from whom: receipts name only the recipient). Hiding this from the nodes (for example private information retrieval, or rotating directory keys) is future work.
+- **[O]** Directory nodes see which accounts receive packets and when and from whom, because receipts name both. Hiding this from the nodes (for example private information retrieval, or rotating directory keys) is future work.
 - **[O]** When an account runs out of receive keys on all its directory nodes, senders cannot reach it until one of its devices comes online. A last-resort key that may be used more than once, as in Signal, is a possible fallback.
 - **[O]** Taking keys is free, so a stranger can drain an account's keys. Rate limits per requester, or the anti-spam deposit, will address this in phase 4.
 - **[O]** Nodes that missed a collection could delete earlier by reading collected attestations from the chain (`x/attestations`) when they come back (phase 4).

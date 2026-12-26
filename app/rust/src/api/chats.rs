@@ -13,6 +13,7 @@ use client_core::{Account, AccountError, ChatEvent, MailboxClient, Multiaddr};
 use pq_crypto::Address;
 
 use crate::api::contacts::{CoreError, ErrorCode};
+use crate::api::node::own_peer_id;
 use crate::contacts::now;
 use crate::history::{History, Kind, Thread};
 use crate::journal::{self, ActivityKind};
@@ -166,8 +167,8 @@ fn remember_home(dir: &Path) -> Result<(), CoreError> {
 }
 
 /// Connects to the mailbox network through `nodes` (multiaddresses ending in
-/// `/p2p/<peer id>`). With `outside`, also through this account's home node when
-/// away from it and the nodes of its contacts. Returns how many nodes it found.
+/// `/p2p/<peer id>`). With `outside`, also to the global network, for which
+/// `nodes` may be empty. Returns how many nodes it found.
 /// Replaces any earlier connection.
 pub fn set_network(dir: String, nodes: Vec<String>, outside: bool) -> Result<u32, CoreError> {
     let result = connect(Path::new(&dir), &nodes, outside);
@@ -193,7 +194,7 @@ fn connect(dir: &Path, nodes: &[String], outside: bool) -> Result<u32, CoreError
     if outside {
         addrs.extend(outside::addresses(dir)?);
     }
-    if addrs.is_empty() {
+    if addrs.is_empty() && !outside {
         *NETWORK.lock().map_err(CoreError::storage)? = None;
         return Err(ErrorCode::NoNetwork.into());
     }
@@ -229,12 +230,56 @@ fn connect(dir: &Path, nodes: &[String], outside: bool) -> Result<u32, CoreError
         return Err(network_error("no mailbox node answered"));
     }
     if outside {
+        let seen = RUNTIME
+            .block_on(client.outside_nodes())
+            .map_err(network_error)?;
+        let seen: Vec<String> = seen.iter().map(ToString::to_string).collect();
+        outside::remember_seen(dir, &seen)?;
         let c = client.clone();
         RUNTIME.spawn(async move { c.introduce().await });
     }
     *NETWORK.lock().map_err(CoreError::storage)? = Some(Network { client, near });
     remember_home(dir)?;
     Ok(found as u32)
+}
+
+/// A node of the network, for the map the app draws. It carries no address: the
+/// app does not know where a node is, only that it answers.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct NetworkNode {
+    /// The end of its peer id, to tell it from others.
+    pub name: String,
+    /// This device is connected to it now.
+    pub connected: bool,
+    /// It runs on this computer.
+    pub mine: bool,
+    /// It is on this device's local network.
+    pub near: bool,
+}
+
+/// The nodes that answer now. A small network is seen whole; of a large one,
+/// some dozens.
+pub fn network_nodes() -> Result<Vec<NetworkNode>, CoreError> {
+    let (client, near) = match NETWORK.lock().map_err(CoreError::storage)?.as_ref() {
+        Some(n) => (n.client.clone(), n.near.clone()),
+        None => return Err(ErrorCode::NoNetwork.into()),
+    };
+    let own = own_peer_id()?;
+    let seen = RUNTIME.block_on(client.survey()).map_err(network_error)?;
+    let mut nodes: Vec<NetworkNode> = seen
+        .into_iter()
+        .map(|n| {
+            let id = n.peer.to_string();
+            NetworkNode {
+                name: id[id.len().saturating_sub(4)..].to_uppercase(),
+                connected: n.connected,
+                mine: own.as_ref() == Some(&id),
+                near: near.contains(&id),
+            }
+        })
+        .collect();
+    nodes.sort_by_key(|n| (!n.mine, !n.near, !n.connected, n.name.clone()));
+    Ok(nodes)
 }
 
 /// Whether the app is connected to the network.
@@ -530,7 +575,7 @@ mod tests {
             ErrorCode::InvalidNode
         );
         assert_eq!(
-            set_network(d.clone(), vec![], true).unwrap_err().code,
+            set_network(d.clone(), vec![], false).unwrap_err().code,
             ErrorCode::NoNetwork
         );
         assert!(!network_ready());

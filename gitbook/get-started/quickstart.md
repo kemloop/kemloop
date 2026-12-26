@@ -1,5 +1,5 @@
 ---
-description: "Send your first post-quantum encrypted message with Kemloop: install the app, turn on a node on your Wi-Fi, add each other and chat."
+description: "Send your first post-quantum encrypted message with Kemloop: install the app on two devices, add each other and chat, from any internet connection."
 ---
 
 # Quickstart: send your first Kemloop message
@@ -9,8 +9,8 @@ This guide takes two people, or two devices, from nothing to a working chat.
 ## Before you start
 
 * Two devices with Android 8.0 or later, or Windows 10 or later.
-* A **Windows computer** to run the node that carries the messages. It can be one of the two devices.
-* All of them on the **same Wi-Fi**. Avoid guest networks, which often keep devices apart. If the other person lives somewhere else, see [Chat between homes](../using-the-app/connect-to-a-network.md#chat-with-people-in-other-homes).
+* An internet connection on each one. They can be anywhere.
+* At least one node on in the network. It is still small: if none answers, any **Windows computer** with Kemloop can be one.
 
 ## Steps
 
@@ -24,15 +24,15 @@ Follow [Download and install](install-kemloop.md).
 {% step %}
 ### Create an account on each one
 
-Open Kemloop and choose **Create my account**. It asks for no phone number, email or password.
+Open Kemloop and choose **Create my account**. It asks for no phone number, email or password. The app then enters the [global network](../using-the-app/connect-to-a-network.md) by itself.
 {% endstep %}
 
 {% step %}
-### Turn on the node
+### Turn on a node, if none answers
 
-On the Windows computer, open Kemloop, choose **My node** and then **Turn on my node**. When Windows asks for permission, answer **Yes**. If the computer is not one of the two devices, install Kemloop on it too.
+If the **Network** tab says that no node was found, use a Windows computer: open Kemloop, choose **My node** and then **Turn on my node**. When Windows asks for permission, answer **Yes**. If the computer is not one of the two devices, install Kemloop on it too.
 
-The other devices find the node by themselves. On a phone, the **Node** tab shows "Connected through 1 node". More in [Turn on your node](../run-a-node/turn-on-my-node.md).
+The other devices find the node by themselves, within a minute or so. On a phone, the **Network** tab shows "Connected through 1 node". More in [Turn on your node](../run-a-node/turn-on-my-node.md).
 {% endstep %}
 
 {% step %}
@@ -55,7 +55,7 @@ Open the contact, write a message and send it. While the other app is open, the 
 {% endstepper %}
 
 {% hint style="info" %}
-**"… has not opened Kemloop yet"** means that the other device has not been connected to this node yet. Open the app there once, wait until it is connected, and send again.
+**"… has not opened Kemloop yet"** means that the other device has not been connected to the network yet. Open the app there once, wait until it is connected, and send again.
 {% endhint %}
 
 ## Next steps

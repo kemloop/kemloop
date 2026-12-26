@@ -126,7 +126,7 @@ class _KemloopAppState extends State<KemloopApp> {
             }
             final info = snap.data;
             return info == null
-                ? WelcomeScreen(core: widget.core, onCreated: _created)
+                ? WelcomeScreen(core: widget.core, settings: widget.settings, onCreated: _created)
                 : HomeScreen(
                     core: widget.core,
                     settings: widget.settings,

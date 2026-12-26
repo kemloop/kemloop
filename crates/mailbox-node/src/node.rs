@@ -3,7 +3,7 @@
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use futures::StreamExt;
 use libp2p::multiaddr::Protocol;
@@ -13,6 +13,7 @@ use libp2p::{identify, identity, Multiaddr, PeerId};
 use tokio::sync::{mpsc, oneshot};
 use tokio::task::JoinHandle;
 
+use crate::entry::Entries;
 use crate::lan;
 use crate::mailbox::{system_clock, Clock, Limits, Mailbox};
 use crate::net::{self, BehaviourEvent, Role};
@@ -24,6 +25,12 @@ use crate::store::StoreError;
 const LAN_EVERY: Duration = Duration::from_secs(30);
 /// How often a node tries again to reach the nodes it knows in other homes.
 const OUTSIDE_EVERY: Duration = Duration::from_secs(120);
+/// How often a node of an open network refreshes its entry and looks for others.
+const ENTRY_EVERY: Duration = Duration::from_secs(600);
+/// How soon it tries again while no bridge answers.
+const ENTRY_RETRY: Duration = Duration::from_secs(2);
+/// How often expired one-time keys are swept.
+const DIRECTORY_EVERY: Duration = Duration::from_secs(3600);
 /// How many nodes of other homes a node remembers.
 const MAX_KNOWN: usize = 32;
 /// How many nodes one `Meet` request may name.
@@ -225,7 +232,16 @@ impl Node {
             ),
             None => None,
         };
-        let mut swarm = net::build_swarm(cfg.keypair, Role::Node, outside.clone());
+        let entries = match (&outside, &cfg.outside) {
+            (Some(endpoint), Some(bridges)) => Entries::new(endpoint, bridges),
+            _ => None,
+        };
+        let keypair = cfg.keypair.clone();
+        let direct = net::Direct::default();
+        let role = Role::Node {
+            max_connections: cfg.limits.max_connections,
+        };
+        let mut swarm = net::build_swarm(cfg.keypair, role, outside.clone(), &direct);
         for a in &cfg.listen {
             swarm
                 .listen_on(a.clone())
@@ -242,9 +258,11 @@ impl Node {
             let addr = outside::address(peer_id);
             swarm
                 .listen_on(addr.clone())
-                .map_err(|e| NodeError::Listen(addr, e.to_string()))?;
+                .map_err(|e| NodeError::Listen(addr.clone(), e.to_string()))?;
+            // The only address that others learn from this node.
+            swarm.add_external_address(addr);
         }
-        net::bootstrap(&mut swarm, &cfg.bootstrap);
+        net::bootstrap(&mut swarm, &direct, &cfg.bootstrap);
         let is_outside = outside.is_some();
         let mut known = Known::load(&cfg.data_dir);
 
@@ -256,18 +274,38 @@ impl Node {
         });
         let (found_tx, mut found) = mpsc::channel::<Vec<Multiaddr>>(1);
         // Ends with the node: dropping the set stops its tasks.
-        let mut lan_tasks = tokio::task::JoinSet::new();
+        let mut tasks = tokio::task::JoinSet::new();
+        if let (Some(entries), Some(endpoint)) = (entries, outside.clone()) {
+            let found_tx = found_tx.clone();
+            let clock = mailbox.clock();
+            tasks.spawn(async move {
+                loop {
+                    // An entry that nobody can reach helps nobody.
+                    if !outside::connected(&endpoint) {
+                        tokio::time::sleep(ENTRY_RETRY).await;
+                        continue;
+                    }
+                    entries.offer(&keypair, clock()).await;
+                    let nodes = entries.find(clock()).await;
+                    let nodes = nodes.into_iter().map(outside::address).collect();
+                    if found_tx.send(nodes).await.is_err() {
+                        break;
+                    }
+                    tokio::time::sleep(ENTRY_EVERY).await;
+                }
+            });
+        }
         let mut discoverable = false;
         if let (Some(lan_port), Some(port)) = (cfg.lan, port) {
             match lan::Responder::bind(lan_port).await {
                 Ok(r) => {
                     discoverable = true;
-                    lan_tasks.spawn(r.run(port, peer_id));
+                    tasks.spawn(r.run(port, peer_id));
                 }
                 // Another node on this computer answers there.
                 Err(e) => tracing::warn!(%e, lan_port, "devices will not find this node"),
             }
-            lan_tasks.spawn(async move {
+            tasks.spawn(async move {
                 loop {
                     let nodes = lan::find(lan_port, lan::FIND_WAIT).await;
                     if found_tx.send(nodes).await.is_err() {
@@ -286,7 +324,9 @@ impl Node {
         let sweep_every = cfg.sweep_every;
         let events = cfg.events;
         let task = tokio::spawn(async move {
-            let _lan_tasks = lan_tasks;
+            let _tasks = tasks;
+            let mut directory = tokio::time::interval(DIRECTORY_EVERY);
+            let mut used: HashMap<PeerId, (Instant, u32)> = HashMap::new();
             let live = || seen.lock().unwrap_or_else(PoisonError::into_inner);
             let report = |e: NodeEvent| {
                 if let Some(f) = &events {
@@ -308,6 +348,9 @@ impl Node {
                         }
                         Err(e) => tracing::error!(%e, "sweep failed"),
                     },
+                    _ = directory.tick() => if let Err(e) = mb.sweep_directory() {
+                        tracing::error!(%e, "sweep of the directory failed");
+                    },
                     Some(nodes) = found.recv() => {
                         let new: Vec<Multiaddr> = nodes
                             .into_iter()
@@ -315,7 +358,7 @@ impl Node {
                                 p != peer_id && !swarm.is_connected(&p)
                             }))
                             .collect();
-                        net::bootstrap(&mut swarm, &new);
+                        net::bootstrap(&mut swarm, &direct, &new);
                     }
                     _ = again.tick(), if is_outside => {
                         let missing: Vec<Multiaddr> = known
@@ -324,7 +367,7 @@ impl Node {
                             .filter(|p| !met.contains(p))
                             .map(|p| outside::address(*p))
                             .collect();
-                        net::bootstrap(&mut swarm, &missing);
+                        net::bootstrap(&mut swarm, &direct, &missing);
                     }
                     ev = swarm.select_next_some() => match ev {
                         SwarmEvent::Behaviour(BehaviourEvent::Mailbox(
@@ -343,14 +386,23 @@ impl Node {
                                     .filter(|p| *p != peer_id && !met.contains(p))
                                     .map(outside::address)
                                     .collect();
-                                net::bootstrap(&mut swarm, &new);
+                                net::bootstrap(&mut swarm, &direct, &new);
                             }
                             let done = match request {
                                 Request::Collected { .. } => Some(NodeEvent::PacketDelivered),
                                 Request::Notify { .. } => Some(NodeEvent::PacketStored),
                                 _ => None,
                             };
-                            let response = mb.handle(request);
+                            let minute = used.entry(peer).or_insert_with(|| (Instant::now(), 0));
+                            if minute.0.elapsed() >= Duration::from_secs(60) {
+                                *minute = (Instant::now(), 0);
+                            }
+                            minute.1 = minute.1.saturating_add(1);
+                            let response = if minute.1 > mb.limits().max_requests_per_minute {
+                                Response::error(ErrorCode::Limit, "too many requests")
+                            } else {
+                                mb.handle(request)
+                            };
                             match (&response, done) {
                                 (Response::Ok, Some(done)) => {
                                     if done == NodeEvent::PacketDelivered {
@@ -406,6 +458,7 @@ impl Node {
                         }
                         SwarmEvent::ConnectionClosed { peer_id, num_established: 0, .. } => {
                             tracing::debug!(%peer_id, "disconnected");
+                            used.remove(&peer_id);
                             let gone = live().peers.remove(&peer_id);
                             if let Some(seen) = gone.filter(|s| s.reported) {
                                 report(if seen.is_node {

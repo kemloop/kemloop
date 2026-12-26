@@ -51,7 +51,7 @@ class FakeUpdates implements UpdateSource {
 
 void main() {
   Future<AppSettings> start(WidgetTester tester, FakeUpdates updates, {FakeCore? core}) async {
-    final settings = AppSettings(MemoryPreferenceStore());
+    final settings = AppSettings(MemoryPreferenceStore())..global = true;
     await tester.pumpWidget(
       KemloopApp(
         core: core ?? FakeCore(withAccount: true),
@@ -193,7 +193,7 @@ void main() {
     TestWidgetsFlutterBinding.ensureInitialized();
     var time = DateTime(2027);
     final updates = FakeUpdates()..online = false;
-    final settings = AppSettings(MemoryPreferenceStore());
+    final settings = AppSettings(MemoryPreferenceStore())..global = true;
     final controller = UpdateController(updates, settings, now: () => time);
     addTearDown(controller.dispose);
     Future<void> resume() async {

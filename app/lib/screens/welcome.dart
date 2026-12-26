@@ -2,13 +2,20 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core.dart';
 import '../l10n/generated/app_localizations.dart';
+import '../settings.dart';
 import '../theme.dart';
 
 /// First start: explains Kemloop in one paragraph and creates the account.
 class WelcomeScreen extends StatefulWidget {
-  const WelcomeScreen({super.key, required this.core, required this.onCreated});
+  const WelcomeScreen({
+    super.key,
+    required this.core,
+    required this.settings,
+    required this.onCreated,
+  });
 
   final Core core;
+  final AppSettings settings;
   final ValueChanged<AccountInfo> onCreated;
 
   @override
@@ -25,7 +32,10 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
       _failed = false;
     });
     try {
-      widget.onCreated(await widget.core.createAccount());
+      final account = await widget.core.createAccount();
+      // The text above the button says so.
+      widget.settings.global = true;
+      widget.onCreated(account);
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -63,6 +73,13 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: BrandColors.of(context).warning,
                   ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  l.welcomeNetwork,
+                  key: const Key('welcome-network'),
+                  style: theme.textTheme.bodyMedium,
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 32),
