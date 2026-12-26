@@ -16,6 +16,7 @@ use serde_json::Value;
 use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::process::{Child, Command};
 use tokio::sync::{oneshot, Mutex as AsyncMutex, Semaphore};
+use tokio::task::JoinHandle;
 
 use crate::api::{About, Answer, Question, Rewards, MAX_QUESTION};
 use crate::client::{self, Ask, PayError};
@@ -128,7 +129,8 @@ struct Inner {
 /// The test chain of this computer. It stops when this is dropped.
 pub struct Host {
     inner: Arc<Inner>,
-    _stop: oneshot::Sender<()>,
+    stop: oneshot::Sender<()>,
+    watch: JoinHandle<()>,
 }
 
 /// Answers questions about the chain; cheap to clone.
@@ -176,14 +178,20 @@ impl Host {
         });
         let child = run(program, dir, port)?;
         let (stop, stopped) = oneshot::channel();
-        tokio::spawn(watch(
+        let watch = tokio::spawn(watch(
             inner.clone(),
             program.to_owned(),
             dir.to_owned(),
             child,
             stopped,
         ));
-        Ok(Self { inner, _stop: stop })
+        Ok(Self { inner, stop, watch })
+    }
+
+    /// Stops the chain and waits until its program has ended, at most some seconds.
+    pub async fn stop(self) {
+        drop(self.stop);
+        let _ = self.watch.await;
     }
 
     /// Answers questions about this chain.

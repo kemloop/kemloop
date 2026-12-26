@@ -42,6 +42,9 @@ struct File {
     current: u32,
     /// The chain they were first used on.
     chain: Option<String>,
+    /// The number of the one that collects the rewards of this computer's node.
+    #[serde(default)]
+    rewards: Option<u32>,
 }
 
 /// A wallet of this device.
@@ -53,6 +56,8 @@ pub struct Wallet {
     pub address: Address,
     /// It is the one in use.
     pub current: bool,
+    /// It collects the rewards of this computer's node.
+    pub rewards: bool,
 }
 
 /// The wallets of this device, in `<dir>/wallets.json`.
@@ -105,6 +110,7 @@ impl<'a> Wallets<'a> {
                     number: w.number,
                     address: w.key()?.verifying_key().address(),
                     current: w.number == self.file.current,
+                    rewards: Some(w.number) == self.file.rewards,
                 })
             })
             .collect()
@@ -129,6 +135,15 @@ impl<'a> Wallets<'a> {
             return Err(WalletError::Unknown);
         }
         self.file.current = number;
+        self.save()
+    }
+
+    /// Chooses the wallet that collects the node's rewards; `None` for no rewards.
+    pub fn set_rewards(&mut self, number: Option<u32>) -> Result<(), WalletError> {
+        if number.is_some_and(|n| !self.file.wallets.iter().any(|w| w.number == n)) {
+            return Err(WalletError::Unknown);
+        }
+        self.file.rewards = number;
         self.save()
     }
 
@@ -171,10 +186,13 @@ mod tests {
         assert_ne!(list[0].address, list[1].address);
         assert!(list[1].current && !list[0].current);
         w.choose(1).unwrap();
+        w.set_rewards(Some(2)).unwrap();
+        assert!(matches!(w.set_rewards(Some(5)), Err(WalletError::Unknown)));
         assert!(matches!(w.choose(5), Err(WalletError::Unknown)));
 
         let again = Wallets::open(dir.path()).unwrap();
         assert!(again.list().unwrap()[0].current);
+        assert!(again.list().unwrap()[1].rewards);
         assert_eq!(again.chain(), Some("c"));
         let key = again.key(&list[1].address).unwrap();
         assert_eq!(key.verifying_key().address(), list[1].address);

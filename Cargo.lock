@@ -2759,6 +2759,7 @@ dependencies = [
  "hex",
  "iroh-relay",
  "mailbox-node",
+ "payments",
  "pq-crypto",
  "ring",
  "serde",

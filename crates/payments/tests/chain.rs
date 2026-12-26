@@ -126,8 +126,7 @@ async fn pay_and_collect_rewards() {
     );
 
     // The chain goes on where it was after the app closes.
-    drop(host);
-    tokio::time::sleep(Duration::from_secs(8)).await;
+    host.stop().await;
     let host = Host::start(&program, &home).await.unwrap();
     let again = host.keeper().ready(Duration::from_secs(40)).await.unwrap();
     assert_eq!(again.chain, about.chain);

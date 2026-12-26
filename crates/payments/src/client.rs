@@ -24,6 +24,10 @@ pub enum PayError {
         /// Its description in English; may be empty.
         reason: String,
     },
+    /// The transaction was sent, but nobody said whether the chain has it. It can
+    /// still arrive: paying again could pay twice.
+    #[error("the chain did not confirm it: {0}")]
+    Unconfirmed(String),
     /// The wallet has less than the amount.
     #[error("the wallet does not have enough")]
     NotEnough,
@@ -106,9 +110,10 @@ pub async fn send(
         let tx = hex::encode(tx);
         match ask(to, Question::Submit { tx }).await {
             Ok(Answer::Done { hash }) => return Ok(hash),
-            Ok(other) => return unexpected(other),
+            Ok(_) => return Err(PayError::Unconfirmed("unexpected answer".into())),
             // Another transaction of this wallet was on its way. This one did not enter.
             Err(PayError::Refused { code, .. }) if code == WRONG_SEQUENCE && again => again = false,
+            Err(PayError::NoAnswer(why)) => return Err(PayError::Unconfirmed(why)),
             Err(e) => return Err(e),
         }
     }

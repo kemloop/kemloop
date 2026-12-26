@@ -11,6 +11,7 @@ use std::time::Duration;
 use mailbox_node::{lan, load_or_create_key, Multiaddr, Node, NodeConfig, NodeEvent};
 
 use crate::api::contacts::{CoreError, ErrorCode};
+use crate::api::test_chain;
 use crate::contacts::now;
 use crate::firewall;
 use crate::journal::{self, ActivityKind};
@@ -104,6 +105,9 @@ fn start(dir: &str, outside: bool) -> Result<(), CoreError> {
         cfg.lan = Some(lan::LAN_PORT);
         cfg.outside = outside.then(bridges);
         cfg.events = Some(Arc::new(log_event));
+        cfg.chain = Some(Arc::new(|question| {
+            Box::pin(async move { Some(test_chain::keeper()?.answer(&question).await) })
+        }));
         RUNTIME.block_on(Node::start(cfg)).map_err(node_error)
     };
     // The system frees the port a moment after a node stops. Without the wait, a
