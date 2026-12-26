@@ -63,6 +63,7 @@ class AppSettings extends ChangeNotifier {
   static const _themeModeKey = 'theme_mode';
   static const _nodesKey = 'network_nodes';
   static const _nodeOnKey = 'node_on';
+  static const _chainOnKey = 'test_chain_on';
   static const _globalKey = 'global_network';
 
   /// Up to 0.6.1: chatting outside the Wi-Fi, among people who knew each other.
@@ -89,6 +90,11 @@ class AppSettings extends ChangeNotifier {
   bool get nodeOn => _prefs.getString(_nodeOnKey) == 'true';
 
   set nodeOn(bool value) => _prefs.setString(_nodeOnKey, '$value');
+
+  /// Whether this computer's test chain starts with the app.
+  bool get chainOn => _prefs.getString(_chainOnKey) == 'true';
+
+  set chainOn(bool value) => _prefs.setString(_chainOnKey, '$value');
 
   /// Whether to use the global network, whose public bridge sees the IP address.
   /// Null until the user has read about it. Who refused the smaller step of

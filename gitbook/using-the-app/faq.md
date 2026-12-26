@@ -60,10 +60,10 @@ Yes, from version 0.7.0, from any internet connection and without setting anythi
 
 ### Is it a blockchain messenger?
 
-Messages never go on a chain. The project includes a [chain](../how-it-works/chain.md) for identities, delivery records and future payments, and the app does not use it yet.
+Messages never go on a chain. The project includes a [chain](../how-it-works/chain.md) for identities, delivery records and future payments, which the app uses only to [try out payments](test-payments.md).
 
 ## Payments
 
 ### Is there a Kemloop token or coin?
 
-No token exists and nothing is for sale. If someone offers you one, it does not come from this project. See [Payments and network economy](../project/payments.md).
+Nothing is for sale. The coins you can [try out](test-payments.md) have no value. If someone offers you one, it does not come from this project. See [Payments and network economy](../project/payments.md).

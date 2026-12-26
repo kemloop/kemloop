@@ -24,7 +24,7 @@ use crate::entry::Entries;
 use crate::mailbox::system_clock;
 use crate::net::{self, BehaviourEvent, Role};
 use crate::outside::{self, Bridges};
-use crate::protocol::{Request, Response};
+use crate::protocol::{ErrorCode, Request, Response};
 
 /// Client errors.
 #[derive(Debug, thiserror::Error)]
@@ -411,6 +411,22 @@ impl Client {
             .await
             .map_err(|_| ClientError::Stopped)?;
         rx.await.map_err(|_| ClientError::Stopped)
+    }
+
+    /// Asks a node about the test chain. `None` if it does not keep the chain.
+    pub async fn ask_chain(
+        &self,
+        node: PeerId,
+        question: Vec<u8>,
+    ) -> Result<Option<Vec<u8>>, ClientError> {
+        match self.request(node, Request::Chain { question }).await? {
+            Response::Chain(answer) => Ok(Some(answer)),
+            Response::Error {
+                code: ErrorCode::Limit,
+                message,
+            } => Err(ClientError::Network(message)),
+            _ => Ok(None),
+        }
     }
 
     /// Mailbox nodes in the local routing table.

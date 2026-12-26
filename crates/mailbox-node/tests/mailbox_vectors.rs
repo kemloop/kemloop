@@ -183,6 +183,12 @@ fn generate(packets: &Value) -> Value {
                 nodes: vec![node_id(1), node_id(2)],
             },
         ),
+        (
+            "Chain",
+            Request::Chain {
+                question: br#""about""#.to_vec(),
+            },
+        ),
     ];
     let responses = [
         ("Ok", Response::Ok),
@@ -201,6 +207,7 @@ fn generate(packets: &Value) -> Value {
                 prekeys_left: vec![9, 3],
             },
         ),
+        ("Chain", Response::Chain(br#""not_now""#.to_vec())),
         ("Error", Response::error(ErrorCode::Gone, "collected")),
     ];
     let messages: Vec<Value> = requests

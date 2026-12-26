@@ -7,7 +7,7 @@ description: "What the Kemloop chain stores (identities, delivery records and, l
 The chain is a public register shared by many computers, called validators. It is meant for the few facts that everyone must be able to check.
 
 {% hint style="info" %}
-**Status: prototype.** It runs only as a [local network](../run-a-node/local-test-chain.md). The app does not use it yet, and no token exists.
+**Status: prototype.** It runs only as a [local network](../run-a-node/local-test-chain.md). From version 0.8.0 the app has a [test chain](../using-the-app/test-payments.md) of its own, kept by one computer, with coins that have no value.
 {% endhint %}
 
 ## What it stores
@@ -17,7 +17,8 @@ The chain is a public register shared by many computers, called validators. It i
 | Identities: address, public key and receive keys | Prototype |
 | Delivery records: signed proof that a packet was collected | Prototype |
 | Account level and vouches between people | Planned |
-| Payments and deposits | Planned |
+| Payments | On the test chain, with coins without value |
+| Deposits | Planned |
 
 It **never** stores messages, files, names or phone numbers.
 

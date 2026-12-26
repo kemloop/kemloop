@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 
-/// Contact links that opened the app, from the Android side (MainActivity).
+/// Contact and wallet links that opened the app, from the Android side (MainActivity).
 class IncomingLinks {
   IncomingLinks([this._channel = const MethodChannel('kemloop/links')]) {
     _channel.setMethodCallHandler((call) async {

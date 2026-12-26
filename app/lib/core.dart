@@ -8,6 +8,8 @@ import 'src/rust/api/activity.dart' as ract;
 import 'src/rust/api/chats.dart' as rchat;
 import 'src/rust/api/contacts.dart' as rc;
 import 'src/rust/api/node.dart' as rn;
+import 'src/rust/api/test_chain.dart' as rt;
+import 'src/rust/api/wallet.dart' as rw;
 import 'src/rust/journal.dart' as rj;
 
 /// What the app shows about the account on this phone.
@@ -164,6 +166,12 @@ enum ActivityKind {
   messagesReceived,
   sendFailed,
   receiveFailed,
+  chainStarted,
+  chainStopped,
+  chainFailed,
+  paymentSent,
+  paymentFailed,
+  rewardFailed,
   appError,
 }
 
@@ -189,6 +197,131 @@ class ActivityEntry {
   final bool problem;
 }
 
+/// One coin of the test chain, in the units the core counts.
+const coin = 1000000;
+
+/// A wallet of test coins on this device, apart from the chat account.
+class Wallet {
+  const Wallet({
+    required this.number,
+    required this.address,
+    required this.link,
+    this.current = false,
+    this.rewards = false,
+  });
+
+  /// 1 for the first one, and so on.
+  final int number;
+
+  /// Where others pay.
+  final String address;
+
+  /// The address as a link that opens the app.
+  final String link;
+
+  /// The one in use.
+  final bool current;
+
+  /// It collects the rewards of this computer's node.
+  final bool rewards;
+}
+
+/// A payment that the wallet in use made or received.
+class Payment {
+  const Payment({
+    required this.at,
+    required this.amount,
+    required this.incoming,
+    required this.other,
+    this.gift = false,
+    this.ok = true,
+  });
+
+  final DateTime at;
+
+  /// In units ([coin]).
+  final int amount;
+  final bool incoming;
+
+  /// The other wallet.
+  final String other;
+
+  /// Test coins from the chain itself.
+  final bool gift;
+
+  /// Whether the coins moved.
+  final bool ok;
+}
+
+/// What the wallet in use has.
+class Funds {
+  const Funds({required this.balance, required this.payments});
+
+  /// In units ([coin]).
+  final int balance;
+
+  /// The last ones, the newest first.
+  final List<Payment> payments;
+}
+
+/// What nodes earn on the test chain, in units ([coin]).
+class Rewards {
+  const Rewards({
+    required this.price,
+    required this.startPrice,
+    required this.period,
+    required this.wanted,
+    required this.nodes,
+    required this.earned,
+    required this.counted,
+  });
+
+  /// For each node and period, now and when the chain started.
+  final int price;
+  final int startPrice;
+  final Duration period;
+
+  /// Nodes that the network needs, and nodes in the last period.
+  final int wanted;
+  final int nodes;
+
+  /// What the wallet that collects has received.
+  final int earned;
+
+  /// This computer's node was already counted in this period.
+  final bool counted;
+}
+
+/// Where an error of the test chain came from.
+enum ChainErrorSource { transaction, testCoins, program }
+
+/// An error of this computer's test chain. It names no wallets or amounts.
+class ChainError {
+  const ChainError({required this.at, required this.source, required this.detail, this.count = 1});
+
+  /// The last time.
+  final DateTime at;
+  final ChainErrorSource source;
+
+  /// In English.
+  final String detail;
+  final int count;
+}
+
+/// What this computer's test chain is doing.
+class ChainStatus {
+  const ChainStatus({required this.height, required this.wanted, required this.errors});
+
+  /// Its last block; 0 while it starts.
+  final int height;
+
+  /// Nodes that it says the network needs.
+  final int wanted;
+
+  /// The newest first.
+  final List<ChainError> errors;
+}
+
 /// Why a core call failed. Screens turn each value into their own message.
 enum CoreFailure {
   invalidContact,
@@ -202,6 +335,20 @@ enum CoreFailure {
   unknownChat,
   emptyMessage,
   node,
+
+  /// No node that answers keeps a test chain.
+  noChain,
+
+  /// The one that answers is not the one these wallets were used on.
+  otherChain,
+  notEnough,
+  invalidWallet,
+
+  /// The chain did not accept the transaction.
+  refused,
+
+  /// It was sent, but nobody said whether it arrived.
+  unconfirmed,
   other,
 }
 
@@ -264,20 +411,65 @@ abstract class Core {
   Future<bool> firewallOpen();
   Future<bool> openFirewall();
 
+  /// The wallets of this device, oldest first.
+  Future<List<Wallet>> wallets();
+
+  /// Makes a wallet and starts using it.
+  Future<void> createWallet();
+  Future<void> chooseWallet(int number);
+
+  /// Which wallet collects the rewards of this computer's node; null for none.
+  Future<void> collectRewards(int? number);
+
+  /// Uses the wallets on the test chain that answers now.
+  Future<void> useNewChain();
+  Future<Funds> funds();
+
+  /// Pays [amount] units from the wallet in use to an address or its link.
+  Future<void> pay(String to, int amount);
+  Future<void> getTestCoins();
+
+  /// What nodes earn. If a wallet collects and this computer's node is on, it
+  /// also reports the node, which counts once in each period.
+  Future<Rewards> rewards();
+
+  /// Whether this computer can keep a test chain.
+  bool get canKeepChain;
+  Future<void> startChain();
+  Future<void> stopChain();
+
+  /// Null while it is off.
+  Future<ChainStatus?> chainStatus();
+  Future<void> clearChainErrors();
+
+  /// Says how many nodes the network needs, to see how the reward changes.
+  Future<void> setWantedNodes(int wanted);
+
   /// What the app and its node did, the newest first.
   Future<List<ActivityEntry>> activity();
   Future<void> clearActivity();
 }
 
-/// The real core: the Rust library, with the account stored in [dir]
-/// (the app's private storage).
+/// The real core: the Rust library, with its data in folders of [root] (the
+/// app's private storage).
 class FfiCore implements Core {
-  FfiCore(this.dir, this.nodeDir);
+  FfiCore(String root)
+    : dir = '$root/account',
+      nodeDir = '$root/node',
+      walletDir = '$root/wallets',
+      chainDir = '$root/chain';
 
+  /// The account, its contacts and chats.
   final String dir;
 
   /// Where this computer's node keeps its key and other people's encrypted messages.
   final String nodeDir;
+
+  /// The keys of the wallets, apart from the account.
+  final String walletDir;
+
+  /// The test chain of this computer.
+  final String chainDir;
 
   static AccountInfo _info(account.AccountInfo a) => AccountInfo(
     address: a.address,
@@ -285,6 +477,9 @@ class FfiCore implements Core {
     contactLink: a.contactLink,
     linkedDevice: a.linkedDevice,
   );
+
+  static DateTime _time(BigInt seconds) =>
+      DateTime.fromMillisecondsSinceEpoch(seconds.toInt() * 1000);
 
   static Contact _contact(rc.Contact c) => Contact(name: c.name, address: c.address);
 
@@ -304,6 +499,12 @@ class FfiCore implements Core {
         rc.ErrorCode.unknownChat => CoreFailure.unknownChat,
         rc.ErrorCode.emptyMessage => CoreFailure.emptyMessage,
         rc.ErrorCode.node => CoreFailure.node,
+        rc.ErrorCode.noChain => CoreFailure.noChain,
+        rc.ErrorCode.otherChain => CoreFailure.otherChain,
+        rc.ErrorCode.notEnough => CoreFailure.notEnough,
+        rc.ErrorCode.invalidWallet => CoreFailure.invalidWallet,
+        rc.ErrorCode.refused => CoreFailure.refused,
+        rc.ErrorCode.unconfirmed => CoreFailure.unconfirmed,
         _ => CoreFailure.other,
       };
       throw CoreException(failure, '${e.code.name}: ${e.detail}');
@@ -357,7 +558,7 @@ class FfiCore implements Core {
     from: l.from,
     outgoing: l.outgoing,
     text: l.text,
-    at: DateTime.fromMillisecondsSinceEpoch(l.at.toInt() * 1000),
+    at: _time(l.at),
   );
 
   @override
@@ -428,7 +629,7 @@ class FfiCore implements Core {
       waiting: s.waiting,
       storedBytes: s.storedBytes.toInt(),
       delivered: s.delivered,
-      since: DateTime.fromMillisecondsSinceEpoch(s.since.toInt() * 1000),
+      since: _time(s.since),
       discoverable: s.discoverable,
       outside: s.outside,
       addresses: s.addresses,
@@ -443,6 +644,112 @@ class FfiCore implements Core {
 
   @override
   Future<bool> openFirewall() => rn.openFirewall();
+
+  @override
+  Future<List<Wallet>> wallets() => _guard(
+    () async => [
+      for (final w in await rw.listWallets(dir: walletDir))
+        Wallet(
+          number: w.number,
+          address: w.address,
+          link: w.link,
+          current: w.current,
+          rewards: w.rewards,
+        ),
+    ],
+  );
+
+  @override
+  Future<void> createWallet() => _guard(() => rw.createWallet(dir: walletDir));
+
+  @override
+  Future<void> chooseWallet(int number) =>
+      _guard(() => rw.chooseWallet(dir: walletDir, number: number));
+
+  @override
+  Future<void> collectRewards(int? number) =>
+      _guard(() => rw.collectRewards(dir: walletDir, number: number));
+
+  @override
+  Future<void> useNewChain() => _guard(() => rw.useNewChain(dir: walletDir));
+
+  @override
+  Future<Funds> funds() => _guard(() async {
+    final v = await rw.walletView(dir: walletDir);
+    return Funds(
+      balance: v.balance.toInt(),
+      payments: [
+        for (final p in v.payments)
+          Payment(
+            at: _time(p.at),
+            amount: p.amount.toInt(),
+            incoming: p.incoming,
+            other: p.other,
+            gift: p.gift,
+            ok: p.ok,
+          ),
+      ],
+    );
+  });
+
+  @override
+  Future<void> pay(String to, int amount) =>
+      _guard(() => rw.pay(dir: walletDir, to: to, amount: BigInt.from(amount)));
+
+  @override
+  Future<void> getTestCoins() => _guard(() => rw.getTestCoins(dir: walletDir));
+
+  @override
+  Future<Rewards> rewards() => _guard(() async {
+    final r = await rw.nodeRewards(dir: walletDir);
+    return Rewards(
+      price: r.price.toInt(),
+      startPrice: r.startPrice.toInt(),
+      period: Duration(seconds: r.periodSeconds),
+      wanted: r.wanted,
+      nodes: r.nodes,
+      earned: r.earned.toInt(),
+      counted: r.counted,
+    );
+  });
+
+  @override
+  bool get canKeepChain => canRunNode && rt.canKeepChain();
+
+  @override
+  Future<void> startChain() => _guard(() => rt.startTestChain(dir: chainDir));
+
+  @override
+  Future<void> stopChain() => _guard(rt.stopTestChain);
+
+  @override
+  Future<ChainStatus?> chainStatus() => _guard(() async {
+    final s = await rt.testChainStatus();
+    if (s == null) return null;
+    return ChainStatus(
+      height: s.height.toInt(),
+      wanted: s.wanted,
+      errors: [
+        for (final e in s.errors)
+          ChainError(
+            at: _time(e.at),
+            source: switch (e.source) {
+              rt.TestChainSource.transaction => ChainErrorSource.transaction,
+              rt.TestChainSource.testCoins => ChainErrorSource.testCoins,
+              rt.TestChainSource.program => ChainErrorSource.program,
+            },
+            detail: e.detail,
+            count: e.count,
+          ),
+      ],
+    );
+  });
+
+  @override
+  Future<void> clearChainErrors() => _guard(rt.clearTestChainErrors);
+
+  @override
+  Future<void> setWantedNodes(int wanted) => _guard(() => rt.setWantedNodes(wanted: wanted));
 
   static ActivityKind _kind(rj.ActivityKind k) => switch (k) {
     rj.ActivityKind.nodeStarted => ActivityKind.nodeStarted,
@@ -463,6 +770,12 @@ class FfiCore implements Core {
     rj.ActivityKind.messagesReceived => ActivityKind.messagesReceived,
     rj.ActivityKind.sendFailed => ActivityKind.sendFailed,
     rj.ActivityKind.receiveFailed => ActivityKind.receiveFailed,
+    rj.ActivityKind.chainStarted => ActivityKind.chainStarted,
+    rj.ActivityKind.chainStopped => ActivityKind.chainStopped,
+    rj.ActivityKind.chainFailed => ActivityKind.chainFailed,
+    rj.ActivityKind.paymentSent => ActivityKind.paymentSent,
+    rj.ActivityKind.paymentFailed => ActivityKind.paymentFailed,
+    rj.ActivityKind.rewardFailed => ActivityKind.rewardFailed,
     rj.ActivityKind.appError => ActivityKind.appError,
   };
 
@@ -470,7 +783,7 @@ class FfiCore implements Core {
   Future<List<ActivityEntry>> activity() async => [
     for (final e in await ract.listActivity())
       ActivityEntry(
-        at: DateTime.fromMillisecondsSinceEpoch(e.at.toInt() * 1000),
+        at: _time(e.at),
         kind: _kind(e.kind),
         detail: e.detail,
         count: e.count,

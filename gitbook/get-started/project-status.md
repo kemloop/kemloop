@@ -30,7 +30,7 @@ No part of Kemloop has been independently audited. Do not use it to protect real
 | Group chats, linked devices and recovery in the app | Planned |
 | Photos and files in the app | Planned |
 | Vouches between people and anti-spam | Planned |
-| Payments | Planned, nothing to buy or use today |
+| Payments and node rewards | [To try out](../using-the-app/test-payments.md) from version 0.8.0, with test coins that have no value. Nothing to buy |
 | iPhone app | Planned, after the Android launch |
 | Independent security audits | Planned, before any network with real money |
 

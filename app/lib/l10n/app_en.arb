@@ -300,5 +300,169 @@
         "type": "int"
       }
     }
-  }
+  },
+  "tabWallet": "Wallet",
+  "coins": "{amount} TKEM",
+  "@coins": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "walletTestCoins": "Test coins (TKEM): they have no value and cannot be bought or sold.",
+  "walletFirstTitle": "Try out payments",
+  "walletFirstBody": "A wallet is separate from your chat account. It is made on this device and nobody is told whose it is. You can have as many as you want.",
+  "walletCreate": "Create a wallet",
+  "walletName": "Wallet {number}",
+  "@walletName": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "walletNew": "New wallet",
+  "walletNewBody": "Made right away, with no link to the others.",
+  "walletCollects": "collects rewards",
+  "walletSend": "Send",
+  "walletSending": "Sending…",
+  "walletSent": "Payment made",
+  "walletReceive": "Receive",
+  "walletReceiveBody": "Show this code or share the link to be paid with test coins.",
+  "walletShareText": "Pay my Kemloop wallet with test coins: {link}",
+  "@walletShareText": {
+    "placeholders": {
+      "link": {
+        "type": "String"
+      }
+    }
+  },
+  "walletGift": "Get 100 test coins",
+  "walletGiftDone": "The test coins arrived",
+  "walletGiftReceived": "Test coins",
+  "walletPayments": "Payments",
+  "walletNoPayments": "No payments yet.",
+  "walletFrom": "From {wallet}",
+  "@walletFrom": {
+    "placeholders": {
+      "wallet": {
+        "type": "String"
+      }
+    }
+  },
+  "walletTo": "To {wallet}",
+  "@walletTo": {
+    "placeholders": {
+      "wallet": {
+        "type": "String"
+      }
+    }
+  },
+  "walletFailed": "not made",
+  "walletPublic": "Payments are public: which wallet paid which, when and how much. They never say whose the wallets are or where people are.",
+  "walletOwnLinked": "Moving coins between your own wallets is public too: anyone can see that they are related.",
+  "walletPayTo": "Link or address of the wallet",
+  "walletAmount": "Amount",
+  "walletAmountError": "Write an amount, for example {example}.",
+  "@walletAmountError": {
+    "placeholders": {
+      "example": {
+        "type": "String"
+      }
+    }
+  },
+  "walletInvalid": "That is not the link of another wallet.",
+  "walletNotEnough": "This wallet does not have enough coins.",
+  "walletNoChain": "The test chain does not answer. It works while the computer that keeps it is on, with Kemloop open and its node on. Your wallets and coins are safe.",
+  "walletOtherChain": "A different test chain answers. You can use your wallets on it; what they had on the earlier one stays there.",
+  "walletUseNewChain": "Use the new chain",
+  "walletRefused": "The test chain did not accept it. The computer that keeps the chain has the details in its list of errors.",
+  "walletUnconfirmed": "It was sent, but the chain has not confirmed it. Look at your payments in a minute before sending it again.",
+  "rewardsTitle": "Rewards (test)",
+  "rewardsBody": "Nodes earn test coins for being on. When the network needs more capacity, each node earns more; when there is plenty, less.",
+  "rewardsPrice": "Each node, every {minutes} minutes",
+  "@rewardsPrice": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "rewardsNodes": "Nodes on, and needed",
+  "rewardsNodesOf": "{nodes} / {wanted}",
+  "@rewardsNodesOf": {
+    "placeholders": {
+      "nodes": {
+        "type": "int"
+      },
+      "wanted": {
+        "type": "int"
+      }
+    }
+  },
+  "rewardsEarned": "Received in {wallet}",
+  "@rewardsEarned": {
+    "placeholders": {
+      "wallet": {
+        "type": "String"
+      }
+    }
+  },
+  "rewardsUp": "The network needs capacity: the reward went up from {start}.",
+  "@rewardsUp": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      }
+    }
+  },
+  "rewardsDown": "The network has capacity to spare: the reward went down from {start}.",
+  "@rewardsDown": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      }
+    }
+  },
+  "rewardsSteady": "This is the reward the chain started with.",
+  "rewardsPublic": "Rewards go to a wallet, and the chain shows that this wallet belongs to someone with a node. Use a separate one if you prefer.",
+  "rewardsNodeOff": "Turn on your node to earn.",
+  "rewardsCounted": "Your node was counted. The reward arrives when the period ends.",
+  "rewardsNotCounted": "Your node has not been counted in this period yet.",
+  "rewardsCollect": "Collect in my wallet",
+  "rewardsStop": "Stop collecting",
+  "chainTitle": "Test chain",
+  "chainFailed": "Did not start",
+  "chainOffBody": "Turn it on to try out payments and rewards. This computer keeps the chain, and your other devices use it through your node.",
+  "chainStartingBody": "The test chain is starting. It takes a few seconds.",
+  "chainOnBody": "Payments and rewards work while this computer is on with Kemloop open. Balances are kept when you close it.",
+  "chainFailedBody": "Try again. If it keeps failing, Recent activity says why.",
+  "chainTurnOn": "Turn on the test chain",
+  "chainTurnOff": "Turn off the test chain",
+  "chainNeedsNode": "Your node is off, so only this computer can use the chain. Turn it on in My node for your phone to pay.",
+  "chainBlock": "Last block",
+  "chainDemand": "Nodes the network needs",
+  "chainDemandBody": "Raise it to pretend that more people use the network, and watch the reward go up every 5 minutes. In the real network this would be measured, with periods of a day.",
+  "chainLess": "One less",
+  "chainMore": "One more",
+  "chainErrors": "Errors of the chain",
+  "chainErrorsBody": "What goes wrong while testing. They stay on this computer; copy them if you want to send them. They name no wallets or amounts.",
+  "chainErrorsOff": "Turn on the chain to see them.",
+  "chainErrorsNone": "No errors.",
+  "chainErrorsCopy": "Copy the errors",
+  "chainErrorsCopied": "Errors copied",
+  "chainErrorsClear": "Delete the errors",
+  "chainErrorTransaction": "A transaction was not accepted",
+  "chainErrorTestCoins": "Test coins could not be given",
+  "chainErrorProgram": "The chain's program failed",
+  "activityChainStarted": "Test chain on",
+  "activityChainStopped": "Test chain off",
+  "activityChainFailed": "The test chain failed",
+  "activityPaymentSent": "Payment made",
+  "activityPaymentFailed": "A payment failed",
+  "activityRewardFailed": "The node could not be counted for its reward",
+  "chainOn": "On",
+  "chainOff": "Off",
+  "chainStarting": "Starting…"
 }

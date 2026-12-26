@@ -1,0 +1,79 @@
+syntax = "proto3";
+package kemloop.rewards.v1;
+
+import "cosmos_proto/cosmos.proto";
+import "gogoproto/gogo.proto";
+
+option go_package = "github.com/kemloop/kemloop/chain/x/rewards/types";
+
+// Params are the constants of the rule (PRP-0004 sections 2 and 3). Rates are in
+// basis points (1/10000) and hold for one period.
+message Params {
+  // Account that may say how much capacity is wanted. Only for test chains: it
+  // stands in for the measurement that PRP-0004 leaves open. Empty: nobody.
+  string operator = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  // Length of a period, in seconds.
+  uint64 period_seconds = 2;
+  // Periods whose use is averaged.
+  uint32 window = 3;
+  // Share of the capacity in use at which the price stays still.
+  uint32 target_use = 4;
+  // How strongly the price follows the distance to the target.
+  uint32 gain = 5;
+  // Largest rise and fall of the price in one period.
+  uint32 max_up = 6;
+  uint32 max_down = 7;
+  // Starting price of one node for one period, in the base unit.
+  uint64 start_price = 8;
+  // Limits of the price, relative to the starting price.
+  uint32 floor = 9;
+  uint32 ceiling = 10;
+  // Largest share of the fund paid in one period.
+  uint32 fund_release = 11;
+}
+
+// State is the running state of the rule.
+message State {
+  // The current period, starting at 1.
+  uint64 period = 1;
+  // When it started, Unix seconds.
+  int64 started = 2;
+  // Price of one node for one period, in the base unit.
+  uint64 price = 3;
+  // How many nodes the network needs now.
+  uint64 wanted = 4;
+  // Use of the last periods, oldest first, in basis points.
+  repeated uint32 uses = 5;
+}
+
+// PeriodResult is what a finished period paid.
+message PeriodResult {
+  uint64 period = 1;
+  // When it ended, Unix seconds.
+  int64 ended = 2;
+  // Nodes that reported, and nodes wanted.
+  uint64 nodes = 3;
+  uint64 wanted = 4;
+  // Average use, in basis points, and the price it led to.
+  uint32 use = 5;
+  uint64 price = 6;
+  // Paid to all nodes together, in the base unit.
+  uint64 paid = 7;
+}
+
+// Earned is what a wallet received since the start.
+message Earned {
+  string wallet = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  uint64 amount = 2;
+}
+
+// GenesisState is the module state at genesis. The fund is the balance of the
+// module's account, set in the bank genesis.
+message GenesisState {
+  Params params = 1 [(gogoproto.nullable) = false];
+  State state = 2 [(gogoproto.nullable) = false];
+  repeated PeriodResult results = 3 [(gogoproto.nullable) = false];
+  repeated Earned earned = 4 [(gogoproto.nullable) = false];
+  // Wallets that reported in the current period.
+  repeated string reported = 5 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+}

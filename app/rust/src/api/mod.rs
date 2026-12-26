@@ -5,4 +5,6 @@ pub mod activity;
 pub mod chats;
 pub mod contacts;
 pub mod node;
+pub mod test_chain;
 pub mod update;
+pub mod wallet;

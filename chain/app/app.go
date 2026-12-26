@@ -87,6 +87,9 @@ import (
 	"github.com/kemloop/kemloop/chain/x/identity"
 	identitykeeper "github.com/kemloop/kemloop/chain/x/identity/keeper"
 	identitytypes "github.com/kemloop/kemloop/chain/x/identity/types"
+	"github.com/kemloop/kemloop/chain/x/rewards"
+	rewardskeeper "github.com/kemloop/kemloop/chain/x/rewards/keeper"
+	rewardstypes "github.com/kemloop/kemloop/chain/x/rewards/types"
 )
 
 const appName = "Kemloop"
@@ -104,6 +107,7 @@ var (
 		stakingtypes.NotBondedPoolName:      {authtypes.Burner, authtypes.Staking},
 		stakingtypes.KeyRotationFeePoolName: {authtypes.Burner},
 		govtypes.ModuleName:                 {authtypes.Burner},
+		rewardstypes.ModuleName:             nil,
 	}
 )
 
@@ -113,8 +117,8 @@ var (
 )
 
 // App is the Kemloop chain application: a Cosmos SDK application with the
-// standard modules for accounts, tokens and proof of stake, plus x/identity and
-// x/attestations.
+// standard modules for accounts, tokens and proof of stake, plus x/identity,
+// x/attestations and x/rewards.
 type App struct {
 	*baseapp.BaseApp
 	legacyAmino       *codec.LegacyAmino
@@ -140,6 +144,7 @@ type App struct {
 	// Kemloop keepers
 	IdentityKeeper     identitykeeper.Keeper
 	AttestationsKeeper attestationskeeper.Keeper
+	RewardsKeeper      rewardskeeper.Keeper
 
 	// the module manager
 	ModuleManager      *module.Manager
@@ -210,6 +215,7 @@ func NewApp(
 		evidencetypes.StoreKey,
 		identitytypes.StoreKey,
 		attestationstypes.StoreKey,
+		rewardstypes.StoreKey,
 	)
 
 	stores := make([]storetypes.StoreKey, 0, len(keys))
@@ -393,6 +399,13 @@ func NewApp(
 		authtypes.NewModuleAddress(govtypes.ModuleName).String(),
 		app.IdentityKeeper,
 	)
+	app.RewardsKeeper = rewardskeeper.NewKeeper(
+		appCodec,
+		runtime.NewKVStoreService(keys[rewardstypes.StoreKey]),
+		app.AccountKeeper.AddressCodec(),
+		app.BankKeeper,
+		BondDenom,
+	)
 
 	/****  Module Options ****/
 
@@ -415,6 +428,7 @@ func NewApp(
 		consensus.NewAppModule(appCodec, app.ConsensusParamsKeeper),
 		identity.NewAppModule(app.IdentityKeeper),
 		attestations.NewAppModule(app.AttestationsKeeper),
+		rewards.NewAppModule(app.RewardsKeeper),
 	)
 
 	// BasicModuleManager defines the module BasicManager is in charge of setting up basic,
@@ -454,6 +468,7 @@ func NewApp(
 		govtypes.ModuleName,
 		stakingtypes.ModuleName,
 		genutiltypes.ModuleName,
+		rewardstypes.ModuleName,
 	)
 
 	// NOTE: The genutils module must occur after staking so that pools are
@@ -473,6 +488,7 @@ func NewApp(
 		consensusparamtypes.ModuleName,
 		identitytypes.ModuleName,
 		attestationstypes.ModuleName,
+		rewardstypes.ModuleName,
 	}
 
 	exportModuleOrder := []string{
@@ -489,6 +505,7 @@ func NewApp(
 		upgradetypes.ModuleName,
 		identitytypes.ModuleName,
 		attestationstypes.ModuleName,
+		rewardstypes.ModuleName,
 	}
 
 	app.ModuleManager.SetOrderInitGenesis(genesisModuleOrder...)

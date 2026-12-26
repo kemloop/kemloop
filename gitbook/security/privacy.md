@@ -44,7 +44,11 @@ You can turn this off in **Settings › Global network**.
 
 ## On the chain
 
-The app does not use the chain yet. When it does, identities and delivery records will be public and permanent. Content will never be there. See [The chain](../how-it-works/chain.md).
+The app does not put your chat account, messages or delivery records on a chain.
+
+From version 0.8.0 you can [try payments](../using-the-app/test-payments.md) on a test chain. **Payments are public**: anyone who can use that chain can see which wallet paid which, when and how much. They have no names, IP addresses or places. A wallet has its own key, unrelated to your chat account. Moving coins between your own wallets relates them, and a wallet that collects rewards belongs to someone with a node.
+
+When identities and delivery records reach the chain, they will be public and permanent. Content will never be there. See [The chain](../how-it-works/chain.md).
 
 ## Looking for new versions
 

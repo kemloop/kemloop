@@ -13,8 +13,9 @@ Status: **phase 1 prototype**. It runs as a local network only. Nothing here is 
 | `cmd/kemloopd/` | The `kemloopd` command (node, keys, transactions, queries, local testnets) |
 | `x/identity/` | Module: address → ML-DSA-65 key and published ML-KEM-768 receive keys ([README](x/identity/README.md)) |
 | `x/attestations/` | Module: verified KLAT attestations and Merkle roots of attestation batches ([README](x/attestations/README.md)) |
+| `x/rewards/` | Module: pays nodes from a fixed fund; only on the test chain of the app ([README](x/rewards/README.md)) |
 | `x/antispam`, `x/credentials`, `x/roots`, `x/mailbox` | Placeholders for phases 3 and 4 |
-| `proto/kemloop/…` | Protobuf definitions of the two modules' messages, state and queries |
+| `proto/kemloop/…` | Protobuf definitions of the modules' messages, state and queries |
 | `internal/vectors/` | Loads `spec/test-vectors` so Go tests check the same bytes as the Rust crates |
 | `scripts/protocgen.sh` | Regenerates the `*.pb.go` files from `proto/` |
 | `scripts/localnet.sh` | Starts 4 validators and runs the end-to-end check |
@@ -27,6 +28,7 @@ Status: **phase 1 prototype**. It runs as a local network only. Nothing here is 
 | auth, bank, staking, slashing, distribution, mint, gov, consensus, evidence, upgrade, genutil | Standard SDK modules: accounts, balances, proof of stake, governance, upgrades | 1 |
 | `x/identity` | Address, ML-DSA-65 verifying key, published receive keys, revocation | 1 (rotation and devices in 3) |
 | `x/attestations` | Verified attestations (collected, expired, release) and batch roots | 1 |
+| `x/rewards` | Fund, price, nodes that reported in the period, what each wallet received | Test chain (ADR 0017) |
 | `x/mailbox` | Payment locked per delivery, node bonds, payouts against proofs of retention, slashing | 4 |
 | `x/antispam` | First-contact deposit, green/yellow/red levels | 3 |
 | `x/credentials` | Digests and revocation of W3C VC 2.0 credentials | 3 |
@@ -95,6 +97,10 @@ kemloopd q attestations verify-inclusion <batch-id> <leaf-hex> <index> <sibling-
 ```
 
 Byte arguments accept a file path, hex or base64.
+
+## Run the test chain of the app
+
+`kemloopd init-test-chain --home <dir>` makes a chain with one validator, 1,000,000,000 TKEM, 15 % of them in the reward fund, and no inflation. `kemloopd start --home <dir>` runs it. The Windows app does both by itself ([ADR 0017](../docs/adr/0017-test-chain-in-the-app.md)); `crates/payments` is the program that asks it things.
 
 ## Changing the protobuf files
 

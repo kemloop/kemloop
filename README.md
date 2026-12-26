@@ -56,6 +56,7 @@ New here? The user and node guides, with an overview of the project, are at [kem
 | `crates/packet` | Packet format, Reed-Solomon, Merkle trees, receipts | Rust |
 | `crates/mailbox-node` | Mailbox node: libp2p/hybrid QUIC, Kademlia, redb store, proofs of retention | Rust |
 | `crates/client-core` | Client core: identity, OpenMLS, send/collect, wallet | Rust |
+| `crates/payments` | Wallets of test coins, their transactions, and the test chain of the app | Rust |
 | `crates/roots` | On-device reputation (vouches, gravity, blocks) | Rust |
 | `crates/recovery` | Argon2, Shamir secret sharing, guardians | Rust |
 | `crates/cli` | Command-line tool | Rust |

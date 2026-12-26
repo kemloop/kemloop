@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -104334771;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 129594934;
 
 // Section: executor
 
@@ -82,6 +82,35 @@ fn wire__crate__api__contacts__add_contact_impl(
         },
     )
 }
+fn wire__crate__api__test_chain__can_keep_chain_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "can_keep_chain",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>(crate::api::test_chain::can_keep_chain())?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
 fn wire__crate__api__chats__chat_lines_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -116,6 +145,40 @@ fn wire__crate__api__chats__chat_lines_impl(
         },
     )
 }
+fn wire__crate__api__wallet__choose_wallet_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "choose_wallet",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_dir = <String>::sse_decode(&mut deserializer);
+            let api_number = <u32>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, crate::api::contacts::CoreError>((move || {
+                    let output_ok = crate::api::wallet::choose_wallet(api_dir, api_number)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__activity__clear_activity_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -144,6 +207,72 @@ fn wire__crate__api__activity__clear_activity_impl(
                     let output_ok = Ok::<_, ()>({
                         crate::api::activity::clear_activity();
                     })?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__test_chain__clear_test_chain_errors_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "clear_test_chain_errors",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, crate::api::contacts::CoreError>((move || {
+                    let output_ok = crate::api::test_chain::clear_test_chain_errors()?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__wallet__collect_rewards_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "collect_rewards",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_dir = <String>::sse_decode(&mut deserializer);
+            let api_number = <Option<u32>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, crate::api::contacts::CoreError>((move || {
+                    let output_ok = crate::api::wallet::collect_rewards(api_dir, api_number)?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -246,6 +375,39 @@ fn wire__crate__api__account__create_account_impl(
         },
     )
 }
+fn wire__crate__api__wallet__create_wallet_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "create_wallet",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_dir = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, crate::api::contacts::CoreError>((move || {
+                    let output_ok = crate::api::wallet::create_wallet(api_dir)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__node__find_nodes_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -304,6 +466,39 @@ fn wire__crate__api__node__firewall_open_impl(
             move |context| {
                 transform_result_sse::<_, ()>((move || {
                     let output_ok = Ok::<_, ()>(crate::api::node::firewall_open())?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__wallet__get_test_coins_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "get_test_coins",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_dir = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, crate::api::contacts::CoreError>((move || {
+                    let output_ok = crate::api::wallet::get_test_coins(api_dir)?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -472,6 +667,39 @@ fn wire__crate__api__contacts__list_contacts_impl(
         },
     )
 }
+fn wire__crate__api__wallet__list_wallets_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "list_wallets",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_dir = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, crate::api::contacts::CoreError>((move || {
+                    let output_ok = crate::api::wallet::list_wallets(api_dir)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__account__load_account_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -597,6 +825,39 @@ fn wire__crate__api__chats__network_ready_impl(
                 let output_ok = Ok::<_, ()>(crate::api::chats::network_ready())?;
                 std::result::Result::Ok(output_ok)
             })())
+        },
+    )
+}
+fn wire__crate__api__wallet__node_rewards_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "node_rewards",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_dir = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, crate::api::contacts::CoreError>((move || {
+                    let output_ok = crate::api::wallet::node_rewards(api_dir)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
         },
     )
 }
@@ -726,6 +987,41 @@ fn wire__crate__api__contacts__parse_contact_link_impl(
                 let output_ok = crate::api::contacts::parse_contact_link(api_link)?;
                 std::result::Result::Ok(output_ok)
             })())
+        },
+    )
+}
+fn wire__crate__api__wallet__pay_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "pay",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_dir = <String>::sse_decode(&mut deserializer);
+            let api_to = <String>::sse_decode(&mut deserializer);
+            let api_amount = <u64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, crate::api::contacts::CoreError>((move || {
+                    let output_ok = crate::api::wallet::pay(api_dir, api_to, api_amount)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
         },
     )
 }
@@ -947,6 +1243,39 @@ fn wire__crate__api__chats__set_network_impl(
         },
     )
 }
+fn wire__crate__api__test_chain__set_wanted_nodes_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "set_wanted_nodes",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_wanted = <u32>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, crate::api::contacts::CoreError>((move || {
+                    let output_ok = crate::api::test_chain::set_wanted_nodes(api_wanted)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__chats__start_chat_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -1015,6 +1344,39 @@ fn wire__crate__api__node__start_node_impl(
         },
     )
 }
+fn wire__crate__api__test_chain__start_test_chain_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "start_test_chain",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_dir = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, crate::api::contacts::CoreError>((move || {
+                    let output_ok = crate::api::test_chain::start_test_chain(api_dir)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__node__stop_node_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -1041,6 +1403,38 @@ fn wire__crate__api__node__stop_node_impl(
             move |context| {
                 transform_result_sse::<_, crate::api::contacts::CoreError>((move || {
                     let output_ok = crate::api::node::stop_node()?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__test_chain__stop_test_chain_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "stop_test_chain",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, crate::api::contacts::CoreError>((move || {
+                    let output_ok = crate::api::test_chain::stop_test_chain()?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -1080,6 +1474,38 @@ fn wire__crate__api__chats__sync_chats_impl(
         },
     )
 }
+fn wire__crate__api__test_chain__test_chain_status_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "test_chain_status",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, crate::api::contacts::CoreError>((move || {
+                    let output_ok = crate::api::test_chain::test_chain_status()?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__update__update_file_matches_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -1110,6 +1536,72 @@ fn wire__crate__api__update__update_file_matches_impl(
                     let output_ok = Ok::<_, ()>(crate::api::update::update_file_matches(
                         api_path, api_sha256,
                     ))?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__wallet__use_new_chain_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "use_new_chain",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_dir = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, crate::api::contacts::CoreError>((move || {
+                    let output_ok = crate::api::wallet::use_new_chain(api_dir)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__wallet__wallet_view_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "wallet_view",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_dir = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, crate::api::contacts::CoreError>((move || {
+                    let output_ok = crate::api::wallet::wallet_view(api_dir)?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -1184,7 +1676,13 @@ impl SseDecode for crate::journal::ActivityKind {
             15 => crate::journal::ActivityKind::MessagesReceived,
             16 => crate::journal::ActivityKind::SendFailed,
             17 => crate::journal::ActivityKind::ReceiveFailed,
-            18 => crate::journal::ActivityKind::AppError,
+            18 => crate::journal::ActivityKind::ChainStarted,
+            19 => crate::journal::ActivityKind::ChainStopped,
+            20 => crate::journal::ActivityKind::ChainFailed,
+            21 => crate::journal::ActivityKind::PaymentSent,
+            22 => crate::journal::ActivityKind::PaymentFailed,
+            23 => crate::journal::ActivityKind::RewardFailed,
+            24 => crate::journal::ActivityKind::AppError,
             _ => unreachable!("Invalid variant for ActivityKind: {}", inner),
         };
     }
@@ -1280,7 +1778,13 @@ impl SseDecode for crate::api::contacts::ErrorCode {
             11 => crate::api::contacts::ErrorCode::UnknownChat,
             12 => crate::api::contacts::ErrorCode::EmptyMessage,
             13 => crate::api::contacts::ErrorCode::Node,
-            14 => crate::api::contacts::ErrorCode::Storage,
+            14 => crate::api::contacts::ErrorCode::NoChain,
+            15 => crate::api::contacts::ErrorCode::OtherChain,
+            16 => crate::api::contacts::ErrorCode::Unconfirmed,
+            17 => crate::api::contacts::ErrorCode::NotEnough,
+            18 => crate::api::contacts::ErrorCode::InvalidWallet,
+            19 => crate::api::contacts::ErrorCode::Refused,
+            20 => crate::api::contacts::ErrorCode::Storage,
             _ => unreachable!("Invalid variant for ErrorCode: {}", inner),
         };
     }
@@ -1395,6 +1899,46 @@ impl SseDecode for Vec<u8> {
     }
 }
 
+impl SseDecode for Vec<crate::api::test_chain::TestChainError> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::test_chain::TestChainError>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::wallet::WalletInfo> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::wallet::WalletInfo>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::wallet::WalletPayment> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::wallet::WalletPayment>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for crate::api::chats::NetworkNode {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1407,6 +1951,28 @@ impl SseDecode for crate::api::chats::NetworkNode {
             connected: var_connected,
             mine: var_mine,
             near: var_near,
+        };
+    }
+}
+
+impl SseDecode for crate::api::wallet::NodeRewards {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_price = <u64>::sse_decode(deserializer);
+        let mut var_startPrice = <u64>::sse_decode(deserializer);
+        let mut var_periodSeconds = <u32>::sse_decode(deserializer);
+        let mut var_wanted = <u32>::sse_decode(deserializer);
+        let mut var_nodes = <u32>::sse_decode(deserializer);
+        let mut var_earned = <u64>::sse_decode(deserializer);
+        let mut var_counted = <bool>::sse_decode(deserializer);
+        return crate::api::wallet::NodeRewards {
+            price: var_price,
+            start_price: var_startPrice,
+            period_seconds: var_periodSeconds,
+            wanted: var_wanted,
+            nodes: var_nodes,
+            earned: var_earned,
+            counted: var_counted,
         };
     }
 }
@@ -1470,6 +2036,30 @@ impl SseDecode for Option<crate::api::node::NodeStatus> {
     }
 }
 
+impl SseDecode for Option<crate::api::test_chain::TestChainStatus> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::test_chain::TestChainStatus>::sse_decode(
+                deserializer,
+            ));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<u32> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<u32>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<crate::api::update::UpdateFile> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1489,6 +2079,50 @@ impl SseDecode for crate::api::chats::SyncSummary {
         return crate::api::chats::SyncSummary {
             new_messages: var_newMessages,
             changed: var_changed,
+        };
+    }
+}
+
+impl SseDecode for crate::api::test_chain::TestChainError {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_at = <u64>::sse_decode(deserializer);
+        let mut var_source = <crate::api::test_chain::TestChainSource>::sse_decode(deserializer);
+        let mut var_detail = <String>::sse_decode(deserializer);
+        let mut var_count = <u32>::sse_decode(deserializer);
+        return crate::api::test_chain::TestChainError {
+            at: var_at,
+            source: var_source,
+            detail: var_detail,
+            count: var_count,
+        };
+    }
+}
+
+impl SseDecode for crate::api::test_chain::TestChainSource {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::test_chain::TestChainSource::Transaction,
+            1 => crate::api::test_chain::TestChainSource::TestCoins,
+            2 => crate::api::test_chain::TestChainSource::Program,
+            _ => unreachable!("Invalid variant for TestChainSource: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::test_chain::TestChainStatus {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_height = <u64>::sse_decode(deserializer);
+        let mut var_wanted = <u32>::sse_decode(deserializer);
+        let mut var_errors =
+            <Vec<crate::api::test_chain::TestChainError>>::sse_decode(deserializer);
+        return crate::api::test_chain::TestChainStatus {
+            height: var_height,
+            wanted: var_wanted,
+            errors: var_errors,
         };
     }
 }
@@ -1535,6 +2169,58 @@ impl SseDecode for crate::api::update::UpdateFile {
     }
 }
 
+impl SseDecode for crate::api::wallet::WalletInfo {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_number = <u32>::sse_decode(deserializer);
+        let mut var_address = <String>::sse_decode(deserializer);
+        let mut var_link = <String>::sse_decode(deserializer);
+        let mut var_current = <bool>::sse_decode(deserializer);
+        let mut var_rewards = <bool>::sse_decode(deserializer);
+        return crate::api::wallet::WalletInfo {
+            number: var_number,
+            address: var_address,
+            link: var_link,
+            current: var_current,
+            rewards: var_rewards,
+        };
+    }
+}
+
+impl SseDecode for crate::api::wallet::WalletPayment {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_hash = <String>::sse_decode(deserializer);
+        let mut var_at = <u64>::sse_decode(deserializer);
+        let mut var_amount = <u64>::sse_decode(deserializer);
+        let mut var_incoming = <bool>::sse_decode(deserializer);
+        let mut var_other = <String>::sse_decode(deserializer);
+        let mut var_gift = <bool>::sse_decode(deserializer);
+        let mut var_ok = <bool>::sse_decode(deserializer);
+        return crate::api::wallet::WalletPayment {
+            hash: var_hash,
+            at: var_at,
+            amount: var_amount,
+            incoming: var_incoming,
+            other: var_other,
+            gift: var_gift,
+            ok: var_ok,
+        };
+    }
+}
+
+impl SseDecode for crate::api::wallet::WalletView {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_balance = <u64>::sse_decode(deserializer);
+        let mut var_payments = <Vec<crate::api::wallet::WalletPayment>>::sse_decode(deserializer);
+        return crate::api::wallet::WalletView {
+            balance: var_balance,
+            payments: var_payments,
+        };
+    }
+}
+
 fn pde_ffi_dispatcher_primary_impl(
     func_id: i32,
     port: flutter_rust_bridge::for_generated::MessagePort,
@@ -1545,33 +2231,58 @@ fn pde_ffi_dispatcher_primary_impl(
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
         1 => wire__crate__api__contacts__add_contact_impl(port, ptr, rust_vec_len, data_len),
-        2 => wire__crate__api__chats__chat_lines_impl(port, ptr, rust_vec_len, data_len),
-        3 => wire__crate__api__activity__clear_activity_impl(port, ptr, rust_vec_len, data_len),
-        4 => wire__crate__api__account__contact_link_impl(port, ptr, rust_vec_len, data_len),
-        6 => wire__crate__api__account__create_account_impl(port, ptr, rust_vec_len, data_len),
-        7 => wire__crate__api__node__find_nodes_impl(port, ptr, rust_vec_len, data_len),
-        8 => wire__crate__api__node__firewall_open_impl(port, ptr, rust_vec_len, data_len),
-        10 => wire__crate__api__account__init_app_impl(port, ptr, rust_vec_len, data_len),
-        11 => wire__crate__api__activity__list_activity_impl(port, ptr, rust_vec_len, data_len),
-        12 => wire__crate__api__chats__list_chats_impl(port, ptr, rust_vec_len, data_len),
-        13 => wire__crate__api__contacts__list_contacts_impl(port, ptr, rust_vec_len, data_len),
-        14 => wire__crate__api__account__load_account_impl(port, ptr, rust_vec_len, data_len),
-        15 => wire__crate__api__chats__mark_read_impl(port, ptr, rust_vec_len, data_len),
-        16 => wire__crate__api__chats__network_nodes_impl(port, ptr, rust_vec_len, data_len),
-        18 => wire__crate__api__node__node_status_impl(port, ptr, rust_vec_len, data_len),
-        19 => wire__crate__api__activity__open_activity_impl(port, ptr, rust_vec_len, data_len),
-        20 => wire__crate__api__node__open_firewall_impl(port, ptr, rust_vec_len, data_len),
-        22 => wire__crate__api__update__read_update_impl(port, ptr, rust_vec_len, data_len),
-        23 => wire__crate__api__activity__record_app_error_impl(port, ptr, rust_vec_len, data_len),
-        24 => wire__crate__api__contacts__remove_contact_impl(port, ptr, rust_vec_len, data_len),
-        25 => wire__crate__api__contacts__rename_contact_impl(port, ptr, rust_vec_len, data_len),
-        26 => wire__crate__api__chats__send_text_impl(port, ptr, rust_vec_len, data_len),
-        27 => wire__crate__api__chats__set_network_impl(port, ptr, rust_vec_len, data_len),
-        28 => wire__crate__api__chats__start_chat_impl(port, ptr, rust_vec_len, data_len),
-        29 => wire__crate__api__node__start_node_impl(port, ptr, rust_vec_len, data_len),
-        30 => wire__crate__api__node__stop_node_impl(port, ptr, rust_vec_len, data_len),
-        31 => wire__crate__api__chats__sync_chats_impl(port, ptr, rust_vec_len, data_len),
-        32 => wire__crate__api__update__update_file_matches_impl(port, ptr, rust_vec_len, data_len),
+        3 => wire__crate__api__chats__chat_lines_impl(port, ptr, rust_vec_len, data_len),
+        4 => wire__crate__api__wallet__choose_wallet_impl(port, ptr, rust_vec_len, data_len),
+        5 => wire__crate__api__activity__clear_activity_impl(port, ptr, rust_vec_len, data_len),
+        6 => wire__crate__api__test_chain__clear_test_chain_errors_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        7 => wire__crate__api__wallet__collect_rewards_impl(port, ptr, rust_vec_len, data_len),
+        8 => wire__crate__api__account__contact_link_impl(port, ptr, rust_vec_len, data_len),
+        10 => wire__crate__api__account__create_account_impl(port, ptr, rust_vec_len, data_len),
+        11 => wire__crate__api__wallet__create_wallet_impl(port, ptr, rust_vec_len, data_len),
+        12 => wire__crate__api__node__find_nodes_impl(port, ptr, rust_vec_len, data_len),
+        13 => wire__crate__api__node__firewall_open_impl(port, ptr, rust_vec_len, data_len),
+        14 => wire__crate__api__wallet__get_test_coins_impl(port, ptr, rust_vec_len, data_len),
+        16 => wire__crate__api__account__init_app_impl(port, ptr, rust_vec_len, data_len),
+        17 => wire__crate__api__activity__list_activity_impl(port, ptr, rust_vec_len, data_len),
+        18 => wire__crate__api__chats__list_chats_impl(port, ptr, rust_vec_len, data_len),
+        19 => wire__crate__api__contacts__list_contacts_impl(port, ptr, rust_vec_len, data_len),
+        20 => wire__crate__api__wallet__list_wallets_impl(port, ptr, rust_vec_len, data_len),
+        21 => wire__crate__api__account__load_account_impl(port, ptr, rust_vec_len, data_len),
+        22 => wire__crate__api__chats__mark_read_impl(port, ptr, rust_vec_len, data_len),
+        23 => wire__crate__api__chats__network_nodes_impl(port, ptr, rust_vec_len, data_len),
+        25 => wire__crate__api__wallet__node_rewards_impl(port, ptr, rust_vec_len, data_len),
+        26 => wire__crate__api__node__node_status_impl(port, ptr, rust_vec_len, data_len),
+        27 => wire__crate__api__activity__open_activity_impl(port, ptr, rust_vec_len, data_len),
+        28 => wire__crate__api__node__open_firewall_impl(port, ptr, rust_vec_len, data_len),
+        30 => wire__crate__api__wallet__pay_impl(port, ptr, rust_vec_len, data_len),
+        31 => wire__crate__api__update__read_update_impl(port, ptr, rust_vec_len, data_len),
+        32 => wire__crate__api__activity__record_app_error_impl(port, ptr, rust_vec_len, data_len),
+        33 => wire__crate__api__contacts__remove_contact_impl(port, ptr, rust_vec_len, data_len),
+        34 => wire__crate__api__contacts__rename_contact_impl(port, ptr, rust_vec_len, data_len),
+        35 => wire__crate__api__chats__send_text_impl(port, ptr, rust_vec_len, data_len),
+        36 => wire__crate__api__chats__set_network_impl(port, ptr, rust_vec_len, data_len),
+        37 => {
+            wire__crate__api__test_chain__set_wanted_nodes_impl(port, ptr, rust_vec_len, data_len)
+        }
+        38 => wire__crate__api__chats__start_chat_impl(port, ptr, rust_vec_len, data_len),
+        39 => wire__crate__api__node__start_node_impl(port, ptr, rust_vec_len, data_len),
+        40 => {
+            wire__crate__api__test_chain__start_test_chain_impl(port, ptr, rust_vec_len, data_len)
+        }
+        41 => wire__crate__api__node__stop_node_impl(port, ptr, rust_vec_len, data_len),
+        42 => wire__crate__api__test_chain__stop_test_chain_impl(port, ptr, rust_vec_len, data_len),
+        43 => wire__crate__api__chats__sync_chats_impl(port, ptr, rust_vec_len, data_len),
+        44 => {
+            wire__crate__api__test_chain__test_chain_status_impl(port, ptr, rust_vec_len, data_len)
+        }
+        45 => wire__crate__api__update__update_file_matches_impl(port, ptr, rust_vec_len, data_len),
+        46 => wire__crate__api__wallet__use_new_chain_impl(port, ptr, rust_vec_len, data_len),
+        47 => wire__crate__api__wallet__wallet_view_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -1584,10 +2295,11 @@ fn pde_ffi_dispatcher_sync_impl(
 ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
-        5 => wire__crate__api__account__core_version_impl(ptr, rust_vec_len, data_len),
-        9 => wire__crate__api__account__has_account_impl(ptr, rust_vec_len, data_len),
-        17 => wire__crate__api__chats__network_ready_impl(ptr, rust_vec_len, data_len),
-        21 => wire__crate__api__contacts__parse_contact_link_impl(ptr, rust_vec_len, data_len),
+        2 => wire__crate__api__test_chain__can_keep_chain_impl(ptr, rust_vec_len, data_len),
+        9 => wire__crate__api__account__core_version_impl(ptr, rust_vec_len, data_len),
+        15 => wire__crate__api__account__has_account_impl(ptr, rust_vec_len, data_len),
+        24 => wire__crate__api__chats__network_ready_impl(ptr, rust_vec_len, data_len),
+        29 => wire__crate__api__contacts__parse_contact_link_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -1663,7 +2375,13 @@ impl flutter_rust_bridge::IntoDart for crate::journal::ActivityKind {
             Self::MessagesReceived => 15.into_dart(),
             Self::SendFailed => 16.into_dart(),
             Self::ReceiveFailed => 17.into_dart(),
-            Self::AppError => 18.into_dart(),
+            Self::ChainStarted => 18.into_dart(),
+            Self::ChainStopped => 19.into_dart(),
+            Self::ChainFailed => 20.into_dart(),
+            Self::PaymentSent => 21.into_dart(),
+            Self::PaymentFailed => 22.into_dart(),
+            Self::RewardFailed => 23.into_dart(),
+            Self::AppError => 24.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -1780,7 +2498,13 @@ impl flutter_rust_bridge::IntoDart for crate::api::contacts::ErrorCode {
             Self::UnknownChat => 11.into_dart(),
             Self::EmptyMessage => 12.into_dart(),
             Self::Node => 13.into_dart(),
-            Self::Storage => 14.into_dart(),
+            Self::NoChain => 14.into_dart(),
+            Self::OtherChain => 15.into_dart(),
+            Self::Unconfirmed => 16.into_dart(),
+            Self::NotEnough => 17.into_dart(),
+            Self::InvalidWallet => 18.into_dart(),
+            Self::Refused => 19.into_dart(),
+            Self::Storage => 20.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -1842,6 +2566,32 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::chats::NetworkNode>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::wallet::NodeRewards {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.price.into_into_dart().into_dart(),
+            self.start_price.into_into_dart().into_dart(),
+            self.period_seconds.into_into_dart().into_dart(),
+            self.wanted.into_into_dart().into_dart(),
+            self.nodes.into_into_dart().into_dart(),
+            self.earned.into_into_dart().into_dart(),
+            self.counted.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::wallet::NodeRewards
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::wallet::NodeRewards>
+    for crate::api::wallet::NodeRewards
+{
+    fn into_into_dart(self) -> crate::api::wallet::NodeRewards {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::node::NodeStatus {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -1888,6 +2638,73 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::chats::SyncSummary>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::test_chain::TestChainError {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.at.into_into_dart().into_dart(),
+            self.source.into_into_dart().into_dart(),
+            self.detail.into_into_dart().into_dart(),
+            self.count.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::test_chain::TestChainError
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::test_chain::TestChainError>
+    for crate::api::test_chain::TestChainError
+{
+    fn into_into_dart(self) -> crate::api::test_chain::TestChainError {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::test_chain::TestChainSource {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Transaction => 0.into_dart(),
+            Self::TestCoins => 1.into_dart(),
+            Self::Program => 2.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::test_chain::TestChainSource
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::test_chain::TestChainSource>
+    for crate::api::test_chain::TestChainSource
+{
+    fn into_into_dart(self) -> crate::api::test_chain::TestChainSource {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::test_chain::TestChainStatus {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.height.into_into_dart().into_dart(),
+            self.wanted.into_into_dart().into_dart(),
+            self.errors.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::test_chain::TestChainStatus
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::test_chain::TestChainStatus>
+    for crate::api::test_chain::TestChainStatus
+{
+    fn into_into_dart(self) -> crate::api::test_chain::TestChainStatus {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::update::UpdateFile {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -1907,6 +2724,77 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::update::UpdateFile>
     for crate::api::update::UpdateFile
 {
     fn into_into_dart(self) -> crate::api::update::UpdateFile {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::wallet::WalletInfo {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.number.into_into_dart().into_dart(),
+            self.address.into_into_dart().into_dart(),
+            self.link.into_into_dart().into_dart(),
+            self.current.into_into_dart().into_dart(),
+            self.rewards.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::wallet::WalletInfo
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::wallet::WalletInfo>
+    for crate::api::wallet::WalletInfo
+{
+    fn into_into_dart(self) -> crate::api::wallet::WalletInfo {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::wallet::WalletPayment {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.hash.into_into_dart().into_dart(),
+            self.at.into_into_dart().into_dart(),
+            self.amount.into_into_dart().into_dart(),
+            self.incoming.into_into_dart().into_dart(),
+            self.other.into_into_dart().into_dart(),
+            self.gift.into_into_dart().into_dart(),
+            self.ok.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::wallet::WalletPayment
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::wallet::WalletPayment>
+    for crate::api::wallet::WalletPayment
+{
+    fn into_into_dart(self) -> crate::api::wallet::WalletPayment {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::wallet::WalletView {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.balance.into_into_dart().into_dart(),
+            self.payments.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::wallet::WalletView
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::wallet::WalletView>
+    for crate::api::wallet::WalletView
+{
+    fn into_into_dart(self) -> crate::api::wallet::WalletView {
         self
     }
 }
@@ -1962,7 +2850,13 @@ impl SseEncode for crate::journal::ActivityKind {
                 crate::journal::ActivityKind::MessagesReceived => 15,
                 crate::journal::ActivityKind::SendFailed => 16,
                 crate::journal::ActivityKind::ReceiveFailed => 17,
-                crate::journal::ActivityKind::AppError => 18,
+                crate::journal::ActivityKind::ChainStarted => 18,
+                crate::journal::ActivityKind::ChainStopped => 19,
+                crate::journal::ActivityKind::ChainFailed => 20,
+                crate::journal::ActivityKind::PaymentSent => 21,
+                crate::journal::ActivityKind::PaymentFailed => 22,
+                crate::journal::ActivityKind::RewardFailed => 23,
+                crate::journal::ActivityKind::AppError => 24,
                 _ => {
                     unimplemented!("");
                 }
@@ -2038,7 +2932,13 @@ impl SseEncode for crate::api::contacts::ErrorCode {
                 crate::api::contacts::ErrorCode::UnknownChat => 11,
                 crate::api::contacts::ErrorCode::EmptyMessage => 12,
                 crate::api::contacts::ErrorCode::Node => 13,
-                crate::api::contacts::ErrorCode::Storage => 14,
+                crate::api::contacts::ErrorCode::NoChain => 14,
+                crate::api::contacts::ErrorCode::OtherChain => 15,
+                crate::api::contacts::ErrorCode::Unconfirmed => 16,
+                crate::api::contacts::ErrorCode::NotEnough => 17,
+                crate::api::contacts::ErrorCode::InvalidWallet => 18,
+                crate::api::contacts::ErrorCode::Refused => 19,
+                crate::api::contacts::ErrorCode::Storage => 20,
                 _ => {
                     unimplemented!("");
                 }
@@ -2145,6 +3045,36 @@ impl SseEncode for Vec<u8> {
     }
 }
 
+impl SseEncode for Vec<crate::api::test_chain::TestChainError> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::test_chain::TestChainError>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::wallet::WalletInfo> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::wallet::WalletInfo>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::wallet::WalletPayment> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::wallet::WalletPayment>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for crate::api::chats::NetworkNode {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -2152,6 +3082,19 @@ impl SseEncode for crate::api::chats::NetworkNode {
         <bool>::sse_encode(self.connected, serializer);
         <bool>::sse_encode(self.mine, serializer);
         <bool>::sse_encode(self.near, serializer);
+    }
+}
+
+impl SseEncode for crate::api::wallet::NodeRewards {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u64>::sse_encode(self.price, serializer);
+        <u64>::sse_encode(self.start_price, serializer);
+        <u32>::sse_encode(self.period_seconds, serializer);
+        <u32>::sse_encode(self.wanted, serializer);
+        <u32>::sse_encode(self.nodes, serializer);
+        <u64>::sse_encode(self.earned, serializer);
+        <bool>::sse_encode(self.counted, serializer);
     }
 }
 
@@ -2200,6 +3143,26 @@ impl SseEncode for Option<crate::api::node::NodeStatus> {
     }
 }
 
+impl SseEncode for Option<crate::api::test_chain::TestChainStatus> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::test_chain::TestChainStatus>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<u32> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <u32>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<crate::api::update::UpdateFile> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -2215,6 +3178,42 @@ impl SseEncode for crate::api::chats::SyncSummary {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <u32>::sse_encode(self.new_messages, serializer);
         <Vec<String>>::sse_encode(self.changed, serializer);
+    }
+}
+
+impl SseEncode for crate::api::test_chain::TestChainError {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u64>::sse_encode(self.at, serializer);
+        <crate::api::test_chain::TestChainSource>::sse_encode(self.source, serializer);
+        <String>::sse_encode(self.detail, serializer);
+        <u32>::sse_encode(self.count, serializer);
+    }
+}
+
+impl SseEncode for crate::api::test_chain::TestChainSource {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::test_chain::TestChainSource::Transaction => 0,
+                crate::api::test_chain::TestChainSource::TestCoins => 1,
+                crate::api::test_chain::TestChainSource::Program => 2,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::test_chain::TestChainStatus {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u64>::sse_encode(self.height, serializer);
+        <u32>::sse_encode(self.wanted, serializer);
+        <Vec<crate::api::test_chain::TestChainError>>::sse_encode(self.errors, serializer);
     }
 }
 
@@ -2251,6 +3250,38 @@ impl SseEncode for crate::api::update::UpdateFile {
         <String>::sse_encode(self.name, serializer);
         <u32>::sse_encode(self.size, serializer);
         <String>::sse_encode(self.sha256, serializer);
+    }
+}
+
+impl SseEncode for crate::api::wallet::WalletInfo {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u32>::sse_encode(self.number, serializer);
+        <String>::sse_encode(self.address, serializer);
+        <String>::sse_encode(self.link, serializer);
+        <bool>::sse_encode(self.current, serializer);
+        <bool>::sse_encode(self.rewards, serializer);
+    }
+}
+
+impl SseEncode for crate::api::wallet::WalletPayment {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.hash, serializer);
+        <u64>::sse_encode(self.at, serializer);
+        <u64>::sse_encode(self.amount, serializer);
+        <bool>::sse_encode(self.incoming, serializer);
+        <String>::sse_encode(self.other, serializer);
+        <bool>::sse_encode(self.gift, serializer);
+        <bool>::sse_encode(self.ok, serializer);
+    }
+}
+
+impl SseEncode for crate::api::wallet::WalletView {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u64>::sse_encode(self.balance, serializer);
+        <Vec<crate::api::wallet::WalletPayment>>::sse_encode(self.payments, serializer);
     }
 }
 

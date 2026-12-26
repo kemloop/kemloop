@@ -6,9 +6,10 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 /**
- * Hands contact links (https://kemloop.com/add#...) that opened the app to
- * Flutter over the "kemloop/links" channel: the link that started the app is
- * read once with "initialLink", later ones arrive as "link" calls.
+ * Hands contact links (https://kemloop.com/add#...) and wallet links
+ * (https://kemloop.com/pay#...) that opened the app to Flutter over the
+ * "kemloop/links" channel: the link that started the app is read once with
+ * "initialLink", later ones arrive as "link" calls.
  */
 class MainActivity : FlutterActivity() {
     private var channel: MethodChannel? = null
@@ -17,7 +18,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        initialLink = contactLink(intent)
+        initialLink = kemloopLink(intent)
         updates = Updates(this, flutterEngine.dartExecutor.binaryMessenger)
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "kemloop/links").apply {
             setMethodCallHandler { call, result ->
@@ -39,10 +40,10 @@ class MainActivity : FlutterActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        contactLink(intent)?.let { channel?.invokeMethod("link", it) }
+        kemloopLink(intent)?.let { channel?.invokeMethod("link", it) }
     }
 
-    private fun contactLink(intent: Intent?): String? {
+    private fun kemloopLink(intent: Intent?): String? {
         val data = intent?.data ?: return null
         if (intent.action != Intent.ACTION_VIEW || data.host != "kemloop.com") return null
         return data.toString()
