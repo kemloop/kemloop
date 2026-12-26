@@ -6,7 +6,7 @@
 //! publishes, under its own key, which bridge that is. Whoever knows the node's
 //! peer id reaches it through the bridge, which passes the traffic, encrypted
 //! between the two ends. iroh can also connect them directly; Kemloop does not
-//! let it, so that only the bridge sees IP addresses (ADR 0015).
+//! let it, so that only the bridge sees IP addresses (ADR 0016).
 //!
 //! This module presents such connections to libp2p as one more transport, next
 //! to QUIC. The address of a node on it is just `/p2p/<peer id>`: iroh and

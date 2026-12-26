@@ -1,6 +1,6 @@
 # ADR 0014: Homes reach each other through public bridges (iroh)
 
-Status: **accepted** (2026-12-26, project lead). [ADR 0015](0015-open-network.md) proposes to change how the app asks, how homes meet, and direct connections
+Status: **accepted** (2026-12-26, project lead). [ADR 0016](0016-open-network.md) proposes to change how the app asks, how homes meet, and direct connections
 
 ## Context
 

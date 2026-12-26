@@ -11,16 +11,25 @@ import '../l10n/generated/app_localizations.dart';
 import '../messenger.dart';
 import '../node.dart';
 import '../theme.dart';
+import '../update.dart';
 import 'activity_screen.dart';
 import 'network_map.dart';
+import 'update_card.dart';
 
 /// The state of the user's node. On a computer: turn it on or off and see what
 /// it does. On a phone: the node the phone uses.
 class NodeScreen extends StatefulWidget {
-  const NodeScreen({super.key, required this.node, required this.messenger, required this.visible});
+  const NodeScreen({
+    super.key,
+    required this.node,
+    required this.messenger,
+    required this.updates,
+    required this.visible,
+  });
 
   final NodeController node;
   final Messenger messenger;
+  final UpdateController updates;
 
   /// Whether the tab is on screen; the numbers are read again only then.
   final bool visible;
@@ -82,6 +91,8 @@ class _NodeScreenState extends State<NodeScreen> {
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
+                // On a computer this may be the only tab the user looks at.
+                UpdateCard(updates: widget.updates, margin: const EdgeInsets.only(bottom: 16)),
                 ...own ? _ownNode(context, l) : _usedNode(context, l),
                 const SizedBox(height: 16),
                 NetworkMap(messenger: widget.messenger, visible: widget.visible),

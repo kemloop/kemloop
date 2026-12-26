@@ -161,7 +161,7 @@ A node in one home reaches a node in another through a public **bridge**, withou
 - **Transport.** [iroh](https://github.com/n0-computer/iroh) 1.x connections, with the ALPN `/kemloop/outside/1` and the TLS rules of §6 (X25519MLKEM768 first). Each libp2p stream is one bidirectional QUIC stream of the connection. The iroh key is the node's libp2p Ed25519 key, so the two identities are the same.
 - **Address.** `/p2p/<peer id>`, with no IP address or port.
 - **Directory.** A node publishes, signed with its key, the URL of the bridge it is connected to as a [pkarr](https://github.com/pubky/pkarr) record at the directory service. It does not publish its IP addresses. A client publishes nothing.
-- **No direct connections (ADR 0015).** iroh runs without IP transports: the traffic stays on the bridge, and neither end learns the IP address of the other.
+- **No direct connections (ADR 0016).** iroh runs without IP transports: the traffic stays on the bridge, and neither end learns the IP address of the other.
 - **IP addresses stay private.** A node that uses this part announces through identify only its `/p2p/<peer id>` address. Such nodes and clients connect directly (§6) only to IP addresses given by their user or found as in §8, never to one that another peer told.
 
 **Contact link.** `https://kemloop.com/add#<address>[&n=<peer id>[,<peer id>]]` names up to two nodes that the account uses. A reader ignores parts it does not know and peer ids that are not Ed25519. Everything after `#` stays out of the request that a browser sends to the website.
@@ -172,7 +172,7 @@ A node in one home reaches a node in another through a public **bridge**, withou
 
 ## 10. Entering the open network
 
-A device that knows no node finds one without a server of the project (ADR 0015). Nodes and clients take part only when their user allowed it.
+A device that knows no node finds one without a server of the project (ADR 0016). Nodes and clients take part only when their user allowed it.
 
 A network has a name (`global`; tests use others) and **8 entry slots** per hour. A slot is a record in the directory of §9, under an Ed25519 key that anyone can derive:
 

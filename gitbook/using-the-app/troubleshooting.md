@@ -4,6 +4,10 @@ description: "Fix common Kemloop problems: the app is not connected, a contact c
 
 # Kemloop troubleshooting
 
+## See what failed
+
+From version 0.5.0, the app keeps a list of what it did. Open the **My node** tab (**Node** on a phone), choose **See all** next to **Recent activity**, and turn on **Only problems**. Each problem shows its time and a technical detail. See [Recent activity](../run-a-node/turn-on-my-node.md#see-recent-activity).
+
 ## The app is not connected
 
 1. Check that the device has internet, and that **Settings › Global network** is on.
@@ -44,6 +48,6 @@ Copy the link and paste it in **Add contact**. See [About QR codes](contacts.md)
 
 ## Still stuck?
 
-Ask in [GitHub Discussions](https://github.com/kemloop/kemloop/discussions), or [open an issue](https://github.com/kemloop/kemloop/issues/new/choose) if something is broken. Include the app version from **Settings** and your system version. Leave out addresses, keys and private messages: issues are public.
+Ask in [GitHub Discussions](https://github.com/kemloop/kemloop/discussions), or [open an issue](https://github.com/kemloop/kemloop/issues/new/choose) if something is broken. Include the app version from **Settings**, your system version and, if it helps, the list copied from **Recent activity**. Read the list before you post it, because an error can contain a network address. Leave out addresses, keys and private messages: issues are public.
 
 For a security problem, follow [Report a vulnerability](../security/report-a-vulnerability.md) instead.
