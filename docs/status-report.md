@@ -4,7 +4,7 @@ A dated summary of where the project stands: what is done, how it was checked, a
 
 ## 2026-12-26: the node inside the app
 
-The project lead tried the Windows app and asked for the node to be offered by the app itself. App v0.3.0 does it (ADR 0012, proposed): one button, no addresses, and a "My node" section. It is checked by tests on Linux and Windows; it has not been tried yet between a computer and a phone on a real Wi-Fi. Chatting between different homes still needs a node reachable from the internet (open decision 17).
+The project lead tried the Windows app and asked for the node to be offered by the app itself. App v0.3.0 does it (ADR 0012): one button, no addresses, and a "My node" section. It is checked by tests on Linux and Windows; it has not been tried yet between a computer and a phone on a real Wi-Fi. Chatting between different homes still needs a node reachable from the internet (open decision 17).
 
 ## 2026-12-25: development resumed
 
