@@ -39,6 +39,6 @@ Payments and rewards exist only on paper and in simulations (PRP-0004 has the ru
 - The node through which a payment goes sees which device sent it as a peer id, without its IP address when it comes from outside the own network (ADR 0016).
 - The keys of the wallets are files in the app's private storage, without encryption by the system, as those of the account. Losing the device loses its wallets: they have no backup yet.
 - Anyone in the open network can find the test chain and use it. Gifts are limited to 60 per hour, and only for wallets with less than 10 TKEM. The app stays on the first chain it finds and asks before using another.
-- The Windows installer grows by about 35 MB. The Android app does not carry the chain.
+- The Windows installer grows by about 25 MB. The Android app does not carry the chain.
 - Old blocks are deleted after about a day; transactions stay in the index.
 - Before coins have value: proofs of work done, several independent validators, wallet backup, and an external audit.

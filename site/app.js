@@ -67,6 +67,7 @@ function render() {
   }
   if (byId('status')) renderDownloads();
   if (byId('copied')) byId('copied').textContent = copied ? strings[`${page}_copied`] : '';
+  document.dispatchEvent(new Event('texts')); // scan.js draws its part
 }
 
 async function setLanguage(next) {

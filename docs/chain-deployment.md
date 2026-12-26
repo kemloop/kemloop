@@ -74,6 +74,9 @@ Its data is in `%APPDATA%\Kemloop\Kemloop\chain`: `errors.json` has the errors, 
 2. Provision servers with `infra/` (OpenTofu): 4 validators, 4 sentries, seeds, RPC, explorer, monitoring, relays, faucet ([infrastructure.md](infrastructure.md) §4).
 3. Configure them with Ansible. Validators are not reachable from the internet; only their sentries are.
 
+4. **Keep the RPC (26657), REST (1317) and gRPC (9090) ports closed to the internet.** `kemloopd testnet` turns REST on and listens on every address, which is only right for local tests: for a public node use `api.enable = false` and `laddr = "tcp://127.0.0.1:26657"`. The RPC gives the IP addresses of the peers. The explorer does not need them open ([ADR 0015](adr/0015-network-explorer.md)).
+5. If REST ever has to be public, do not rely on a proxy that allows or blocks by HTTP method, and make it remove the `X-HTTP-Method-Override` header: `grpc-gateway` v1.16.0 lets that header change the method of a request (CVE-2026-37236, [GHSA-6gx8-r37x-4vw8](https://github.com/advisories/GHSA-6gx8-r37x-4vw8)). The v1 line, which the Cosmos SDK uses, has no fixed version **[V]** 2026-12-26. Check again on every SDK upgrade.
+
 ### 2.2 Create genesis
 
 1. The genesis coordinator creates the base file:
