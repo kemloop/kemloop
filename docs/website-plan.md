@@ -103,17 +103,7 @@ Why not deploy from AI Studio directly: AI Studio deployments run on Cloud Run u
 
 ## 6. Design system
 
-| Token | Value **[A]** |
-|---|---|
-| Primary color | Deep teal `#0F766E` |
-| Accent | Warm amber `#F59E0B` |
-| Text | `#0F172A` on `#FFFFFF`; dark mode `#E2E8F0` on `#0B1120` |
-| Font | System font stack (no external fonts) |
-| Base size | 18 px body, 1.6 line height |
-| Radius | 12 px cards, 999 px buttons |
-| Icons | Inline SVG, no icon CDN |
-
-The logo and final palette are a brand decision **[O]**; record it in the decision log when made.
+The colors, typography, shapes, logo and voice are in [brand.md](brand.md). They replace the teal and amber palette of the first version of this plan.
 
 ## 7. Step by step with Google AI Studio
 
@@ -158,7 +148,7 @@ Hard technical rules:
 - Light and dark mode following the system setting.
 - All code, comments, file names and commit messages in English.
 
-Design: calm and trustworthy. Primary #0F766E, accent #F59E0B, text #0F172A on white (dark: #E2E8F0 on #0B1120), 12px card radius, pill buttons, generous spacing, large tap targets.
+Design: calm and trustworthy, always dark. Background #000000, cards #0E0E10, single accent #FF4500, text #FFFFFF, muted text #9A9AA0, font Plus Jakarta Sans, 16px card radius, 12px button radius, generous spacing, large tap targets.
 
 Global elements: header with logo text "Kemloop", navigation, language switch and a "Download" button; a thin banner on every page: "Kemloop is in public testing. Do not use it for real money yet."; footer with links to GitHub (https://github.com/kemloop/kemloop), Docs, Status (https://status.kemloop.com), Privacy, Terms.
 
