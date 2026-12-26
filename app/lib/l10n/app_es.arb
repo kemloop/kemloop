@@ -111,6 +111,7 @@
   "nodeSearchingBody": "Tarda unos segundos.",
   "nodeNotFound": "No se encontró un nodo",
   "nodeNotFoundBody": "Abre Kemloop en una computadora de este mismo Wi-Fi y activa su nodo. Este teléfono lo encontrará solo.",
+  "nodeAwayBody": "Ningún nodo respondió. Si estás fuera de casa, revisa que tu computadora esté encendida, con Kemloop abierto y su nodo activo. Este teléfono sigue intentándolo solo.",
   "nodeSearchAgain": "Buscar otra vez",
   "activityTitle": "Actividad reciente",
   "activitySeeAll": "Ver todo",
