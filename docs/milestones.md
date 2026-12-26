@@ -8,7 +8,7 @@ What is done and what is missing in each phase, reviewed against the code on 202
 | 1. Specification and prototype | **Done** | Nothing |
 | 2. Open network and chat | **In progress: this is the current phase** | More nodes, the missing parts of the app, sealed delivery, the trial with a closed group |
 | 3. Identities, verification and Roots | Not started | Everything |
-| 4. Payments and incentives | Not started as a phase; its rules are decided and a trial with test coins is in preparation | Everything that has to resist people who cheat |
+| 4. Payments and incentives | Not started as a phase; its rules are decided and a trial with test coins is in app v0.8.0 | Everything that has to resist people who cheat |
 | 5. Audit and mainnet | Not started | Everything |
 | 6. Organizations | Not started | Everything |
 
@@ -127,7 +127,7 @@ In order: each group needs the one before it.
 - [ ] **Gate:** simulations show that mass spam is not profitable
 
 ## Phase 4 — Payments and incentives
-Decided ahead of the phase: payment privacy, separate wallets, the reserve of 15% for nodes and the rule for rewards. A trial of wallets and rewards with test coins is in preparation. Its nodes prove only that they are on, not that they store anything, so the items below stay open.
+Decided ahead of the phase: payment privacy, separate wallets, the reserve of 15% for nodes and the rule for rewards. A trial of wallets and rewards with test coins is in app v0.8.0 ([ADR 0017](adr/0017-test-chain-in-the-app.md)). Its nodes prove only that they are on, not that they store anything, so the items below stay open.
 - [ ] `x/mailbox`: deposit on send, payout on proof, bond and slashing
 - [ ] Entry of a node without tokens: a bond that starts small, with little data, and grows as the node proves its work; then a small starting loan, limited per identity, after a trial period
 - [ ] Money screen with payment protections: fingerprint, warnings, a daily limit set by the user, low limits for new accounts, and the "recently recovered" mode
