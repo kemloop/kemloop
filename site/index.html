@@ -27,8 +27,8 @@
   <header class="bar">
     <a href="./"><img src="logo.svg" alt="Kemloop" width="130" height="28"></a>
     <div class="langs" role="group" aria-label="Language / Idioma">
-      <button type="button" data-lang="es" lang="es" aria-label="Español" aria-pressed="false">ES</button>
-      <button type="button" data-lang="en" lang="en" aria-label="English" aria-pressed="true">EN</button>
+      <button type="button" data-lang="es" lang="es" aria-pressed="false">Español</button>
+      <button type="button" data-lang="en" lang="en" aria-pressed="true">English</button>
     </div>
   </header>
 
@@ -71,14 +71,6 @@
         <summary data-i18n="network_title">What do I need to send messages?</summary>
         <p data-i18n="network">There is no public network yet. The app needs the address of a node, which you enter in Settings › Network. If someone invited you to a test, ask them for it.</p>
       </details>
-      <details>
-        <summary data-i18n="verify_title">How do I check my download?</summary>
-        <p data-i18n="verify">The SHA-256 code of your file must be the same as the one here:</p>
-        <dl>
-          <dt>Android</dt><dd><code id="android-sha256">—</code></dd>
-          <dt>Windows</dt><dd><code id="windows-sha256">—</code></dd>
-        </dl>
-      </details>
     </section>
   </main>
 
@@ -89,6 +81,14 @@
       <a href="https://github.com/kemloop/kemloop/issues" data-i18n="report">Report a problem</a>
     </nav>
     <p data-i18n="privacy">This page has no cookies and no analytics. It asks GitHub for the latest version, and the files are downloaded from GitHub.</p>
+    <details>
+      <summary data-i18n="verify_title">How do I check my download?</summary>
+      <p data-i18n="verify">The SHA-256 code of your file must be the same as the one here:</p>
+      <dl>
+        <dt>Android</dt><dd><code id="android-sha256">—</code></dd>
+        <dt>Windows</dt><dd><code id="windows-sha256">—</code></dd>
+      </dl>
+    </details>
   </footer>
 </body>
 </html>

@@ -19,8 +19,9 @@ a { color: var(--accent); }
 p { margin: 0; }
 .bar { display: flex; justify-content: space-between; align-items: center; padding: 1rem 0; }
 .bar img { display: block; }
+.langs { white-space: nowrap; }
 .langs button {
-  min-width: 48px; min-height: 48px; border: 0; background: none;
+  min-height: 48px; padding: 0 .4rem; border: 0; background: none;
   color: var(--muted); font: inherit; font-weight: 600; cursor: pointer;
 }
 .langs [aria-pressed="true"] { color: var(--accent); }
@@ -53,7 +54,7 @@ h1 em { color: var(--accent); font-style: normal; }
 .button:hover { border-color: var(--text); }
 .button.main { border-color: var(--accent); background: var(--accent); }
 .button.main:hover { border-color: var(--text); }
-details { border-top: 1px solid var(--border); padding-top: .25rem; }
+.card details { border-top: 1px solid var(--border); padding-top: .25rem; }
 summary { padding: .7rem 0; color: var(--text); font-weight: 600; cursor: pointer; }
 details p { margin-bottom: .75rem; }
 strong { color: var(--text); }
@@ -62,6 +63,8 @@ dt { font-weight: 600; }
 dd { margin: 0 0 .75rem; }
 code { font: .875rem/1.5 ui-monospace, monospace; overflow-wrap: anywhere; }
 footer { padding: 1rem 0 1.5rem; border-top: 1px solid var(--border); color: var(--muted); font-size: .875rem; }
+footer code { color: var(--soft); }
+footer summary { color: var(--muted); }
 footer a { display: inline-block; margin-right: 1.25rem; padding: .85rem 0; color: var(--soft); }
 :focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
 @media (max-width: 52rem) {
@@ -74,3 +77,4 @@ footer a { display: inline-block; margin-right: 1.25rem; padding: .85rem 0; colo
   /* The QR code is for people reading on a computer. */
   .qr { display: none; }
 }
+@media (max-width: 22rem) { .bar img { width: 104px; height: auto; } }

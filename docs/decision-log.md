@@ -4,6 +4,7 @@ Chronological record of project-level decisions. Newest first. Each entry states
 
 | Date | Decision | Decided by | Rationale | Details |
 |---|---|---|---|---|
+| 2026-12-26 | The website stays in **English and Spanish** and must be easy to use: the language names are written in full, and the SHA-256 codes move from the download box to the foot of the page | Project lead | Most visitors only need the button and the install help | [website-plan.md](website-plan.md) §0 |
 | 2026-12-26 | The download page moves to **kemloop.com**, as a static site in this repository published on GitHub Pages. Supersedes the entry of 2026-12-25 that put it on kooment.com, which stays as a separate product | Project lead (address); maintainers (hosting) | Two names confused people. A static site has a public source, costs nothing and does not touch the accounts and connections of kooment.com | [website-plan.md](website-plan.md) §0 |
 | 2026-12-25 | The app is offered for **Android and Windows** from the website: the user picks one, clicks and installs. The Windows app is the same Flutter app; this moves the Windows part of #46 ahead of the Android launch | Project lead | People should install Kemloop on what they have with one click | [app/README.md](../app/README.md) |
 | 2026-12-25 | The Android app is offered for download on the website, as a direct APK | Project lead | People install it on their phone without a store | [website-plan.md](website-plan.md) §0 |
