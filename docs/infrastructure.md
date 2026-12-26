@@ -32,7 +32,7 @@ Costs and sizes marked **[A]** are reference estimates (December 2026) to be con
 | Alerts | Paging operators | Alertmanager → e-mail / chat | Monitoring server | No |
 | Testnet faucet | Gives test tokens | Small Go/Rust service with rate limits | Small VPS | faucet.kemloop.com (testnet only) |
 | Push relay | Wakes phones without revealing content or sender | UnifiedPush distributor (Android), APNs gateway (iOS, later) | Small VPS | push.kemloop.com |
-| Website | Project site and app download | Static build from `kemloop/website` | GitHub Pages | kemloop.com |
+| Website | Project site and app download | Static site in [`site/`](../site/) | GitHub Pages | kemloop.com |
 | Documentation | Specs and guides | mdBook | GitHub Pages | docs.kemloop.com |
 | DNS | All records, DNSSEC | GoDaddy (registrar) → DNS managed as code | — | — |
 | Backups | Chain snapshots, configs | Object storage (S3-compatible) | Two providers | Snapshots public (snapshots.kemloop.com) |
