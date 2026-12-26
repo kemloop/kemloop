@@ -174,12 +174,13 @@ Gate: simulations show that mass messaging is not profitable and that a false-bl
 Deliverables:
 - `x/mailbox`: payment locked on send, payouts against retention proofs, node bond with slashing, release on collection or expiry.
 - Money screen: one balance, "Send money" from the chat, fingerprint confirmation, warnings for new contacts or unusual amounts, limits that rise with use, "recently recovered" mode.
-- Useful-work issuance, development fund with gradual vesting, tester allocation with per-device limits: genesis parameters **[O]**.
+- Reserve for node rewards (15% of all tokens, PRP-0004), issuance for validators if any, development fund with gradual vesting, tester allocation with per-device limits: genesis parameters **[O]**.
 - Payments are public (wallets, amount and time), but never the IP address or place of anyone: decided 2026-12-26. The wallet uses only the private network path and the chain holds no record per message. Wallets have keys apart from the chat account, and a user makes as many as they want with one tap ([PRP-0003](docs/proposals/PRP-0003-metadata-privacy.md) §5).
 - Economic simulation v2 with real testnet data.
 - API for businesses and bots v0 (scoped keys, signed webhooks) — may move to phase 5.
 - **Proposed:** encrypted vault (PRP-0001): spec, `x/storage` sharing code with `x/mailbox`, testnet prototype; compare first with existing storage networks. Paid launch with mainnet (phase 5).
 - **Proposed:** mini node (PRP-0002): phones that choose to help keep extra encrypted copies of vault files while charging on Wi-Fi, and earn for what they prove. Prototype after the vault's. A test without rewards can measure phones earlier, in phase 2.
+- Adaptive rewards (PRP-0004, accepted): the reward of each service rises when the capacity in use passes 60% and falls when there is too much, and never pays more than customers' payments plus a limited reserve.
 
 Gate (the design's second control gate): simulation v2 shows profitable nodes under realistic traffic without relying only on issuance.
 

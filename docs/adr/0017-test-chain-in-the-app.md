@@ -4,7 +4,7 @@ Status: **accepted** (2026-12-26). The project lead asked to try payments and re
 
 ## Context
 
-Payments and rewards exist only on paper and in simulations (PRP-0004 has the rule for rewards). The project lead wants to use them now, on a computer and a phone, before anything has value. The limits are the usual ones: no paid servers, no addresses copied by hand, and nothing that says where people are. The chain (ADR 0001) runs only as a local network of four validators, started from a terminal.
+Payments and rewards exist only on paper and in simulations ([PRP-0004](../proposals/PRP-0004-adaptive-rewards.md) has the rule for rewards). The project lead wants to use them now, on a computer and a phone, before anything has value. The limits are the usual ones: no paid servers, no addresses copied by hand, and nothing that says where people are. The chain (ADR 0001) runs only as a local network of four validators, started from a terminal.
 
 ## Decision
 

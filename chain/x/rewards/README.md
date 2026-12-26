@@ -1,6 +1,6 @@
 # x/rewards — what nodes earn
 
-Pays nodes from a fixed fund, with a price that rises when the network needs more nodes and falls when it has plenty (PRP-0004). **It runs only on the test chain** of the app ([ADR 0017](../../../docs/adr/0017-test-chain-in-the-app.md)).
+Pays nodes from a fixed fund, with a price that rises when the network needs more nodes and falls when it has plenty ([PRP-0004](../../../docs/proposals/PRP-0004-adaptive-rewards.md)). **It runs only on the test chain** of the app ([ADR 0017](../../../docs/adr/0017-test-chain-in-the-app.md)).
 
 ## How it works
 

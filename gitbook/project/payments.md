@@ -30,7 +30,7 @@ This page describes a plan for [phase 4](roadmap.md) and later. It may change, a
 
 ## Open questions
 
-The supply will be fixed, with 15 % of it set aside for nodes. Payments will be public: which wallet paid which, when and how much, without names, IP addresses or places. Fees and the other amounts are not decided. They are listed in the [open decisions](https://github.com/kemloop/kemloop/blob/main/docs/open-decisions.md), and the first [economic simulation](https://github.com/kemloop/kemloop/blob/main/sim/economics/README.md) is public.
+15 % of all coins will be set aside for nodes at the start, with none created later to refill it. Payments will be public: which wallet paid which, when and how much, without names, IP addresses or places. Fees and the other amounts are not decided. They are listed in the [open decisions](https://github.com/kemloop/kemloop/blob/main/docs/open-decisions.md), and the first [economic simulation](https://github.com/kemloop/kemloop/blob/main/sim/economics/README.md) is public.
 
 ## Before real money
 
