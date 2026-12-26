@@ -56,6 +56,7 @@ Two phones with the same fragment hold the same bytes, so one person with many f
 
 ### 5. Rewards
 
+- **The price per gigabyte follows the need for capacity** ([PRP-0004](PRP-0004-adaptive-rewards.md)).
 - **Paid by the proven gigabyte and period**, plus the data served for repairs. Nothing for installing the app, being online, inviting people or having more accounts. Ten fake phones that together hold 10 GB earn what one phone with 10 GB earns.
 - **Paid from what vault customers pay, not from issuance.** If new tokens paid for storage, storing junk with oneself would be profitable.
 - **In money from the start** (decided by the project lead, 2026-12-26). Rewards are paid in the network's token to the user's wallet, with no earlier stage of credit in vault space. They therefore start when real payments do, with mainnet; until then the prototype uses test tokens without value.

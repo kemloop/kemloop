@@ -3518,6 +3518,7 @@ dependencies = [
  "hex",
  "if-addrs",
  "iroh",
+ "iroh-dns",
  "iroh-relay",
  "libp2p",
  "packet",

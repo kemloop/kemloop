@@ -61,7 +61,7 @@ If the computer has a firewall, allow incoming **UDP** traffic on ports 4100 (th
 
 ## 4. Connect the app
 
-Open Kemloop on a device on the same network. It finds the node by itself. If it does not, copy the printed address into **Settings › Network**. See [Connect to a network](../using-the-app/connect-to-a-network.md).
+Open Kemloop on a device on the same network. It finds the node by itself. If it does not, copy the printed address into **Settings › Network**. See [Add a node by hand](../using-the-app/connect-to-a-network.md#add-a-node-by-hand).
 
 ## Add more nodes
 
@@ -83,7 +83,9 @@ With three or more nodes, one can stop without losing messages, as long as each 
 | `--listen` | Address to listen on; can be repeated | `/ip4/0.0.0.0/udp/4100/quic-v1` |
 | `--bootstrap` | Address of a node to join; can be repeated | none |
 | `--lan` | Let devices on the same local network find this node, and join other nodes there | off |
-| `--outside` | Let nodes and devices in other homes reach this node through a public bridge. They and the bridge see your IP address | off |
+| `--outside` | Let nodes and devices in other homes reach this node through a public bridge. The bridge sees your IP address; they do not | off |
+| `--public` | With `--outside`: offer the node to the global Kemloop network, for anyone to use | off |
+| `--max-gb` | Disk space for messages, in GB; a quarter more is kept for keys and inboxes | 4 |
 | `--relay` | Bridge to use instead of the public ones; can be repeated | public bridges of iroh |
 | `--directory` | Service where nodes publish which bridge they use | the one of iroh |
 | `--stats` | Print what the stopped node's store holds, and exit | |

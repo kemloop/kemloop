@@ -4,7 +4,7 @@ description: "What works in Kemloop today and what is still planned: app feature
 
 # Kemloop project status
 
-Last updated: 26 December 2026. Current app version: **0.6.1 (test version)**.
+Last updated: 26 December 2026. Current app version: **0.7.0 (test version)**.
 
 {% hint style="warning" %}
 No part of Kemloop has been independently audited. Do not use it to protect real secrets or real money.
@@ -15,8 +15,8 @@ No part of Kemloop has been independently audited. Do not use it to protect real
 | Feature | Status |
 |---|---|
 | App for Android 8.0 or later and Windows 10 or later | Available as a test version |
-| One-to-one encrypted text chats in the app | Available, on a Wi-Fi with a node |
-| Running a node from inside the app | Available on Windows, for the devices on the same Wi-Fi |
+| One-to-one encrypted text chats in the app | Available, from any internet connection while a node is on (from version 0.7.0) |
+| Running a node from inside the app | Available on Windows |
 | Finding nodes on the same Wi-Fi without typing addresses | Available |
 | Light and dark mode in the app | Available |
 | A list of recent activity and failures in the app | Available |
@@ -24,8 +24,8 @@ No part of Kemloop has been independently audited. Do not use it to protect real
 | Separate mailbox nodes | Available, run from source |
 | Command line: file encryption, file delivery, group chats, linked devices, recovery | Available, run from source |
 | Chain for identities and delivery records | Prototype, local network only |
-| Chatting between different homes | Available, through public bridges, if one home has a node |
-| Public test network | Planned |
+| Global network that the app enters by itself | Available from version 0.7.0, with nodes of volunteers and without guarantee |
+| Nodes and bridges that are always on | Planned |
 | Notifications while the app is closed | Planned |
 | Group chats, linked devices and recovery in the app | Planned |
 | Photos and files in the app | Planned |
@@ -36,7 +36,7 @@ No part of Kemloop has been independently audited. Do not use it to protect real
 
 ## What this means for you
 
-* **You need a node.** No public network exists yet. One button in the Windows app [turns your computer into a node](../run-a-node/turn-on-my-node.md), and the phones on that Wi-Fi find it by themselves.
+* **The network depends on volunteers.** Messages move only while someone's node is on. One button in the Windows app [turns your computer into a node](../run-a-node/turn-on-my-node.md).
 * **You can lose your account.** The app has no backup yet. See [Protect your account](../using-the-app/protect-your-account.md).
 * **Things will change.** Formats and features may change before the first stable release.
 

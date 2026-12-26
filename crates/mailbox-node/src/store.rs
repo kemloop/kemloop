@@ -12,7 +12,9 @@
 //!
 //! The store trusts its caller: validation happens in [`crate::mailbox`].
 
+use std::collections::HashSet;
 use std::path::Path;
+use std::sync::{Mutex, PoisonError};
 
 use packet::{Digest32, Fragment, SignedReceipt};
 use redb::{Database, ReadableDatabase, ReadableTable, ReadableTableMetadata, TableDefinition};
@@ -107,9 +109,38 @@ pub struct Stats {
     pub tombstones: u64,
 }
 
+/// Space taken, kept in memory so that reading it does not walk the database.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Held {
+    /// Fragments held.
+    pub fragments: u64,
+    /// Bytes of fragments.
+    pub fragment_bytes: u64,
+    /// Bytes of the directory: published keys, certificates and inbox entries.
+    pub directory_bytes: u64,
+}
+
+/// What a transaction adds to and takes from [`Held`].
+#[derive(Default)]
+struct Change {
+    fragments: i64,
+    fragment_bytes: i64,
+    directory_bytes: i64,
+}
+
 /// The fragment store.
 pub struct Store {
     db: Database,
+    held: Mutex<Held>,
+}
+
+/// Bytes of every value of a table.
+fn table_bytes(tx: &redb::WriteTransaction, t: TableDefinition<&[u8], &[u8]>) -> Result<u64> {
+    let mut bytes = 0;
+    for item in tx.open_table(t)?.iter()? {
+        bytes += item?.1.value().len() as u64;
+    }
+    Ok(bytes)
 }
 
 impl Store {
@@ -125,14 +156,46 @@ impl Store {
         tx.open_table(PREKEYS)?;
         tx.open_table(INBOX)?;
         tx.open_table(INBOX_EXPIRY)?;
+        let fragments = tx.open_table(FRAGMENTS)?.len()?;
+        let held = Held {
+            fragments,
+            fragment_bytes: table_bytes(&tx, FRAGMENTS)?,
+            directory_bytes: table_bytes(&tx, CERTIFICATES)?
+                + table_bytes(&tx, PREKEYS)?
+                + table_bytes(&tx, INBOX)?,
+        };
         tx.commit()?;
-        Ok(Self { db })
+        Ok(Self {
+            db,
+            held: Mutex::new(held),
+        })
+    }
+
+    /// The space taken now.
+    pub fn held(&self) -> Held {
+        *self.held.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Ends a transaction and counts what it changed.
+    fn commit(&self, tx: redb::WriteTransaction, change: Change) -> Result<()> {
+        // Taken before the commit, so that changes are counted in order.
+        let mut h = self.held.lock().unwrap_or_else(PoisonError::into_inner);
+        tx.commit()?;
+        h.fragments = h.fragments.saturating_add_signed(change.fragments);
+        h.fragment_bytes = h
+            .fragment_bytes
+            .saturating_add_signed(change.fragment_bytes);
+        h.directory_bytes = h
+            .directory_bytes
+            .saturating_add_signed(change.directory_bytes);
+        Ok(())
     }
 
     /// Stores a fragment and, the first time, its receipt.
     pub fn put(&self, receipt: &SignedReceipt, fragment: &Fragment) -> Result<()> {
         let pid = receipt.receipt.packet_id;
         let tx = self.db.begin_write()?;
+        let mut change = Change::default();
         {
             let mut receipts = tx.open_table(RECEIPTS)?;
             if receipts.get(pid.as_slice())?.is_none() {
@@ -140,13 +203,18 @@ impl Store {
                 tx.open_table(EXPIRY)?
                     .insert(expiry_key(receipt.receipt.expires_at, &pid).as_slice(), ())?;
             }
-            tx.open_table(FRAGMENTS)?.insert(
-                fragment_key(&pid, fragment.index).as_slice(),
-                fragment.to_bytes().as_slice(),
-            )?;
+            let bytes = fragment.to_bytes();
+            change.fragments = 1;
+            change.fragment_bytes = bytes.len() as i64;
+            let key = fragment_key(&pid, fragment.index);
+            let mut fragments = tx.open_table(FRAGMENTS)?;
+            let old = fragments.insert(key.as_slice(), bytes.as_slice())?;
+            if let Some(old) = old {
+                change.fragments = 0;
+                change.fragment_bytes -= old.value().len() as i64;
+            }
         }
-        tx.commit()?;
-        Ok(())
+        self.commit(tx, change)
     }
 
     /// The receipt of a packet, if held.
@@ -190,15 +258,21 @@ impl Store {
             .is_some())
     }
 
-    fn remove_packet(tx: &redb::WriteTransaction, packet_id: &Digest32) -> Result<u64> {
+    fn remove_packet(
+        tx: &redb::WriteTransaction,
+        packet_id: &Digest32,
+        change: &mut Change,
+    ) -> Result<u64> {
         let mut fragments = tx.open_table(FRAGMENTS)?;
         let lo = fragment_key(packet_id, 0);
         let hi = fragment_key(packet_id, u16::MAX);
         let mut removed = 0u64;
-        fragments.retain_in(lo.as_slice()..=hi.as_slice(), |_, _| {
+        fragments.retain_in(lo.as_slice()..=hi.as_slice(), |_, v| {
             removed += 1;
+            change.fragment_bytes -= v.len() as i64;
             false
         })?;
+        change.fragments -= removed as i64;
         let mut receipts = tx.open_table(RECEIPTS)?;
         if let Some(r) = receipts.remove(packet_id.as_slice())? {
             if let Ok(r) = SignedReceipt::from_bytes(r.value()) {
@@ -213,12 +287,13 @@ impl Store {
     /// tombstone until `expires_at`. Returns the number of fragments removed.
     pub fn collect(&self, packet_id: &Digest32, expires_at: u64) -> Result<u64> {
         let tx = self.db.begin_write()?;
-        let removed = Self::remove_packet(&tx, packet_id)?;
+        let mut change = Change::default();
+        let removed = Self::remove_packet(&tx, packet_id, &mut change)?;
         tx.open_table(TOMBSTONES)?
             .insert(packet_id.as_slice(), expires_at)?;
         tx.open_table(EXPIRY)?
             .insert(expiry_key(expires_at, packet_id).as_slice(), ())?;
-        tx.commit()?;
+        self.commit(tx, change)?;
         Ok(removed)
     }
 
@@ -226,6 +301,7 @@ impl Store {
     /// Returns the number of packets swept.
     pub fn sweep(&self, now: u64) -> Result<u64> {
         let tx = self.db.begin_write()?;
+        let mut change = Change::default();
         let mut due = Vec::new();
         {
             let t = tx.open_table(EXPIRY)?;
@@ -237,13 +313,41 @@ impl Store {
             }
         }
         for (key, pid) in &due {
-            Self::remove_packet(&tx, pid)?;
+            Self::remove_packet(&tx, pid, &mut change)?;
             tx.open_table(TOMBSTONES)?.remove(pid.as_slice())?;
             tx.open_table(EXPIRY)?.remove(key.as_slice())?;
         }
-        Self::sweep_inbox(&tx, now)?;
-        tx.commit()?;
+        Self::sweep_inbox(&tx, now, &mut change)?;
+        self.commit(tx, change)?;
         Ok(due.len() as u64)
+    }
+
+    /// Deletes expired one-time keys, and the certificates of devices without
+    /// keys: whoever stops using this node leaves nothing behind. It walks every
+    /// key, so it is for once in a while.
+    pub fn sweep_directory(&self, now: u64) -> Result<()> {
+        let tx = self.db.begin_write()?;
+        let mut change = Change::default();
+        {
+            let mut devices = HashSet::new();
+            tx.open_table(PREKEYS)?.retain(|k, v| {
+                let keep = u64::from_be_bytes(v[..8].try_into().expect("8 bytes")) > now;
+                if keep {
+                    devices.insert(k[..52].to_vec());
+                } else {
+                    change.directory_bytes -= v.len() as i64;
+                }
+                keep
+            })?;
+            tx.open_table(CERTIFICATES)?.retain(|k, v| {
+                let keep = devices.contains(k);
+                if !keep {
+                    change.directory_bytes -= v.len() as i64;
+                }
+                keep
+            })?;
+        }
+        self.commit(tx, change)
     }
 
     /// Stores one-time keys of a device, its certificate (if linked), and drops
@@ -260,16 +364,23 @@ impl Store {
     ) -> Result<usize> {
         let tx = self.db.begin_write()?;
         let mut stored = 0;
+        let mut change = Change::default();
         {
             if let Some(c) = certificate {
-                tx.open_table(CERTIFICATES)?
-                    .insert(device_prefix(account, device).as_slice(), c)?;
+                let mut t = tx.open_table(CERTIFICATES)?;
+                let old = t.insert(device_prefix(account, device).as_slice(), c)?;
+                change.directory_bytes += c.len() as i64;
+                change.directory_bytes -= old.map_or(0, |o| o.value().len()) as i64;
             }
             let mut t = tx.open_table(PREKEYS)?;
             let lo = prekey_key(account, device, 0, &[0; 32]);
             let hi = prekey_key(account, device, 0xff, &[0xff; 32]);
             t.retain_in(lo.as_slice()..=hi.as_slice(), |_, v| {
-                u64::from_be_bytes(v[..8].try_into().expect("8 bytes")) > now
+                let keep = u64::from_be_bytes(v[..8].try_into().expect("8 bytes")) > now;
+                if !keep {
+                    change.directory_bytes -= v.len() as i64;
+                }
+                keep
             })?;
             for (kind, id, expires_at, bytes) in keys {
                 let lo = prekey_key(account, device, *kind, &[0; 32]);
@@ -280,17 +391,16 @@ impl Store {
                 }
                 let mut v = expires_at.to_be_bytes().to_vec();
                 v.extend_from_slice(bytes);
-                if t.insert(
-                    prekey_key(account, device, *kind, id).as_slice(),
-                    v.as_slice(),
-                )?
-                .is_none()
-                {
-                    stored += 1;
+                let key = prekey_key(account, device, *kind, id);
+                let old = t.insert(key.as_slice(), v.as_slice())?;
+                change.directory_bytes += v.len() as i64;
+                match old {
+                    Some(old) => change.directory_bytes -= old.value().len() as i64,
+                    None => stored += 1,
                 }
             }
         }
-        tx.commit()?;
+        self.commit(tx, change)?;
         Ok(stored)
     }
 
@@ -298,6 +408,7 @@ impl Store {
     pub fn take_prekeys(&self, account: &[u8; 20], kind: u8, now: u64) -> Result<Vec<Taken>> {
         let tx = self.db.begin_write()?;
         let mut out = Vec::new();
+        let mut change = Change::default();
         {
             let mut t = tx.open_table(PREKEYS)?;
             let certs = tx.open_table(CERTIFICATES)?;
@@ -317,10 +428,12 @@ impl Store {
                     continue;
                 }
                 if u64::from_be_bytes(v[..8].try_into().expect("8 bytes")) <= now {
+                    change.directory_bytes -= v.len() as i64;
                     expired.push(k.to_vec());
                     continue;
                 }
                 last_device = Some(device);
+                change.directory_bytes -= v.len() as i64;
                 chosen.push((k.to_vec(), v[8..].to_vec(), device));
             }
             for k in expired {
@@ -335,7 +448,7 @@ impl Store {
                 out.push((cert, bytes));
             }
         }
-        tx.commit()?;
+        self.commit(tx, change)?;
         Ok(out)
     }
 
@@ -373,6 +486,7 @@ impl Store {
         let account = r.recipient.as_bytes();
         let key = inbox_key(account, r.created_at, &r.packet_id);
         let tx = self.db.begin_write()?;
+        let mut change = Change::default();
         {
             let mut t = tx.open_table(INBOX)?;
             if t.get(key.as_slice())?.is_none() {
@@ -381,13 +495,15 @@ impl Store {
                 if t.range(lo.as_slice()..=hi.as_slice())?.count() >= max {
                     return Ok(false);
                 }
-                t.insert(key.as_slice(), receipt.to_bytes().as_slice())?;
+                let bytes = receipt.to_bytes();
+                t.insert(key.as_slice(), bytes.as_slice())?;
+                change.directory_bytes = bytes.len() as i64;
                 let mut e = r.expires_at.to_be_bytes().to_vec();
                 e.extend_from_slice(&key);
                 tx.open_table(INBOX_EXPIRY)?.insert(e.as_slice(), ())?;
             }
         }
-        tx.commit()?;
+        self.commit(tx, change)?;
         Ok(true)
     }
 
@@ -420,7 +536,7 @@ impl Store {
     }
 
     /// Deletes inbox entries whose receipts expired at or before `now`.
-    fn sweep_inbox(tx: &redb::WriteTransaction, now: u64) -> Result<u64> {
+    fn sweep_inbox(tx: &redb::WriteTransaction, now: u64, change: &mut Change) -> Result<u64> {
         let mut due = Vec::new();
         {
             let t = tx.open_table(INBOX_EXPIRY)?;
@@ -434,7 +550,9 @@ impl Store {
         let mut inbox = tx.open_table(INBOX)?;
         let mut expiry = tx.open_table(INBOX_EXPIRY)?;
         for k in &due {
-            inbox.remove(&k[8..])?;
+            if let Some(v) = inbox.remove(&k[8..])? {
+                change.directory_bytes -= v.value().len() as i64;
+            }
             expiry.remove(k.as_slice())?;
         }
         Ok(due.len() as u64)
@@ -443,16 +561,12 @@ impl Store {
     /// Totals.
     pub fn stats(&self) -> Result<Stats> {
         let tx = self.db.begin_read()?;
-        let mut s = Stats {
+        let held = self.held();
+        Ok(Stats {
             packets: tx.open_table(RECEIPTS)?.len()?,
+            fragments: held.fragments,
+            bytes: held.fragment_bytes,
             tombstones: tx.open_table(TOMBSTONES)?.len()?,
-            ..Stats::default()
-        };
-        for item in tx.open_table(FRAGMENTS)?.iter()? {
-            let (_, v) = item?;
-            s.fragments += 1;
-            s.bytes += v.value().len() as u64;
-        }
-        Ok(s)
+        })
     }
 }

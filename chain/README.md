@@ -18,6 +18,7 @@ Status: **phase 1 prototype**. It runs as a local network only. Nothing here is 
 | `internal/vectors/` | Loads `spec/test-vectors` so Go tests check the same bytes as the Rust crates |
 | `scripts/protocgen.sh` | Regenerates the `*.pb.go` files from `proto/` |
 | `scripts/localnet.sh` | Starts 4 validators and runs the end-to-end check |
+| `scripts/scan.py` | Writes the public summary that kemloop.com/scan shows ([ADR 0015](../docs/adr/0015-network-explorer.md)) |
 
 ## Modules
 

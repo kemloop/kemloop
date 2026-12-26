@@ -20,9 +20,10 @@
 #      chain keyring (same seed, same kem1... address), registered in
 #      x/identity, and Bob's "collected" attestation is verified and stored by
 #      x/attestations;
-#   3. a second copy of the same attestation is refused.
+#   3. a second copy of the same attestation is refused;
+#   4. with SKIP_DEMO=1, scan.py writes the summary of the network explorer.
 #
-# Needs: go (chain/go.mod version or newer), jq, curl, od, base64; cargo for
+# Needs: go (chain/go.mod version or newer), jq, curl, python3, od, base64; cargo for
 # the demo. In the Nix dev shell everything is there: nix develop -c chain/scripts/localnet.sh
 set -euo pipefail
 
@@ -93,6 +94,9 @@ if [ "${SKIP_DEMO:-0}" = 1 ]; then
   must_pass identity register "$(vk_of node0)" "4b4c504b010001$EK" --from node0 > /dev/null
   ADDR=$(K keys show node0 -a "${KR[@]}")
   K q identity identity "$ADDR" --home "$H" --output json | jq -c '.identity | {address, registered_height, receive_keys: (.receive_keys|length)}'
+  step "writing the summary for the network explorer (scan.py)"
+  "$ROOT/chain/scripts/scan.py" "$WORK/scan-data.json"
+  jq -e '.total == 1 and .kinds.identity == 1 and .validators == 4 and .failures == []' "$WORK/scan-data.json"
   echo "OK: identity registered"
   exit 0
 fi
