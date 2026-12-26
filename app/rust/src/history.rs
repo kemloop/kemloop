@@ -11,6 +11,7 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
+use crate::api::chats::LineState;
 use crate::api::contacts::CoreError;
 
 const FILE: &str = "history.json";
@@ -45,6 +46,40 @@ pub(crate) struct Entry {
     pub outgoing: bool,
     pub text: String,
     pub at: u64,
+    /// The message id both sides know (hex); absent in messages from versions
+    /// before acknowledgements.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    /// Of a sent text, how far it got. Of a received one, the last
+    /// acknowledgement sent for it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub state: Option<LineState>,
+    /// While it waits to be sent: since when it is being tried.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub queued: Option<u64>,
+    /// While it waits to be sent: the encrypted frame (hex), once there is one.
+    /// Every try sends the same one, so that nothing arrives twice.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub frame: Option<String>,
+}
+
+impl Entry {
+    /// A sent text that has not left this device.
+    pub fn unsent(&self) -> bool {
+        self.outgoing && self.state.is_some_and(|s| s < LineState::Sent)
+    }
+
+    /// Moves the state forward, never back; from [`LineState::Sent`] on there
+    /// is nothing left to send.
+    pub fn advance(&mut self, state: LineState) -> bool {
+        if self.state >= Some(state) {
+            return false;
+        }
+        self.state = Some(state);
+        self.queued = None;
+        self.frame = None;
+        true
+    }
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -59,14 +94,33 @@ pub(crate) struct Thread {
     pub read_upto: u64,
     #[serde(default)]
     pub active: bool,
+    /// The frame (hex) that adds the others to the chat, until it is sent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub welcome: Option<String>,
 }
 
 impl Thread {
+    /// Adds the lines of a chat that had not started yet after those here.
+    pub fn absorb(&mut self, other: Thread) {
+        for mut e in other.entries {
+            e.seq = self.next_seq();
+            self.read_upto = self.read_upto.max(e.seq);
+            self.entries.push(e);
+        }
+    }
+
     pub fn next_seq(&self) -> u64 {
         self.entries.last().map(|e| e.seq + 1).unwrap_or(1)
     }
 
-    pub fn push(&mut self, kind: Kind, from: &str, outgoing: bool, text: &str, at: u64) -> &Entry {
+    pub fn push(
+        &mut self,
+        kind: Kind,
+        from: &str,
+        outgoing: bool,
+        text: &str,
+        at: u64,
+    ) -> &mut Entry {
         let seq = self.next_seq();
         if outgoing && seq > self.read_upto {
             self.read_upto = seq;
@@ -78,12 +132,16 @@ impl Thread {
             outgoing,
             text: text.to_owned(),
             at,
+            id: None,
+            state: None,
+            queued: None,
+            frame: None,
         });
         if self.entries.len() > MAX_MESSAGES {
             let extra = self.entries.len() - MAX_MESSAGES;
             self.entries.drain(..extra);
         }
-        self.entries.last().expect("just pushed")
+        self.entries.last_mut().expect("just pushed")
     }
 
     pub fn unread(&self) -> u32 {
@@ -99,19 +157,34 @@ impl Thread {
 pub(crate) struct History {
     pub version: u32,
     pub threads: BTreeMap<String, Thread>,
+    /// The time given to the last frame sent (see [`Self::stamp`]).
+    #[serde(default)]
+    pub last_sent: u64,
 }
 
 fn storage(e: impl std::fmt::Display) -> CoreError {
     CoreError::storage(e)
 }
 
+/// How far ahead of the clock [`History::stamp`] may go. Nodes refuse more than
+/// 300 seconds.
+const MAX_AHEAD: u64 = 200;
+
 impl History {
+    /// The time to put on the next frame: inboxes order by it, in seconds, so
+    /// two messages written in the same second need different ones to arrive in
+    /// the order they were written.
+    pub fn stamp(&mut self, now: u64) -> u64 {
+        self.last_sent = (self.last_sent + 1).clamp(now, now + MAX_AHEAD);
+        self.last_sent
+    }
+
     pub fn load(dir: &Path) -> Result<Self, CoreError> {
         match fs::read(dir.join(FILE)) {
             Ok(bytes) => serde_json::from_slice(&bytes).map_err(storage),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Self {
                 version: 1,
-                threads: BTreeMap::new(),
+                ..Self::default()
             }),
             Err(e) => Err(storage(e)),
         }

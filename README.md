@@ -44,6 +44,7 @@ Every other document is in the [index of docs/](docs/README.md), which says whet
 | `crates/packet` | Packet format, Reed-Solomon, Merkle trees, receipts | Rust |
 | `crates/mailbox-node` | Mailbox node: libp2p/hybrid QUIC, Kademlia, redb store, proofs of retention | Rust |
 | `crates/client-core` | Client core: identity, OpenMLS, send/collect, wallet | Rust |
+| `crates/payments` | Wallets of test coins, their transactions, and the test chain of the app | Rust |
 | `crates/conversations` | Encrypted chats with OpenMLS | Rust |
 | `crates/roots` | On-device reputation (planned, phase 3) | Rust |
 | `crates/recovery` | Argon2, Shamir secret sharing, guardians | Rust |

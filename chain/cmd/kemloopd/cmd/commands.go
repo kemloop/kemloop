@@ -66,6 +66,7 @@ func initRootCmd(
 	rootCmd.AddCommand(
 		withDefault(genutilcli.InitCmd(basicManager, app.DefaultNodeHome), genutilcli.FlagConsensusKeyAlgo, cmttypes.ABCIPubKeyTypeMlDsa65),
 		NewTestnetCmd(basicManager, banktypes.GenesisBalancesIterator{}),
+		testChainCmd(basicManager),
 		debug.Cmd(),
 		confixcmd.ConfigCommand(),
 		pruning.Cmd(newApp, app.DefaultNodeHome),
@@ -74,7 +75,9 @@ func initRootCmd(
 
 	server.AddCommandsWithStartCmdOptions(rootCmd, app.DefaultNodeHome, newApp, appExport, server.StartCmdOptions{
 		AddFlags: func(startCmd *cobra.Command) {
+			startCmd.Flags().Bool(flagWithParent, false, "Stop when the program that started this one ends (its end of standard input closes)")
 		},
+		PostSetup: stopWithParent,
 	})
 
 	// add keybase, auxiliary RPC, query, genesis, and tx child commands

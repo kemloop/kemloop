@@ -2,6 +2,29 @@
 
 A dated summary of where the project stands: what is done, how it was checked, and what comes next. It complements the [changelog](../CHANGELOG.md) (what changed), the [decision log](decision-log.md) and [ADRs](adr/README.md) (why), and the [milestones](milestones.md) (the plan). Newest report first.
 
+## 2026-12-26: payments and rewards to try out in the app
+
+Written for app v0.8.0 ([ADR 0017](adr/0017-test-chain-in-the-app.md)), with test coins that have no value and a chain kept by one computer.
+
+| Check | Result |
+|---|---|
+| A wallet on one device gets coins, pays, and reads its payments through the node of another computer that keeps the chain (`app/rust/tests/wallet.rs`, real chain) | Passed |
+| The node earns after its first period; the price rises when more nodes are wanted; a refused payment appears in the list of errors; balances survive a restart (`crates/payments/tests/chain.rs`, real chain) | Passed |
+| Genesis has 15 % in the reward fund and no inflation; the rule stays within its limits (`go test ./...` in `chain/`) | Passed |
+| App tests: one touch makes a wallet, unclear amounts are refused, an unconfirmed payment warns before paying again, another chain is used only if the user says so | Passed |
+
+Not checked yet: real devices, and a chain that runs for weeks. A node proves only that it is on, not that it stores anything, so these rewards must not have value.
+
+## 2026-12-26: app v0.7.0 on mobile data, and v0.6.1
+
+The project lead updated the Windows laptop (with its node) and the Android phones to app v0.7.0, turned off the Wi-Fi of one phone, and wrote in both directions. **The messages arrived both ways on mobile data.**
+
+It also showed a problem: messages sent from the phone take much longer to leave than those from the laptop. The cause is not known yet. The project lead asks that a message appears at once when sent, shows whether it was sent, received and read, and offers a small button to try again when it fails.
+
+With v0.6.1, the same day: the laptop and the phone were updated, the messages were kept and the node connected again. The notice of a new version had appeared on the phone for the first time with v0.6.0.
+
+Not confirmed: that the laptop updated with the button and opened again by itself. Not tried yet: a new account on a phone that was never on the Wi-Fi of a node (the chat of this test already existed), and nodes in more than one home.
+
 ## 2026-12-26: entering the global network without a Wi-Fi
 
 The code for one open network that the app enters by itself is written ([ADR 0016](adr/0016-open-network.md), accepted, for app v0.7.0).
@@ -16,7 +39,7 @@ The code for one open network that the app enters by itself is written ([ADR 001
 
 **What is missing for a network that is always available:** nodes. Today there is one, on the project lead's laptop, and while it is off nobody can send or receive. Three or more in different homes, some always on, are the next step; then bridges of the project or of volunteers.
 
-Not checked yet: real phones, and how many people the public bridges carry before limiting the traffic.
+Not checked when this was written: real phones (see the report above). Not checked yet: how many people the public bridges carry before limiting the traffic.
 
 ## 2026-12-26: first real test on mobile data
 

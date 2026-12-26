@@ -4,7 +4,7 @@ description: "What works in Kemloop today, what is built but not released, and w
 
 # Kemloop project status
 
-Last updated: 26 December 2026. Current app version: **0.7.0 (test version)**.
+Last updated: 26 December 2026. Current app version: **0.8.0 (test version)**.
 
 {% hint style="warning" %}
 No part of Kemloop has been independently audited. Do not use it to protect real secrets or real money.
@@ -12,7 +12,7 @@ No part of Kemloop has been independently audited. Do not use it to protect real
 
 ## Works today
 
-You can use all of this in version 0.7.0.
+You can use all of this in version 0.8.0.
 
 | Feature | Notes |
 |---|---|
@@ -22,6 +22,8 @@ You can use all of this in version 0.7.0.
 | Your own node with one button | In the Windows app. Devices on the same Wi-Fi find it without typing addresses |
 | New versions offered and installed inside the app | From version 0.5.0 |
 | Recent activity and failures | On your device only |
+| Messages that show at once, with marks for sent, delivered and read | From version 0.8.0, on both sides |
+| [Test payments and rewards for nodes](../using-the-app/test-payments.md) | From version 0.8.0, with coins without any value |
 | Command line: file encryption, file delivery, group chats, linked devices, recovery | Run from source |
 | Separate mailbox node | Run from source |
 
@@ -31,7 +33,6 @@ Some of it has only been tried on a few devices. [Help test it](../project/help-
 
 | Feature | State |
 |---|---|
-| Test payments and rewards for nodes in the app, with coins without any value | The code [is being reviewed](https://github.com/kemloop/kemloop/pull/97). It is in no published version |
 | Chain for identities and delivery records | Prototype. It runs on a developer's computer only, and the app does not use it |
 
 ## Planned

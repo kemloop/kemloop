@@ -86,15 +86,22 @@ class FakeCore implements Core {
   bool connectedOutside = false;
   int _next = 0;
 
-  ChatLine _line(String chat, ChatLineKind kind, String from, bool outgoing, String text) =>
-      ChatLine(
-        seq: (_lines[chat]?.length ?? 0) + 1,
-        kind: kind,
-        from: from,
-        outgoing: outgoing,
-        text: text,
-        at: DateTime(2026, 12, 19, 10, _lines[chat]?.length ?? 0),
-      );
+  ChatLine _line(
+    String chat,
+    ChatLineKind kind,
+    String from,
+    bool outgoing,
+    String text, {
+    LineState? state,
+  }) => ChatLine(
+    seq: (_lines[chat]?.length ?? 0) + 1,
+    kind: kind,
+    from: from,
+    outgoing: outgoing,
+    text: text,
+    at: DateTime(2026, 12, 19, 10, _lines[chat]?.length ?? 0),
+    state: state,
+  );
 
   /// Someone else starts a chat with this phone and says [text]; delivered by the next sync.
   String receiveFrom(String address, String text) {
@@ -140,26 +147,91 @@ class FakeCore implements Core {
     return SyncResult(newMessages: texts, changed: changed.toList());
   }
 
-  @override
-  Future<String> openChat(String address) async {
-    for (final e in _members.entries) {
-      if (e.value.length == 1 && e.value.first == address) return e.key;
+  /// The core gives up on a message at once instead of after a minute.
+  bool givesUp = false;
+
+  /// Moves the texts of [chat] in one of the states [from] to the state [to].
+  void moveTexts(String chat, Set<LineState> from, LineState to, {bool onlyFirst = false}) {
+    final lines = _lines[chat]!;
+    for (var i = 0; i < lines.length; i++) {
+      final l = lines[i];
+      if (!from.contains(l.state)) continue;
+      lines[i] = ChatLine(
+        seq: l.seq,
+        kind: l.kind,
+        from: l.from,
+        outgoing: l.outgoing,
+        text: l.text,
+        at: l.at,
+        state: to,
+      );
+      if (onlyFirst) return;
     }
-    if (!online) throw const CoreException(CoreFailure.network);
-    if (!reachable.contains(address)) throw const CoreException(CoreFailure.unreachable);
-    final chat = 'chat${_next++}';
-    _members[chat] = [address];
-    _lines[chat] = [_line(chat, ChatLineKind.started, '', true, '')];
-    return chat;
   }
 
   @override
-  Future<ChatLine> sendText(String chat, String text) async {
-    if (!online) throw const CoreException(CoreFailure.network);
-    final line = _line(chat, ChatLineKind.text, me.address, true, text.trim());
-    _lines[chat]!.add(line);
-    _read[chat] = line.seq;
-    return line;
+  Future<String> queueText(String address, String? chat, String text) async {
+    var id =
+        chat ??
+        _members.entries
+            .where((e) => e.value.length == 1 && e.value.first == address)
+            .firstOrNull
+            ?.key;
+    if (id == null) {
+      id = 'to:$address';
+      _members[id] = [address];
+      _lines[id] = [];
+    }
+    final line = _line(
+      id,
+      ChatLineKind.text,
+      me.address,
+      true,
+      text.trim(),
+      state: LineState.queued,
+    );
+    _lines[id]!.add(line);
+    _read[id] = line.seq;
+    return id;
+  }
+
+  @override
+  Future<SendStep> sendNext() async {
+    for (final chat in _lines.keys.toList()) {
+      if (!_lines[chat]!.any((l) => l.state == LineState.queued)) continue;
+      if (!online) {
+        if (!givesUp) return SendStep.waiting;
+        moveTexts(chat, {LineState.queued}, LineState.failed);
+        return SendStep.failed;
+      }
+      if (!reachable.contains(_members[chat]!.first)) {
+        moveTexts(chat, {LineState.queued}, LineState.unreachable);
+        return SendStep.failed;
+      }
+      if (chat.startsWith('to:')) {
+        // The chat starts, with an id of its own.
+        final id = 'chat${_next++}';
+        _members[id] = _members.remove(chat)!;
+        final waiting = _lines.remove(chat)!;
+        _lines[id] = [];
+        _lines[id]!.add(_line(id, ChatLineKind.started, '', true, ''));
+        _lines[id]!.addAll(waiting);
+        _read[id] = _lines[id]!.length + 1;
+        return SendStep.quiet;
+      }
+      moveTexts(chat, {LineState.queued}, LineState.sent, onlyFirst: true);
+      return SendStep.sent;
+    }
+    return SendStep.idle;
+  }
+
+  @override
+  Future<void> retryUnsent([String? chat]) async {
+    for (final id in _lines.keys) {
+      if (chat == null || chat == id) {
+        moveTexts(id, {LineState.failed, LineState.unreachable}, LineState.queued);
+      }
+    }
   }
 
   @override
@@ -230,6 +302,144 @@ class FakeCore implements Core {
 
   @override
   Future<bool> openFirewall() async => firewall = userAllows;
+
+  // Wallets and the test chain, in memory. [canKeepChain] is false on phones;
+  // [chainAnswers] is whether some node keeps a chain. Everyone else's wallet
+  // is [shop]. [payFailure] makes the next payments fail.
+  static const shop = 'kem1shop000000000000000000000000000000000';
+  static const _payLink = 'https://kemloop.com/pay#';
+
+  @override
+  bool canKeepChain = false;
+  bool chainAnswers = false;
+  bool chainRunning = false;
+  bool failChain = false;
+  bool otherChain = false;
+  CoreFailure? payFailure;
+  int wanted = 1;
+  int price = 10 * coin;
+  int earned = 0;
+  List<ChainError> chainErrors = [];
+  final List<int> _balances = [];
+  final Map<int, List<Payment>> _payments = {};
+  int _current = 0;
+  int? _collects;
+
+  String _walletAddress(int number) => 'kem1wallet$number'.padRight(41, '0');
+
+  void _needChain() {
+    if (!chainAnswers && !chainRunning) throw const CoreException(CoreFailure.noChain);
+    if (otherChain) throw const CoreException(CoreFailure.otherChain);
+  }
+
+  void _move(int number, int amount, String other, {bool incoming = false, bool gift = false}) {
+    _balances[number - 1] += incoming ? amount : -amount;
+    _payments
+        .putIfAbsent(number, () => [])
+        .insert(
+          0,
+          Payment(
+            at: DateTime(2026, 12, 26, 15),
+            amount: amount,
+            incoming: incoming,
+            other: other,
+            gift: gift,
+          ),
+        );
+  }
+
+  @override
+  Future<List<Wallet>> wallets() async => [
+    for (var n = 1; n <= _balances.length; n++)
+      Wallet(
+        number: n,
+        address: _walletAddress(n),
+        link: '$_payLink${_walletAddress(n)}',
+        current: n == _current,
+        rewards: n == _collects,
+      ),
+  ];
+
+  @override
+  Future<void> createWallet() async {
+    _balances.add(0);
+    _current = _balances.length;
+  }
+
+  @override
+  Future<void> chooseWallet(int number) async => _current = number;
+
+  @override
+  Future<void> collectRewards(int? number) async => _collects = number;
+
+  @override
+  Future<void> useNewChain() async {
+    otherChain = false;
+    _balances.fillRange(0, _balances.length, 0);
+    _payments.clear();
+  }
+
+  @override
+  Future<Funds> funds() async {
+    _needChain();
+    return Funds(balance: _balances[_current - 1], payments: [...?_payments[_current]]);
+  }
+
+  @override
+  Future<void> pay(String to, int amount) async {
+    final address = to.trim().replaceFirst(_payLink, '');
+    if (!address.startsWith('kem1') ||
+        address.length != 41 ||
+        address == _walletAddress(_current)) {
+      throw const CoreException(CoreFailure.invalidWallet);
+    }
+    _needChain();
+    if (payFailure != null) throw CoreException(payFailure!);
+    if (amount > _balances[_current - 1]) throw const CoreException(CoreFailure.notEnough);
+    _move(_current, amount, address);
+    for (var n = 1; n <= _balances.length; n++) {
+      if (_walletAddress(n) == address) _move(n, amount, _walletAddress(_current), incoming: true);
+    }
+  }
+
+  @override
+  Future<void> getTestCoins() async {
+    _needChain();
+    _move(_current, 100 * coin, 'kem1operator', incoming: true, gift: true);
+  }
+
+  @override
+  Future<Rewards> rewards() async {
+    _needChain();
+    return Rewards(
+      price: price,
+      startPrice: 10 * coin,
+      period: const Duration(minutes: 5),
+      wanted: wanted,
+      nodes: 1,
+      earned: earned,
+      counted: _collects != null && nodeRunning,
+    );
+  }
+
+  @override
+  Future<void> startChain() async {
+    if (failChain) throw const CoreException(CoreFailure.noChain);
+    chainRunning = true;
+  }
+
+  @override
+  Future<void> stopChain() async => chainRunning = false;
+
+  @override
+  Future<ChainStatus?> chainStatus() async =>
+      chainRunning ? ChainStatus(height: 1234, wanted: wanted, errors: [...chainErrors]) : null;
+
+  @override
+  Future<void> clearChainErrors() async => chainErrors = [];
+
+  @override
+  Future<void> setWantedNodes(int wanted) async => this.wanted = wanted;
 
   /// The activity log, the newest first.
   List<ActivityEntry> log = [];

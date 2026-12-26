@@ -243,11 +243,23 @@ class ChatsScreenState extends State<ChatsScreen> {
                               : Text(name.characters.first.toUpperCase()),
                         ),
                         title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
-                        subtitle: Text(
-                          r.contact == null ? l.notAContact : _preview(l, r),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: unread > 0 ? const TextStyle(fontWeight: FontWeight.bold) : null,
+                        subtitle: Row(
+                          children: [
+                            if (r.contact != null && r.chat?.last?.state != null) ...[
+                              LineStateIcon(state: r.chat!.last!.state!),
+                              const SizedBox(width: 4),
+                            ],
+                            Expanded(
+                              child: Text(
+                                r.contact == null ? l.notAContact : _preview(l, r),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: unread > 0
+                                    ? const TextStyle(fontWeight: FontWeight.bold)
+                                    : null,
+                              ),
+                            ),
+                          ],
                         ),
                         trailing: Column(
                           mainAxisAlignment: MainAxisAlignment.center,

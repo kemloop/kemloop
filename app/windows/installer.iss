@@ -18,6 +18,8 @@ ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
 SetupIconFile=runner\resources\app_icon.ico
 UninstallDisplayIcon={app}\kemloop.exe
+; kemloopd.exe, the test chain, has no window that could be asked to close.
+CloseApplications=force
 WizardStyle=modern
 Compression=lzma2
 SolidCompression=yes

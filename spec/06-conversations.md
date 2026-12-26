@@ -1,6 +1,6 @@
 # 06 — Conversations
 
-Status: **v0.2** (2026-12-17; v0.1 the same day, without devices); §4 gained key packages on directory nodes on 2026-12-19 ([ADR 0011](../docs/adr/0011-automatic-delivery.md)). Implemented by `crates/conversations` ([ADR 0002](../docs/adr/0002-chat-openmls.md), [ADR 0008](../docs/adr/0008-mls-suite-and-identity-binding.md)). Test vectors: [`test-vectors/kemloop/conversations-v1.json`](test-vectors/kemloop/conversations-v1.json), checked by `crates/conversations/tests/conversation_vectors.rs` (OpenMLS), by the chain (`chain/x/identity/types/keypackage_vectors_test.go`: key package signatures with Cloudflare CIRCL) and by `tools/check_conversations.py` (structure and identity binding, from this chapter and RFC 9420 alone).
+Status: **v0.3** (2026-12-26: acknowledgements, §3.1; v0.2 on 2026-12-17 with devices); §4 gained key packages on directory nodes on 2026-12-19 ([ADR 0011](../docs/adr/0011-automatic-delivery.md)). Implemented by `crates/conversations` ([ADR 0002](../docs/adr/0002-chat-openmls.md), [ADR 0008](../docs/adr/0008-mls-suite-and-identity-binding.md)). Test vectors: [`test-vectors/kemloop/conversations-v1.json`](test-vectors/kemloop/conversations-v1.json), checked by `crates/conversations/tests/conversation_vectors.rs` (OpenMLS), by the chain (`chain/x/identity/types/keypackage_vectors_test.go`: key package signatures with Cloudflare CIRCL) and by `tools/check_conversations.py` (structure and identity binding, from this chapter and RFC 9420 alone).
 
 A **conversation** is a chat between two or more accounts. Kemloop does not define its own group protocol: a conversation is an MLS group ([RFC 9420](https://www.rfc-editor.org/rfc/rfc9420)). This chapter fixes the MLS profile Kemloop uses, how a member is tied to its Kemloop identity, and how MLS messages travel through mailboxes. A two-person chat is a group of two.
 
@@ -42,7 +42,7 @@ Every MLS message that Kemloop sends is wrapped in a frame:
 | Field | Size | Meaning |
 |---|---|---|
 | prefix | 7 | `"KLCM" ‖ 0x01 ‖ 0x0401` (magic, format version, suite) |
-| `kind` | 1 | `0x01` key package, `0x02` welcome, `0x03` group message |
+| `kind` | 1 | `0x01` key package, `0x02` welcome, `0x03` group message, `0x04` acknowledgements |
 | `mls` | rest | The TLS-encoded `MLSMessage` (RFC 9420 §6) |
 
 A frame with another magic, version or suite, an unknown kind, fewer than 8 bytes, an MLS message of a different type than `kind` states, or bytes after the MLS message MUST be refused.
@@ -52,6 +52,25 @@ A frame with another magic, version or suite, an unknown kind, fewer than 8 byte
 | key package | `mls_key_package` (5) | Whoever will add the sender to a conversation |
 | welcome | `mls_welcome` (3) | Each new member |
 | group message | `mls_private_message` (2), content type application or commit | Every current member except the sender; for a commit that removes members, also the removed members |
+| acknowledgements | `mls_private_message` (2), content type application | Every current member except the sender |
+
+### 3.1 Acknowledgements (`KLAK`)
+
+A device tells the others which messages arrived and which were read with a frame of kind `0x04`. Inside the MLS message:
+
+```text
+KLAK = "KLAK" ‖ 0x01 ‖ n × (status u8 ‖ message_id(16))        0 ≤ n ≤ 100
+message_id = SHA3-256(KLCM frame of the message)[0..16]
+```
+
+| `status` | Meaning |
+|---|---|
+| `0x01` | Delivered: a device collected and decrypted the message |
+| `0x02` | Read: the user had the chat open with the message in it. It implies delivered |
+
+The id is never sent with the message: both sides compute it from the frame, so messages keep their format. A sender that tries again MUST send the same frame, which keeps its id and which MLS refuses if it had already arrived, unless the epoch changed in between.
+
+A receiver accepts an acknowledgement only from another member, ignores ids it does not know and statuses it does not know, and never moves a message back (read to delivered). A content of another length or version is ignored. Acknowledgements are not acknowledged. A client SHOULD NOT send them to accounts that its user has neither added nor written to: they show that the account is in use. A client that does not know kind `0x04` refuses the frame, as §3 says, and loses nothing else.
 
 ## 4. Transport over mailboxes
 
@@ -84,7 +103,7 @@ MLS output is randomised (HPKE encapsulation, hedged signatures, fresh group sec
 
 - **[O]** Decryptable transcripts: vectors that an independent implementation can decrypt need the members' HPKE private keys and a deterministic random source in the reference code.
 - **[O]** Final IANA code points for the suite; a change of the wire format gets a new Kemloop suite id.
-- **[O]** Order within a second: inboxes order entries by the sender's `created_at` in seconds, so two messages sent in the same second may be shown in either order. A sequence number inside the message body would fix it. For the same reason a message can come before the welcome of its conversation: a device must try again, after the other packets of the same inbox reading, the frames it could not apply.
+- **[O]** Order within a second: inboxes order entries by the sender's `created_at` in seconds. The app gives each frame a later second than the one before, so its messages keep their order; another client that does not may see two messages of the same second in either order. For the same reason a message can come before the welcome of its conversation: a device must try again, after the other packets of the same inbox reading, the frames it could not apply.
 - **[O]** Sending frames to the account's own other devices, so that every device of the sender sees the conversation.
 - **[O]** Late messages: how many past epochs a client keeps decryptable, weighed against forward secrecy.
 - **[O]** Adding a newly linked device to every conversation of the account automatically (any device of the account can add it; the app will do it after linking).
