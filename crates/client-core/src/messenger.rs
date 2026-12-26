@@ -198,12 +198,24 @@ impl Account {
             pending: inbox.pending,
             ..SyncRun::default()
         };
-        for packet in &inbox.collected {
-            match apply(&me, &packet.data) {
-                Some(event) => run.events.push(event),
-                None => run.ignored += 1,
+        // The inbox orders by the sender's time in seconds, so the first message
+        // of a conversation can come before its welcome. What cannot be applied
+        // yet is tried again as long as something else in this run was.
+        let mut left: Vec<&[u8]> = inbox.collected.iter().map(|p| p.data.as_slice()).collect();
+        loop {
+            let before = left.len();
+            left.retain(|data| match apply(&me, data) {
+                Some(event) => {
+                    run.events.push(event);
+                    false
+                }
+                None => true,
+            });
+            if left.is_empty() || left.len() == before {
+                break;
             }
         }
+        run.ignored = left.len();
         self.save_participant(&me)?;
         if inbox.key_packages_left < KEY_PACKAGES_LOW {
             // The messages above are already collected and deleted from the

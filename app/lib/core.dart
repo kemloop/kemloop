@@ -4,9 +4,11 @@
 import 'dart:io' show Platform;
 
 import 'src/rust/api/account.dart' as account;
+import 'src/rust/api/activity.dart' as ract;
 import 'src/rust/api/chats.dart' as rchat;
 import 'src/rust/api/contacts.dart' as rc;
 import 'src/rust/api/node.dart' as rn;
+import 'src/rust/journal.dart' as rj;
 
 /// What the app shows about the account on this phone.
 class AccountInfo {
@@ -116,6 +118,51 @@ class NodeStatus {
   final List<String> addresses;
 }
 
+/// What an event of the activity log is.
+enum ActivityKind {
+  nodeStarted,
+  nodeStopped,
+  nodeFailed,
+  deviceConnected,
+  deviceLeft,
+  otherNodeConnected,
+  otherNodeLeft,
+  messageStored,
+  messageDelivered,
+  messagesExpired,
+  requestRefused,
+  connected,
+  connectionFailed,
+  noNodeFound,
+  messageSent,
+  messagesReceived,
+  sendFailed,
+  receiveFailed,
+  appError,
+}
+
+/// One event of the activity log. It names no messages, contacts or accounts.
+class ActivityEntry {
+  const ActivityEntry({
+    required this.at,
+    required this.kind,
+    this.detail = '',
+    this.count = 1,
+    this.problem = false,
+  });
+
+  /// The last time, if it repeated.
+  final DateTime at;
+  final ActivityKind kind;
+
+  /// A technical detail in English, or a number of messages or nodes.
+  final String detail;
+
+  /// How many times in a row.
+  final int count;
+  final bool problem;
+}
+
 /// Why a core call failed. Screens turn each value into their own message.
 enum CoreFailure {
   invalidContact,
@@ -180,6 +227,10 @@ abstract class Core {
   /// Whether other devices may reach the node, and asking Windows for it.
   Future<bool> firewallOpen();
   Future<bool> openFirewall();
+
+  /// What the app and its node did, the newest first.
+  Future<List<ActivityEntry>> activity();
+  Future<void> clearActivity();
 }
 
 /// The real core: the Rust library, with the account stored in [dir]
@@ -341,4 +392,41 @@ class FfiCore implements Core {
 
   @override
   Future<bool> openFirewall() => rn.openFirewall();
+
+  static ActivityKind _kind(rj.ActivityKind k) => switch (k) {
+    rj.ActivityKind.nodeStarted => ActivityKind.nodeStarted,
+    rj.ActivityKind.nodeStopped => ActivityKind.nodeStopped,
+    rj.ActivityKind.nodeFailed => ActivityKind.nodeFailed,
+    rj.ActivityKind.deviceConnected => ActivityKind.deviceConnected,
+    rj.ActivityKind.deviceLeft => ActivityKind.deviceLeft,
+    rj.ActivityKind.otherNodeConnected => ActivityKind.otherNodeConnected,
+    rj.ActivityKind.otherNodeLeft => ActivityKind.otherNodeLeft,
+    rj.ActivityKind.messageStored => ActivityKind.messageStored,
+    rj.ActivityKind.messageDelivered => ActivityKind.messageDelivered,
+    rj.ActivityKind.messagesExpired => ActivityKind.messagesExpired,
+    rj.ActivityKind.requestRefused => ActivityKind.requestRefused,
+    rj.ActivityKind.connected => ActivityKind.connected,
+    rj.ActivityKind.connectionFailed => ActivityKind.connectionFailed,
+    rj.ActivityKind.noNodeFound => ActivityKind.noNodeFound,
+    rj.ActivityKind.messageSent => ActivityKind.messageSent,
+    rj.ActivityKind.messagesReceived => ActivityKind.messagesReceived,
+    rj.ActivityKind.sendFailed => ActivityKind.sendFailed,
+    rj.ActivityKind.receiveFailed => ActivityKind.receiveFailed,
+    rj.ActivityKind.appError => ActivityKind.appError,
+  };
+
+  @override
+  Future<List<ActivityEntry>> activity() async => [
+    for (final e in await ract.listActivity())
+      ActivityEntry(
+        at: DateTime.fromMillisecondsSinceEpoch(e.at.toInt() * 1000),
+        kind: _kind(e.kind),
+        detail: e.detail,
+        count: e.count,
+        problem: e.problem,
+      ),
+  ];
+
+  @override
+  Future<void> clearActivity() => ract.clearActivity();
 }
