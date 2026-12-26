@@ -86,15 +86,22 @@ class FakeCore implements Core {
   bool connectedOutside = false;
   int _next = 0;
 
-  ChatLine _line(String chat, ChatLineKind kind, String from, bool outgoing, String text) =>
-      ChatLine(
-        seq: (_lines[chat]?.length ?? 0) + 1,
-        kind: kind,
-        from: from,
-        outgoing: outgoing,
-        text: text,
-        at: DateTime(2026, 12, 19, 10, _lines[chat]?.length ?? 0),
-      );
+  ChatLine _line(
+    String chat,
+    ChatLineKind kind,
+    String from,
+    bool outgoing,
+    String text, {
+    LineState? state,
+  }) => ChatLine(
+    seq: (_lines[chat]?.length ?? 0) + 1,
+    kind: kind,
+    from: from,
+    outgoing: outgoing,
+    text: text,
+    at: DateTime(2026, 12, 19, 10, _lines[chat]?.length ?? 0),
+    state: state,
+  );
 
   /// Someone else starts a chat with this phone and says [text]; delivered by the next sync.
   String receiveFrom(String address, String text) {
@@ -140,26 +147,91 @@ class FakeCore implements Core {
     return SyncResult(newMessages: texts, changed: changed.toList());
   }
 
-  @override
-  Future<String> openChat(String address) async {
-    for (final e in _members.entries) {
-      if (e.value.length == 1 && e.value.first == address) return e.key;
+  /// The core gives up on a message at once instead of after a minute.
+  bool givesUp = false;
+
+  /// Moves the texts of [chat] in one of the states [from] to the state [to].
+  void moveTexts(String chat, Set<LineState> from, LineState to, {bool onlyFirst = false}) {
+    final lines = _lines[chat]!;
+    for (var i = 0; i < lines.length; i++) {
+      final l = lines[i];
+      if (!from.contains(l.state)) continue;
+      lines[i] = ChatLine(
+        seq: l.seq,
+        kind: l.kind,
+        from: l.from,
+        outgoing: l.outgoing,
+        text: l.text,
+        at: l.at,
+        state: to,
+      );
+      if (onlyFirst) return;
     }
-    if (!online) throw const CoreException(CoreFailure.network);
-    if (!reachable.contains(address)) throw const CoreException(CoreFailure.unreachable);
-    final chat = 'chat${_next++}';
-    _members[chat] = [address];
-    _lines[chat] = [_line(chat, ChatLineKind.started, '', true, '')];
-    return chat;
   }
 
   @override
-  Future<ChatLine> sendText(String chat, String text) async {
-    if (!online) throw const CoreException(CoreFailure.network);
-    final line = _line(chat, ChatLineKind.text, me.address, true, text.trim());
-    _lines[chat]!.add(line);
-    _read[chat] = line.seq;
-    return line;
+  Future<String> queueText(String address, String? chat, String text) async {
+    var id =
+        chat ??
+        _members.entries
+            .where((e) => e.value.length == 1 && e.value.first == address)
+            .firstOrNull
+            ?.key;
+    if (id == null) {
+      id = 'to:$address';
+      _members[id] = [address];
+      _lines[id] = [];
+    }
+    final line = _line(
+      id,
+      ChatLineKind.text,
+      me.address,
+      true,
+      text.trim(),
+      state: LineState.queued,
+    );
+    _lines[id]!.add(line);
+    _read[id] = line.seq;
+    return id;
+  }
+
+  @override
+  Future<SendStep> sendNext() async {
+    for (final chat in _lines.keys.toList()) {
+      if (!_lines[chat]!.any((l) => l.state == LineState.queued)) continue;
+      if (!online) {
+        if (!givesUp) return SendStep.waiting;
+        moveTexts(chat, {LineState.queued}, LineState.failed);
+        return SendStep.failed;
+      }
+      if (!reachable.contains(_members[chat]!.first)) {
+        moveTexts(chat, {LineState.queued}, LineState.unreachable);
+        return SendStep.failed;
+      }
+      if (chat.startsWith('to:')) {
+        // The chat starts, with an id of its own.
+        final id = 'chat${_next++}';
+        _members[id] = _members.remove(chat)!;
+        final waiting = _lines.remove(chat)!;
+        _lines[id] = [];
+        _lines[id]!.add(_line(id, ChatLineKind.started, '', true, ''));
+        _lines[id]!.addAll(waiting);
+        _read[id] = _lines[id]!.length + 1;
+        return SendStep.quiet;
+      }
+      moveTexts(chat, {LineState.queued}, LineState.sent, onlyFirst: true);
+      return SendStep.sent;
+    }
+    return SendStep.idle;
+  }
+
+  @override
+  Future<void> retryUnsent([String? chat]) async {
+    for (final id in _lines.keys) {
+      if (chat == null || chat == id) {
+        moveTexts(id, {LineState.failed, LineState.unreachable}, LineState.queued);
+      }
+    }
   }
 
   @override

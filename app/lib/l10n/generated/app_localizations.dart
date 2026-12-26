@@ -491,11 +491,35 @@ abstract class AppLocalizations {
   /// **'{name} has not opened Kemloop yet, so the message cannot be delivered. Try again later.'**
   String errorUnreachable(String name);
 
-  /// No description provided for @errorNetwork.
+  /// No description provided for @notSent.
   ///
   /// In en, this message translates to:
-  /// **'Cannot reach the network. Check your connection and the network setting.'**
-  String get errorNetwork;
+  /// **'Not sent'**
+  String get notSent;
+
+  /// No description provided for @stateQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to be sent'**
+  String get stateQueued;
+
+  /// No description provided for @stateSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get stateSent;
+
+  /// No description provided for @stateDelivered.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered'**
+  String get stateDelivered;
+
+  /// No description provided for @stateRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read'**
+  String get stateRead;
 
   /// No description provided for @network.
   ///

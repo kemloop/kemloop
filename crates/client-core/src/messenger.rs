@@ -22,6 +22,7 @@ use packet::PrekeyKind;
 use pq_crypto::Address;
 
 use crate::account::{io_err, Account, AccountError, Result};
+use crate::ack::{self, message_id, AckStatus, MessageId};
 
 /// Where the conversation state is kept, next to the identity key.
 pub const CONVERSATION_STATE: &str = "conversations.klcs";
@@ -48,6 +49,17 @@ pub enum ChatEvent {
         from: Address,
         /// The message bytes (UTF-8 text for the app's chats).
         body: Vec<u8>,
+        /// Its id, to acknowledge it.
+        id: MessageId,
+    },
+    /// A member tells which messages arrived or were read.
+    Acks {
+        /// The conversation id.
+        conversation: Vec<u8>,
+        /// Who tells it.
+        from: Address,
+        /// The messages, named by [`message_id`], and what happened to each.
+        acks: Vec<(MessageId, AckStatus)>,
     },
     /// Members were added or removed.
     Membership {
@@ -140,6 +152,20 @@ impl Account {
         contacts: &[Address],
         now: u64,
     ) -> Result<Vec<u8>> {
+        let (id, welcome) = self.create_conversation(client, contacts, now).await?;
+        self.send_frame(client, &id, &welcome, now).await?;
+        Ok(id)
+    }
+
+    /// The first half of [`Self::start_conversation`]: returns the conversation
+    /// id and the welcome frame, still to be sent with [`Self::send_frame`]
+    /// before any message.
+    pub async fn create_conversation(
+        &self,
+        client: &Client,
+        contacts: &[Address],
+        now: u64,
+    ) -> Result<(Vec<u8>, Vec<u8>)> {
         let me = self.participant()?;
         let mut key_packages = Vec::new();
         for contact in contacts {
@@ -155,20 +181,12 @@ impl Account {
         let (_commit, welcome) = conversation.add(&me, &key_packages)?;
         // Nobody else was in the conversation yet, so the commit goes to no one.
         self.save_participant(&me)?;
-        for contact in contacts {
-            if self
-                .send_to(client, *contact, &welcome, now)
-                .await?
-                .is_empty()
-            {
-                return Err(AccountError::Unreachable(*contact));
-            }
-        }
-        Ok(conversation.id())
+        Ok((conversation.id(), welcome))
     }
 
     /// Sends a message to every other member of a conversation. Returns how
-    /// many devices it was sent to.
+    /// many devices it was sent to. Fails with [`AccountError::Unreachable`] if
+    /// a member has no receive key left.
     pub async fn send_message(
         &self,
         client: &Client,
@@ -176,15 +194,60 @@ impl Account {
         body: &[u8],
         now: u64,
     ) -> Result<usize> {
+        let frame = self.encrypt_message(conversation, body)?;
+        self.send_frame(client, conversation, &frame, now).await
+    }
+
+    /// Encrypts a message without sending it. The same frame can be sent again
+    /// if it is not known whether it arrived: a device that already has it
+    /// ignores the second one.
+    pub fn encrypt_message(&self, conversation: &[u8], body: &[u8]) -> Result<Vec<u8>> {
         let me = self.participant()?;
-        let mut c = me.conversation(conversation)?;
-        let frame = c.send(&me, body)?;
+        let frame = me.conversation(conversation)?.send(&me, body)?;
         self.save_participant(&me)?;
+        Ok(frame)
+    }
+
+    /// Encrypts acknowledgements (at most [`crate::MAX_ACKS`]) without sending them.
+    pub fn encrypt_acks(
+        &self,
+        conversation: &[u8],
+        acks: &[(MessageId, AckStatus)],
+    ) -> Result<Vec<u8>> {
+        let me = self.participant()?;
+        let frame = me
+            .conversation(conversation)?
+            .send_ack(&me, &ack::encode(acks))?;
+        self.save_participant(&me)?;
+        Ok(frame)
+    }
+
+    /// Whether the members can still decrypt a message frame encrypted before.
+    pub fn frame_is_current(&self, conversation: &[u8], frame: &[u8]) -> Result<bool> {
+        let me = self.participant()?;
+        Ok(me.conversation(conversation)?.is_current(frame))
+    }
+
+    /// Sends a frame to every other member of a conversation. Returns how many
+    /// devices it was sent to.
+    pub async fn send_frame(
+        &self,
+        client: &Client,
+        conversation: &[u8],
+        frame: &[u8],
+        now: u64,
+    ) -> Result<usize> {
+        let members = self.participant()?.conversation(conversation)?.members();
         let mut devices = 0;
-        for member in c.members() {
-            if member != self.address() {
-                devices += self.send_to(client, member, &frame, now).await?.len();
+        for member in members {
+            if member == self.address() {
+                continue;
             }
+            let sent = self.send_to(client, member, frame, now).await?.len();
+            if sent == 0 {
+                return Err(AccountError::Unreachable(member));
+            }
+            devices += sent;
         }
         Ok(devices)
     }
@@ -263,13 +326,19 @@ fn apply(me: &Participant, data: &[u8]) -> Option<ChatEvent> {
                 members: c.members().into_iter().collect(),
             })
         }
-        FrameKind::Message => {
+        FrameKind::Message | FrameKind::Ack => {
             let (conversation, event) = me.receive(data).ok()?;
             Some(match event {
+                Event::Message { from, body } if frame.kind == FrameKind::Ack => ChatEvent::Acks {
+                    conversation,
+                    from,
+                    acks: ack::decode(&body)?,
+                },
                 Event::Message { from, body } => ChatEvent::Message {
                     conversation,
                     from,
                     body,
+                    id: message_id(data),
                 },
                 Event::Membership { added, removed } => ChatEvent::Membership {
                     conversation,

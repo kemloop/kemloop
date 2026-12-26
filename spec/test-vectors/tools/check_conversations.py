@@ -62,7 +62,7 @@ class Reader:
 
 
 def frame(b):
-    if len(b) < 8 or b[:7] != PREFIX or b[7] not in (1, 2, 3):
+    if len(b) < 8 or b[:7] != PREFIX or b[7] not in (1, 2, 3, 4):
         return None
     return b[7], b[8:]
 

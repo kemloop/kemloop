@@ -1,9 +1,8 @@
 //! The client side of the mailbox protocol: how a sender places fragments and how a
 //! recipient fetches them and confirms collection (`spec/05-mailbox-protocol.md` §2).
 
-use std::collections::hash_map::Entry;
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
-
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use futures::StreamExt;
@@ -66,6 +65,10 @@ const MORE_NODES: Duration = Duration::from_millis(2500);
 /// How often it looks again for entries to the open network until a node answers.
 const LOOK_EVERY: Duration = Duration::from_secs(4);
 
+/// How long the nodes found for an account's directory are used again without a
+/// new lookup, unless one of them fails: a chat asks for the same ones each time.
+const DIRECTORY_FRESH: Duration = Duration::from_secs(60);
+
 /// How many points of the network [`Client::survey`] asks about.
 const SURVEY_POINTS: usize = 4;
 
@@ -75,6 +78,13 @@ pub fn placement_key(packet_id: &Digest32, index: u16) -> Vec<u8> {
     h.update(packet_id);
     h.update(index.to_be_bytes());
     h.finalize().to_vec()
+}
+
+/// How many fragments of `len` bytes travel at the same time: all those of a
+/// message, and one by one those of a large file, so that a slow connection does
+/// not run out of time for each.
+fn at_once(len: usize) -> usize {
+    (256 * 1024 / len.max(1)).clamp(1, 16)
 }
 
 /// How many nodes keep an account's directory: its published keys and inbox (spec/05 §7).
@@ -159,11 +169,16 @@ enum Cmd {
     Connected(oneshot::Sender<Vec<PeerId>>),
 }
 
+/// The directory nodes of some accounts, and when they were looked up.
+type Directories = HashMap<Address, (Instant, Vec<PeerId>)>;
+
 /// A connection to the mailbox network. Cheap to clone.
 #[derive(Clone)]
 pub struct Client {
     peer_id: PeerId,
     cmd: mpsc::Sender<Cmd>,
+    /// The directory nodes looked up lately ([`DIRECTORY_FRESH`]).
+    directories: Arc<Mutex<Directories>>,
 }
 
 impl Client {
@@ -396,7 +411,11 @@ impl Client {
         });
         // Wait for the first bootstrap round (bounded, so an idle network does not hang).
         let _ = tokio::time::timeout(std::time::Duration::from_secs(10), ready_rx).await;
-        Ok(Self { peer_id, cmd: tx })
+        Ok(Self {
+            peer_id,
+            cmd: tx,
+            directories: Arc::default(),
+        })
     }
 
     /// This client's libp2p peer id.
@@ -473,64 +492,104 @@ impl Client {
 
     /// Sends one request to one node.
     pub async fn request(&self, peer: PeerId, req: Request) -> Result<Response, ClientError> {
-        self.call(|tx| Cmd::Request(peer, req, tx))
-            .await?
-            .map_err(ClientError::Network)
+        let answer = self.call(|tx| Cmd::Request(peer, req, tx)).await?;
+        if answer.is_err() {
+            self.known_directories().clear();
+        }
+        answer.map_err(ClientError::Network)
+    }
+
+    /// The nodes near each of these fragments of a packet, nearest first.
+    async fn lookups(
+        &self,
+        packet_id: &Digest32,
+        indexes: impl Iterator<Item = u16>,
+    ) -> Result<Vec<Vec<PeerId>>, ClientError> {
+        let asks = indexes.map(|i| self.closest(placement_key(packet_id, i)));
+        futures::future::join_all(asks).await.into_iter().collect()
     }
 
     /// Stores every fragment on the closest node that is not yet over its share
     /// (`ceil(n / nodes)` fragments), trying the next node on failure. When the nodes
     /// with room are gone, the others take more than their share: a message with less
     /// redundancy is better than one that is not sent.
+    ///
+    /// Fragments travel at the same time: through a bridge or on mobile data each
+    /// answer takes long, and waiting for them one by one took many seconds.
     pub async fn send(
         &self,
         receipt: &SignedReceipt,
         fragments: &[Fragment],
     ) -> Result<Placement, ClientError> {
         let nodes = self.nodes().await?.len();
+        let Some(first) = fragments.first() else {
+            return Ok(Placement::default());
+        };
         if nodes == 0 {
             return Err(ClientError::NoNodes);
         }
         let n = fragments.len();
         let cap = n.div_ceil(nodes.min(n).max(1));
+        let indexes = fragments.iter().map(|f| f.index);
+        let near = self.lookups(&first.packet_id, indexes).await?;
+        let rbytes = receipt.to_bytes();
+        let width = at_once(first.data.len());
         let mut load: HashMap<PeerId, usize> = HashMap::new();
         let mut placement = Placement::default();
-        let rbytes = receipt.to_bytes();
         // Nodes that did not answer: a home computer may be off, and waiting for
         // it again for every fragment would take minutes.
         let mut gone: HashSet<PeerId> = HashSet::new();
-        for f in fragments {
-            let candidates = self.closest(placement_key(&f.packet_id, f.index)).await?;
-            let mut last = "no candidate node".to_string();
-            let mut done = false;
-            let full = |p: &PeerId| load.get(p).copied().unwrap_or(0) >= cap;
-            let (over, room): (Vec<_>, Vec<_>) = candidates.into_iter().partition(full);
-            for peer in room.into_iter().chain(over) {
-                if gone.contains(&peer) {
-                    continue;
-                }
-                let req = Request::Store {
-                    receipt: rbytes.clone(),
-                    fragment: f.to_bytes(),
-                };
-                match self.request(peer, req).await {
+        let mut refused: HashSet<(usize, PeerId)> = HashSet::new();
+        let mut last = "no candidate node".to_string();
+        let mut pending: Vec<usize> = (0..n).collect();
+        while !pending.is_empty() {
+            let mut round = Vec::with_capacity(pending.len());
+            for i in pending.drain(..) {
+                let usable = |p: &&PeerId| !gone.contains(*p) && !refused.contains(&(i, **p));
+                let has_room = |p: &&PeerId| load.get(*p).copied().unwrap_or(0) < cap;
+                let peer = near[i]
+                    .iter()
+                    .filter(usable)
+                    .find(has_room)
+                    .or_else(|| near[i].iter().find(usable))
+                    .copied()
+                    .ok_or_else(|| ClientError::Placement(fragments[i].index, last.clone()))?;
+                *load.entry(peer).or_default() += 1;
+                round.push((i, peer));
+            }
+            let answers: Vec<_> = futures::stream::iter(round)
+                .map(|(i, peer)| {
+                    let req = Request::Store {
+                        receipt: rbytes.clone(),
+                        fragment: fragments[i].to_bytes(),
+                    };
+                    async move { (i, peer, self.request(peer, req).await) }
+                })
+                .buffer_unordered(width)
+                .collect()
+                .await;
+            for (i, peer, answer) in answers {
+                match answer {
                     Ok(Response::Ok) => {
-                        *load.entry(peer).or_default() += 1;
-                        placement.holders.push((f.index, peer));
-                        done = true;
-                        break;
+                        placement.holders.push((fragments[i].index, peer));
+                        continue;
                     }
-                    Ok(other) => last = format!("{other:?}"),
+                    Ok(other) => {
+                        refused.insert((i, peer));
+                        last = format!("{other:?}");
+                    }
                     Err(e) => {
                         gone.insert(peer);
                         last = e.to_string();
                     }
                 }
-            }
-            if !done {
-                return Err(ClientError::Placement(f.index, last));
+                if let Some(l) = load.get_mut(&peer) {
+                    *l -= 1;
+                }
+                pending.push(i);
             }
         }
+        placement.holders.sort();
         Ok(placement)
     }
 
@@ -543,49 +602,78 @@ impl Client {
         receipt: &SignedReceipt,
     ) -> Result<(Vec<u8>, BTreeSet<PeerId>), ClientError> {
         let r = &receipt.receipt;
-        let k = usize::from(r.params.k);
+        let (k, n) = (usize::from(r.params.k), usize::from(r.params.n));
+        let near = self.lookups(&r.packet_id, 0..n as u16).await?;
+        let width = at_once(r.envelope_len as usize / k.max(1));
         let mut got: Vec<Fragment> = Vec::new();
-        let mut seen = BTreeSet::new();
+        // What each node asked so far holds of this packet.
         let mut asked: HashMap<PeerId, Vec<u16>> = HashMap::new();
-        for index in 0..u16::from(r.params.n) {
-            if got.len() >= k {
-                break;
-            }
-            // Nodes already known to hold this index come first; a DHT lookup is only
-            // needed when none of the nodes asked so far has it.
-            let mut candidates: Vec<PeerId> = asked
-                .iter()
-                .filter(|(_, held)| held.contains(&index))
-                .map(|(p, _)| *p)
-                .collect();
-            if candidates.is_empty() {
-                candidates = self.closest(placement_key(&r.packet_id, index)).await?;
-            }
-            for peer in candidates {
-                // One List per node tells us everything it holds for this packet.
-                if let Entry::Vacant(slot) = asked.entry(peer) {
-                    let held = self.list(peer, &r.packet_id).await;
-                    if !held.is_empty() {
-                        seen.insert(peer);
-                    }
-                    slot.insert(held);
+        let mut failed: HashSet<(u16, PeerId)> = HashSet::new();
+        loop {
+            // First the fragments whose place is known, no more than needed.
+            let mut want: Vec<(u16, PeerId)> = Vec::new();
+            for index in 0..n as u16 {
+                if got.len() + want.len() >= k {
+                    break;
                 }
-                if !asked[&peer].contains(&index) {
+                if got.iter().any(|f| f.index == index) {
                     continue;
                 }
-                let req = Request::Fetch {
-                    packet_id: r.packet_id,
-                    index,
-                };
-                if let Ok(Response::Fragment(bytes)) = self.request(peer, req).await {
-                    if let Ok(f) = Fragment::from_bytes(&bytes) {
-                        if f.index == index && f.verify(&r.fragment_root).is_ok() {
-                            got.push(f);
-                            break;
+                let holder = asked
+                    .iter()
+                    .find(|(p, held)| held.contains(&index) && !failed.contains(&(index, **p)));
+                want.extend(holder.map(|(p, _)| (index, *p)));
+            }
+            if !want.is_empty() {
+                let answers: Vec<_> = futures::stream::iter(want)
+                    .map(|(index, peer)| {
+                        let req = Request::Fetch {
+                            packet_id: r.packet_id,
+                            index,
+                        };
+                        async move { (index, peer, self.request(peer, req).await) }
+                    })
+                    .buffer_unordered(width)
+                    .collect()
+                    .await;
+                for (index, peer, answer) in answers {
+                    let fragment = match answer {
+                        Ok(Response::Fragment(bytes)) => Fragment::from_bytes(&bytes).ok(),
+                        _ => None,
+                    };
+                    match fragment {
+                        Some(f) if f.index == index && f.verify(&r.fragment_root).is_ok() => {
+                            got.push(f)
+                        }
+                        _ => {
+                            failed.insert((index, peer));
                         }
                     }
                 }
+                continue;
             }
+            // Then, for each fragment not found yet, the next node near it. One
+            // List tells everything a node holds of this packet. This goes on once
+            // there are enough fragments, so that every node holding one is told
+            // about the collection and deletes it.
+            let mut ask: BTreeSet<PeerId> = BTreeSet::new();
+            for (index, peers) in near.iter().enumerate() {
+                let index = index as u16;
+                let found = got.iter().any(|f| f.index == index)
+                    || asked
+                        .iter()
+                        .any(|(p, held)| held.contains(&index) && !failed.contains(&(index, *p)));
+                if !found {
+                    ask.extend(peers.iter().find(|p| !asked.contains_key(p)));
+                }
+            }
+            if ask.is_empty() {
+                break;
+            }
+            let lists = ask
+                .into_iter()
+                .map(|peer| async move { (peer, self.list(peer, &r.packet_id).await) });
+            asked.extend(futures::future::join_all(lists).await);
         }
         if got.len() < k {
             return Err(ClientError::NotEnoughFragments {
@@ -594,29 +682,12 @@ impl Client {
             });
         }
         let envelope = reassemble(&got, &r.packet_id, &r.fragment_root)?;
-
-        // The k fragments may have come from fewer nodes than hold the packet. Look up
-        // the holders of every index not seen yet, so that every node holding a
-        // fragment is told about the collection and deletes it.
-        for index in 0..u16::from(r.params.n) {
-            if asked.values().any(|held| held.contains(&index)) {
-                continue;
-            }
-            for peer in self
-                .closest(placement_key(&r.packet_id, index))
-                .await
-                .unwrap_or_default()
-            {
-                if let Entry::Vacant(slot) = asked.entry(peer) {
-                    let held = self.list(peer, &r.packet_id).await;
-                    if !held.is_empty() {
-                        seen.insert(peer);
-                    }
-                    slot.insert(held);
-                }
-            }
-        }
-        Ok((envelope, seen))
+        let holders = asked
+            .into_iter()
+            .filter(|(_, held)| !held.is_empty())
+            .map(|(p, _)| p)
+            .collect();
+        Ok((envelope, holders))
     }
 
     /// The fragment indices `peer` holds for a packet (empty if it does not answer).
@@ -630,13 +701,26 @@ impl Client {
         }
     }
 
+    fn known_directories(&self) -> MutexGuard<'_, Directories> {
+        self.directories
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+    }
+
     /// The nodes that keep `account`'s directory, nearest first.
     pub async fn directory_nodes(&self, account: &Address) -> Result<Vec<PeerId>, ClientError> {
+        if let Some((at, nodes)) = self.known_directories().get(account) {
+            if at.elapsed() < DIRECTORY_FRESH {
+                return Ok(nodes.clone());
+            }
+        }
         let mut nodes = self.closest(directory_key(account)).await?;
         nodes.truncate(DIRECTORY_REPLICAS);
         if nodes.is_empty() {
             return Err(ClientError::NoNodes);
         }
+        self.known_directories()
+            .insert(*account, (Instant::now(), nodes.clone()));
         Ok(nodes)
     }
 
@@ -659,21 +743,30 @@ impl Client {
 
     /// Takes one key of `kind` for each device of `account`, from the first of
     /// its directory nodes that has any. Keys that do not verify, or whose
-    /// device does not speak for the account, are dropped.
+    /// device does not speak for the account, are dropped. Empty if the nodes
+    /// answered that there are none; an error if no node answered.
     pub async fn take_prekeys(
         &self,
         account: &Address,
         kind: PrekeyKind,
         now: u64,
     ) -> Result<Vec<TakenKey>, ClientError> {
+        let mut failed = None;
+        let mut answered = false;
         for peer in self.directory_nodes(account).await? {
             let req = Request::TakePrekeys {
                 account: *account.as_bytes(),
                 kind: kind as u8,
             };
-            let Ok(Response::Prekeys(list)) = self.request(peer, req).await else {
-                continue;
+            let list = match self.request(peer, req).await {
+                Ok(Response::Prekeys(list)) => list,
+                Ok(_) => continue,
+                Err(e) => {
+                    failed = Some(e);
+                    continue;
+                }
             };
+            answered = true;
             let mut out = Vec::new();
             for (cert, key) in list {
                 let certificate = if cert.is_empty() {
@@ -701,23 +794,20 @@ impl Client {
                 return Ok(out);
             }
         }
-        Ok(Vec::new())
+        match failed {
+            Some(e) if !answered => Err(e),
+            _ => Ok(Vec::new()),
+        }
     }
 
     /// Puts `receipt` in its recipient's inbox on the recipient's directory
     /// nodes. Returns how many accepted it.
     pub async fn notify(&self, receipt: &SignedReceipt) -> Result<usize, ClientError> {
-        let bytes = receipt.to_bytes();
-        let mut ok = 0;
-        for peer in self.directory_nodes(&receipt.receipt.recipient).await? {
-            let req = Request::Notify {
-                receipt: bytes.clone(),
-            };
-            if matches!(self.request(peer, req).await, Ok(Response::Ok)) {
-                ok += 1;
-            }
-        }
-        Ok(ok)
+        let nodes = self.directory_nodes(&receipt.receipt.recipient).await?;
+        let req = Request::Notify {
+            receipt: receipt.to_bytes(),
+        };
+        Ok(self.accepted(nodes, &req).await)
     }
 
     /// Reads `account`'s inbox after `after` from every directory node, signing
@@ -734,17 +824,21 @@ impl Client {
         let mut page = InboxPage::default();
         let mut seen = BTreeSet::new();
         let mut answered = 0;
+        let mut asks = Vec::new();
         for peer in self.directory_nodes(account).await? {
             let query = InboxQuery::sign(device, *account, after, now)?;
             let req = Request::Inbox {
                 certificate: cert.clone(),
                 query: query.to_bytes(),
             };
+            asks.push(async move { (peer, self.request(peer, req).await) });
+        }
+        for (peer, answer) in futures::future::join_all(asks).await {
             let Ok(Response::Inbox {
                 receipts,
                 more,
                 prekeys_left,
-            }) = self.request(peer, req).await
+            }) = answer
             else {
                 continue;
             };
@@ -776,17 +870,20 @@ impl Client {
         attestation: &Attestation,
         nodes: impl IntoIterator<Item = PeerId>,
     ) -> usize {
-        let bytes = attestation.to_bytes();
-        let mut ok = 0;
-        for peer in nodes {
-            let req = Request::Collected {
-                attestation: bytes.clone(),
-            };
-            if matches!(self.request(peer, req).await, Ok(Response::Ok)) {
-                ok += 1;
-            }
-        }
-        ok
+        let req = Request::Collected {
+            attestation: attestation.to_bytes(),
+        };
+        self.accepted(nodes, &req).await
+    }
+
+    /// Sends the same request to `nodes` at the same time. Returns how many accepted it.
+    async fn accepted(&self, nodes: impl IntoIterator<Item = PeerId>, req: &Request) -> usize {
+        let asks = nodes.into_iter().map(|p| self.request(p, req.clone()));
+        futures::future::join_all(asks)
+            .await
+            .into_iter()
+            .filter(|r| matches!(r, Ok(Response::Ok)))
+            .count()
     }
 
     /// Challenges `peer` to prove it still holds fragment `index`. `Ok(true)` if the

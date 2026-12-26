@@ -13,6 +13,8 @@
 //!   account directories on mailbox nodes (spec/05 §7): published one-time keys and inboxes.
 //! * [`Account::start_conversation`], [`Account::send_message`] and [`Account::sync`]:
 //!   conversations (spec/06) with a contact by address alone, over automatic delivery.
+//!   An app that queues messages uses their steps: [`Account::create_conversation`],
+//!   [`Account::encrypt_message`] and [`Account::send_frame`].
 //!
 //! [`Account::send`] and [`Account::collect`] also work with a receive key and a receipt
 //! carried by hand (the phase 1 flow of the command-line tool).
@@ -20,10 +22,12 @@
 #![forbid(unsafe_code)]
 
 mod account;
+mod ack;
 mod delivery;
 mod messenger;
 
 pub use account::{Account, AccountError, Collected, Sent};
+pub use ack::{message_id, AckStatus, MessageId, MAX_ACKS};
 pub use delivery::{
     Delivered, InboxRun, INBOX_LOOKBACK_SECS, PREKEY_TTL_SECS, RECEIVE_KEYS_LOW,
     RECEIVE_KEYS_PER_NODE,

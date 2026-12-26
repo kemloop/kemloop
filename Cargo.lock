@@ -718,6 +718,7 @@ dependencies = [
  "mailbox-node",
  "packet",
  "pq-crypto",
+ "sha3",
  "tempfile",
  "thiserror 2.0.21",
  "tokio",

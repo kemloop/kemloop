@@ -9,9 +9,9 @@ import 'add_contact.dart';
 import 'chats.dart';
 import 'contact.dart';
 
-/// The conversation with one person. The chat itself is created when the
-/// first message is sent, so opening a contact who has not used Kemloop yet
-/// costs nothing.
+/// The conversation with one person. A message shows as soon as it is written,
+/// and its mark tells how far it got. The chat itself is created when the first
+/// one is sent, so opening a contact who has not used Kemloop yet costs nothing.
 class ChatScreen extends StatefulWidget {
   const ChatScreen({
     super.key,
@@ -37,8 +37,8 @@ class _ChatScreenState extends State<ChatScreen> {
   late Contact? _contact = widget.contact;
   List<ChatLine> _lines = const [];
   bool _active = true;
-  bool _sending = false;
   int _seen = 0;
+  int _loads = 0;
   final _text = TextEditingController();
 
   String get _name => _contact?.name ?? shortAddress(widget.address);
@@ -48,12 +48,14 @@ class _ChatScreenState extends State<ChatScreen> {
     super.initState();
     _seen = widget.messenger.revision;
     widget.messenger.addListener(_messengerChanged);
+    widget.messenger.chatOpened();
     _load();
   }
 
   @override
   void dispose() {
     widget.messenger.removeListener(_messengerChanged);
+    widget.messenger.chatClosed();
     _text.dispose();
     super.dispose();
   }
@@ -66,52 +68,59 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Future<void> _load() async {
-    var chat = _chat;
-    // A chat may have started on the other side since this screen opened.
-    if (chat == null) {
+    final load = ++_loads;
+    try {
       final chats = await widget.core.chats();
-      for (final c in chats) {
-        if (c.active && c.members.length == 1 && c.members.first == widget.address) {
-          chat = c.id;
-          break;
-        }
-      }
+      // The chat may have started on the other side since this screen opened,
+      // and it gets another id when its first message is sent.
+      final summary =
+          chats.where((c) => c.id == _chat).firstOrNull ??
+          chats
+              .where((c) => c.active && c.members.length == 1 && c.members.first == widget.address)
+              .firstOrNull;
+      if (summary == null) return;
+      final lines = await widget.core.chatLines(summary.id);
+      if (!mounted || load != _loads) return;
+      setState(() {
+        _chat = summary.id;
+        _lines = lines;
+        _active = summary.active;
+      });
+      if (!widget.messenger.visible) return;
+      await widget.core.markRead(summary.id);
+      // Tells the other person that their messages were read.
+      if (mounted) await widget.messenger.deliver();
+    } on CoreException {
+      // The chat got its final id in between; the change that follows loads it.
     }
-    if (chat == null) return;
-    final lines = await widget.core.chatLines(chat);
-    final summary = (await widget.core.chats()).where((c) => c.id == chat).firstOrNull;
-    await widget.core.markRead(chat);
-    if (!mounted) return;
-    setState(() {
-      _chat = chat;
-      _lines = lines;
-      _active = summary?.active ?? true;
-    });
   }
 
   Future<void> _send() async {
     final l = AppLocalizations.of(context);
     final text = _text.text.trim();
-    if (text.isEmpty || _sending) return;
-    setState(() => _sending = true);
+    if (text.isEmpty) return;
+    _text.clear();
     try {
-      final chat = _chat ?? await widget.core.openChat(widget.address);
-      _chat = chat;
-      await widget.core.sendText(chat, text);
-      _text.clear();
+      _chat = await widget.core.queueText(widget.address, _chat, text);
       widget.messenger.changed();
-      await _load();
-    } on CoreException catch (e) {
+      await widget.messenger.deliver();
+    } on CoreException {
       if (!mounted) return;
-      final message = switch (e.failure) {
-        CoreFailure.unreachable => l.errorUnreachable(_name),
-        CoreFailure.noNetwork || CoreFailure.network => l.errorNetwork,
-        _ => l.errorGeneric,
-      };
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
-    } finally {
-      if (mounted) setState(() => _sending = false);
+      // It could not even be stored: give the text back.
+      if (_text.text.isEmpty) _text.text = text;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.errorGeneric)));
     }
+  }
+
+  Future<void> _retry() async {
+    try {
+      await widget.core.retryUnsent(_chat);
+    } on CoreException {
+      return;
+    }
+    widget.messenger.changed();
+    // Without a connection there is nothing to send with: look for one first.
+    await widget.messenger.refresh();
   }
 
   Future<void> _info() async {
@@ -170,8 +179,11 @@ class _ChatScreenState extends State<ChatScreen> {
                     reverse: true,
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     itemCount: _lines.length,
-                    itemBuilder: (context, i) =>
-                        _LineView(line: _lines[_lines.length - 1 - i], name: _name),
+                    itemBuilder: (context, i) => _LineView(
+                      line: _lines[_lines.length - 1 - i],
+                      name: _name,
+                      onRetry: _retry,
+                    ),
                   ),
           ),
           if (_active)
@@ -197,14 +209,9 @@ class _ChatScreenState extends State<ChatScreen> {
                     const SizedBox(width: 8),
                     IconButton.filled(
                       key: const Key('send'),
-                      icon: _sending
-                          ? const SizedBox.square(
-                              dimension: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(BrandIcons.send),
+                      icon: const Icon(BrandIcons.send),
                       tooltip: l.send,
-                      onPressed: _sending ? null : _send,
+                      onPressed: _send,
                     ),
                   ],
                 ),
@@ -217,10 +224,11 @@ class _ChatScreenState extends State<ChatScreen> {
 }
 
 class _LineView extends StatelessWidget {
-  const _LineView({required this.line, required this.name});
+  const _LineView({required this.line, required this.name, required this.onRetry});
 
   final ChatLine line;
   final String name;
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -262,30 +270,95 @@ class _LineView extends StatelessWidget {
     final color = mine
         ? theme.colorScheme.primaryContainer
         : theme.colorScheme.surfaceContainerHigh;
+    final bubble = Card(
+      color: color,
+      margin: const EdgeInsets.symmetric(vertical: 3),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Align(
+              alignment: Alignment.centerLeft,
+              widthFactor: 1,
+              child: SelectableText(line.text, style: theme.textTheme.bodyLarge),
+            ),
+            const SizedBox(height: 2),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(formatTime(context, line.at), style: theme.textTheme.labelSmall),
+                if (line.state != null) ...[
+                  const SizedBox(width: 4),
+                  LineStateIcon(state: line.state!),
+                ],
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
     return Align(
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.8),
-        child: Card(
-          color: color,
-          margin: const EdgeInsets.symmetric(vertical: 3),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Align(
-                  alignment: Alignment.centerLeft,
-                  widthFactor: 1,
-                  child: SelectableText(line.text, style: theme.textTheme.bodyLarge),
-                ),
-                const SizedBox(height: 2),
-                Text(formatTime(context, line.at), style: theme.textTheme.labelSmall),
-              ],
-            ),
-          ),
-        ),
+        child: !line.notSent
+            ? bubble
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  bubble,
+                  Wrap(
+                    alignment: WrapAlignment.end,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        line.state == LineState.unreachable ? l.errorUnreachable(name) : l.notSent,
+                        textAlign: TextAlign.end,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: BrandColors.of(context).error,
+                        ),
+                      ),
+                      TextButton.icon(
+                        onPressed: onRetry,
+                        style: TextButton.styleFrom(
+                          textStyle: theme.textTheme.bodySmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        icon: const Icon(BrandIcons.refreshCw, size: 14),
+                        label: Text(l.retry),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
       ),
     );
+  }
+}
+
+/// How far a sent message got: a clock while it waits, one check when it is on
+/// the network, two when it is on the other device, and two blue ones when it
+/// was read.
+class LineStateIcon extends StatelessWidget {
+  const LineStateIcon({super.key, required this.state, this.size = 16});
+
+  final LineState state;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final brand = BrandColors.of(context);
+    final (icon, color, label) = switch (state) {
+      LineState.queued => (BrandIcons.clock, brand.textMuted, l.stateQueued),
+      LineState.failed ||
+      LineState.unreachable => (BrandIcons.triangleAlert, brand.error, l.notSent),
+      LineState.sent => (BrandIcons.check, brand.textMuted, l.stateSent),
+      LineState.delivered => (BrandIcons.checkCheck, brand.textMuted, l.stateDelivered),
+      LineState.read => (BrandIcons.checkCheck, brand.info, l.stateRead),
+    };
+    return Icon(icon, color: color, size: size, semanticLabel: label);
   }
 }
