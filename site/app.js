@@ -47,7 +47,8 @@ function renderDownloads() {
       byId(`${system}-details`).textContent = strings.version
         .replace('{version}', app.version)
         .replace('{size}', app.megabytes.toLocaleString(lang, { maximumFractionDigits: 1 }));
-      byId(`${system}-sha256`).textContent = app.sha256 || '—';
+      const sha256 = byId(`${system}-sha256`); // only on the front page
+      if (sha256) sha256.textContent = app.sha256 || '—';
     }
   }
   const missing = state === 'ready' && Object.keys(FILES).some((system) => !apps[system]);

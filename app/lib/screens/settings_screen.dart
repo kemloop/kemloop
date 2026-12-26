@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../brand_icons.dart';
 import '../core.dart';
+import '../invite.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../messenger.dart';
 import '../settings.dart';
@@ -11,7 +12,7 @@ import 'global.dart';
 import 'my_code.dart';
 import 'update_card.dart';
 
-/// Settings: my code, text size, network, and what this app is.
+/// Settings: my code, invitations, text size, network, and what this app is.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({
     super.key,
@@ -96,6 +97,12 @@ class SettingsScreen extends StatelessWidget {
                   builder: (_) => MyCodeScreen(core: core, settings: settings, account: account),
                 ),
               ),
+            ),
+            ListTile(
+              leading: const Icon(BrandIcons.share2),
+              title: Text(l.inviteFriends),
+              subtitle: Text(l.inviteHelp),
+              onTap: () => inviteFriends(context, account),
             ),
             const Divider(),
             Padding(

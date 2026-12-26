@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../brand_icons.dart';
 import '../core.dart';
+import '../invite.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../messenger.dart';
 import '../node.dart';
@@ -141,6 +142,8 @@ class ChatsScreenState extends State<ChatsScreen> {
     ),
   );
 
+  void _invite() => inviteFriends(context, widget.account);
+
   Future<void> _open(_Row r) async {
     await Navigator.of(context).push(
       MaterialPageRoute(
@@ -175,6 +178,12 @@ class ChatsScreenState extends State<ChatsScreen> {
       appBar: AppBar(
         title: Text(l.tabChats),
         actions: [
+          TextButton.icon(
+            key: const Key('invite'),
+            onPressed: _invite,
+            icon: const Icon(BrandIcons.share2),
+            label: Text(l.invite),
+          ),
           IconButton(icon: const Icon(BrandIcons.qrCode), tooltip: l.myCode, onPressed: _myCode),
         ],
       ),
@@ -222,7 +231,7 @@ class ChatsScreenState extends State<ChatsScreen> {
                   }
                   final list = snap.data ?? const [];
                   if (snap.hasError || list.isEmpty) {
-                    return _Empty(onMyCode: _myCode, error: snap.hasError);
+                    return _Empty(onInvite: _invite, onMyCode: _myCode, error: snap.hasError);
                   }
                   return ListView.separated(
                     physics: const AlwaysScrollableScrollPhysics(),
@@ -397,8 +406,9 @@ class _NodeOffer extends StatelessWidget {
 }
 
 class _Empty extends StatelessWidget {
-  const _Empty({required this.onMyCode, required this.error});
+  const _Empty({required this.onInvite, required this.onMyCode, required this.error});
 
+  final VoidCallback onInvite;
   final VoidCallback onMyCode;
   final bool error;
 
@@ -426,6 +436,12 @@ class _Empty extends StatelessWidget {
                 const SizedBox(height: 8),
                 Text(l.chatsEmptyBody, textAlign: TextAlign.center),
                 const SizedBox(height: 24),
+                FilledButton.icon(
+                  onPressed: onInvite,
+                  icon: const Icon(BrandIcons.share2),
+                  label: Text(l.inviteFriends),
+                ),
+                const SizedBox(height: 12),
                 OutlinedButton.icon(
                   onPressed: onMyCode,
                   icon: const Icon(BrandIcons.qrCode),

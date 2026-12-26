@@ -63,6 +63,7 @@ h1 em { color: var(--accent-text); font-style: normal; }
 .android { --icon: url('icons/android.svg'); }
 .windows { --icon: url('icons/windows.svg'); }
 .data { min-height: 1.5em; margin-top: .6rem; color: var(--muted); font: .8125rem/1.5 'IBM Plex Mono', monospace; text-align: center; }
+.has-app { display: grid; gap: 1rem; grid-column: 1 / -1; justify-items: start; padding-top: 1.5rem; border-top: 1px solid var(--border); }
 .muted { color: var(--muted); font-size: .875rem; }
 .card > .muted { text-align: center; text-wrap: balance; }
 .muted:empty { display: none; }
@@ -141,7 +142,7 @@ footer a { display: inline-block; margin-right: 1.25rem; padding: .85rem 0; }
 :focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
 @media (max-width: 58rem) {
   .home { grid-template-columns: 1fr; gap: 1.75rem; padding: 1rem 0 2rem; }
-  .steps { grid-template-columns: 1fr 1fr; gap: .6rem .75rem; margin-top: 1rem; }
+  .steps:not(.invited) { grid-template-columns: 1fr 1fr; gap: .6rem .75rem; margin-top: 1rem; }
   .steps li { gap: .5rem; font-size: .875rem; line-height: 1.3; }
   .card { padding: 1rem; }
 }

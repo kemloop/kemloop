@@ -9,7 +9,7 @@
   "tabChats": "Chats",
   "tabSettings": "Settings",
   "chatsEmptyTitle": "No contacts yet",
-  "chatsEmptyBody": "Add someone with their Kemloop link or code, and share yours so they can add you.",
+  "chatsEmptyBody": "Invite someone to chat with you, or add them with their Kemloop link or code.",
   "addContact": "Add contact",
   "myCode": "My code",
   "contactLinkLabel": "Link or code",
@@ -50,6 +50,18 @@
       }
     }
   },
+  "invite": "Invite",
+  "inviteFriends": "Invite friends",
+  "inviteHelp": "They get a link to download the app and add you",
+  "inviteText": "Let's chat on Kemloop, a private chat that needs no phone number. Download the app and add me: {link}",
+  "@inviteText": {
+    "placeholders": {
+      "link": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteCopied": "Invitation copied. You can also paste it in any chat.",
   "securityCode": "Security code",
   "securityCodeHelp": "Compare it in person to be sure it is really you.",
   "textSize": "Text size",

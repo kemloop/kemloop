@@ -40,7 +40,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatsEmptyBody =>
-      'Add someone with their Kemloop link or code, and share yours so they can add you.';
+      'Invite someone to chat with you, or add them with their Kemloop link or code.';
 
   @override
   String get addContact => 'Add contact';
@@ -105,6 +105,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String shareText(String link) {
     return 'Add me on Kemloop: $link';
   }
+
+  @override
+  String get invite => 'Invite';
+
+  @override
+  String get inviteFriends => 'Invite friends';
+
+  @override
+  String get inviteHelp => 'They get a link to download the app and add you';
+
+  @override
+  String inviteText(String link) {
+    return 'Let\'s chat on Kemloop, a private chat that needs no phone number. Download the app and add me: $link';
+  }
+
+  @override
+  String get inviteCopied =>
+      'Invitation copied. You can also paste it in any chat.';
 
   @override
   String get securityCode => 'Security code';
