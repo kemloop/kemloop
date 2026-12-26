@@ -1,0 +1,39 @@
+---
+description: "The Kemloop roadmap in six phases: foundations, local prototype, test network and chat, identities and trust, payments, and audited main network."
+---
+
+# Kemloop roadmap
+
+The project advances in phases. Each one ends with a condition that must be met before the next, rather than a date.
+
+| Phase | Goal | Status |
+|---|---|---|
+| **0. Foundations** | Public repository, key decisions and tested encryption | Mostly done |
+| **1. Specification and prototype** | A file goes through 5 nodes, survives 2 failures and is recorded on a local chain | Done |
+| **2. Test network and chat** | A closed group chats for 2 months with more than 99% of messages delivered | **In progress** |
+| **3. Identities and trust** | Vouches in person, reputation and protection against spam | Planned |
+| **4. Payments and incentives** | People pay each other and nodes earn, with test tokens | Planned |
+| **5. Audit and main network** | External audits without open critical findings, then launch | Planned |
+
+## In progress: phase 2
+
+Done:
+
+* Encrypted conversations for two people and groups, linked devices and account recovery, in the core and the command line.
+* Automatic delivery to people who are offline.
+* App for Android and Windows with one-to-one chats.
+
+Next:
+
+* A trial with real devices on nodes run at home.
+* Running a node from inside the app.
+* A public test network.
+* Notifications, and linked devices and recovery in the app.
+* Google Play and F-Droid.
+
+## Follow or influence it
+
+* Each task is in the [milestones](https://github.com/kemloop/kemloop/blob/main/docs/milestones.md) and in the [issues](https://github.com/kemloop/kemloop/issues).
+* The [full plan](https://github.com/kemloop/kemloop/blob/main/PLAN.md) explains the reasoning.
+* Decisions are recorded in the [decision log](https://github.com/kemloop/kemloop/blob/main/docs/decision-log.md).
+* Suggest ideas in [Discussions](https://github.com/kemloop/kemloop/discussions).

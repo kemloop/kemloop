@@ -70,7 +70,7 @@ Size **[V]**: with 100 validators and 6-second blocks, ML-DSA signatures add up 
 | Block explorer | **Ping.pub explorer** | GPL-3.0 | Adapt to ML-DSA | **[A]** may need changes |
 | Anchoring on another chain | **OpenTimestamps** (Bitcoin) | LGPL-3.0 | Publish a state digest every N blocks | |
 | Metadata privacy (later) | **Nym SDK** (mixnet) | Apache/GPL **[A, verify]** | Optional integration | Later phase, research |
-| Documentation | **mdBook** | MPL-2.0 | Specification and guides | |
+| Documentation | **GitBook** (hosted service, synced from `gitbook/`) | Content: Apache-2.0 | Guides and project overview; the specification stays in `spec/` | |
 | CI | **GitHub Actions** | — | Workflows | |
 
 **Project license [O]:** Apache-2.0 is recommended (it includes a patent grant, useful for cryptography), or dual MIT/Apache-2.0, the Rust norm. Cosmos SDK and CometBFT are Apache-2.0, so either is compatible.
