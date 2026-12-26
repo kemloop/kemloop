@@ -4,8 +4,8 @@
 
 .DESCRIPTION
   Starts the nodes on the computer's local network address, shows what they do
-  as it happens, and serves a page from which a phone downloads the test app
-  and copies the node addresses. See docs/local-test.md.
+  as it happens, and serves a page from which a phone copies the node
+  addresses, with a link to download the app. See docs/local-test.md.
 
   Written for Windows PowerShell 5.1; also runs in PowerShell 7. Keep this file
   in ASCII: PowerShell 5.1 misreads UTF-8 without a byte order mark.
@@ -134,52 +134,27 @@ function Start-Node([int]$Number, [string]$Bootstrap) {
 
 # --- Page for the phones ---------------------------------------------------
 
-function Send-Response($Stream, [string]$Status, [string]$Type, [IO.Stream]$Body, [string]$Extra) {
-    $head = "HTTP/1.1 $Status`r`nContent-Type: $Type`r`nContent-Length: $($Body.Length)`r`n" +
-        "Cache-Control: no-store`r`n${Extra}Connection: close`r`n`r`n"
-    $bytes = [Text.Encoding]::ASCII.GetBytes($head)
-    $Stream.Write($bytes, 0, $bytes.Length)
-    $buffer = New-Object byte[] 262144
-    while (($read = $Body.Read($buffer, 0, $buffer.Length)) -gt 0) {
-        $Stream.Write($buffer, 0, $read)
-        Show-Logs
-    }
-}
-
-function Get-Apk {
-    Get-ChildItem -Path $PSScriptRoot -Filter '*.apk' | Sort-Object LastWriteTime | Select-Object -Last 1
-}
-
-# Answers one browser request. Only these two paths exist.
+# Answers one browser request. Only the page exists.
 function Receive-Request($Client) {
     $Client.ReceiveTimeout = 2000
-    $Client.SendTimeout = 20000
+    $Client.SendTimeout = 5000
     $stream = $Client.GetStream()
     $reader = New-Object IO.StreamReader($stream, [Text.Encoding]::ASCII)
     $request = $reader.ReadLine()
     while ($reader.ReadLine()) { }
-    $apk = Get-Apk
-    if ($request -match '^GET /kemloop\.apk[ ?]' -and $apk) {
-        Write-Host "A phone is downloading $($apk.Name)"
-        $body = [IO.File]::OpenRead($apk.FullName)
-        $type = 'application/vnd.android.package-archive'
+    if ($request -match '^GET /[ ?]') {
         $status = '200 OK'
-        $extra = "Content-Disposition: attachment; filename=`"kemloop.apk`"`r`n"
+        $html = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'page.html'), [Text.Encoding]::UTF8)
+        $html = $html.Replace('{{NODES}}', ($addresses -join "`n"))
     } else {
-        $type = 'text/html; charset=utf-8'
-        $extra = ''
-        if ($request -match '^GET /[ ?]') {
-            $status = '200 OK'
-            $html = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'page.html'), [Text.Encoding]::UTF8)
-            $html = $html.Replace('{{NODES}}', ($addresses -join "`n"))
-            $html = $html.Replace('{{APK}}', $(if ($apk) { 'yes' } else { 'no' }))
-        } else {
-            $status = '404 Not Found'
-            $html = 'Not found'
-        }
-        $body = New-Object IO.MemoryStream(, [Text.Encoding]::UTF8.GetBytes($html))
+        $status = '404 Not Found'
+        $html = 'Not found'
     }
-    try { Send-Response $stream $status $type $body $extra } finally { $body.Dispose() }
+    $body = [Text.Encoding]::UTF8.GetBytes($html)
+    $head = [Text.Encoding]::ASCII.GetBytes("HTTP/1.1 $status`r`nContent-Type: text/html; charset=utf-8`r`n" +
+        "Content-Length: $($body.Length)`r`nCache-Control: no-store`r`nConnection: close`r`n`r`n")
+    $stream.Write($head, 0, $head.Length)
+    $stream.Write($body, 0, $body.Length)
 }
 
 # --- Run -------------------------------------------------------------------
@@ -201,7 +176,6 @@ try {
     Write-Host ''
     Write-Host "    http://${Address}:$PagePort" -ForegroundColor Green
     Write-Host ''
-    if (-not (Get-Apk)) { Write-Host 'No .apk file next to this script: the page will not offer the app.' }
     Write-Host 'Node addresses, for Settings > Network in the app:'
     $addresses | ForEach-Object { Write-Host $_ }
     Write-Host ''

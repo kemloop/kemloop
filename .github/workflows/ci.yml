@@ -189,11 +189,7 @@ jobs:
 
   local-nodes:
     name: Local nodes on Windows
-    needs: android
     runs-on: windows-latest
-    permissions:
-      contents: read
-      actions: read # to add this run's test APK to the ZIP file
     defaults:
       run:
         shell: bash
@@ -212,15 +208,11 @@ jobs:
         env:
           POWERSHELL: powershell
         timeout-minutes: 5
-      # Everything the two-phone test needs, in one download (docs/local-test.md).
+      # What the computer needs for the local test (docs/local-test.md).
       - run: |
           mkdir kit
           cp scripts/local-nodes/{local-nodes.ps1,page.html,start-local-nodes.cmd} LICENSE target/release/kemloop-mailbox.exe kit/
-          gh run download "$GITHUB_RUN_ID" --name kemloop-test-apk --dir apk
-          cp apk/app-debug.apk kit/kemloop-test.apk
           cd kit && sha256sum * | tee SHA256SUMS
-        env:
-          GH_TOKEN: ${{ github.token }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: kemloop-local-nodes-windows

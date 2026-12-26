@@ -7,14 +7,14 @@ Try Kemloop's chat without any server: a Windows computer runs three mailbox nod
 ## What you need
 
 - A computer with Windows 10 or 11 (64-bit), on during the test.
-- Two phones with Android 8.0 or later. All three devices on the same Wi-Fi. Guest networks often keep devices apart, so use the main one.
+- Two phones with Android 8.0 or later, or one phone and the Kemloop app for Windows on the computer. All devices on the same Wi-Fi. Guest networks often keep devices apart, so use the main one.
 
 ## Steps
 
-1. On GitHub, open **Actions → ci**, choose the latest successful run on `main`, and download the artifact **`kemloop-local-nodes-windows`** (you must be signed in to GitHub). It holds the nodes, the script and the test app.
+1. On GitHub, open **Actions → ci**, choose the latest successful run on `main`, and download the artifact **`kemloop-local-nodes-windows`** (you must be signed in to GitHub). It holds the nodes and the script.
 2. Extract the whole ZIP file to a folder and double-click **`start-local-nodes.cmd`**. If Windows warns that it does not know the file, choose **More info → Run anyway**: test builds are not signed.
 3. Windows asks once for permission to change the firewall. Answer **Yes**: it lets devices on your local network, and no others, reach the nodes.
-4. The window shows an address such as `http://192.168.1.20:8080`. Open it in the browser of each phone and follow the page: install the app, copy the node addresses, and paste them in **Settings › Network**.
+4. The window shows an address such as `http://192.168.1.20:8080`. Open it in the browser of each phone and follow the page: download the app from kooment.com and install it, copy the node addresses, and paste them in **Settings › Network**. To use the Windows app as one of the two, do the same on the computer.
 5. In each app, share **Settings › My code** with the other phone, add the other as a contact, and write.
 
 A new chat needs the other phone to have been online once with the nodes set: that is when it publishes the keys others use to reach it.
@@ -39,6 +39,7 @@ The same lines are kept in `data\node1\node.log` and so on, until the next start
 
 | Problem | What to check |
 |---|---|
+| Android refuses to install the app over an earlier one | An earlier CI debug build is signed with another key: uninstall it first (this deletes its account) |
 | The phone cannot open the page | Same Wi-Fi on both, mobile data and VPN off on the phone, no guest network. If you refused the firewall permission, start again and answer Yes |
 | The script picks the wrong network (VPN, virtual machine) | Run `.\start-local-nodes.cmd -Address 192.168.1.20` with the computer's Wi-Fi address |
 | The app says it is not connected after the computer restarts | The router may have given the computer another address: open the page again and copy the new addresses |

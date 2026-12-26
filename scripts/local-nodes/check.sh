@@ -31,7 +31,7 @@ trap finish EXIT
 
 URL=""
 for _ in $(seq 60); do
-  URL=$(grep -oE 'http://[0-9.]+:[0-9]+' "$WORK/window.log" | head -n1 || true)
+  URL=$(grep -oE 'http://[0-9.]+:[0-9]+' "$WORK/window.log" 2> /dev/null | head -n1 || true)
   [ -n "$URL" ] && break
   kill -0 "$PID" || { echo "FAIL: the script stopped" >&2; exit 1; }
   sleep 1

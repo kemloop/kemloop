@@ -1,0 +1,38 @@
+; Installer of the Kemloop app for Windows (Inno Setup 6). It installs for the
+; current user, so it needs no administrator. Uninstalling keeps the account
+; (%APPDATA%\Kemloop), because deleting it cannot be undone.
+;   iscc /DAppVersion=0.2.0 /DBundle=<built app folder> installer.iss
+[Setup]
+; Fixed forever: it is how Windows recognizes an update.
+AppId={{6F0C4C53-52D2-4C39-9C2B-7E0C3C9E0B41}
+AppName=Kemloop
+AppVersion={#AppVersion}
+AppPublisher=Kemloop
+AppPublisherURL=https://github.com/kemloop/kemloop
+DefaultDirName={autopf}\Kemloop
+DisableProgramGroupPage=yes
+DisableDirPage=yes
+PrivilegesRequired=lowest
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+MinVersion=10.0
+SetupIconFile=runner\resources\app_icon.ico
+UninstallDisplayIcon={app}\kemloop.exe
+WizardStyle=modern
+Compression=lzma2
+SolidCompression=yes
+OutputBaseFilename=kemloop-{#AppVersion}-windows
+
+[Languages]
+Name: "en"; MessagesFile: "compiler:Default.isl"
+Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
+
+[Files]
+Source: "{#Bundle}\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
+
+[Icons]
+Name: "{autoprograms}\Kemloop"; Filename: "{app}\kemloop.exe"
+Name: "{autodesktop}\Kemloop"; Filename: "{app}\kemloop.exe"
+
+[Run]
+Filename: "{app}\kemloop.exe"; Description: "{cm:LaunchProgram,Kemloop}"; Flags: nowait postinstall skipifsilent

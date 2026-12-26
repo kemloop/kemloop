@@ -2,7 +2,7 @@
   "@@locale": "en",
   "appName": "Kemloop",
   "welcomeTitle": "Welcome to Kemloop",
-  "welcomeBody": "Private chats with your family, protected with post-quantum encryption. Your keys stay on this phone: no phone number or email is needed.",
+  "welcomeBody": "Private chats with your family, protected with post-quantum encryption. Your keys stay on this device: no phone number or email is needed.",
   "welcomeTestNotice": "Test version: do not use it for anything important yet.",
   "createAccount": "Create my account",
   "creatingAccount": "Creating your account…",

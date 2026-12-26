@@ -1,0 +1,206 @@
+# Builds the optimized Android APK and the Windows installer. Started by hand on main, it also signs the
+# APK with the test key and leaves a draft release for a maintainer to publish. Without the test key the
+# release has only the Windows installer, and a later run on the same commit adds the APK
+# (docs/android-release-plan.md §7). Pull requests only build it, unsigned.
+name: app-release
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - app/android/**
+      - app/windows/**
+      - app/rust_builder/**
+      - app/pubspec.*
+      - .github/workflows/app-release.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-release-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: Build the release APK (unsigned)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          flutter-version: 3.50.3
+      - run: rustup show active-toolchain || rustup toolchain install
+      - run: rustup target add aarch64-linux-android armv7-linux-androideabi
+      - run: flutter pub get --enforce-lockfile
+      # Phones only: x86_64 is for emulators and would add to the download.
+      - run: flutter build apk --release --target-platform android-arm,android-arm64
+      - name: Check the package
+        run: |
+          apk=build/app/outputs/flutter-apk/app-release.apk
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/aapt2" dump badging "$apk" | tee badging.txt | grep -E '^(package|native-code|application-label:)'
+          grep -q "package: name='com.kemloop.app'" badging.txt
+          # Without this permission the app opens but can never connect.
+          grep -q "uses-permission: name='android.permission.INTERNET'" badging.txt
+          if grep -q application-debuggable badging.txt; then echo "::error::debuggable build"; exit 1; fi
+          for abi in arm64-v8a armeabi-v7a; do unzip -l "$apk" | grep "lib/$abi/libkemloop_bridge.so"; done
+          ls -l "$apk"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: kemloop-release-unsigned
+          path: app/build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 7
+
+  windows:
+    name: Build the Windows installer
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: app
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          flutter-version: 3.50.3
+      - run: rustup toolchain install
+      - run: flutter pub get --enforce-lockfile
+      # Verbose: without it, errors of the Rust build are not shown.
+      - run: flutter build windows --release --verbose
+      # The C++ runtime goes next to the app, so nothing else has to be installed.
+      - name: Add the Visual C++ runtime
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath
+          $crt = Get-ChildItem "$vs\VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT" -Directory | Sort-Object FullName | Select-Object -Last 1
+          foreach ($dll in 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') {
+            Copy-Item "$crt\$dll" build\windows\x64\runner\Release
+          }
+      - name: Build the installer
+        run: |
+          if (-not (Get-Command iscc -ErrorAction SilentlyContinue)) {
+            choco install innosetup --no-progress -y
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            $env:PATH += ";${env:ProgramFiles(x86)}\Inno Setup 6"
+          }
+          $version = [regex]::Match((Get-Content -Raw pubspec.yaml), '(?m)^version: ([0-9.]+)\+').Groups[1].Value
+          iscc "/DAppVersion=$version" "/DBundle=$PWD\build\windows\x64\runner\Release" "/O$PWD\build" windows\installer.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      # Installs it as a user would and checks that the app opens and stays open.
+      - name: Install and open the app
+        run: |
+          $installer = Get-Item build\kemloop-*-windows.exe
+          Start-Process $installer '/VERYSILENT /SUPPRESSMSGBOXES /CURRENTUSER' -Wait
+          $app = Start-Process "$env:LOCALAPPDATA\Programs\Kemloop\kemloop.exe" -PassThru
+          Start-Sleep 20
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $image = New-Object System.Drawing.Bitmap $screen.Width, $screen.Height
+          [System.Drawing.Graphics]::FromImage($image).CopyFromScreen(0, 0, 0, 0, $image.Size)
+          $image.Save("$PWD\build\screen.png")
+          $app.Refresh()
+          if ($app.HasExited) { throw "The app closed by itself: exit code $($app.ExitCode)" }
+          if ($app.MainWindowTitle -ne 'Kemloop') { throw "No window: '$($app.MainWindowTitle)'" }
+          Get-ChildItem -Recurse "$env:APPDATA\Kemloop" | Select-Object FullName
+          $app | Stop-Process
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: kemloop-windows
+          path: |
+            app/build/kemloop-*-windows.exe
+            app/build/screen.png
+          retention-days: 7
+
+  # A separate job, so the code of the build's dependencies never runs where
+  # the signing key is.
+  sign:
+    name: Sign and draft the release
+    needs: [build, windows]
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: kemloop-release-unsigned
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: kemloop-windows
+      - name: Sign with the test key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_TEST_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_TEST_KEYSTORE_PASSWORD }}
+        run: |
+          version=$(sed -n 's/^version: \([0-9.]*\)+.*/\1/p' app/pubspec.yaml)
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::warning::No test key secrets, so this release has no APK (docs/android-release-plan.md §7)"
+            exit 0
+          fi
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          keystore="$RUNNER_TEMP/test.p12"
+          trap 'rm -f "$keystore"' EXIT
+          (umask 077; printf %s "$KEYSTORE_BASE64" | base64 -d > "$keystore")
+          "$tools/zipalign" -P 16 -f 4 app-release.apk aligned.apk
+          "$tools/apksigner" sign --ks "$keystore" --ks-type PKCS12 --ks-pass env:KEYSTORE_PASSWORD \
+            --out "kemloop-$version.apk" aligned.apk
+          "$tools/apksigner" verify --print-certs "kemloop-$version.apk" | tee certs.txt
+          cert=$(sed -n 's/.*certificate SHA-256 digest: \([0-9a-f]\{64\}\).*/\1/p' certs.txt | head -1)
+          test -n "$cert"
+          {
+            echo
+            echo "SHA-256 (Android 8.0 or later): $(sha256sum "kemloop-$version.apk" | cut -d' ' -f1)"
+            echo
+            echo "Android certificate SHA-256: $cert"
+          } > android.md
+      - name: Draft the release, or add the APK to it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag="app-v$VERSION"
+          apk="kemloop-$VERSION.apk"
+          exe="kemloop-$VERSION-windows.exe"
+          if target=$(gh release view "$tag" --json targetCommitish --jq .targetCommitish); then
+            # Both files of a version come from the same commit, and a file already offered never changes.
+            test "$target" = "$GITHUB_SHA" || { echo "::error::$tag was built from another commit: raise the version"; exit 1; }
+            test -f "$apk" || { echo "::error::$tag exists and there is no APK to add"; exit 1; }
+            gh release upload "$tag" "$apk"
+            gh release view "$tag" --json body --jq .body > notes.md
+            cat android.md >> notes.md
+            gh release edit "$tag" --notes-file notes.md
+            exit 0
+          fi
+          {
+            echo "Test version of the Kemloop app. Not audited: do not use it for anything important yet."
+            echo
+            echo "SHA-256 (Windows 10 or later): $(sha256sum "$exe" | cut -d' ' -f1)"
+          } > notes.md
+          files=("$exe")
+          if [ -f "$apk" ]; then
+            files+=("$apk")
+            cat android.md >> notes.md
+          fi
+          gh release create "$tag" "${files[@]}" --draft --prerelease --target "$GITHUB_SHA" \
+            --title "Kemloop $VERSION (test)" --notes-file notes.md
