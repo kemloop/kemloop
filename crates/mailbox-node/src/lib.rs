@@ -8,6 +8,7 @@
 //! * [`mailbox`]: the rules: what is accepted, served, proven and deleted;
 //! * [`node`]: the libp2p node (QUIC, Kademlia, identify, ping) that serves the protocol;
 //! * [`lan`]: finding nodes on the same local network without typing addresses;
+//! * [`outside`]: reaching nodes in other homes, behind their routers;
 //! * [`client`]: what senders and recipients use to place, fetch and confirm packets.
 //!
 //! Nodes only ever see encrypted envelopes. Fragments are deleted when the
@@ -20,6 +21,7 @@ pub mod lan;
 pub mod mailbox;
 pub mod net;
 pub mod node;
+pub mod outside;
 pub mod protocol;
 pub mod store;
 
@@ -27,4 +29,5 @@ pub use client::{Client, InboxPage, TakenKey};
 pub use libp2p::Multiaddr;
 pub use mailbox::{Limits, Mailbox};
 pub use node::{load_or_create_key, Activity, Node, NodeConfig};
+pub use outside::Bridges;
 pub use protocol::{Request, Response};

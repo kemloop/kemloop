@@ -18,6 +18,7 @@ use sha3::{Digest, Sha3_256};
 use tokio::sync::{mpsc, oneshot};
 
 use crate::net::{self, BehaviourEvent, Role};
+use crate::outside::{self, Bridges};
 use crate::protocol::{Request, Response};
 
 /// Client errors.
@@ -125,6 +126,7 @@ enum Cmd {
     Closest(Vec<u8>, oneshot::Sender<Vec<PeerId>>),
     Request(PeerId, Request, oneshot::Sender<Result<Response, String>>),
     Peers(oneshot::Sender<Vec<PeerId>>),
+    Outside(oneshot::Sender<Vec<PeerId>>),
 }
 
 /// A connection to the mailbox network. Cheap to clone.
@@ -137,16 +139,36 @@ pub struct Client {
 impl Client {
     /// Joins the network through `bootstrap` nodes (`/…/p2p/<peer id>`), with a fresh key.
     pub async fn connect(bootstrap: &[Multiaddr]) -> Result<Self, ClientError> {
-        Self::connect_with(identity::Keypair::generate_ed25519(), bootstrap).await
+        Self::connect_with(identity::Keypair::generate_ed25519(), bootstrap, None).await
     }
 
-    /// Like [`Client::connect`], with a given libp2p key.
+    /// Like [`Client::connect`], also reaching nodes outside the local network
+    /// through `bridges`; their addresses are [`outside::address`].
+    pub async fn connect_outside(
+        bootstrap: &[Multiaddr],
+        bridges: &Bridges,
+    ) -> Result<Self, ClientError> {
+        let key = identity::Keypair::generate_ed25519();
+        Self::connect_with(key, bootstrap, Some(bridges)).await
+    }
+
+    /// Like [`Client::connect`], with a given libp2p key and, if any, the bridges
+    /// of [`Client::connect_outside`].
     pub async fn connect_with(
         keypair: identity::Keypair,
         bootstrap: &[Multiaddr],
+        bridges: Option<&Bridges>,
     ) -> Result<Self, ClientError> {
         let peer_id = keypair.public().to_peer_id();
-        let mut swarm = net::build_swarm(keypair, Role::Client);
+        let endpoint = match bridges {
+            Some(b) => Some(
+                outside::bind(&keypair, b, false)
+                    .await
+                    .map_err(|e| ClientError::Network(e.to_string()))?,
+            ),
+            None => None,
+        };
+        let mut swarm = net::build_swarm(keypair, Role::Client, endpoint);
         if net::bootstrap(&mut swarm, bootstrap) == 0 {
             return Err(ClientError::NoNodes);
         }
@@ -182,6 +204,17 @@ impl Client {
                                     b.iter().map(|e| *e.node.key.preimage()).collect::<Vec<_>>()
                                 })
                                 .collect();
+                            let _ = reply.send(peers);
+                        }
+                        Some(Cmd::Outside(reply)) => {
+                            let mut peers = Vec::new();
+                            for bucket in swarm.behaviour_mut().kad.kbuckets() {
+                                for e in bucket.iter() {
+                                    if e.node.value.iter().any(|a| outside::peer_of(a).is_some()) {
+                                        peers.push(*e.node.key.preimage());
+                                    }
+                                }
+                            }
                             let _ = reply.send(peers);
                         }
                     },
@@ -271,6 +304,28 @@ impl Client {
     /// Mailbox nodes in the local routing table.
     pub async fn nodes(&self) -> Result<Vec<PeerId>, ClientError> {
         self.call(Cmd::Peers).await
+    }
+
+    /// Those of [`Client::nodes`] that can be reached from outside their local network.
+    pub async fn outside_nodes(&self) -> Result<Vec<PeerId>, ClientError> {
+        self.call(Cmd::Outside).await
+    }
+
+    /// Introduces the nodes of different homes that this client knows to each
+    /// other, so that all of them, and everyone who uses them, see one network
+    /// (spec/05 §9). Nodes that do not answer are skipped.
+    pub async fn introduce(&self) -> Result<(), ClientError> {
+        let nodes = self.outside_nodes().await?;
+        if nodes.len() < 2 {
+            return Ok(());
+        }
+        let asks = nodes.iter().map(|to| {
+            let others = nodes.iter().filter(|n| *n != to).take(8);
+            let nodes = others.map(|n| n.to_bytes()).collect();
+            self.request(*to, Request::Meet { nodes })
+        });
+        futures::future::join_all(asks).await;
+        Ok(())
     }
 
     /// Nodes closest to `key`, nearest first (Kademlia distance).
