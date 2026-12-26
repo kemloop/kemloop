@@ -6,7 +6,7 @@ An open, ownerless network for messages, files and payments between people, buil
 
 ## Documentation: where to start
 
-New here? The user and node guides, with an overview of the project, are in [gitbook/](gitbook/README.md). The documents below are for contributors.
+New here? The user and node guides, with an overview of the project, are at [kemloop.gitbook.io/kemloop-docs](https://kemloop.gitbook.io/kemloop-docs/) (source: [gitbook/](gitbook/README.md)). The documents below are for contributors.
 
 | Order | Document | Contents |
 |---|---|---|

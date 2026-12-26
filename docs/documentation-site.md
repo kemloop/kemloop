@@ -1,6 +1,6 @@
 # Documentation site (GitBook)
 
-The public documentation is written in [`gitbook/`](../gitbook/README.md) and published with [GitBook](https://gitbook.com), which reads that folder from GitHub. This page explains how to connect it and how to keep it in good shape.
+The public documentation is written in [`gitbook/`](../gitbook/README.md) and published at [kemloop.gitbook.io/kemloop-docs](https://kemloop.gitbook.io/kemloop-docs/) with [GitBook](https://gitbook.com), which reads that folder from GitHub. This page explains how to connect it and how to keep it in good shape.
 
 ## What goes where
 
@@ -49,7 +49,7 @@ GitBook's free plan includes GitHub synchronization ([plans](https://gitbook.com
 
 ## Search engines
 
-GitBook creates the sitemap (`/sitemap-pages.xml`), the canonical addresses and the preview images by itself ([SEO](https://gitbook.com/docs/publish/seo)). After publishing:
+GitBook creates the sitemap ([sitemap-pages.xml](https://kemloop.gitbook.io/kemloop-docs/sitemap-pages.xml)), the canonical addresses and the preview images by itself ([SEO](https://gitbook.com/docs/publish/seo)). After publishing:
 
 1. Link to the site from the repository, the project's website and the GitHub organization.
 2. Once the site has its own domain, add it to Google Search Console and submit the sitemap.
