@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.kemloop.app",
+      "sha256_cert_fingerprints": [
+        "15:FE:D8:0B:6E:5A:14:04:CA:00:95:58:19:94:78:1F:4C:6F:5B:43:D4:12:C5:9B:20:5A:A1:E1:3F:1E:5A:64"
+      ]
+    }
+  }
+]
