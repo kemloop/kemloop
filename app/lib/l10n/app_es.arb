@@ -139,5 +139,19 @@
   "activityMessagesReceived": "{count, plural, =1{Recibiste 1 mensaje} other{Recibiste {count} mensajes}}",
   "activitySendFailed": "No se pudo enviar un mensaje",
   "activityReceiveFailed": "No se pudieron leer los mensajes nuevos",
-  "activityAppError": "La app tuvo un error"
+  "activityAppError": "La app tuvo un error",
+  "updateTitle": "Nueva versión {version}",
+  "updateBody": "Tu cuenta y tus mensajes quedan como están. Kemloop se cierra un momento para actualizarse.",
+  "updateNow": "Actualizar",
+  "updateDownloading": "Descargando la nueva versión… {percent} %",
+  "updateInstalling": "Instalando. Si tu dispositivo pregunta, acepta.",
+  "updateAllowBody": "Android necesita tu permiso una sola vez para que Kemloop se actualice. Actívalo para Kemloop, vuelve aquí y toca Actualizar.",
+  "updateAllow": "Dar permiso",
+  "updateFailed": "No se pudo instalar la nueva versión. Tu Kemloop no cambió. Vuelve a intentarlo.",
+  "updateCheck": "Buscar una versión nueva",
+  "updateChecking": "Buscando…",
+  "updateUpToDate": "Tienes la versión más nueva",
+  "updateCheckFailed": "No se pudo comprobar. ¿Hay conexión a internet?",
+  "updateAuto": "Avisarme de versiones nuevas",
+  "updateAutoBody": "Pregunta a GitHub, donde se publican las versiones. No envía tu cuenta ni tus mensajes."
 }

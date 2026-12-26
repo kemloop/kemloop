@@ -80,6 +80,9 @@ Package name: `com.kemloop.app` **[O]**. It cannot change after the first Play r
 
 ## 5. Update policy
 
+- The APK from kemloop.com updates itself with one button ([ADR 0013](adr/0013-app-updates.md)).
+- **Builds for Google Play and F-Droid use `-P store=true`**, for example `flutter build appbundle -P store=true`. It leaves out the permissions to install packages: Google Play does not allow an app to update itself in any other way than its own **[V]** 2026-12-26, [policy](https://support.google.com/googleplay/android-developer/answer/9888379). Without them the app shows nothing about updates, and the store installs them.
+
 - Same version number and same source across the three channels.
 - Security fixes: expedited release, still reproducible and multi-signed.
 - The app checks the on-chain release attestation and warns if the installed build is not an attested release **[A]**.
@@ -109,12 +112,14 @@ base64 -w0 kemloop-test.p12 > kemloop-test.txt
 
 Then, in the repository's Settings → Secrets and variables → Actions, save the content of `kemloop-test.txt` as `ANDROID_TEST_KEYSTORE_BASE64` and the password as `ANDROID_TEST_KEYSTORE_PASSWORD`. Keep a backup of the `.p12` file and the password, delete the `.txt` file, and never commit any of them.
 
+The app carries the public half of this key (`app/rust/keys/update-test.der`) and only accepts updates signed with it. The final app will have another key, so its first installation is done by hand.
+
 ### Each test version
 
-1. Raise `version` in `app/pubspec.yaml`: both the version and the number after `+`.
-2. On `main`, run the `app-release` workflow (Actions → app-release → Run workflow). It builds, signs, and leaves a **draft** release with the APK, the Windows installer, their SHA-256 and the certificate's SHA-256. If the test key secrets are not set yet, the draft has only the Windows installer; once they are, run the workflow again on the same commit to add the APK.
+1. Raise `version` in `app/pubspec.yaml`, both the version and the number after `+`, and `appVersion` in `app/lib/update.dart`.
+2. On `main`, run the `app-release` workflow (Actions → app-release → Run workflow). It builds, signs, and leaves a **draft** release with the APK, the Windows installer, their SHA-256, the certificate's SHA-256, and the signed list of files that installed apps read (`update.json` and `update.json.sig`). If the test key secrets are not set yet, the draft has only the Windows installer; once they are, run the workflow again on the same commit to add the APK.
 3. Install the draft's APK on a real phone and send a message. The project lead can skip this step for a version meant to try the download itself.
-4. Publish the draft. The website offers it from that moment.
+4. Publish the draft. The website offers it from that moment, and installed apps (v0.5.0 or later) offer it within half a day, or the next time they open.
 
 ## Sources
 

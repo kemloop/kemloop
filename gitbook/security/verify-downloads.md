@@ -50,6 +50,10 @@ Test versions are signed with a certificate whose SHA-256 is:
 
 After the first installation, Android itself refuses updates signed with another key.
 
+## Updates inside the app
+
+From version 0.5.0, the app checks each update by itself before installing it: the list of files must be signed with the key of the certificate above, and the downloaded file must match the list.
+
 ## What this proves, and what it does not
 
 A match shows that you have the file published on GitHub. It does not prove that the file was built from the public source code.

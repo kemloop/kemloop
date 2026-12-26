@@ -11,6 +11,7 @@ import 'screens/home.dart';
 import 'screens/welcome.dart';
 import 'settings.dart';
 import 'theme.dart';
+import 'update.dart';
 
 /// The Kemloop app: the welcome screen until an account exists, then home.
 class KemloopApp extends StatefulWidget {
@@ -20,6 +21,7 @@ class KemloopApp extends StatefulWidget {
     required this.settings,
     this.locale,
     this.links,
+    this.updates = const NoUpdates(),
     this.syncInterval = const Duration(seconds: 15),
   });
 
@@ -31,6 +33,9 @@ class KemloopApp extends StatefulWidget {
 
   /// Contact links that open the app (none in tests).
   final IncomingLinks? links;
+
+  /// Where new versions of the app come from (none in tests).
+  final UpdateSource updates;
 
   /// How often to read new messages while the app is on screen (null in tests).
   final Duration? syncInterval;
@@ -48,16 +53,25 @@ class _KemloopAppState extends State<KemloopApp> {
   );
   late final NodeController _node = NodeController(widget.core, widget.settings);
 
+  late final UpdateController _updates = UpdateController(
+    widget.updates,
+    widget.settings,
+    beforeInstall: _node.stop,
+    afterFailure: _node.start,
+  );
+
   @override
   void initState() {
     super.initState();
     _account = _load();
+    _updates.start();
   }
 
   @override
   void dispose() {
     _messenger.dispose();
     _node.dispose();
+    _updates.dispose();
     super.dispose();
   }
 
@@ -118,6 +132,7 @@ class _KemloopAppState extends State<KemloopApp> {
                     settings: widget.settings,
                     messenger: _messenger,
                     node: _node,
+                    updates: _updates,
                     account: info,
                     links: widget.links,
                   );

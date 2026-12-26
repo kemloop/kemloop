@@ -13,6 +13,7 @@ import 'settings.dart';
 import 'src/rust/api/activity.dart' as rust;
 import 'src/rust/frb_generated.dart';
 import 'theme.dart';
+import 'update.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -32,6 +33,7 @@ Future<void> main() async {
       core: FfiCore('${dir.path}/account', '${dir.path}/node'),
       settings: AppSettings(SharedPreferenceStore(prefs)),
       links: IncomingLinks(),
+      updates: DeviceUpdates(),
     ),
   );
 }

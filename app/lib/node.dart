@@ -67,6 +67,15 @@ class NodeController extends ChangeNotifier {
     _set(NodeState.off);
   }
 
+  /// Stops the node before the app closes to be updated. It starts again with
+  /// the new version, because the choice to have it on is kept.
+  Future<void> stop() async {
+    if (_state != NodeState.on) return;
+    await core.stopNode();
+    _status = null;
+    _set(NodeState.off);
+  }
+
   /// Asks Windows again to let other devices in.
   Future<void> allowDevices() async {
     _firewallOpen = await core.openFirewall();
