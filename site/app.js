@@ -54,6 +54,9 @@ function renderDownloads() {
   byId('status').textContent = state === 'failed' ? strings.failed : missing ? strings.missing : '';
 }
 
+// Which kind of link opened this page.
+const page = location.pathname.includes('/pay') ? 'pay' : 'add';
+
 function render() {
   if (!strings) return;
   document.documentElement.lang = lang;
@@ -63,7 +66,7 @@ function render() {
     el.setAttribute('aria-pressed', String(el.dataset.lang === lang));
   }
   if (byId('status')) renderDownloads();
-  if (byId('copied')) byId('copied').textContent = copied ? strings.add_copied : '';
+  if (byId('copied')) byId('copied').textContent = copied ? strings[`${page}_copied`] : '';
 }
 
 async function setLanguage(next) {
@@ -94,7 +97,7 @@ for (const el of document.querySelectorAll('[data-lang]')) {
   });
 }
 byId('copy')?.addEventListener('click', async () => {
-  await navigator.clipboard.writeText(`https://kemloop.com/add${location.hash}`);
+  await navigator.clipboard.writeText(`https://kemloop.com/${page}${location.hash}`);
   copied = true;
   render();
 });

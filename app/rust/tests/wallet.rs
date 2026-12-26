@@ -62,7 +62,9 @@ fn pay_through_the_node_that_keeps_the_chain() {
     assert_eq!(error("kem1nope", 1), ErrorCode::InvalidWallet);
     assert_eq!(error(&first.address, 1), ErrorCode::InvalidWallet);
     assert_eq!(error(&second.address, 101 * COIN), ErrorCode::NotEnough);
-    pay(d.clone(), second.address.clone(), 40 * COIN).unwrap();
+    let contact = second.link.replace("/pay#", "/add#");
+    assert_eq!(error(&contact, 1), ErrorCode::InvalidWallet);
+    pay(d.clone(), second.link.clone(), 40 * COIN).unwrap();
     let view = wallet_view(d.clone()).unwrap();
     assert_eq!(view.balance, 60 * COIN);
     assert!(!view.payments[0].incoming && view.payments[0].other == second.address);

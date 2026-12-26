@@ -33,13 +33,15 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- Contact links (https://kemloop.com/add#...) open the app. Verified
+            <!-- Contact links (https://kemloop.com/add#...) and wallet links
+                 (https://kemloop.com/pay#...) open the app. Verified
                  links need /.well-known/assetlinks.json on kemloop.com. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="https" android:host="kemloop.com" android:pathPrefix="/add"/>
+                <data android:scheme="https" android:host="kemloop.com" android:pathPrefix="/pay"/>
             </intent-filter>
         </activity>
         <!-- Android tells it how the installation of a new version goes. -->

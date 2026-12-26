@@ -14,6 +14,7 @@ The path of a new user: **download → install → create the account in the app
 
 - **`/` ([`index.html`](../site/index.html))** has the downloads.
 - **`/add` ([`add.html`](../site/add.html))** receives contact links (`https://kemloop.com/add#kem1…`) when the app does not open them, and helps copy the link into the app. The address goes after the `#`, so browsers never send it to the server.
+- **`/pay` ([`pay.html`](../site/pay.html))** does the same for the address of a test-coin wallet (`https://kemloop.com/pay#kem1…`, ADR 0017).
 - **[`.well-known/assetlinks.json`](../site/.well-known/assetlinks.json)** lets Android open contact links directly in the app. It lists the certificate that signs the app: add the new one there before the signing key changes, such as for Google Play.
 - **Texts** are in [`locales/`](../site/locales/), and the English ones also in the pages, so that they work without JavaScript. `python3 site/tools/check.py` checks that they match; CI runs it.
 - To try it: `python3 -m http.server -d site`.

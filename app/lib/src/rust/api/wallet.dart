@@ -38,10 +38,6 @@ Future<void> useNewChain({required String dir}) =>
 Future<WalletView> walletView({required String dir}) =>
     RustLib.instance.api.crateApiWalletWalletView(dir: dir);
 
-/// Checks the address of a wallet, as scanned or pasted.
-Future<String> checkWalletAddress({required String address}) =>
-    RustLib.instance.api.crateApiWalletCheckWalletAddress(address: address);
-
 /// Pays from the wallet in use, and waits until the chain has the payment.
 /// `amount` is in millionths of a coin.
 Future<void> pay({
@@ -124,6 +120,9 @@ class WalletInfo {
   /// Where others pay (`kem1…`).
   final String address;
 
+  /// The address as a link that opens the app.
+  final String link;
+
   /// It is the one in use.
   final bool current;
 
@@ -133,13 +132,18 @@ class WalletInfo {
   const WalletInfo({
     required this.number,
     required this.address,
+    required this.link,
     required this.current,
     required this.rewards,
   });
 
   @override
   int get hashCode =>
-      number.hashCode ^ address.hashCode ^ current.hashCode ^ rewards.hashCode;
+      number.hashCode ^
+      address.hashCode ^
+      link.hashCode ^
+      current.hashCode ^
+      rewards.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -148,6 +152,7 @@ class WalletInfo {
           runtimeType == other.runtimeType &&
           number == other.number &&
           address == other.address &&
+          link == other.link &&
           current == other.current &&
           rewards == other.rewards;
 }

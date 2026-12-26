@@ -261,7 +261,11 @@ void main() {
     await tester.tap(find.byKey(const Key('node-off')));
     await tester.pumpAndSettle();
     expect(core.nodeRunning, isFalse);
-    expect(find.text('Off'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Off'),
+      -200,
+      scrollable: find.byType(Scrollable).last,
+    );
     expect(store.values['node_on'], 'false');
   });
 

@@ -238,3 +238,20 @@ jobs:
         run: cd chain && go vet ./... && go test ./...
       - if: steps.present.outputs.go == 'true'
         run: go install golang.org/x/vuln/cmd/govulncheck@v1.11.0 && chain/scripts/govulncheck.sh
+
+  payments:
+    name: Wallets and rewards against the test chain
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: chain/go.mod
+          cache-dependency-path: chain/go.sum
+      - run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: go build -C chain -o "$RUNNER_TEMP/kemloopd" ./cmd/kemloopd
+      # Without KEMLOOPD these two tests are skipped, as in the Rust job.
+      - run: KEMLOOPD="$RUNNER_TEMP/kemloopd" cargo test --locked -p payments -p kemloop_bridge --test chain --test wallet

@@ -62,8 +62,7 @@ import 'app_localizations_es.dart';
 /// be consistent with the languages listed in the AppLocalizations.supportedLocales
 /// property.
 abstract class AppLocalizations {
-  AppLocalizations(String locale)
-    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+  AppLocalizations(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -71,8 +70,7 @@ abstract class AppLocalizations {
     return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
   }
 
-  static const LocalizationsDelegate<AppLocalizations> delegate =
-      _AppLocalizationsDelegate();
+  static const LocalizationsDelegate<AppLocalizations> delegate = _AppLocalizationsDelegate();
 
   /// A list of this localizations delegate along with the default localizations
   /// delegates.
@@ -84,16 +82,10 @@ abstract class AppLocalizations {
   /// MaterialApp. This list does not have to be used at all if a custom list
   /// of delegates is preferred or required.
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
-      <LocalizationsDelegate<dynamic>>[
-        delegate,
-        ...GlobalMaterialLocalizations.delegates,
-      ];
+      <LocalizationsDelegate<dynamic>>[delegate, ...GlobalMaterialLocalizations.delegates];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[
-    Locale('en'),
-    Locale('es'),
-  ];
+  static const List<Locale> supportedLocales = <Locale>[Locale('en'), Locale('es')];
 
   /// No description provided for @appName.
   ///
@@ -1126,10 +1118,495 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'With only one node, messages stop while it is off. Each computer that turns on its node makes the network stronger.'**
   String get mapOnlyOne;
+
+  /// No description provided for @tabWallet.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet'**
+  String get tabWallet;
+
+  /// No description provided for @coins.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} TKEM'**
+  String coins(String amount);
+
+  /// No description provided for @walletTestCoins.
+  ///
+  /// In en, this message translates to:
+  /// **'Test coins (TKEM): they have no value and cannot be bought or sold.'**
+  String get walletTestCoins;
+
+  /// No description provided for @walletFirstTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Try out payments'**
+  String get walletFirstTitle;
+
+  /// No description provided for @walletFirstBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A wallet is separate from your chat account. It is made on this device and nobody is told whose it is. You can have as many as you want.'**
+  String get walletFirstBody;
+
+  /// No description provided for @walletCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a wallet'**
+  String get walletCreate;
+
+  /// No description provided for @walletName.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet {number}'**
+  String walletName(int number);
+
+  /// No description provided for @walletNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New wallet'**
+  String get walletNew;
+
+  /// No description provided for @walletNewBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Made right away, with no link to the others.'**
+  String get walletNewBody;
+
+  /// No description provided for @walletCollects.
+  ///
+  /// In en, this message translates to:
+  /// **'collects rewards'**
+  String get walletCollects;
+
+  /// No description provided for @walletSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get walletSend;
+
+  /// No description provided for @walletSending.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending…'**
+  String get walletSending;
+
+  /// No description provided for @walletSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment made'**
+  String get walletSent;
+
+  /// No description provided for @walletReceive.
+  ///
+  /// In en, this message translates to:
+  /// **'Receive'**
+  String get walletReceive;
+
+  /// No description provided for @walletReceiveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Show this code or share the link to be paid with test coins.'**
+  String get walletReceiveBody;
+
+  /// No description provided for @walletShareText.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay my Kemloop wallet with test coins: {link}'**
+  String walletShareText(String link);
+
+  /// No description provided for @walletGift.
+  ///
+  /// In en, this message translates to:
+  /// **'Get 100 test coins'**
+  String get walletGift;
+
+  /// No description provided for @walletGiftDone.
+  ///
+  /// In en, this message translates to:
+  /// **'The test coins arrived'**
+  String get walletGiftDone;
+
+  /// No description provided for @walletGiftReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Test coins'**
+  String get walletGiftReceived;
+
+  /// No description provided for @walletPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments'**
+  String get walletPayments;
+
+  /// No description provided for @walletNoPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'No payments yet.'**
+  String get walletNoPayments;
+
+  /// No description provided for @walletFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From {wallet}'**
+  String walletFrom(String wallet);
+
+  /// No description provided for @walletTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To {wallet}'**
+  String walletTo(String wallet);
+
+  /// No description provided for @walletFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'not made'**
+  String get walletFailed;
+
+  /// No description provided for @walletPublic.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments are public: which wallet paid which, when and how much. They never say whose the wallets are or where people are.'**
+  String get walletPublic;
+
+  /// No description provided for @walletOwnLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Moving coins between your own wallets is public too: anyone can see that they are related.'**
+  String get walletOwnLinked;
+
+  /// No description provided for @walletPayTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Link or address of the wallet'**
+  String get walletPayTo;
+
+  /// No description provided for @walletAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get walletAmount;
+
+  /// No description provided for @walletAmountError.
+  ///
+  /// In en, this message translates to:
+  /// **'Write an amount, for example {example}.'**
+  String walletAmountError(String example);
+
+  /// No description provided for @walletInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'That is not the link of another wallet.'**
+  String get walletInvalid;
+
+  /// No description provided for @walletNotEnough.
+  ///
+  /// In en, this message translates to:
+  /// **'This wallet does not have enough coins.'**
+  String get walletNotEnough;
+
+  /// No description provided for @walletNoChain.
+  ///
+  /// In en, this message translates to:
+  /// **'The test chain does not answer. It works while the computer that keeps it is on, with Kemloop open and its node on. Your wallets and coins are safe.'**
+  String get walletNoChain;
+
+  /// No description provided for @walletOtherChain.
+  ///
+  /// In en, this message translates to:
+  /// **'A different test chain answers. You can use your wallets on it; what they had on the earlier one stays there.'**
+  String get walletOtherChain;
+
+  /// No description provided for @walletUseNewChain.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the new chain'**
+  String get walletUseNewChain;
+
+  /// No description provided for @walletRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'The test chain did not accept it. The computer that keeps the chain has the details in its list of errors.'**
+  String get walletRefused;
+
+  /// No description provided for @walletUnconfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'It was sent, but the chain has not confirmed it. Look at your payments in a minute before sending it again.'**
+  String get walletUnconfirmed;
+
+  /// No description provided for @rewardsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rewards (test)'**
+  String get rewardsTitle;
+
+  /// No description provided for @rewardsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nodes earn test coins for being on. When the network needs more capacity, each node earns more; when there is plenty, less.'**
+  String get rewardsBody;
+
+  /// No description provided for @rewardsPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Each node, every {minutes} minutes'**
+  String rewardsPrice(int minutes);
+
+  /// No description provided for @rewardsNodes.
+  ///
+  /// In en, this message translates to:
+  /// **'Nodes on, and needed'**
+  String get rewardsNodes;
+
+  /// No description provided for @rewardsNodesOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{nodes} / {wanted}'**
+  String rewardsNodesOf(int nodes, int wanted);
+
+  /// No description provided for @rewardsEarned.
+  ///
+  /// In en, this message translates to:
+  /// **'Received in {wallet}'**
+  String rewardsEarned(String wallet);
+
+  /// No description provided for @rewardsUp.
+  ///
+  /// In en, this message translates to:
+  /// **'The network needs capacity: the reward went up from {start}.'**
+  String rewardsUp(String start);
+
+  /// No description provided for @rewardsDown.
+  ///
+  /// In en, this message translates to:
+  /// **'The network has capacity to spare: the reward went down from {start}.'**
+  String rewardsDown(String start);
+
+  /// No description provided for @rewardsSteady.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the reward the chain started with.'**
+  String get rewardsSteady;
+
+  /// No description provided for @rewardsPublic.
+  ///
+  /// In en, this message translates to:
+  /// **'Rewards go to a wallet, and the chain shows that this wallet belongs to someone with a node. Use a separate one if you prefer.'**
+  String get rewardsPublic;
+
+  /// No description provided for @rewardsNodeOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on your node to earn.'**
+  String get rewardsNodeOff;
+
+  /// No description provided for @rewardsCounted.
+  ///
+  /// In en, this message translates to:
+  /// **'Your node was counted. The reward arrives when the period ends.'**
+  String get rewardsCounted;
+
+  /// No description provided for @rewardsNotCounted.
+  ///
+  /// In en, this message translates to:
+  /// **'Your node has not been counted in this period yet.'**
+  String get rewardsNotCounted;
+
+  /// No description provided for @rewardsCollect.
+  ///
+  /// In en, this message translates to:
+  /// **'Collect in my wallet'**
+  String get rewardsCollect;
+
+  /// No description provided for @rewardsStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop collecting'**
+  String get rewardsStop;
+
+  /// No description provided for @chainTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Test chain'**
+  String get chainTitle;
+
+  /// No description provided for @chainFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Did not start'**
+  String get chainFailed;
+
+  /// No description provided for @chainOffBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn it on to try out payments and rewards. This computer keeps the chain, and your other devices use it through your node.'**
+  String get chainOffBody;
+
+  /// No description provided for @chainStartingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The test chain is starting. It takes a few seconds.'**
+  String get chainStartingBody;
+
+  /// No description provided for @chainOnBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments and rewards work while this computer is on with Kemloop open. Balances are kept when you close it.'**
+  String get chainOnBody;
+
+  /// No description provided for @chainFailedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again. If it keeps failing, Recent activity says why.'**
+  String get chainFailedBody;
+
+  /// No description provided for @chainTurnOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on the test chain'**
+  String get chainTurnOn;
+
+  /// No description provided for @chainTurnOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off the test chain'**
+  String get chainTurnOff;
+
+  /// No description provided for @chainNeedsNode.
+  ///
+  /// In en, this message translates to:
+  /// **'Your node is off, so only this computer can use the chain. Turn it on in My node for your phone to pay.'**
+  String get chainNeedsNode;
+
+  /// No description provided for @chainBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Last block'**
+  String get chainBlock;
+
+  /// No description provided for @chainDemand.
+  ///
+  /// In en, this message translates to:
+  /// **'Nodes the network needs'**
+  String get chainDemand;
+
+  /// No description provided for @chainDemandBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Raise it to pretend that more people use the network, and watch the reward go up every 5 minutes. In the real network this would be measured, with periods of a day.'**
+  String get chainDemandBody;
+
+  /// No description provided for @chainLess.
+  ///
+  /// In en, this message translates to:
+  /// **'One less'**
+  String get chainLess;
+
+  /// No description provided for @chainMore.
+  ///
+  /// In en, this message translates to:
+  /// **'One more'**
+  String get chainMore;
+
+  /// No description provided for @chainErrors.
+  ///
+  /// In en, this message translates to:
+  /// **'Errors of the chain'**
+  String get chainErrors;
+
+  /// No description provided for @chainErrorsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'What goes wrong while testing. They stay on this computer; copy them if you want to send them. They name no wallets or amounts.'**
+  String get chainErrorsBody;
+
+  /// No description provided for @chainErrorsOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on the chain to see them.'**
+  String get chainErrorsOff;
+
+  /// No description provided for @chainErrorsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No errors.'**
+  String get chainErrorsNone;
+
+  /// No description provided for @chainErrorsCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the errors'**
+  String get chainErrorsCopy;
+
+  /// No description provided for @chainErrorsCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Errors copied'**
+  String get chainErrorsCopied;
+
+  /// No description provided for @chainErrorsClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the errors'**
+  String get chainErrorsClear;
+
+  /// No description provided for @chainErrorTransaction.
+  ///
+  /// In en, this message translates to:
+  /// **'A transaction was not accepted'**
+  String get chainErrorTransaction;
+
+  /// No description provided for @chainErrorTestCoins.
+  ///
+  /// In en, this message translates to:
+  /// **'Test coins could not be given'**
+  String get chainErrorTestCoins;
+
+  /// No description provided for @chainErrorProgram.
+  ///
+  /// In en, this message translates to:
+  /// **'The chain\'s program failed'**
+  String get chainErrorProgram;
+
+  /// No description provided for @activityChainStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Test chain on'**
+  String get activityChainStarted;
+
+  /// No description provided for @activityChainStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Test chain off'**
+  String get activityChainStopped;
+
+  /// No description provided for @activityChainFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The test chain failed'**
+  String get activityChainFailed;
+
+  /// No description provided for @activityPaymentSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment made'**
+  String get activityPaymentSent;
+
+  /// No description provided for @activityPaymentFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'A payment failed'**
+  String get activityPaymentFailed;
+
+  /// No description provided for @activityRewardFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The node could not be counted for its reward'**
+  String get activityRewardFailed;
 }
 
-class _AppLocalizationsDelegate
-    extends LocalizationsDelegate<AppLocalizations> {
+class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
   const _AppLocalizationsDelegate();
 
   @override
@@ -1138,8 +1615,7 @@ class _AppLocalizationsDelegate
   }
 
   @override
-  bool isSupported(Locale locale) =>
-      <String>['en', 'es'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>['en', 'es'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;

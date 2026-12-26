@@ -20,8 +20,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Private chats with your family, protected with post-quantum encryption. Your keys stay on this device: no phone number or email is needed.';
 
   @override
-  String get welcomeTestNotice =>
-      'Test version: do not use it for anything important yet.';
+  String get welcomeTestNotice => 'Test version: do not use it for anything important yet.';
 
   @override
   String get createAccount => 'Create my account';
@@ -89,8 +88,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get myCodeTitle => 'My Kemloop code';
 
   @override
-  String get myCodeBody =>
-      'Show this code to someone, or send them the link, so they can add you.';
+  String get myCodeBody => 'Show this code to someone, or send them the link, so they can add you.';
 
   @override
   String get shareLink => 'Share link';
@@ -110,8 +108,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get securityCode => 'Security code';
 
   @override
-  String get securityCodeHelp =>
-      'Compare it in person to be sure it is really you.';
+  String get securityCodeHelp => 'Compare it in person to be sure it is really you.';
 
   @override
   String get textSize => 'Text size';
@@ -215,8 +212,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get send => 'Send';
 
   @override
-  String get noticeStarted =>
-      'Chat started. Messages are end-to-end encrypted.';
+  String get noticeStarted => 'Chat started. Messages are end-to-end encrypted.';
 
   @override
   String noticeAdded(String who) {
@@ -255,8 +251,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get networkConnecting => 'Connecting to the network…';
 
   @override
-  String get networkNoNodes =>
-      'No node of the network is answering. Kemloop keeps trying.';
+  String get networkNoNodes => 'No node of the network is answering. Kemloop keeps trying.';
 
   @override
   String get networkOffline => 'Not connected. Pull down to try again.';
@@ -326,12 +321,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nodeStartingBody => 'If Windows asks for permission, answer Yes.';
 
   @override
-  String get nodeFailedBody =>
-      'Check that Kemloop is not open twice, and try again.';
+  String get nodeFailedBody => 'Check that Kemloop is not open twice, and try again.';
 
   @override
-  String get nodeFirewall =>
-      'Windows is not letting other devices reach your node.';
+  String get nodeFirewall => 'Windows is not letting other devices reach your node.';
 
   @override
   String get nodeFirewallAllow => 'Allow';
@@ -362,8 +355,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nodeAddPhone => 'Add a phone';
 
   @override
-  String get nodeAddPhoneBody =>
-      'Install Kemloop on it and open it. There is nothing to set up.';
+  String get nodeAddPhoneBody => 'Install Kemloop on it and open it. There is nothing to set up.';
 
   @override
   String get nodeKeepOpen => 'Keep Kemloop open';
@@ -457,8 +449,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get activityMessageStored => 'Encrypted message received by your node';
 
   @override
-  String get activityMessageDelivered =>
-      'Encrypted message delivered by your node';
+  String get activityMessageDelivered => 'Encrypted message delivered by your node';
 
   @override
   String activityMessagesExpired(int count) {
@@ -541,8 +532,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get updateUpToDate => 'You have the newest version';
 
   @override
-  String get updateCheckFailed =>
-      'Could not check. Is there an internet connection?';
+  String get updateCheckFailed => 'Could not check. Is there an internet connection?';
 
   @override
   String get updateAuto => 'Tell me about new versions';
@@ -621,10 +611,289 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mapOthers => 'Other nodes';
 
   @override
-  String get mapPrivacy =>
-      'The drawing does not show where nodes are: Kemloop does not know.';
+  String get mapPrivacy => 'The drawing does not show where nodes are: Kemloop does not know.';
 
   @override
   String get mapOnlyOne =>
       'With only one node, messages stop while it is off. Each computer that turns on its node makes the network stronger.';
+
+  @override
+  String get tabWallet => 'Wallet';
+
+  @override
+  String coins(String amount) {
+    return '$amount TKEM';
+  }
+
+  @override
+  String get walletTestCoins =>
+      'Test coins (TKEM): they have no value and cannot be bought or sold.';
+
+  @override
+  String get walletFirstTitle => 'Try out payments';
+
+  @override
+  String get walletFirstBody =>
+      'A wallet is separate from your chat account. It is made on this device and nobody is told whose it is. You can have as many as you want.';
+
+  @override
+  String get walletCreate => 'Create a wallet';
+
+  @override
+  String walletName(int number) {
+    return 'Wallet $number';
+  }
+
+  @override
+  String get walletNew => 'New wallet';
+
+  @override
+  String get walletNewBody => 'Made right away, with no link to the others.';
+
+  @override
+  String get walletCollects => 'collects rewards';
+
+  @override
+  String get walletSend => 'Send';
+
+  @override
+  String get walletSending => 'Sending…';
+
+  @override
+  String get walletSent => 'Payment made';
+
+  @override
+  String get walletReceive => 'Receive';
+
+  @override
+  String get walletReceiveBody => 'Show this code or share the link to be paid with test coins.';
+
+  @override
+  String walletShareText(String link) {
+    return 'Pay my Kemloop wallet with test coins: $link';
+  }
+
+  @override
+  String get walletGift => 'Get 100 test coins';
+
+  @override
+  String get walletGiftDone => 'The test coins arrived';
+
+  @override
+  String get walletGiftReceived => 'Test coins';
+
+  @override
+  String get walletPayments => 'Payments';
+
+  @override
+  String get walletNoPayments => 'No payments yet.';
+
+  @override
+  String walletFrom(String wallet) {
+    return 'From $wallet';
+  }
+
+  @override
+  String walletTo(String wallet) {
+    return 'To $wallet';
+  }
+
+  @override
+  String get walletFailed => 'not made';
+
+  @override
+  String get walletPublic =>
+      'Payments are public: which wallet paid which, when and how much. They never say whose the wallets are or where people are.';
+
+  @override
+  String get walletOwnLinked =>
+      'Moving coins between your own wallets is public too: anyone can see that they are related.';
+
+  @override
+  String get walletPayTo => 'Link or address of the wallet';
+
+  @override
+  String get walletAmount => 'Amount';
+
+  @override
+  String walletAmountError(String example) {
+    return 'Write an amount, for example $example.';
+  }
+
+  @override
+  String get walletInvalid => 'That is not the link of another wallet.';
+
+  @override
+  String get walletNotEnough => 'This wallet does not have enough coins.';
+
+  @override
+  String get walletNoChain =>
+      'The test chain does not answer. It works while the computer that keeps it is on, with Kemloop open and its node on. Your wallets and coins are safe.';
+
+  @override
+  String get walletOtherChain =>
+      'A different test chain answers. You can use your wallets on it; what they had on the earlier one stays there.';
+
+  @override
+  String get walletUseNewChain => 'Use the new chain';
+
+  @override
+  String get walletRefused =>
+      'The test chain did not accept it. The computer that keeps the chain has the details in its list of errors.';
+
+  @override
+  String get walletUnconfirmed =>
+      'It was sent, but the chain has not confirmed it. Look at your payments in a minute before sending it again.';
+
+  @override
+  String get rewardsTitle => 'Rewards (test)';
+
+  @override
+  String get rewardsBody =>
+      'Nodes earn test coins for being on. When the network needs more capacity, each node earns more; when there is plenty, less.';
+
+  @override
+  String rewardsPrice(int minutes) {
+    return 'Each node, every $minutes minutes';
+  }
+
+  @override
+  String get rewardsNodes => 'Nodes on, and needed';
+
+  @override
+  String rewardsNodesOf(int nodes, int wanted) {
+    return '$nodes / $wanted';
+  }
+
+  @override
+  String rewardsEarned(String wallet) {
+    return 'Received in $wallet';
+  }
+
+  @override
+  String rewardsUp(String start) {
+    return 'The network needs capacity: the reward went up from $start.';
+  }
+
+  @override
+  String rewardsDown(String start) {
+    return 'The network has capacity to spare: the reward went down from $start.';
+  }
+
+  @override
+  String get rewardsSteady => 'This is the reward the chain started with.';
+
+  @override
+  String get rewardsPublic =>
+      'Rewards go to a wallet, and the chain shows that this wallet belongs to someone with a node. Use a separate one if you prefer.';
+
+  @override
+  String get rewardsNodeOff => 'Turn on your node to earn.';
+
+  @override
+  String get rewardsCounted => 'Your node was counted. The reward arrives when the period ends.';
+
+  @override
+  String get rewardsNotCounted => 'Your node has not been counted in this period yet.';
+
+  @override
+  String get rewardsCollect => 'Collect in my wallet';
+
+  @override
+  String get rewardsStop => 'Stop collecting';
+
+  @override
+  String get chainTitle => 'Test chain';
+
+  @override
+  String get chainFailed => 'Did not start';
+
+  @override
+  String get chainOffBody =>
+      'Turn it on to try out payments and rewards. This computer keeps the chain, and your other devices use it through your node.';
+
+  @override
+  String get chainStartingBody => 'The test chain is starting. It takes a few seconds.';
+
+  @override
+  String get chainOnBody =>
+      'Payments and rewards work while this computer is on with Kemloop open. Balances are kept when you close it.';
+
+  @override
+  String get chainFailedBody => 'Try again. If it keeps failing, Recent activity says why.';
+
+  @override
+  String get chainTurnOn => 'Turn on the test chain';
+
+  @override
+  String get chainTurnOff => 'Turn off the test chain';
+
+  @override
+  String get chainNeedsNode =>
+      'Your node is off, so only this computer can use the chain. Turn it on in My node for your phone to pay.';
+
+  @override
+  String get chainBlock => 'Last block';
+
+  @override
+  String get chainDemand => 'Nodes the network needs';
+
+  @override
+  String get chainDemandBody =>
+      'Raise it to pretend that more people use the network, and watch the reward go up every 5 minutes. In the real network this would be measured, with periods of a day.';
+
+  @override
+  String get chainLess => 'One less';
+
+  @override
+  String get chainMore => 'One more';
+
+  @override
+  String get chainErrors => 'Errors of the chain';
+
+  @override
+  String get chainErrorsBody =>
+      'What goes wrong while testing. They stay on this computer; copy them if you want to send them. They name no wallets or amounts.';
+
+  @override
+  String get chainErrorsOff => 'Turn on the chain to see them.';
+
+  @override
+  String get chainErrorsNone => 'No errors.';
+
+  @override
+  String get chainErrorsCopy => 'Copy the errors';
+
+  @override
+  String get chainErrorsCopied => 'Errors copied';
+
+  @override
+  String get chainErrorsClear => 'Delete the errors';
+
+  @override
+  String get chainErrorTransaction => 'A transaction was not accepted';
+
+  @override
+  String get chainErrorTestCoins => 'Test coins could not be given';
+
+  @override
+  String get chainErrorProgram => 'The chain\'s program failed';
+
+  @override
+  String get activityChainStarted => 'Test chain on';
+
+  @override
+  String get activityChainStopped => 'Test chain off';
+
+  @override
+  String get activityChainFailed => 'The test chain failed';
+
+  @override
+  String get activityPaymentSent => 'Payment made';
+
+  @override
+  String get activityPaymentFailed => 'A payment failed';
+
+  @override
+  String get activityRewardFailed => 'The node could not be counted for its reward';
 }

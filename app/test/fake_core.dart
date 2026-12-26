@@ -231,6 +231,144 @@ class FakeCore implements Core {
   @override
   Future<bool> openFirewall() async => firewall = userAllows;
 
+  // Wallets and the test chain, in memory. [canKeepChain] is false on phones;
+  // [chainAnswers] is whether some node keeps a chain. Everyone else's wallet
+  // is [shop]. [payFailure] makes the next payments fail.
+  static const shop = 'kem1shop000000000000000000000000000000000';
+  static const _payLink = 'https://kemloop.com/pay#';
+
+  @override
+  bool canKeepChain = false;
+  bool chainAnswers = false;
+  bool chainRunning = false;
+  bool failChain = false;
+  bool otherChain = false;
+  CoreFailure? payFailure;
+  int wanted = 1;
+  int price = 10 * coin;
+  int earned = 0;
+  List<ChainError> chainErrors = [];
+  final List<int> _balances = [];
+  final Map<int, List<Payment>> _payments = {};
+  int _current = 0;
+  int? _collects;
+
+  String _walletAddress(int number) => 'kem1wallet$number'.padRight(41, '0');
+
+  void _needChain() {
+    if (!chainAnswers && !chainRunning) throw const CoreException(CoreFailure.noChain);
+    if (otherChain) throw const CoreException(CoreFailure.otherChain);
+  }
+
+  void _move(int number, int amount, String other, {bool incoming = false, bool gift = false}) {
+    _balances[number - 1] += incoming ? amount : -amount;
+    _payments
+        .putIfAbsent(number, () => [])
+        .insert(
+          0,
+          Payment(
+            at: DateTime(2026, 12, 26, 15),
+            amount: amount,
+            incoming: incoming,
+            other: other,
+            gift: gift,
+          ),
+        );
+  }
+
+  @override
+  Future<List<Wallet>> wallets() async => [
+    for (var n = 1; n <= _balances.length; n++)
+      Wallet(
+        number: n,
+        address: _walletAddress(n),
+        link: '$_payLink${_walletAddress(n)}',
+        current: n == _current,
+        rewards: n == _collects,
+      ),
+  ];
+
+  @override
+  Future<void> createWallet() async {
+    _balances.add(0);
+    _current = _balances.length;
+  }
+
+  @override
+  Future<void> chooseWallet(int number) async => _current = number;
+
+  @override
+  Future<void> collectRewards(int? number) async => _collects = number;
+
+  @override
+  Future<void> useNewChain() async {
+    otherChain = false;
+    _balances.fillRange(0, _balances.length, 0);
+    _payments.clear();
+  }
+
+  @override
+  Future<Funds> funds() async {
+    _needChain();
+    return Funds(balance: _balances[_current - 1], payments: [...?_payments[_current]]);
+  }
+
+  @override
+  Future<void> pay(String to, int amount) async {
+    final address = to.trim().replaceFirst(_payLink, '');
+    if (!address.startsWith('kem1') ||
+        address.length != 41 ||
+        address == _walletAddress(_current)) {
+      throw const CoreException(CoreFailure.invalidWallet);
+    }
+    _needChain();
+    if (payFailure != null) throw CoreException(payFailure!);
+    if (amount > _balances[_current - 1]) throw const CoreException(CoreFailure.notEnough);
+    _move(_current, amount, address);
+    for (var n = 1; n <= _balances.length; n++) {
+      if (_walletAddress(n) == address) _move(n, amount, _walletAddress(_current), incoming: true);
+    }
+  }
+
+  @override
+  Future<void> getTestCoins() async {
+    _needChain();
+    _move(_current, 100 * coin, 'kem1operator', incoming: true, gift: true);
+  }
+
+  @override
+  Future<Rewards> rewards() async {
+    _needChain();
+    return Rewards(
+      price: price,
+      startPrice: 10 * coin,
+      period: const Duration(minutes: 5),
+      wanted: wanted,
+      nodes: 1,
+      earned: earned,
+      counted: _collects != null && nodeRunning,
+    );
+  }
+
+  @override
+  Future<void> startChain() async {
+    if (failChain) throw const CoreException(CoreFailure.noChain);
+    chainRunning = true;
+  }
+
+  @override
+  Future<void> stopChain() async => chainRunning = false;
+
+  @override
+  Future<ChainStatus?> chainStatus() async =>
+      chainRunning ? ChainStatus(height: 1234, wanted: wanted, errors: [...chainErrors]) : null;
+
+  @override
+  Future<void> clearChainErrors() async => chainErrors = [];
+
+  @override
+  Future<void> setWantedNodes(int wanted) async => this.wanted = wanted;
+
   /// The activity log, the newest first.
   List<ActivityEntry> log = [];
 

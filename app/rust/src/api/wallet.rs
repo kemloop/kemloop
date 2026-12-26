@@ -28,6 +28,9 @@ use crate::runtime::RUNTIME;
 static BUSY: Mutex<()> = Mutex::new(());
 /// The node that kept the chain the last time.
 static CHAIN_NODE: Mutex<Option<PeerId>> = Mutex::new(None);
+/// A wallet's address as a link. A contact's link starts differently, so that
+/// nobody pays a chat account, which has no wallet.
+const LINK_PREFIX: &str = "https://kemloop.com/pay#";
 /// How long to look for a node that keeps the chain.
 const FIND_WAIT: Duration = Duration::from_secs(8);
 
@@ -38,6 +41,8 @@ pub struct WalletInfo {
     pub number: u32,
     /// Where others pay (`kem1…`).
     pub address: String,
+    /// The address as a link that opens the app.
+    pub link: String,
     /// It is the one in use.
     pub current: bool,
     /// It collects the rewards of this computer's node.
@@ -202,8 +207,10 @@ async fn look(client: &MailboxClient, nodes: Vec<PeerId>) -> Vec<(Link, String)>
 }
 
 fn parse(address: &str) -> Result<Address, CoreError> {
+    let address = address.trim();
     address
-        .trim()
+        .strip_prefix(LINK_PREFIX)
+        .unwrap_or(address)
         .parse()
         .map_err(|_| ErrorCode::InvalidWallet.into())
 }
@@ -224,6 +231,7 @@ pub fn list_wallets(dir: String) -> Result<Vec<WalletInfo>, CoreError> {
         .map(|w| WalletInfo {
             number: w.number,
             address: w.address.to_string(),
+            link: format!("{LINK_PREFIX}{}", w.address),
             current: w.current,
             rewards: w.rewards,
         })
@@ -295,11 +303,6 @@ fn log<T>(result: &Result<T, CoreError>, failed: ActivityKind) {
             journal::record(failed, format!("{:?}: {}", e.code, e.detail));
         }
     }
-}
-
-/// Checks the address of a wallet, as scanned or pasted.
-pub fn check_wallet_address(address: String) -> Result<String, CoreError> {
-    Ok(parse(&address)?.to_string())
 }
 
 /// Pays from the wallet in use, and waits until the chain has the payment.

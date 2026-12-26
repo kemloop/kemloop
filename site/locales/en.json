@@ -29,5 +29,8 @@
   "version": "v{version} · {size} MB",
   "missing": "A button without a version opens the list of versions.",
   "failed": "The latest version could not be read. The buttons open the list of versions.",
-  "add_copied": "Copied. Now open Kemloop and paste it in Add contact."
+  "add_copied": "Copied. Now open Kemloop and paste it in Add contact.",
+  "pay_title": "A wallet for test coins",
+  "pay_lead": "This link is the address of a Kemloop wallet. To pay it, copy the link and paste it in the app, in Wallet, Send. The coins are for testing and have no value.",
+  "pay_copied": "Copied. Now open Kemloop and paste it in Wallet, Send."
 }

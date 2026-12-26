@@ -13,6 +13,8 @@ on:
       - app/rust/**
       - app/rust_builder/**
       - crates/mailbox-node/**
+      - crates/payments/**
+      - chain/**
       - app/pubspec.*
       - .github/workflows/app-release.yml
 
@@ -27,6 +29,30 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  # The program of the test chain (ADR 0017), which the Windows app carries. Built
+  # once, for the installer and for the tests on Windows. Go needs no Windows for it.
+  chain:
+    name: Build the test chain for Windows
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: chain/go.mod
+          cache-dependency-path: chain/go.sum
+      - run: go build -C chain -trimpath -ldflags "-s -w" -o ../kemloopd.exe ./cmd/kemloopd
+        env:
+          CGO_ENABLED: "0"
+          GOOS: windows
+          GOARCH: amd64
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: kemloopd-windows
+          path: kemloopd.exe
+          retention-days: 7
+
   build:
     name: Build the release APK (unsigned)
     runs-on: ubuntu-latest
@@ -81,6 +107,7 @@ jobs:
 
   windows:
     name: Build the Windows installer
+    needs: chain
     runs-on: windows-latest
     defaults:
       run:
@@ -98,6 +125,11 @@ jobs:
       - run: flutter pub get --enforce-lockfile
       # Verbose: without it, errors of the Rust build are not shown.
       - run: flutter build windows --release --verbose
+      # Next to the app, which starts it when the user turns on the test chain.
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: kemloopd-windows
+          path: app/build/windows/x64/runner/Release
       # The C++ runtime goes next to the app, so nothing else has to be installed.
       - name: Add the Visual C++ runtime
         run: |
@@ -121,6 +153,7 @@ jobs:
         run: |
           $installer = Get-Item build\kemloop-*-windows.exe
           Start-Process $installer '/VERYSILENT /SUPPRESSMSGBOXES /CURRENTUSER' -Wait
+          if (-not (Test-Path "$env:LOCALAPPDATA\Programs\Kemloop\kemloopd.exe")) { throw 'The test chain is missing' }
           $app = Start-Process "$env:LOCALAPPDATA\Programs\Kemloop\kemloop.exe" -PassThru
           Start-Sleep 20
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
@@ -155,6 +188,7 @@ jobs:
   # without an address, and the firewall rule is added (runners are administrators).
   windows-node:
     name: Node inside the app on Windows
+    needs: chain
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -164,6 +198,14 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: cargo test --locked -p kemloop_bridge
       - run: cargo test --locked -p kemloop_bridge --lib -- --ignored firewall
+      # Wallets, payments and rewards against the test chain, as the app uses it.
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: kemloopd-windows
+          path: kemloopd
+      - run: |
+          $env:KEMLOOPD = "$PWD\kemloopd\kemloopd.exe"
+          cargo test --locked -p payments -p kemloop_bridge --test chain --test wallet -- --nocapture
       - run: cargo test --locked -p mailbox-node lan
       - run: cargo test --locked -p mailbox-node --test network local_network
 

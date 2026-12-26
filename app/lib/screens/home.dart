@@ -9,13 +9,17 @@ import '../links.dart';
 import '../messenger.dart';
 import '../node.dart';
 import '../settings.dart';
+import '../test_chain.dart';
 import '../update.dart';
+import '../wallet.dart';
 import 'add_contact.dart';
 import 'chats.dart';
 import 'node_screen.dart';
+import 'pay.dart';
 import 'settings_screen.dart';
+import 'wallet_screen.dart';
 
-/// The tabs: Chats, My node and Settings.
+/// The tabs: Chats, Wallet, My node and Settings.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
@@ -24,6 +28,8 @@ class HomeScreen extends StatefulWidget {
     required this.messenger,
     required this.node,
     required this.updates,
+    required this.wallet,
+    required this.chain,
     required this.account,
     this.links,
   });
@@ -33,6 +39,8 @@ class HomeScreen extends StatefulWidget {
   final Messenger messenger;
   final NodeController node;
   final UpdateController updates;
+  final WalletController wallet;
+  final TestChainController chain;
   final AccountInfo account;
   final IncomingLinks? links;
 
@@ -63,6 +71,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// The node first, so that this computer connects to it right away.
   Future<void> _start() async {
+    unawaited(widget.chain.start());
+    unawaited(widget.wallet.start());
     await widget.node.start();
     await widget.messenger.start();
   }
@@ -82,9 +92,17 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
-  /// A contact link opened the app: offer to add that contact.
+  /// A link opened the app: offer to add that contact, or to pay that wallet.
   Future<void> _openLink(String link) async {
     if (!mounted) return;
+    if (Uri.tryParse(link)?.path == '/pay') {
+      setState(() => _tab = 1);
+      // The wallets may still be loading when the link starts the app.
+      if (widget.wallet.wallets.isEmpty) await widget.wallet.load();
+      if (!mounted || widget.wallet.current == null) return;
+      await PayScreen.open(context, widget.wallet, to: link);
+      return;
+    }
     setState(() {
       _tab = 0;
     });
@@ -109,14 +127,22 @@ class _HomeScreenState extends State<HomeScreen> {
             messenger: widget.messenger,
             node: widget.node,
             updates: widget.updates,
-            onOpenNode: () => setState(() => _tab = 1),
+            onOpenNode: () => setState(() => _tab = 2),
             account: widget.account,
+          ),
+          WalletScreen(
+            wallet: widget.wallet,
+            chain: widget.chain,
+            live: widget.messenger.interval != null,
+            visible: _tab == 1,
           ),
           NodeScreen(
             node: widget.node,
             messenger: widget.messenger,
             updates: widget.updates,
-            visible: _tab == 1,
+            wallet: widget.wallet,
+            chain: widget.chain,
+            visible: _tab == 2,
           ),
           SettingsScreen(
             core: widget.core,
@@ -132,6 +158,7 @@ class _HomeScreenState extends State<HomeScreen> {
         onDestinationSelected: (i) => setState(() => _tab = i),
         destinations: [
           NavigationDestination(icon: const Icon(BrandIcons.messagesSquare), label: l.tabChats),
+          NavigationDestination(icon: const Icon(BrandIcons.wallet), label: l.tabWallet),
           NavigationDestination(
             icon: const Icon(BrandIcons.server),
             label: widget.node.available ? l.tabMyNode : l.tabNode,

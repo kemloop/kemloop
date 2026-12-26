@@ -10,8 +10,10 @@ import 'l10n/generated/app_localizations.dart';
 import 'screens/home.dart';
 import 'screens/welcome.dart';
 import 'settings.dart';
+import 'test_chain.dart';
 import 'theme.dart';
 import 'update.dart';
+import 'wallet.dart';
 
 /// The Kemloop app: the welcome screen until an account exists, then home.
 class KemloopApp extends StatefulWidget {
@@ -57,11 +59,23 @@ class _KemloopAppState extends State<KemloopApp> {
   );
   late final NodeController _node = NodeController(widget.core, widget.settings);
 
+  late final TestChainController _chain = TestChainController(widget.core, widget.settings);
+  late final WalletController _wallet = WalletController(
+    widget.core,
+    interval: widget.syncInterval == null ? null : const Duration(minutes: 1),
+  );
+
   late final UpdateController _updates = UpdateController(
     widget.updates,
     widget.settings,
-    beforeInstall: _node.stop,
-    afterFailure: _node.start,
+    beforeInstall: () async {
+      await _chain.stop();
+      await _node.stop();
+    },
+    afterFailure: () async {
+      await _chain.start();
+      await _node.start();
+    },
     now: widget.now,
   );
 
@@ -77,6 +91,8 @@ class _KemloopAppState extends State<KemloopApp> {
     _messenger.dispose();
     _node.dispose();
     _updates.dispose();
+    _chain.dispose();
+    _wallet.dispose();
     super.dispose();
   }
 
@@ -138,6 +154,8 @@ class _KemloopAppState extends State<KemloopApp> {
                     messenger: _messenger,
                     node: _node,
                     updates: _updates,
+                    wallet: _wallet,
+                    chain: _chain,
                     account: info,
                     links: widget.links,
                   );
