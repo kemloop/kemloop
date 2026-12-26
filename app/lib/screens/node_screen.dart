@@ -10,10 +10,15 @@ import '../core.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../messenger.dart';
 import '../node.dart';
+import '../test_chain.dart';
 import '../theme.dart';
 import '../update.dart';
+import '../wallet.dart';
 import 'activity_screen.dart';
 import 'network_map.dart';
+import 'rewards_card.dart';
+import 'state_card.dart';
+import 'test_chain_screen.dart';
 import 'update_card.dart';
 
 /// The state of the user's node. On a computer: turn it on or off and see what
@@ -24,12 +29,16 @@ class NodeScreen extends StatefulWidget {
     required this.node,
     required this.messenger,
     required this.updates,
+    required this.wallet,
+    required this.chain,
     required this.visible,
   });
 
   final NodeController node;
   final Messenger messenger;
   final UpdateController updates;
+  final WalletController wallet;
+  final TestChainController chain;
 
   /// Whether the tab is on screen; the numbers are read again only then.
   final bool visible;
@@ -40,6 +49,7 @@ class NodeScreen extends StatefulWidget {
 
 class _NodeScreenState extends State<NodeScreen> {
   Timer? _timer;
+  int _ticks = 0;
   late final ActivityLog _log = ActivityLog(widget.node.core);
 
   @override
@@ -54,18 +64,23 @@ class _NodeScreenState extends State<NodeScreen> {
     if (old.visible != widget.visible) _schedule();
   }
 
+  bool get _live => widget.messenger.interval != null;
+
   void _schedule() {
     _timer?.cancel();
     if (!widget.visible) return;
+    _ticks = 0;
     _refresh();
     // Follows the messenger, which has no timer in tests.
-    if (widget.messenger.interval != null) {
+    if (_live) {
       _timer = Timer.periodic(const Duration(seconds: 3), (_) => _refresh());
     }
   }
 
   void _refresh() {
     widget.node.refresh();
+    // Asking the network takes longer than reading this computer's own node.
+    if (widget.node.available && _ticks++ % 5 == 0) widget.wallet.refreshRewards();
     _log.refresh();
   }
 
@@ -95,9 +110,12 @@ class _NodeScreenState extends State<NodeScreen> {
                 UpdateCard(updates: widget.updates, margin: const EdgeInsets.only(bottom: 16)),
                 ...own ? _ownNode(context, l) : _usedNode(context, l),
                 const SizedBox(height: 16),
+                if (own) RewardsCard(wallet: widget.wallet, node: widget.node),
+                if (widget.chain.available)
+                  TestChainTile(chain: widget.chain, node: widget.node, live: _live),
                 NetworkMap(messenger: widget.messenger, visible: widget.visible),
                 const Divider(),
-                RecentActivity(log: _log, live: widget.messenger.interval != null),
+                RecentActivity(log: _log, live: _live),
               ],
             ),
           ),
@@ -113,17 +131,17 @@ class _NodeScreenState extends State<NodeScreen> {
     final reachable = node.firewallOpen && (status?.discoverable ?? true);
     return [
       switch (node.state) {
-        NodeState.off => _StateCard(
+        NodeState.off => StateCard(
           color: BrandColors.of(context).textMuted,
           word: l.nodeOff,
           explanation: l.nodeOffBody,
         ),
-        NodeState.starting => _StateCard(
+        NodeState.starting => StateCard(
           color: BrandColors.of(context).warning,
           word: l.nodeStarting,
           explanation: l.nodeStartingBody,
         ),
-        NodeState.on => _StateCard(
+        NodeState.on => StateCard(
           color: reachable ? BrandColors.of(context).success : BrandColors.of(context).warning,
           word: l.nodeOn,
           explanation: switch (status?.outside) {
@@ -133,7 +151,7 @@ class _NodeScreenState extends State<NodeScreen> {
             null => l.nodeOnLocalBody,
           },
         ),
-        NodeState.failed => _StateCard(
+        NodeState.failed => StateCard(
           color: colors.error,
           word: l.nodeFailed,
           explanation: l.nodeFailedBody,
@@ -149,7 +167,7 @@ class _NodeScreenState extends State<NodeScreen> {
         )
       else ...[
         if (!node.firewallOpen)
-          _Notice(
+          NoticeCard(
             text: l.nodeFirewall,
             action: FilledButton(
               key: const Key('node-firewall'),
@@ -158,7 +176,7 @@ class _NodeScreenState extends State<NodeScreen> {
             ),
           )
         else if (!reachable)
-          _Notice(text: l.nodePortTaken),
+          NoticeCard(text: l.nodePortTaken),
         if (status != null) ..._numbers(context, l, status),
         const Divider(),
         ListTile(
@@ -215,17 +233,17 @@ class _NodeScreenState extends State<NodeScreen> {
     final messenger = widget.messenger;
     return [
       switch (messenger.status) {
-        NetworkStatus.online => _StateCard(
+        NetworkStatus.online => StateCard(
           color: BrandColors.of(context).success,
           word: l.networkOnline(messenger.nodeCount),
           explanation: l.nodeUsedBody,
         ),
-        NetworkStatus.connecting => _StateCard(
+        NetworkStatus.connecting => StateCard(
           color: BrandColors.of(context).warning,
           word: l.nodeSearching,
           explanation: l.nodeSearchingBody,
         ),
-        NetworkStatus.noNodes || NetworkStatus.offline => _StateCard(
+        NetworkStatus.noNodes || NetworkStatus.offline => StateCard(
           color: BrandColors.of(context).textMuted,
           word: l.nodeNotFound,
           explanation: l.nodeNotFoundBody,
@@ -254,82 +272,6 @@ String formatBytes(int bytes, String locale) {
     unit++;
   }
   return '${NumberFormat('0.#', locale).format(value)} ${units[unit]}';
-}
-
-/// A dot, a word and one line that explains it.
-class _StateCard extends StatelessWidget {
-  const _StateCard({required this.color, required this.word, required this.explanation});
-
-  final Color color;
-  final String word;
-  final String explanation;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Semantics(
-      liveRegion: true,
-      child: Card(
-        margin: EdgeInsets.zero,
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  DecoratedBox(
-                    decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-                    child: const SizedBox.square(dimension: 14),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(child: Text(word, style: theme.textTheme.headlineSmall)),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(explanation),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Notice extends StatelessWidget {
-  const _Notice({required this.text, this.action});
-
-  final String text;
-  final Widget? action;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      color: colors.surfaceContainerHigh,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(BrandIcons.triangleAlert, color: BrandColors.of(context).warning),
-                const SizedBox(width: 12),
-                Expanded(child: Text(text)),
-              ],
-            ),
-            if (action != null) ...[
-              const SizedBox(height: 12),
-              Align(alignment: AlignmentDirectional.centerEnd, child: action),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 /// The node's addresses, for the rare case of typing them in by hand.

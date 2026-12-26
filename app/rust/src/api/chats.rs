@@ -197,7 +197,7 @@ fn log<T>(result: &Result<T, CoreError>, failed: ActivityKind) {
     }
 }
 
-fn client() -> Result<MailboxClient, CoreError> {
+pub(crate) fn client() -> Result<MailboxClient, CoreError> {
     NETWORK
         .lock()
         .map_err(CoreError::storage)?

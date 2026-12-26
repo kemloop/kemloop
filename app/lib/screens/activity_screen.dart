@@ -34,6 +34,12 @@ String activityTitle(AppLocalizations l, ActivityEntry e) {
     ActivityKind.messagesReceived => l.activityMessagesReceived(n),
     ActivityKind.sendFailed => l.activitySendFailed,
     ActivityKind.receiveFailed => l.activityReceiveFailed,
+    ActivityKind.chainStarted => l.activityChainStarted,
+    ActivityKind.chainStopped => l.activityChainStopped,
+    ActivityKind.chainFailed => l.activityChainFailed,
+    ActivityKind.paymentSent => l.activityPaymentSent,
+    ActivityKind.paymentFailed => l.activityPaymentFailed,
+    ActivityKind.rewardFailed => l.activityRewardFailed,
     ActivityKind.appError => l.activityAppError,
   };
 }
@@ -50,7 +56,12 @@ IconData _icon(ActivityKind kind) => switch (kind) {
   ActivityKind.noNodeFound => BrandIcons.wifiOff,
   ActivityKind.messageSent => BrandIcons.send,
   ActivityKind.messagesReceived => BrandIcons.messagesSquare,
+  ActivityKind.chainStarted || ActivityKind.chainStopped => BrandIcons.boxes,
+  ActivityKind.paymentSent => BrandIcons.arrowUpRight,
   ActivityKind.nodeFailed ||
+  ActivityKind.chainFailed ||
+  ActivityKind.paymentFailed ||
+  ActivityKind.rewardFailed ||
   ActivityKind.connectionFailed ||
   ActivityKind.sendFailed ||
   ActivityKind.receiveFailed ||

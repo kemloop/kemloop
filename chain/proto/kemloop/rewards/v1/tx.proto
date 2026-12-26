@@ -1,0 +1,39 @@
+syntax = "proto3";
+package kemloop.rewards.v1;
+
+import "cosmos/msg/v1/msg.proto";
+import "cosmos_proto/cosmos.proto";
+
+option go_package = "github.com/kemloop/kemloop/chain/x/rewards/types";
+
+// Msg is the transaction service of x/rewards.
+service Msg {
+  option (cosmos.msg.v1.service) = true;
+
+  // Report says that a node is on during the current period.
+  rpc Report(MsgReport) returns (MsgReportResponse);
+  // SetWanted says how many nodes the network needs (the operator of a test chain only).
+  rpc SetWanted(MsgSetWanted) returns (MsgSetWantedResponse);
+}
+
+// MsgReport is signed by the wallet that collects the node's reward. It does not
+// name the node.
+message MsgReport {
+  option (cosmos.msg.v1.signer) = "wallet";
+  string wallet = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  // The current period: a report cannot be prepared for later ones.
+  uint64 period = 2;
+}
+
+// MsgReportResponse is empty.
+message MsgReportResponse {}
+
+// MsgSetWanted changes how many nodes are wanted.
+message MsgSetWanted {
+  option (cosmos.msg.v1.signer) = "operator";
+  string operator = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  uint64 wanted = 2;
+}
+
+// MsgSetWantedResponse is empty.
+message MsgSetWantedResponse {}

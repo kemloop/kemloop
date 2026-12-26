@@ -16,6 +16,7 @@
 * [Send and receive messages](using-the-app/messages.md)
 * [Check who you are talking to](using-the-app/verify-a-contact.md)
 * [Protect your account](using-the-app/protect-your-account.md)
+* [Try payments and rewards](using-the-app/test-payments.md)
 * [Troubleshooting](using-the-app/troubleshooting.md)
 * [Frequently asked questions](using-the-app/faq.md)
 

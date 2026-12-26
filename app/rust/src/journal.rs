@@ -58,6 +58,18 @@ pub enum ActivityKind {
     SendFailed,
     /// New messages could not be read.
     ReceiveFailed,
+    /// This computer's test chain started.
+    ChainStarted,
+    /// This computer's test chain stopped.
+    ChainStopped,
+    /// This computer's test chain could not start.
+    ChainFailed,
+    /// A payment was sent.
+    PaymentSent,
+    /// A payment could not be sent, or test coins could not be received.
+    PaymentFailed,
+    /// The node could not report to collect its reward.
+    RewardFailed,
     /// The app itself failed.
     AppError,
 }
@@ -73,6 +85,9 @@ impl ActivityKind {
                 | Self::NoNodeFound
                 | Self::SendFailed
                 | Self::ReceiveFailed
+                | Self::ChainFailed
+                | Self::PaymentFailed
+                | Self::RewardFailed
                 | Self::AppError
         )
     }
