@@ -1,6 +1,6 @@
 # ADR 0018: Messages wait in a queue, and the other side acknowledges them
 
-Status: **proposed** (2026-12-26). The number 0017 belongs to the pull request with the test payments (#97).
+Status: **accepted** (2026-12-26, project lead). The number 0017 belongs to the pull request with the test payments (#97).
 
 ## Context
 

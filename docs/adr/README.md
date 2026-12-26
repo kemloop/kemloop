@@ -20,4 +20,4 @@ Each important technical decision has a file `NNNN-title.md` with: context, deci
 | [0014](0014-chat-between-homes.md) | Homes reach each other through public bridges (iroh) | Accepted; partly changed by 0016 |
 | [0015](0015-network-explorer.md) | The network explorer is a page of the website that reads a summary file | Accepted |
 | [0016](0016-open-network.md) | One open network that devices enter by themselves | Accepted |
-| [0018](0018-message-queue-and-acknowledgements.md) | Messages wait in a queue, and the other side acknowledges them | Proposed |
+| [0018](0018-message-queue-and-acknowledgements.md) | Messages wait in a queue, and the other side acknowledges them | Accepted |
