@@ -6,23 +6,25 @@ description: "Fix common Kemloop problems: the app is not connected, a contact c
 
 ## The app is not connected
 
-1. Check **Settings › Network**: each address must be complete, end in `/p2p/12D3Koo…`, and be on its own line.
-2. Make sure the node is running.
-3. If the node is on your home network, put the phone on the same Wi-Fi. Avoid the guest network and turn off the VPN and mobile data.
-4. Check that the node's address has not changed. A router can give a computer a new IP address after a restart.
-5. Check that the computer's firewall allows the node's UDP port.
-6. Pull down the chat list to try again.
+1. Make sure a node is on. On the Windows computer, **My node** must say **On**, with Kemloop open and the computer awake.
+2. Connect the phone to the same Wi-Fi as that computer. Avoid the guest network, and turn off the VPN and mobile data.
+3. If the computer shows a notice about Windows, choose **Allow** and answer **Yes**.
+4. On the phone, open the **Node** tab and choose **Search again**.
+5. If it still finds nothing, the Wi-Fi may keep devices from finding each other. On the computer, open **My node › Address of the node**, copy the address, and paste it in **Settings › Network** on the phone.
+
+If you typed an address by hand, it must be complete, end in `/p2p/12D3Koo…` and be on its own line. A router can give a computer a new IP address after a restart, and then the address changes. For a node built from source, the computer's firewall must allow its UDP port.
 
 ## "… has not opened Kemloop yet"
 
-The other person's app leaves keys on the nodes the first time it connects, and you need one to write to them. Ask them to open Kemloop with the same nodes set, wait until it is connected, and try again.
+The other person's app leaves keys on the nodes the first time it connects, and you need one to write to them. Ask them to open Kemloop on the same Wi-Fi as the node, wait until it is connected, and try again.
 
 If it worked before, all their keys may have been used while they were offline. Opening the app publishes new ones.
 
 ## My messages do not arrive
 
 * The other person must open the app: it does not receive messages while closed.
-* Both of you must use nodes of the same network.
+* Both of you must use nodes of the same network. With the node in the app, that means the same Wi-Fi.
+* The computer with the node must be awake, with Kemloop open.
 * Messages are deleted after 72 hours without being collected.
 * Set the date and time of both devices to automatic. Nodes refuse messages from a device whose clock is wrong.
 

@@ -27,7 +27,7 @@ More in [Privacy: what is stored where](../security/privacy.md).
 
 ## How many nodes are needed
 
-One node is enough to try the app. With more nodes, the network can lose some without losing messages:
+One node is enough to chat. With more nodes, the network can lose some without losing messages:
 
 | Nodes in the network | Nodes that can fail |
 |---|---|
@@ -42,4 +42,5 @@ Not today. The plan is that nodes earn for storage they can prove, once [payment
 
 ## Next step
 
-[Run a mailbox node](run-a-mailbox-node.md).
+* On Windows: [turn on the node in the app](turn-on-my-node.md), with one button.
+* On Linux or macOS, or for several nodes: [run a mailbox node from source](run-a-mailbox-node.md).
