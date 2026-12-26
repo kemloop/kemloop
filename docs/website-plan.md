@@ -39,10 +39,9 @@ The website has no user accounts, wallet or chat.
 ## Domains, in GoDaddy
 
 - **kemloop.com:** `A` records for `@` to `185.199.108.153`, `185.199.109.153`, `185.199.110.153` and `185.199.111.153` (GitHub Pages); `CNAME` `www` to `kemloop.github.io`. In use, with HTTPS.
-- **kemloo.com:** permanent forwarding (301) to `https://kemloop.com`, with and without `www`. Pending (#13).
+- **kemloo.com:** permanent forwarding (301) to `https://kemloop.com`, with and without `www`. In use since 2026-12-26.
 
 ## Missing
 
-- [ ] Forwarding of kemloo.com
 - [ ] Privacy policy and terms of use, which Google Play requires
 - [ ] A guide to verify a reproducible build, linked from the downloads (#45)
