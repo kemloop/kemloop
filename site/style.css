@@ -100,6 +100,44 @@ footer code { color: var(--soft); }
 footer details p { margin-bottom: .75rem; }
 footer summary { color: var(--muted); }
 footer a { display: inline-block; margin-right: 1.25rem; padding: .85rem 0; }
+/* The diagram of how.html. What works today is solid, what is planned is dashed. */
+.how { padding: 2rem 0 3rem; }
+.how .lead { max-width: 42rem; }
+.how h2 { display: flex; align-items: center; gap: .6rem; margin: 2.5rem 0 1rem; color: var(--muted); font-size: 1rem; font-weight: 700; }
+.how h2::before { content: ''; width: .625rem; height: .625rem; border: 2px solid var(--muted); border-radius: 50%; }
+.how h2.today { color: var(--success); }
+.how h2.today::before { border-color: var(--success); background: var(--success); }
+.flow { display: grid; grid-template-columns: 1fr 6rem 1fr 6rem 1fr; margin: 0 0 1rem; padding: 0; list-style: none; }
+.box { padding: 1.25rem; border: 1px solid var(--border-strong); border-radius: 16px; background: var(--surface); font-size: .9375rem; }
+.box h3 { margin: .75rem 0 .25rem; color: var(--text); font-size: 1.125rem; font-weight: 700; line-height: 1.25; }
+.sign::before { content: ''; display: block; width: 1.75rem; height: 1.75rem; background: var(--accent-text); mask: var(--icon) center / contain no-repeat; }
+.phone { --icon: url('icons/smartphone.svg'); }
+.node { --icon: url('icons/server.svg'); }
+.bridge { --icon: url('icons/waypoints.svg'); }
+.chain { --icon: url('icons/link.svg'); }
+.payments { --icon: url('icons/coins.svg'); }
+.mini { --icon: url('icons/battery-charging.svg'); }
+.via { position: relative; display: grid; align-content: center; justify-items: center; color: var(--muted); font-size: .8125rem; font-weight: 600; }
+.via .sign { position: relative; padding: .5rem; background: var(--background); }
+.via .sign::before { width: 1.5rem; height: 1.5rem; background: var(--info); }
+.via > :last-child { position: absolute; top: calc(50% + 1.25rem); }
+.via::before { content: ''; position: absolute; top: calc(50% - 1px); left: .25rem; right: .5rem; height: 2px; background: var(--muted); }
+.via::after { content: ''; position: absolute; top: calc(50% - .25rem); right: .5rem; width: .5rem; height: .5rem; border: solid var(--muted); border-width: 2px 2px 0 0; transform: rotate(45deg); }
+.planned { grid-template-columns: repeat(3, 1fr); gap: 3rem; }
+.planned .box { position: relative; border: 1px dashed var(--muted); background: none; }
+.planned .sign::before { background: var(--muted); }
+.planned .box + .box::before { content: ''; position: absolute; top: 50%; right: calc(100% + 1px); width: 3rem; border-top: 1px dashed var(--muted); }
+.how .privacy { margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border); }
+.next { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; margin-top: 1.5rem; }
+@media (max-width: 52rem) {
+  .flow { grid-template-columns: 1fr; }
+  .via { height: 4.5rem; }
+  .via::before { top: .25rem; bottom: .5rem; left: calc(50% - 1px); right: auto; width: 2px; height: auto; }
+  .via::after { top: auto; bottom: .5rem; right: calc(50% - .25rem); transform: rotate(135deg); }
+  .via > :last-child { top: calc(50% - .75em); left: calc(50% + 1.5rem); }
+  .planned { gap: 1.5rem; }
+  .planned .box + .box::before { top: auto; bottom: calc(100% + 1px); right: 50%; width: 0; height: 1.5rem; border-top: 0; border-left: 1px dashed var(--muted); }
+}
 :focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
 @media (max-width: 58rem) {
   .home { grid-template-columns: 1fr; gap: 1.75rem; padding: 1rem 0 2rem; }
