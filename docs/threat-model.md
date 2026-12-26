@@ -31,7 +31,7 @@ Initial version. To be completed in phase 1, component by component.
 | Operator of a public bridge (ADR 0014) | Sees the IP addresses, peer ids, times and amounts of traffic of the nodes and devices that use it; can cut the connection | It carries traffic encrypted between the two ends (X25519MLKEM768), with messages end-to-end encrypted inside. Used only after the user accepts; chats on one Wi-Fi do not depend on it |
 | A contact, or someone with a node's peer id | Learns the IP address of a node or of a device that uses their node, and when it is on | The app says so before the user allows chats outside the Wi-Fi. Contact links carry no IP address. Hiding addresses is not a goal of this version |
 | Active attacker impersonating a mailbox node (with a future quantum computer) | Forges the classical Ed25519 transport identity of a node | Gains nothing stored: fragments, receipts and attestations are end-to-end encrypted or ML-DSA-signed; worst case is denial of service. Binding node ids to ML-DSA keys is planned (spec/05 §6) |
-| Payer who sends money to locate someone (planned payments) | Watches how the device of the receiver reacts; may run the node it asks | The receiver's device takes no part in a payment and never answers by itself; it asks for its balance only through the bridge, at its own times ([PRP-0003](proposals/PRP-0003-metadata-privacy.md) §5, proposed) |
+| Payer who sends money to locate someone (planned payments) | Watches how the device of the receiver reacts; may run the node it asks | The receiver's device takes no part in a payment and never answers by itself; it asks for its balance only through the bridge, at its own times ([PRP-0003](proposals/PRP-0003-metadata-privacy.md) §5) |
 | Signature replay across object types | Reuses a valid signature from one kind of object as another | One FIPS 204 context string per object type (spec/01 §4) |
 
 ## Checked by the formal models
@@ -40,7 +40,7 @@ Initial version. To be completed in phase 1, component by component.
 
 ## Out of scope (declared limits)
 
-- Metadata: the nodes that carry a message see who sends to whom and when, and the bridge sees IP addresses. The plan to reduce this, and what will stay visible, is [PRP-0003](proposals/PRP-0003-metadata-privacy.md) (under discussion).
+- Metadata: the nodes that carry a message see who sends to whom and when, and the bridge sees IP addresses. The plan to reduce this, and what will stay visible, is [PRP-0003](proposals/PRP-0003-metadata-privacy.md); none of it is built yet.
 - Whatever the recipient stores in plaintext on their device.
 - A device compromised by malware.
 - Simultaneous loss of every device, the recovery passphrase and the guardians.

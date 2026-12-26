@@ -50,7 +50,7 @@ Progress and what is open are summarised in [status-report.md](status-report.md)
 - [ ] Prometheus/Grafana dashboards
 - [ ] Content and node-operator liability policy
 - [ ] Measure phones as mini nodes, opt-in and without rewards (proposed, [PRP-0002](proposals/PRP-0002-mini-node.md) §7)
-- [ ] Metadata privacy (proposed, [PRP-0003](proposals/PRP-0003-metadata-privacy.md)): bridge only; sealed delivery before the network is offered to the general public; two hops when there are several independent operators
+- [ ] Metadata privacy ([PRP-0003](proposals/PRP-0003-metadata-privacy.md)): bridge only; sealed delivery before the network is offered to the general public; two hops when there are several independent operators
 - [ ] **Gate:** closed group using the chat for 2 months, delivery > 99%
 
 ## Phase 3 — Identities, verification and Roots
@@ -63,6 +63,7 @@ Progress and what is open are summarised in [status-report.md](status-report.md)
 - [ ] Attack simulations (Mesa + NetworkX)
 - [ ] Recovery layer 3: guardians with a cancellable delay
 - [ ] Chosen solution for counting blocks without revealing who blocked
+- [ ] Tor as a function the user turns on ([PRP-0003](proposals/PRP-0003-metadata-privacy.md) §4)
 - [ ] **Gate:** simulations show that mass spam is not profitable
 
 ## Phase 4 — Payments and incentives
@@ -70,7 +71,7 @@ Progress and what is open are summarised in [status-report.md](status-report.md)
 - [ ] Money screen with payment protections
 - [ ] Issuance and genesis parameters (test tokens)
 - [x] Payment privacy decision: public payments, without the IP address or place of anyone ([PRP-0003](proposals/PRP-0003-metadata-privacy.md) §5)
-- [ ] Wallet that uses only the private network path, with a key apart from the chat account; no chain record per message; test of a payer who wants to locate the receiver
+- [ ] Wallet that uses only the private network path, with a key apart from the chat account (proposed); no chain record per message; test of a payer who wants to locate the receiver
 - [ ] Economic simulation v2 with real data
 - [ ] Business and bot API v0
 - [ ] Encrypted vault prototype on testnet (proposed, PRP-0001; compare with existing storage networks first)

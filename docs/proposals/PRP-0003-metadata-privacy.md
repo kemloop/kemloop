@@ -1,7 +1,7 @@
 # PRP-0003: Privacy of who, with whom and from where
 
 - Author: project lead (goal), maintainers (write-up)
-- Status: under discussion
+- Status: steps 1 to 4 accepted into the plan (2026-12-26), with step 4 as a function the user turns on; public payments decided (§5). The wallet apart from the chat account (§5) is still proposed
 - Type: protocol
 - Target: steps 1 and 2 in phase 2, before the network is offered to the general public; step 3 in phases 2 and 3; payments in phase 4 (see [PLAN.md](../../PLAN.md) §4)
 
@@ -76,7 +76,7 @@ device ──(bridge)──▶ node P ──▶ node N
 
 ### 4. Maximum privacy mode (optional)
 
-For people at higher risk, the app reaches the bridge through Tor. iroh accepts an HTTP proxy for its bridge traffic (`proxy_url`, 1.7.0 **[V]** 2026-12-26). Whether the bridge connection works well over Tor, on Android included, has to be tested **[O]**. The directory and DNS lookups must use the same path. It is slower and stays off by default. The layers of Kemloop inside keep the post-quantum protection that Tor's circuits do not have yet.
+A switch in Settings, off by default, that any user can turn on (decided by the project lead, 2026-12-26). For people at higher risk, the app reaches the bridge through Tor. iroh accepts an HTTP proxy for its bridge traffic (`proxy_url`, 1.7.0 **[V]** 2026-12-26). Whether the bridge connection works well over Tor, on Android included, has to be tested **[O]**. The directory and DNS lookups must use the same path. It is slower and uses more battery, and the switch says so. The layers of Kemloop inside keep the post-quantum protection that Tor's circuits do not have yet.
 
 Small random delays and queries at regular times also belong to this mode. They make it harder to match a message that leaves with one that arrives, at a cost in battery and data to be measured **[O]**.
 
@@ -109,7 +109,7 @@ A payment needs nothing from the person who receives it: the chain changes the b
 
 **Gate:** a test in which the payer controls the node that the receiver asks, sends payments with every kind of note, and learns neither an IP address nor whether the receiver is online.
 
-#### The wallet is not the chat account
+#### The wallet is not the chat account (proposed)
 
 Today the Kemloop identity **is** the chain account, with the same key and address ([spec/01](../../spec/01-identities-and-addresses.md) §2). With public payments, every contact, and anyone who sees a contact code, could read a person's balance and history. No payments exist yet, so this can change without a migration:
 
