@@ -24,7 +24,7 @@ cargo run --release -p mailbox-node -- --data-dir ./node2 --listen /ip4/0.0.0.0/
 
 With `--lan`, devices on the same local network find the node without an address, and it joins other nodes there (spec/05 §8, UDP port 24100).
 
-The node keeps its libp2p key in `<data-dir>/node.key` and its database in `<data-dir>/mailbox.redb`. Logging follows `RUST_LOG` (default `info`).
+The node keeps its libp2p key in `<data-dir>/node.key` and its database in `<data-dir>/mailbox.redb`. Logging follows `RUST_LOG` (default `info`); `RUST_LOG=mailbox_node=debug` shows every request by name and result, without contents, accounts or packet ids.
 
 ## Tests
 

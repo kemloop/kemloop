@@ -216,12 +216,14 @@ impl Node {
                                 ..
                             },
                         )) => {
+                            let kind = request.name();
                             let collected = matches!(request, Request::Collected { .. });
                             let response = mb.handle(request);
                             if collected && response == Response::Ok {
                                 live().delivered += 1;
                             }
-                            tracing::debug!(%peer, ?response, "request handled");
+                            // Names and sizes only: no contents, accounts or packet ids.
+                            tracing::debug!(%peer, request = kind, result = %response.summary(), "request handled");
                             let _ = swarm.behaviour_mut().mailbox.send_response(channel, response);
                         }
                         SwarmEvent::Behaviour(BehaviourEvent::Identify(
