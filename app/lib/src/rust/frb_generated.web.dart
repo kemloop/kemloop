@@ -11,6 +11,7 @@ import 'api/activity.dart';
 import 'api/chats.dart';
 import 'api/contacts.dart';
 import 'api/node.dart';
+import 'api/update.dart';
 
 import 'dart:async';
 import 'dart:convert';
@@ -50,6 +51,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   NodeStatus dco_decode_box_autoadd_node_status(dynamic raw);
 
   @protected
+  UpdateFile dco_decode_box_autoadd_update_file(dynamic raw);
+
+  @protected
   ChatLine dco_decode_chat_line(dynamic raw);
 
   @protected
@@ -86,6 +90,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<Contact> dco_decode_list_contact(dynamic raw);
 
   @protected
+  List<int> dco_decode_list_prim_u_8_loose(dynamic raw);
+
+  @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
 
   @protected
@@ -96,6 +103,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   NodeStatus? dco_decode_opt_box_autoadd_node_status(dynamic raw);
+
+  @protected
+  UpdateFile? dco_decode_opt_box_autoadd_update_file(dynamic raw);
 
   @protected
   SyncSummary dco_decode_sync_summary(dynamic raw);
@@ -111,6 +121,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void dco_decode_unit(dynamic raw);
+
+  @protected
+  UpdateFile dco_decode_update_file(dynamic raw);
 
   @protected
   String sse_decode_String(SseDeserializer deserializer);
@@ -132,6 +145,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   NodeStatus sse_decode_box_autoadd_node_status(SseDeserializer deserializer);
+
+  @protected
+  UpdateFile sse_decode_box_autoadd_update_file(SseDeserializer deserializer);
 
   @protected
   ChatLine sse_decode_chat_line(SseDeserializer deserializer);
@@ -172,6 +188,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<Contact> sse_decode_list_contact(SseDeserializer deserializer);
 
   @protected
+  List<int> sse_decode_list_prim_u_8_loose(SseDeserializer deserializer);
+
+  @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
 
   @protected
@@ -182,6 +201,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   NodeStatus? sse_decode_opt_box_autoadd_node_status(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  UpdateFile? sse_decode_opt_box_autoadd_update_file(
     SseDeserializer deserializer,
   );
 
@@ -199,6 +223,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_decode_unit(SseDeserializer deserializer);
+
+  @protected
+  UpdateFile sse_decode_update_file(SseDeserializer deserializer);
 
   @protected
   void sse_encode_String(String self, SseSerializer serializer);
@@ -224,6 +251,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_node_status(
     NodeStatus self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_update_file(
+    UpdateFile self,
     SseSerializer serializer,
   );
 
@@ -270,6 +303,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_contact(List<Contact> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_prim_u_8_loose(List<int> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_prim_u_8_strict(
     Uint8List self,
     SseSerializer serializer,
@@ -291,6 +327,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_update_file(
+    UpdateFile? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_sync_summary(SyncSummary self, SseSerializer serializer);
 
   @protected
@@ -304,6 +346,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_unit(void self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_update_file(UpdateFile self, SseSerializer serializer);
 }
 
 // Section: wire_class

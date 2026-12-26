@@ -507,4 +507,56 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get activityAppError => 'La app tuvo un error';
+
+  @override
+  String updateTitle(String version) {
+    return 'Nueva versión $version';
+  }
+
+  @override
+  String get updateBody =>
+      'Tu cuenta y tus mensajes quedan como están. Kemloop se cierra un momento para actualizarse.';
+
+  @override
+  String get updateNow => 'Actualizar';
+
+  @override
+  String updateDownloading(int percent) {
+    return 'Descargando la nueva versión… $percent %';
+  }
+
+  @override
+  String get updateInstalling =>
+      'Instalando. Si tu dispositivo pregunta, acepta.';
+
+  @override
+  String get updateAllowBody =>
+      'Android necesita tu permiso una sola vez para que Kemloop se actualice. Actívalo para Kemloop, vuelve aquí y toca Actualizar.';
+
+  @override
+  String get updateAllow => 'Dar permiso';
+
+  @override
+  String get updateFailed =>
+      'No se pudo instalar la nueva versión. Tu Kemloop no cambió. Vuelve a intentarlo.';
+
+  @override
+  String get updateCheck => 'Buscar una versión nueva';
+
+  @override
+  String get updateChecking => 'Buscando…';
+
+  @override
+  String get updateUpToDate => 'Tienes la versión más nueva';
+
+  @override
+  String get updateCheckFailed =>
+      'No se pudo comprobar. ¿Hay conexión a internet?';
+
+  @override
+  String get updateAuto => 'Avisarme de versiones nuevas';
+
+  @override
+  String get updateAutoBody =>
+      'Pregunta a GitHub, donde se publican las versiones. No envía tu cuenta ni tus mensajes.';
 }

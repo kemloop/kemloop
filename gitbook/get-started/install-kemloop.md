@@ -32,7 +32,14 @@ Each release lists the SHA-256 of its files. Comparing it with your download sho
 
 ## Update to a newer version
 
-Download and install the new version over the old one. Your account and messages stay.
+From version **0.5.0**, Kemloop tells you when there is a new version. Tap **Update** above your chats. Your account and messages stay.
+
+* **Windows:** Kemloop closes, updates and opens again.
+* **Android:** the first time, Android asks you to let Kemloop install apps. Turn it on, go back and tap **Update** again. Android may also ask you to confirm. When it finishes, open Kemloop again.
+
+To look for a new version yourself, go to **Settings** and choose **Look for a new version**.
+
+With an older version, or if the update fails, download the new version and install it over the old one.
 
 {% hint style="danger" %}
 **On Android, uninstalling the app deletes your account and messages.** The app has no backup yet. If Android refuses to install a version over the one you have, the two were signed with different keys. Uninstalling is then the only way forward, and it starts a new account.

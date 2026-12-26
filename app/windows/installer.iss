@@ -36,3 +36,11 @@ Name: "{autodesktop}\Kemloop"; Filename: "{app}\kemloop.exe"
 
 [Run]
 Filename: "{app}\kemloop.exe"; Description: "{cm:LaunchProgram,Kemloop}"; Flags: nowait postinstall skipifsilent
+; The app updates itself by running this installer with /SILENT /RELAUNCH=1.
+Filename: "{app}\kemloop.exe"; Flags: nowait; Check: UpdatedByApp
+
+[Code]
+function UpdatedByApp: Boolean;
+begin
+  Result := WizardSilent and (ExpandConstant('{param:RELAUNCH|0}') = '1');
+end;
