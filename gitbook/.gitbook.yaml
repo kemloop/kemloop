@@ -1,0 +1,6 @@
+# GitBook reads this folder only (the "project directory" of its Git Sync).
+root: ./
+
+structure:
+  readme: README.md
+  summary: SUMMARY.md

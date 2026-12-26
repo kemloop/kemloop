@@ -1,0 +1,44 @@
+---
+description: "What Kemloop protects, from whom, and its known limits: metadata, unencrypted local storage, no external audit and other risks."
+---
+
+# Kemloop security model
+
+This page says what Kemloop aims to protect, how, and where it falls short today.
+
+{% hint style="warning" %}
+**No independent audit has been done.** Everything below describes the design and the project's own tests.
+{% endhint %}
+
+## What it protects
+
+| Against | Protection |
+|---|---|
+| Someone recording your traffic, now or with a future quantum computer | Post-quantum end-to-end encryption |
+| A curious or dishonest node | Nodes hold only encrypted pieces. Changed pieces are detected and discarded |
+| Someone pretending to be a contact | Every message is tied to an address, and you can [check that address in person](../using-the-app/verify-a-contact.md) |
+| Someone who steals the device and has old recorded traffic | Receive keys are deleted after one use |
+| Nodes that fail | Spare pieces on other nodes, [with three or more nodes](../how-it-works/message-delivery.md) |
+
+## What it does not protect
+
+* **Metadata.** Nodes can see which address sends to which, when, and roughly how much. Hiding this would need extra routing, which is not planned for the first versions.
+* **A device with malware.** Whoever controls your device sees what you see.
+* **An unlocked or lost device.** The app does not yet encrypt keys and history with the system's key store.
+* **A false address.** If you add the wrong person, encryption works, but with the wrong person.
+* **A lost account.** The app has [no recovery yet](../using-the-app/protect-your-account.md).
+* **Large-scale abuse.** Limits against spam and against someone using up an account's one-time keys are still to come.
+
+## How the project checks its work
+
+* Official NIST test vectors and comparisons with independent libraries.
+* Test vectors for the protocol, verified by separate programs written from the specification.
+* Formal models of sending, collecting and expiry, with [stated assumptions](https://github.com/kemloop/kemloop/blob/main/formal/README.md).
+* End-to-end tests with several nodes, some of them stopped on purpose.
+* Automatic checks of dependencies for known vulnerabilities.
+
+External audits are planned before any network with real money. Reports will be published in the [`audits`](https://github.com/kemloop/kemloop/tree/main/audits) folder.
+
+## More detail
+
+The [threat model](https://github.com/kemloop/kemloop/blob/main/docs/threat-model.md) lists each adversary and defense. Found a problem? [Report it privately](report-a-vulnerability.md).

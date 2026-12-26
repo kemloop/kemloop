@@ -33,7 +33,7 @@ Costs and sizes marked **[A]** are reference estimates (December 2026) to be con
 | Testnet faucet | Gives test tokens | Small Go/Rust service with rate limits | Small VPS | faucet.kemloop.com (testnet only) |
 | Push relay | Wakes phones without revealing content or sender | UnifiedPush distributor (Android), APNs gateway (iOS, later) | Small VPS | push.kemloop.com |
 | Website | Project site and app download | Static site in [`site/`](../site/) | GitHub Pages | kemloop.com |
-| Documentation | Specs and guides | mdBook | GitHub Pages | docs.kemloop.com |
+| Documentation | Guides and project overview, from `gitbook/` ([documentation-site.md](documentation-site.md)) | GitBook | GitBook | [kemloop.gitbook.io/kemloop-docs](https://kemloop.gitbook.io/kemloop-docs/) at first; docs.kemloop.com later |
 | DNS | All records, DNSSEC | GoDaddy (registrar) → DNS managed as code | — | — |
 | Backups | Chain snapshots, configs | Object storage (S3-compatible) | Two providers | Snapshots public (snapshots.kemloop.com) |
 
@@ -43,7 +43,7 @@ Costs and sizes marked **[A]** are reference estimates (December 2026) to be con
 |---|---|
 | kemloop.com, www.kemloop.com | Website (GitHub Pages) |
 | kemloo.com, www.kemloo.com | 301 redirect to https://kemloop.com (registrar forwarding) |
-| docs.kemloop.com | Documentation (GitHub Pages) |
+| docs.kemloop.com | Documentation (GitBook), once the site has a plan with custom domains |
 | status.kemloop.com | Upptime status page |
 | explorer.kemloop.com | Block explorer |
 | rpc.kemloop.com, api.kemloop.com, grpc.kemloop.com | Public RPC load balancer |
