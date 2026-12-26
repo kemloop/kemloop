@@ -20,7 +20,7 @@ Future<void> main() async {
   );
   runApp(
     KemloopApp(
-      core: FfiCore('${dir.path}/account'),
+      core: FfiCore('${dir.path}/account', '${dir.path}/node'),
       settings: AppSettings(SharedPreferenceStore(prefs)),
       links: IncomingLinks(),
     ),

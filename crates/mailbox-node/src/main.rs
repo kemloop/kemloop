@@ -3,9 +3,9 @@
 use std::path::PathBuf;
 
 use clap::Parser;
-use libp2p::{identity, Multiaddr};
+use libp2p::Multiaddr;
 use mailbox_node::store::Store;
-use mailbox_node::{Node, NodeConfig};
+use mailbox_node::{lan, load_or_create_key, Node, NodeConfig};
 
 /// Kemloop mailbox node: stores encrypted fragments for up to 72 hours.
 #[derive(Parser)]
@@ -20,25 +20,13 @@ struct Args {
     /// Bootstrap node, `/…/p2p/<peer id>` (repeatable).
     #[arg(long)]
     bootstrap: Vec<Multiaddr>,
+    /// Let devices on the same local network find this node, and join other nodes there.
+    #[arg(long)]
+    lan: bool,
     /// Print what the store in `--data-dir` holds, as one line of JSON, and exit.
     /// The node must not be running (the database allows one process at a time).
     #[arg(long)]
     stats: bool,
-}
-
-fn load_or_create_key(dir: &std::path::Path) -> std::io::Result<identity::Keypair> {
-    let path = dir.join("node.key");
-    if let Ok(bytes) = std::fs::read(&path) {
-        return identity::Keypair::from_protobuf_encoding(&bytes)
-            .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e));
-    }
-    let key = identity::Keypair::generate_ed25519();
-    let bytes = key
-        .to_protobuf_encoding()
-        .map_err(|e| std::io::Error::other(e.to_string()))?;
-    std::fs::create_dir_all(dir)?;
-    std::fs::write(&path, bytes)?;
-    Ok(key)
 }
 
 #[tokio::main]
@@ -59,6 +47,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     let mut cfg = NodeConfig::new(args.data_dir.clone(), args.listen, args.bootstrap);
     cfg.keypair = load_or_create_key(&args.data_dir)?;
+    cfg.lan = args.lan.then_some(lan::LAN_PORT);
     let node = Node::start(cfg).await?;
     for a in node.addresses() {
         println!("{a}");

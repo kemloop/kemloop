@@ -488,7 +488,7 @@ abstract class AppLocalizations {
   /// No description provided for @networkNoNodes.
   ///
   /// In en, this message translates to:
-  /// **'No network set yet. Add a node in Settings › Network.'**
+  /// **'No node found on this Wi-Fi.'**
   String get networkNoNodes;
 
   /// No description provided for @networkOffline.
@@ -506,8 +506,254 @@ abstract class AppLocalizations {
   /// No description provided for @networkNodesHelp.
   ///
   /// In en, this message translates to:
-  /// **'Addresses of the mailbox nodes to connect through, one per line. The test network will fill this in for you once it runs.'**
+  /// **'Usually empty: nodes on your Wi-Fi are found by themselves. To use others, write their addresses, one per line.'**
   String get networkNodesHelp;
+
+  /// No description provided for @tabNode.
+  ///
+  /// In en, this message translates to:
+  /// **'Node'**
+  String get tabNode;
+
+  /// No description provided for @tabMyNode.
+  ///
+  /// In en, this message translates to:
+  /// **'My node'**
+  String get tabMyNode;
+
+  /// No description provided for @nodeOfferTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on your node to start chatting'**
+  String get nodeOfferTitle;
+
+  /// No description provided for @nodeOfferBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your node carries the encrypted messages of the devices on your Wi-Fi. It is already in this app: nothing else to download. Windows will ask you to allow it: answer Yes.'**
+  String get nodeOfferBody;
+
+  /// No description provided for @nodeTurnOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on my node'**
+  String get nodeTurnOn;
+
+  /// No description provided for @nodeTurnOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off my node'**
+  String get nodeTurnOff;
+
+  /// No description provided for @nodeSee.
+  ///
+  /// In en, this message translates to:
+  /// **'See'**
+  String get nodeSee;
+
+  /// No description provided for @nodeOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get nodeOn;
+
+  /// No description provided for @nodeOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get nodeOff;
+
+  /// No description provided for @nodeStarting.
+  ///
+  /// In en, this message translates to:
+  /// **'Turning on…'**
+  String get nodeStarting;
+
+  /// No description provided for @nodeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not turn on'**
+  String get nodeFailed;
+
+  /// No description provided for @nodeOnBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Phones and computers with Kemloop on this Wi-Fi find it by themselves.'**
+  String get nodeOnBody;
+
+  /// No description provided for @nodeOnAloneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It works on this computer, but other devices cannot find it yet.'**
+  String get nodeOnAloneBody;
+
+  /// No description provided for @nodeOffBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn it on so that the devices on this Wi-Fi can chat.'**
+  String get nodeOffBody;
+
+  /// No description provided for @nodeStartingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'If Windows asks for permission, answer Yes.'**
+  String get nodeStartingBody;
+
+  /// No description provided for @nodeFailedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Check that Kemloop is not open twice, and try again.'**
+  String get nodeFailedBody;
+
+  /// No description provided for @nodeFirewall.
+  ///
+  /// In en, this message translates to:
+  /// **'Windows is not letting other devices reach your node.'**
+  String get nodeFirewall;
+
+  /// No description provided for @nodeFirewallAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get nodeFirewallAllow;
+
+  /// No description provided for @nodePortTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Another program on this computer is using the port that phones search on. Close other Kemloop nodes, then turn yours off and on.'**
+  String get nodePortTaken;
+
+  /// No description provided for @nodeDevices.
+  ///
+  /// In en, this message translates to:
+  /// **'Other devices connected'**
+  String get nodeDevices;
+
+  /// No description provided for @nodeOthers.
+  ///
+  /// In en, this message translates to:
+  /// **'Other nodes connected'**
+  String get nodeOthers;
+
+  /// No description provided for @nodeWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Encrypted messages waiting'**
+  String get nodeWaiting;
+
+  /// No description provided for @nodeDelivered.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered since it was turned on'**
+  String get nodeDelivered;
+
+  /// No description provided for @nodeSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'Space used'**
+  String get nodeSpace;
+
+  /// No description provided for @nodeSince.
+  ///
+  /// In en, this message translates to:
+  /// **'On since'**
+  String get nodeSince;
+
+  /// No description provided for @nodeAddPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a phone'**
+  String get nodeAddPhone;
+
+  /// No description provided for @nodeAddPhoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Install Kemloop on it and connect it to this same Wi-Fi. There is nothing to set up.'**
+  String get nodeAddPhoneBody;
+
+  /// No description provided for @nodeKeepOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep Kemloop open'**
+  String get nodeKeepOpen;
+
+  /// No description provided for @nodeKeepOpenBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The node stops when you close the app or the computer sleeps. Waiting messages are kept, for up to 72 hours.'**
+  String get nodeKeepOpenBody;
+
+  /// No description provided for @nodeOtherNetworks.
+  ///
+  /// In en, this message translates to:
+  /// **'Only on this Wi-Fi for now'**
+  String get nodeOtherNetworks;
+
+  /// No description provided for @nodeOtherNetworksBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Away from it, messages wait until the device is back on the same Wi-Fi as the node.'**
+  String get nodeOtherNetworksBody;
+
+  /// No description provided for @nodeAdvanced.
+  ///
+  /// In en, this message translates to:
+  /// **'Address of the node'**
+  String get nodeAdvanced;
+
+  /// No description provided for @nodeAddressHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Only if a device does not find the node by itself: paste this in Settings › Network there.'**
+  String get nodeAddressHelp;
+
+  /// No description provided for @nodeCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get nodeCopy;
+
+  /// No description provided for @nodeCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Address copied'**
+  String get nodeCopied;
+
+  /// No description provided for @nodeUsedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your encrypted messages go through it.'**
+  String get nodeUsedBody;
+
+  /// No description provided for @nodeSearching.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for a node…'**
+  String get nodeSearching;
+
+  /// No description provided for @nodeSearchingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This takes a few seconds.'**
+  String get nodeSearchingBody;
+
+  /// No description provided for @nodeNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No node found'**
+  String get nodeNotFound;
+
+  /// No description provided for @nodeNotFoundBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Kemloop on a computer on this same Wi-Fi and turn on its node. This phone will find it by itself.'**
+  String get nodeNotFoundBody;
+
+  /// No description provided for @nodeSearchAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Search again'**
+  String get nodeSearchAgain;
 }
 
 class _AppLocalizationsDelegate

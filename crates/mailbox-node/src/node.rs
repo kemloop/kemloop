@@ -1,7 +1,8 @@
 //! A running mailbox node.
 
-use std::path::PathBuf;
-use std::sync::Arc;
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use futures::StreamExt;
@@ -9,12 +10,17 @@ use libp2p::multiaddr::Protocol;
 use libp2p::request_response::{self, Message};
 use libp2p::swarm::SwarmEvent;
 use libp2p::{identify, identity, Multiaddr, PeerId};
-use tokio::sync::oneshot;
+use tokio::sync::{mpsc, oneshot};
 use tokio::task::JoinHandle;
 
+use crate::lan;
 use crate::mailbox::{system_clock, Clock, Limits, Mailbox};
 use crate::net::{self, BehaviourEvent, Role};
+use crate::protocol::{Request, Response};
 use crate::store::StoreError;
+
+/// How often a node looks for other nodes on its local network.
+const LAN_EVERY: Duration = Duration::from_secs(30);
 
 /// Node errors.
 #[derive(Debug, thiserror::Error)]
@@ -43,6 +49,9 @@ pub struct NodeConfig {
     pub clock: Clock,
     /// How often expired packets are swept.
     pub sweep_every: Duration,
+    /// UDP port on which to answer devices of the local network that look for a
+    /// node ([`lan::LAN_PORT`]), and to look for other nodes there. `None` to do neither.
+    pub lan: Option<u16>,
 }
 
 impl NodeConfig {
@@ -56,8 +65,54 @@ impl NodeConfig {
             limits: Limits::default(),
             clock: system_clock(),
             sweep_every: Duration::from_secs(60),
+            lan: None,
         }
     }
+}
+
+/// Reads the node's libp2p key from `<dir>/node.key`, or creates it.
+pub fn load_or_create_key(dir: &Path) -> std::io::Result<identity::Keypair> {
+    let path = dir.join("node.key");
+    match std::fs::read(&path) {
+        Ok(bytes) => {
+            return identity::Keypair::from_protobuf_encoding(&bytes)
+                .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(e) => return Err(e),
+    }
+    let key = identity::Keypair::generate_ed25519();
+    let bytes = key
+        .to_protobuf_encoding()
+        .map_err(|e| std::io::Error::other(e.to_string()))?;
+    std::fs::create_dir_all(dir)?;
+    std::fs::write(&path, bytes)?;
+    Ok(key)
+}
+
+/// What a node is doing, in numbers: no accounts, packet ids or contents.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Activity {
+    /// Devices of other computers and phones connected now.
+    pub devices: usize,
+    /// Other nodes connected now.
+    pub nodes: usize,
+    /// Packets collected by their recipients since the node started.
+    pub delivered: u64,
+}
+
+/// A connected peer.
+#[derive(Clone, Copy, Default)]
+struct Seen {
+    /// It connects from this same computer.
+    same_computer: bool,
+    is_node: bool,
+}
+
+#[derive(Default)]
+struct Live {
+    peers: HashMap<PeerId, Seen>,
+    delivered: u64,
 }
 
 /// A node running in the background on the current Tokio runtime.
@@ -65,6 +120,8 @@ pub struct Node {
     peer_id: PeerId,
     addresses: Vec<Multiaddr>,
     mailbox: Arc<Mailbox>,
+    live: Arc<Mutex<Live>>,
+    discoverable: bool,
     stop: Option<oneshot::Sender<()>>,
     task: Option<JoinHandle<()>>,
 }
@@ -93,12 +150,46 @@ impl Node {
             }
         }
         net::bootstrap(&mut swarm, &cfg.bootstrap);
+
+        let port = addresses.iter().find_map(|a| {
+            a.iter().find_map(|p| match p {
+                Protocol::Udp(p) => Some(p),
+                _ => None,
+            })
+        });
+        let (found_tx, mut found) = mpsc::channel::<Vec<Multiaddr>>(1);
+        // Ends with the node: dropping the set stops its tasks.
+        let mut lan_tasks = tokio::task::JoinSet::new();
+        let mut discoverable = false;
+        if let (Some(lan_port), Some(port)) = (cfg.lan, port) {
+            match lan::Responder::bind(lan_port).await {
+                Ok(r) => {
+                    discoverable = true;
+                    lan_tasks.spawn(r.run(port, peer_id));
+                }
+                // Another node on this computer answers there.
+                Err(e) => tracing::warn!(%e, lan_port, "devices will not find this node"),
+            }
+            lan_tasks.spawn(async move {
+                loop {
+                    let nodes = lan::find(lan_port, lan::FIND_WAIT).await;
+                    if found_tx.send(nodes).await.is_err() {
+                        break;
+                    }
+                    tokio::time::sleep(LAN_EVERY).await;
+                }
+            });
+        }
         tracing::info!(%peer_id, ?addresses, "mailbox node listening");
 
         let (stop, mut stopped) = oneshot::channel();
         let mb = mailbox.clone();
+        let live = Arc::new(Mutex::new(Live::default()));
+        let seen = live.clone();
         let sweep_every = cfg.sweep_every;
         let task = tokio::spawn(async move {
+            let _lan_tasks = lan_tasks;
+            let live = || seen.lock().unwrap_or_else(PoisonError::into_inner);
             let mut sweep = tokio::time::interval(sweep_every);
             loop {
                 tokio::select! {
@@ -108,6 +199,15 @@ impl Node {
                         Ok(n) => tracing::info!(packets = n, "expired packets deleted"),
                         Err(e) => tracing::error!(%e, "sweep failed"),
                     },
+                    Some(nodes) = found.recv() => {
+                        let new: Vec<Multiaddr> = nodes
+                            .into_iter()
+                            .filter(|a| net::split_peer(a).is_some_and(|(p, _)| {
+                                p != peer_id && !swarm.is_connected(&p)
+                            }))
+                            .collect();
+                        net::bootstrap(&mut swarm, &new);
+                    }
                     ev = swarm.select_next_some() => match ev {
                         SwarmEvent::Behaviour(BehaviourEvent::Mailbox(
                             request_response::Event::Message {
@@ -116,15 +216,33 @@ impl Node {
                                 ..
                             },
                         )) => {
+                            let collected = matches!(request, Request::Collected { .. });
                             let response = mb.handle(request);
+                            if collected && response == Response::Ok {
+                                live().delivered += 1;
+                            }
                             tracing::debug!(%peer, ?response, "request handled");
                             let _ = swarm.behaviour_mut().mailbox.send_response(channel, response);
                         }
                         SwarmEvent::Behaviour(BehaviourEvent::Identify(
                             identify::Event::Received { peer_id, info, .. },
-                        )) => net::learn(&mut swarm, peer_id, &info),
-                        SwarmEvent::ConnectionEstablished { peer_id, .. } => {
+                        )) => {
+                            let same_computer = {
+                                let mut live = live();
+                                let seen = live.peers.entry(peer_id).or_default();
+                                seen.is_node = net::is_node(&info);
+                                seen.same_computer
+                            };
+                            net::learn(&mut swarm, peer_id, &info, same_computer);
+                        }
+                        SwarmEvent::ConnectionEstablished { peer_id, endpoint, .. } => {
                             tracing::debug!(%peer_id, "connected");
+                            live().peers.entry(peer_id).or_default().same_computer =
+                                net::is_loopback(endpoint.get_remote_address());
+                        }
+                        SwarmEvent::ConnectionClosed { peer_id, num_established: 0, .. } => {
+                            tracing::debug!(%peer_id, "disconnected");
+                            live().peers.remove(&peer_id);
                         }
                         _ => {}
                     },
@@ -135,6 +253,8 @@ impl Node {
             peer_id,
             addresses,
             mailbox,
+            live,
+            discoverable,
             stop: Some(stop),
             task: Some(task),
         })
@@ -153,6 +273,27 @@ impl Node {
     /// The node's mailbox (for metrics and tests).
     pub fn mailbox(&self) -> &Arc<Mailbox> {
         &self.mailbox
+    }
+
+    /// Whether devices on the local network can find this node ([`NodeConfig::lan`]).
+    pub fn discoverable(&self) -> bool {
+        self.discoverable
+    }
+
+    /// What the node is doing now.
+    pub fn activity(&self) -> Activity {
+        let live = self.live.lock().unwrap_or_else(PoisonError::into_inner);
+        let nodes = live.peers.values().filter(|p| p.is_node).count();
+        let devices = live
+            .peers
+            .values()
+            .filter(|p| !p.is_node && !p.same_computer)
+            .count();
+        Activity {
+            devices,
+            nodes,
+            delivered: live.delivered,
+        }
     }
 
     /// Stops the node and closes its connections. Stored data stays on disk.
