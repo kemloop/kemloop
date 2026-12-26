@@ -55,6 +55,7 @@
 ## Project
 
 * [Roadmap](project/roadmap.md)
+* [Help test Kemloop](project/help-test.md)
 * [Payments and network economy](project/payments.md)
 * [Contribute](project/contribute.md)
 * [Development setup](project/development-setup.md)

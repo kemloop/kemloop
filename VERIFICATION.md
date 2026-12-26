@@ -1,6 +1,8 @@
 # Verifying Kemloop releases
 
-No releases have been published yet. This file will list, for every release:
+Only test versions of the app have been published. The SHA-256 of each file and the Android certificate are in its [release](https://github.com/kemloop/kemloop/releases), and [Verify a download](gitbook/security/verify-downloads.md) explains how to check them. They are not signed with the release keys below.
+
+For the first stable release and every later one, this file will list:
 
 | Version | Artifact | SHA-256 | Signatures (3 of 5 required) | On-chain attestation |
 |---|---|---|---|---|
