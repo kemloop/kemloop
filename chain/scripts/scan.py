@@ -63,8 +63,8 @@ def messages(tx):
     """Yields (type URL, encoded message) of an encoded transaction."""
     for number, body in fields(tx):
         if number == 1:
-            for number, message in fields(body):
-                if number == 1:
+            for part, message in fields(body):
+                if part == 1:
                     parts = dict(fields(message))
                     yield parts[1].decode(), parts.get(2, b"")
 
