@@ -2,6 +2,22 @@
 
 A dated summary of where the project stands: what is done, how it was checked, and what comes next. It complements the [changelog](../CHANGELOG.md) (what changed), the [decision log](decision-log.md) and [ADRs](adr/README.md) (why), and the [milestones](milestones.md) (the plan). Newest report first.
 
+## 2026-12-26: entering the global network without a Wi-Fi
+
+The code for one open network that the app enters by itself is written ([ADR 0016](adr/0016-open-network.md), accepted, for app v0.7.0).
+
+| Check | Result |
+|---|---|
+| Two new accounts that share no Wi-Fi and no node in their link chat through a stranger's node (`app/rust/tests/outside.rs`, local bridge) | Passed |
+| A new device finds 1 and then 3 nodes knowing none; one leaves, and the next device still enters (`crates/mailbox-node/tests/entry.rs`) | Passed |
+| Neither end of a connection outside the own network learns the IP address of the other (the gate of step 1 of [PRP-0003](proposals/PRP-0003-metadata-privacy.md)), a node tells a stranger none, and a device refuses to connect directly to an address that a peer told | Passed |
+| App tests: nothing connects before the notice, earlier accounts read it first, the node tab has no switch | Passed |
+| The first one, through the real public bridges, from GitHub (`public-bridges.yml`) | Passed (2026-12-26, in a test network of its own) |
+
+**What is missing for a network that is always available:** nodes. Today there is one, on the project lead's laptop, and while it is off nobody can send or receive. Three or more in different homes, some always on, are the next step; then bridges of the project or of volunteers.
+
+Not checked yet: real phones, and how many people the public bridges carry before limiting the traffic.
+
 ## 2026-12-26: first real test on mobile data
 
 The project lead tried app v0.6.0 with a Windows laptop at home, its node on, and an Android phone on mobile data. After connecting the phone once to the home Wi-Fi with "Chat outside this Wi-Fi" on, **it worked on mobile data**.

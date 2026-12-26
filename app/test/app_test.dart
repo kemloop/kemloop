@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kemloop/app.dart';
+import 'package:kemloop/core.dart';
 import 'package:kemloop/settings.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -17,7 +18,7 @@ Future<FakeCore> start(
   await tester.pumpWidget(
     KemloopApp(
       core: core,
-      settings: settings ?? AppSettings(MemoryPreferenceStore()),
+      settings: settings ?? (AppSettings(MemoryPreferenceStore())..global = true),
       locale: locale,
       syncInterval: null,
     ),
@@ -30,6 +31,8 @@ void main() {
   testWidgets('first start creates the account and shows the chats', (tester) async {
     await start(tester);
     expect(find.text('Welcome to Kemloop'), findsOneWidget);
+    expect(find.textContaining('sees your internet address (IP)'), findsOneWidget);
+    await tester.ensureVisible(find.text('Create my account'));
     await tester.tap(find.text('Create my account'));
     await tester.pumpAndSettle();
     expect(find.text('No contacts yet'), findsOneWidget);
@@ -108,7 +111,11 @@ void main() {
     expect(find.byKey(const Key('my-qr')), findsOneWidget);
     expect(qr, isNotNull);
     expect(find.text('Share link'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text(FakeCore.me.fingerprint), 100);
+    await tester.scrollUntilVisible(
+      find.text(FakeCore.me.fingerprint),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
   });
 
   testWidgets('the text size setting enlarges text and is remembered', (tester) async {
@@ -137,7 +144,7 @@ void main() {
   AppSettings online() {
     final store = MemoryPreferenceStore()
       ..values['network_nodes'] = '/ip4/127.0.0.1/udp/4100/quic-v1'
-      ..values['outside'] = 'false';
+      ..values['global_network'] = 'false';
     return AppSettings(store);
   }
 
@@ -153,14 +160,14 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('without a node on the Wi-Fi the chat list says so', (tester) async {
+  testWidgets('when no node answers the chat list says so', (tester) async {
     await start(tester, withAccount: true);
-    expect(find.text('No node found on this Wi-Fi.'), findsOneWidget);
+    expect(find.text('No node of the network is answering. Kemloop keeps trying.'), findsOneWidget);
   });
 
   testWidgets('sending a message to a contact', (tester) async {
     await start(tester, withAccount: true, settings: online());
-    expect(find.textContaining('No node found'), findsNothing);
+    expect(find.textContaining('No node of the network'), findsNothing);
     await addBob(tester);
     expect(find.text('No messages yet'), findsOneWidget);
     await tester.tap(find.widgetWithText(ListTile, 'Bob'));
@@ -206,11 +213,11 @@ void main() {
 
   testWidgets('network nodes are set in Settings and used to connect', (tester) async {
     final core = FakeCore(withAccount: true);
-    final store = MemoryPreferenceStore();
+    final store = MemoryPreferenceStore()..values['global_network'] = 'true';
     await start(tester, core: core, settings: AppSettings(store));
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
-    expect(find.text('No node found on this Wi-Fi.'), findsOneWidget);
+    expect(find.text('No node of the network is answering. Kemloop keeps trying.'), findsOneWidget);
     await tester.tap(find.byKey(const Key('network')));
     await tester.pumpAndSettle();
     await tester.enterText(
@@ -228,12 +235,12 @@ void main() {
     final core = FakeCore(withAccount: true)
       ..canRunNode = true
       ..devices = 1;
-    final store = MemoryPreferenceStore();
+    final store = MemoryPreferenceStore()..values['global_network'] = 'true';
     await start(tester, core: core, settings: AppSettings(store));
-    expect(find.text('Turn on your node to start chatting'), findsOneWidget);
+    expect(find.text('Turn on your node to strengthen the network'), findsOneWidget);
     await tester.tap(find.byKey(const Key('node-offer')));
     await tester.pumpAndSettle();
-    expect(find.text('Turn on your node to start chatting'), findsNothing);
+    expect(find.text('Turn on your node to strengthen the network'), findsNothing);
     expect(core.connectedTo, ['own']);
     expect(store.values['node_on'], 'true');
 
@@ -260,7 +267,9 @@ void main() {
 
   testWidgets('a node that was on starts with the app and asks nothing', (tester) async {
     final core = FakeCore(withAccount: true)..canRunNode = true;
-    final store = MemoryPreferenceStore()..values['node_on'] = 'true';
+    final store = MemoryPreferenceStore()
+      ..values['node_on'] = 'true'
+      ..values['global_network'] = 'true';
     await start(tester, core: core, settings: AppSettings(store));
     expect(core.nodeRunning, isTrue);
     expect(core.connectedTo, ['own']);
@@ -301,7 +310,9 @@ void main() {
     final core = FakeCore(withAccount: true)
       ..canRunNode = true
       ..failNode = true;
-    final store = MemoryPreferenceStore()..values['node_on'] = 'true';
+    final store = MemoryPreferenceStore()
+      ..values['node_on'] = 'true'
+      ..values['global_network'] = 'true';
     await start(tester, core: core, settings: AppSettings(store));
     expect(core.nodeRunning, isFalse);
     await tester.pump(const Duration(seconds: 3));
@@ -327,51 +338,73 @@ void main() {
     expect(core.connectedTo, ['laptop']);
   });
 
-  testWidgets('a computer asks once about chatting outside the Wi-Fi', (tester) async {
-    final core = FakeCore(withAccount: true)..canRunNode = true;
+  testWidgets('a new account goes straight to the global network', (tester) async {
+    final core = FakeCore()..outsideNodes.addAll(['far', 'farther']);
     final store = MemoryPreferenceStore();
     await start(tester, core: core, settings: AppSettings(store));
-    expect(find.byKey(const Key('outside-allow')), findsNothing, reason: 'the node comes first');
-    await tester.tap(find.byKey(const Key('node-offer')));
+    expect(core.connectedTo, isNull, reason: 'nothing before the notice is read');
+    await tester.ensureVisible(find.text('Create my account'));
+    await tester.tap(find.text('Create my account'));
     await tester.pumpAndSettle();
-    expect(core.nodeOutside, isFalse, reason: 'nothing shows the IP address before the answer');
-    expect(find.textContaining('Your internet address (IP) will be visible'), findsOneWidget);
-
-    await tester.tap(find.byTooltip('My code'));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('code-local')), findsOneWidget);
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const Key('outside-allow')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('outside-allow')), findsNothing);
-    expect(store.values['outside'], 'true');
-    expect(core.nodeRunning && core.nodeOutside && core.connectedOutside, isTrue);
-    await tester.tap(find.byTooltip('My code'));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('code-local')), findsNothing);
+    expect(store.values['global_network'], 'true');
+    expect(core.connectedTo, ['far', 'farther']);
+    expect(find.byKey(const Key('global-connect')), findsNothing);
   });
 
-  testWidgets('a phone reaches the node of a contact in another home', (tester) async {
-    final core = FakeCore(withAccount: true);
-    final settings = AppSettings(MemoryPreferenceStore())..outside = true;
-    await start(tester, core: core, settings: settings);
-    expect(find.text('No node found on this Wi-Fi.'), findsOneWidget);
-    await addBob(tester, 'https://kemloop.com/add#${FakeCore.bob}&n=far');
-    expect(core.connectedTo, ['far']);
-    expect(find.text('No node found on this Wi-Fi.'), findsNothing);
+  testWidgets('an account from an earlier version reads the notice first', (tester) async {
+    final core = FakeCore(withAccount: true)
+      ..canRunNode = true
+      ..outsideNodes.add('far');
+    // Saying yes to the earlier, smaller step is not enough.
+    final store = MemoryPreferenceStore()
+      ..values['outside'] = 'true'
+      ..values['node_on'] = 'true';
+    await start(tester, core: core, settings: AppSettings(store));
+    expect(core.connectedOutside || core.nodeOutside, isFalse);
+    expect(find.textContaining('sees your internet address (IP)'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('global-connect')));
+    await tester.tap(find.byKey(const Key('global-connect')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('global-connect')), findsNothing);
+    expect(core.connectedOutside && core.nodeOutside, isTrue);
+    expect(core.connectedTo, contains('far'));
   });
 
-  testWidgets('without permission nothing goes outside the Wi-Fi', (tester) async {
+  testWidgets('refusing keeps everything on the own network', (tester) async {
     final core = FakeCore(withAccount: true)..found = ['laptop'];
     final store = MemoryPreferenceStore();
     await start(tester, core: core, settings: AppSettings(store));
-    await tester.tap(find.byKey(const Key('outside-not-now')));
+    await tester.ensureVisible(find.byKey(const Key('global-not-now')));
+    await tester.tap(find.byKey(const Key('global-not-now')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('outside-allow')), findsNothing);
-    expect(store.values['outside'], 'false');
+    expect(find.byKey(const Key('global-connect')), findsNothing);
+    expect(store.values['global_network'], 'false');
     expect(core.connectedOutside, isFalse);
+    await tester.tap(find.byTooltip('My code'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('code-local')), findsOneWidget);
+
+    // Who refused the earlier step is not asked again.
+    final before = MemoryPreferenceStore()..values['outside'] = 'false';
+    expect(AppSettings(before).global, isFalse);
+  });
+
+  testWidgets('the network tab counts the nodes and offers no Wi-Fi switch', (tester) async {
+    final core = FakeCore(withAccount: true)..outsideNodes.add('far');
+    await start(tester, core: core);
+    await tester.tap(find.text('Network'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 node on now'), findsOneWidget);
+    expect(find.textContaining('With only one node'), findsOneWidget);
+    expect(find.byType(Switch), findsNothing);
+    core.others = const [NetworkNode(name: 'A'), NetworkNode(name: 'B')];
+    await tester.tap(find.text('Chats'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Network'));
+    await tester.pumpAndSettle();
+    expect(find.text('3 nodes on now'), findsOneWidget);
+    expect(find.text('Other nodes'), findsOneWidget);
+    expect(find.textContaining('With only one node'), findsNothing);
   });
 
   testWidgets('the appearance follows the device until one is chosen', (tester) async {

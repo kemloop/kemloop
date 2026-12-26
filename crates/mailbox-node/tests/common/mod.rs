@@ -62,5 +62,10 @@ pub async fn bridges() -> (Bridges, Server) {
         }
     });
     let relays = vec![format!("http://{}", relay.http_addr().unwrap())];
-    (Bridges { relays, directory }, relay)
+    let bridges = Bridges {
+        relays,
+        directory,
+        network: None,
+    };
+    (bridges, relay)
 }

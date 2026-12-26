@@ -7,8 +7,8 @@ import '../messenger.dart';
 import '../settings.dart';
 import '../theme.dart';
 import '../update.dart';
+import 'global.dart';
 import 'my_code.dart';
-import 'outside.dart';
 import 'update_card.dart';
 
 /// Settings: my code, text size, network, and what this app is.
@@ -148,7 +148,7 @@ class SettingsScreen extends StatelessWidget {
               }),
               onTap: () => _editNodes(context),
             ),
-            OutsideSwitch(settings: settings),
+            GlobalSwitch(settings: settings),
             const Divider(),
             if (updates.available) ...[
               UpdateSettings(updates: updates, settings: settings),

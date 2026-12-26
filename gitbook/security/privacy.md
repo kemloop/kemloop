@@ -26,7 +26,7 @@ This page describes how the software works. It is not a legal privacy policy.
 | Receipts: sender address, recipient address, time and size | The nodes that hold the packet or the inbox | 72 hours at most |
 | Your one-time **public** keys | Anyone who wants to write to you | Used, or up to 60 days |
 
-Nodes also see the IP address of each device that connects, as any internet server does.
+A node on your own Wi-Fi also sees the IP address of your device there. From version 0.7.0, other nodes do not see your IP address.
 
 {% hint style="warning" %}
 **Metadata is visible to nodes.** They cannot read messages, but the nodes involved can learn that one address wrote to another and when. An address is not a name, but it stays the same over time.
@@ -34,9 +34,13 @@ Nodes also see the IP address of each device that connects, as any internet serv
 
 Anyone on the same Wi-Fi can find out that a computer runs a Kemloop node: devices look for nodes with a short question on the local network, and nodes answer it.
 
-## Chatting outside your Wi-Fi
+## In the global network
 
-The app asks before it does this. If you accept, your IP address is visible to your contacts, to other nodes and to a public bridge run by n0.computer. The bridge also sees when and how much data passes, but not its content or your Kemloop address. Your node publishes which bridge it uses, so whoever has your contact link can find out when it is on. You can turn it off in **Settings › Chat outside this Wi-Fi**.
+From version 0.7.0 the app enters the global network by itself; it says so above **Create my account**. Outside your own network, all connections pass through a public bridge run by n0.computer, which sees your IP address and when and how much data passes, but not its content or your Kemloop address. Neither nodes nor contacts see your IP address.
+
+If you turn on a node, it is listed for anyone to use, by its own identifier and without your IP address. It publishes which bridge it uses, which hints at your region of the world, and others can tell when it is on.
+
+You can turn this off in **Settings › Global network**.
 
 ## On the chain
 
@@ -52,10 +56,10 @@ The app keeps a list of its last 500 events, such as "You sent a message" or "A 
 
 ## Links and codes
 
-A contact link has your address after the `#` sign and, if you chat outside your Wi-Fi, the identifiers of up to two nodes. It never has an IP address. Browsers do not send that part to the website's server when they open the link.
+A contact link has your address after the `#` sign and, in the global network, the identifiers of up to two nodes. It never has an IP address. Browsers do not send that part to the website's server when they open the link.
 
 ## How to share less
 
 * Give your code only to people you want to hear from.
-* Use [your own node](../run-a-node/turn-on-my-node.md) for a closed group.
+* Turn off **Global network** and use [your own node](../run-a-node/turn-on-my-node.md) for a closed group on one Wi-Fi.
 * Do not post your address together with your real name.

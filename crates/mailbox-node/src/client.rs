@@ -20,6 +20,8 @@ use sha3::{Digest, Sha3_256};
 use tokio::sync::{mpsc, oneshot};
 use tokio::time::Instant;
 
+use crate::entry::Entries;
+use crate::mailbox::system_clock;
 use crate::net::{self, BehaviourEvent, Role};
 use crate::outside::{self, Bridges};
 use crate::protocol::{Request, Response};
@@ -60,6 +62,12 @@ const TRY_EVERY: Duration = Duration::from_secs(2);
 const REST: Duration = Duration::from_secs(300);
 /// After the first node answers, how long [`Client::connect`] waits for others.
 const MORE_NODES: Duration = Duration::from_millis(2500);
+
+/// How often it looks again for entries to the open network until a node answers.
+const LOOK_EVERY: Duration = Duration::from_secs(4);
+
+/// How many points of the network [`Client::survey`] asks about.
+const SURVEY_POINTS: usize = 4;
 
 /// The key a fragment is placed near: `SHA3-256(packet_id ‖ index u16)` (spec/05 §2).
 pub fn placement_key(packet_id: &Digest32, index: u16) -> Vec<u8> {
@@ -120,6 +128,15 @@ pub fn params_for(nodes: usize) -> FragmentParams {
     }
 }
 
+/// A node of the network, as [`Client::survey`] sees it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SeenNode {
+    /// Its peer id.
+    pub peer: PeerId,
+    /// This client is connected to it now.
+    pub connected: bool,
+}
+
 /// Where the fragments of a packet were stored.
 #[derive(Clone, Debug, Default)]
 pub struct Placement {
@@ -139,7 +156,7 @@ enum Cmd {
     Request(PeerId, Request, oneshot::Sender<Result<Response, String>>),
     Peers(oneshot::Sender<Vec<PeerId>>),
     Outside(oneshot::Sender<Vec<PeerId>>),
-    Connected(oneshot::Sender<usize>),
+    Connected(oneshot::Sender<Vec<PeerId>>),
 }
 
 /// A connection to the mailbox network. Cheap to clone.
@@ -156,7 +173,9 @@ impl Client {
     }
 
     /// Like [`Client::connect`], also reaching nodes outside the local network
-    /// through `bridges`; their addresses are [`outside::address`].
+    /// through `bridges`; their addresses are [`outside::address`]. If the
+    /// bridges name an open network, `bootstrap` may be empty: the client finds
+    /// its nodes by itself ([`crate::entry`]).
     pub async fn connect_outside(
         bootstrap: &[Multiaddr],
         bridges: &Bridges,
@@ -181,9 +200,30 @@ impl Client {
             ),
             None => None,
         };
-        let mut swarm = net::build_swarm(keypair, Role::Client, endpoint);
-        if net::bootstrap(&mut swarm, bootstrap) == 0 {
+        let entries = match (&endpoint, bridges) {
+            (Some(e), Some(b)) => Entries::new(e, b),
+            _ => None,
+        };
+        let direct = net::Direct::default();
+        let mut swarm = net::build_swarm(keypair, Role::Client, endpoint, &direct);
+        if net::bootstrap(&mut swarm, &direct, bootstrap) == 0 && entries.is_none() {
             return Err(ClientError::NoNodes);
+        }
+        // Looks for entries to the open network while it already connects to the
+        // nodes it knows. Without entries the receiver ends at once.
+        let (entry_tx, mut entry_rx) = mpsc::channel::<Vec<Multiaddr>>(1);
+        if let Some(entries) = entries {
+            tokio::spawn(async move {
+                let start = Instant::now();
+                while start.elapsed() < FIRST_TRIES {
+                    let nodes = entries.find(system_clock()()).await;
+                    let nodes = nodes.into_iter().map(outside::address).collect();
+                    if entry_tx.send(nodes).await.is_err() {
+                        break;
+                    }
+                    tokio::time::sleep(LOOK_EVERY).await;
+                }
+            });
         }
         let first = bootstrap.to_vec();
         let (tx, mut rx) = mpsc::channel::<Cmd>(64);
@@ -200,6 +240,7 @@ impl Client {
             let mut connected: HashSet<PeerId> = HashSet::new();
             let mut resting: VecDeque<(Instant, PeerId)> = VecDeque::new();
             let mut wait: Option<Instant> = None;
+            let mut entering = true;
             let start = Instant::now();
             let mut tried = start;
             let mut tick = tokio::time::interval(Duration::from_millis(500));
@@ -214,12 +255,27 @@ impl Client {
                         // tell the directory which bridge it uses.
                         if connected.is_empty() && start.elapsed() < FIRST_TRIES && tried.elapsed() > TRY_EVERY {
                             tried = Instant::now();
-                            net::bootstrap(&mut swarm, &first);
+                            net::bootstrap(&mut swarm, &direct, &first);
                         }
                         if wait.is_some_and(|w| w.elapsed() > MORE_NODES) {
                             if let Some(r) = ready.take() {
                                 let _ = r.send(());
                             }
+                        }
+                    }
+                    // Once connected, the nodes themselves tell of the others.
+                    Some(nodes) = entry_rx.recv(), if entering => {
+                        entering = connected.is_empty();
+                        let new: Vec<Multiaddr> = nodes
+                            .into_iter()
+                            .filter(|a| {
+                                outside::peer_of(a).is_some_and(|p| !swarm.is_connected(&p))
+                            })
+                            .collect();
+                        net::bootstrap(&mut swarm, &direct, &new);
+                        if new.is_empty() && swarm.network_info().num_peers() == 0 {
+                            // Nothing to wait for, unless a known node is slow.
+                            wait.get_or_insert_with(Instant::now);
                         }
                     }
                     cmd = rx.recv() => match cmd {
@@ -244,7 +300,7 @@ impl Client {
                             let _ = reply.send(peers);
                         }
                         Some(Cmd::Connected(reply)) => {
-                            let _ = reply.send(connected.len());
+                            let _ = reply.send(connected.iter().copied().collect());
                         }
                         Some(Cmd::Outside(reply)) => {
                             let mut peers = Vec::new();
@@ -364,7 +420,24 @@ impl Client {
 
     /// How many nodes this client is connected to now.
     pub async fn connected_nodes(&self) -> Result<usize, ClientError> {
-        self.call(Cmd::Connected).await
+        Ok(self.call(Cmd::Connected).await?.len())
+    }
+
+    /// The nodes that answer now, by asking for those near a few random points
+    /// of the network. A small network is seen whole; of a large one, a sample.
+    pub async fn survey(&self) -> Result<Vec<SeenNode>, ClientError> {
+        let asks = (0..SURVEY_POINTS).map(|_| self.closest(PeerId::random().to_bytes()));
+        let mut peers: BTreeSet<PeerId> = BTreeSet::new();
+        for found in futures::future::join_all(asks).await {
+            peers.extend(found?);
+        }
+        let connected: HashSet<PeerId> = self.call(Cmd::Connected).await?.into_iter().collect();
+        peers.extend(&connected);
+        let seen = |peer| SeenNode {
+            peer,
+            connected: connected.contains(&peer),
+        };
+        Ok(peers.into_iter().map(seen).collect())
     }
 
     /// Those of [`Client::nodes`] that can be reached from outside their local network.

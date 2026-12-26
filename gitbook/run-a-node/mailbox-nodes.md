@@ -21,7 +21,7 @@ A mailbox node is a computer that holds encrypted pieces of messages and files u
 | Encrypted pieces and their size | The content of messages and files |
 | Which address a packet is for, and when | Names, phone numbers or emails |
 | The address that signed the packet's receipt as sender | Whether the packet is a message, a file or a group update |
-| The IP addresses that connect to the node | The secret keys of any account |
+| The IP addresses of the devices on the same local network | The secret keys of any account |
 
 More in [Privacy: what is stored where](../security/privacy.md).
 

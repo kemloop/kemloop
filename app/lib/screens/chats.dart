@@ -12,8 +12,8 @@ import '../theme.dart';
 import '../update.dart';
 import 'add_contact.dart';
 import 'chat.dart';
+import 'global.dart';
 import 'my_code.dart';
-import 'outside.dart';
 import 'update_card.dart';
 
 /// One row of the list: a contact, a chat, or both.
@@ -193,21 +193,16 @@ class ChatsScreenState extends State<ChatsScreen> {
               child: Column(
                 children: [
                   UpdateCard(updates: widget.updates),
-                  NetworkBanner(
-                    messenger: widget.messenger,
-                    node: widget.node,
-                    onOpenNode: widget.onOpenNode,
-                  ),
                   ListenableBuilder(
-                    listenable: Listenable.merge([widget.messenger.settings, widget.node]),
-                    builder: (context, _) {
-                      // One question at a time: the node of a computer comes first.
-                      final node = !widget.node.available || widget.node.state == NodeState.on;
-                      final ask = node && widget.messenger.settings.outside == null;
-                      return ask
-                          ? OutsideCard(settings: widget.messenger.settings)
-                          : const SizedBox.shrink();
-                    },
+                    listenable: widget.messenger.settings,
+                    // One question at a time.
+                    builder: (context, _) => widget.messenger.settings.global == null
+                        ? GlobalCard(settings: widget.messenger.settings)
+                        : NetworkBanner(
+                            messenger: widget.messenger,
+                            node: widget.node,
+                            onOpenNode: widget.onOpenNode,
+                          ),
                   ),
                 ],
               ),
