@@ -37,7 +37,7 @@ p { margin: 0; }
 .bar img { display: block; }
 .langs { white-space: nowrap; }
 .langs button {
-  min-height: 48px; padding: 0 .4rem; border: 0; background: none;
+  min-width: 48px; min-height: 48px; padding: 0; border: 0; background: none;
   color: var(--muted); font: inherit; font-weight: 600; cursor: pointer;
 }
 .langs [aria-pressed="true"] { color: var(--accent-text); }
@@ -82,24 +82,23 @@ h1 em { color: var(--accent-text); font-style: normal; }
 .done { --icon: url('icons/check.svg'); }
 .done::before { background: var(--success); }
 .done:empty { display: none; }
-.help { display: grid; gap: .5rem; }
-.help details { border: 1px solid var(--border); border-radius: 12px; background: var(--background); }
-.help summary { padding: .7rem 1rem; }
-.help details p, .qr { margin: 0; padding: 0 1rem .85rem; font-size: .9375rem; }
 summary { display: flex; justify-content: space-between; align-items: center; gap: .75rem; min-height: 48px; color: var(--text); font-weight: 600; cursor: pointer; }
 summary::-webkit-details-marker { display: none; }
 summary::after { content: ''; flex: none; width: .5rem; height: .5rem; margin-right: .25rem; border: solid var(--muted); border-width: 0 2px 2px 0; transform: translateY(-25%) rotate(45deg); }
 [open] > summary::after { transform: translateY(25%) rotate(225deg); }
-.qr { display: flex; align-items: center; gap: 1rem; }
+.qr { display: flex; align-items: center; gap: 1rem; margin: 2rem 0 0; color: var(--muted); font-size: .875rem; }
+.qr figcaption { max-width: 12rem; }
 .qr img { border-radius: 8px; }
+.card > .stores { margin-top: -1rem; }
 dl { margin: 0; }
 dt { font-weight: 600; }
 dd { margin: 0 0 .75rem; }
 code { font: .875rem/1.5 'IBM Plex Mono', monospace; overflow-wrap: anywhere; }
 footer { padding: 1rem 0 1.5rem; color: var(--muted); font-size: .875rem; }
 footer code { color: var(--soft); }
+.help { display: grid; grid-template-columns: repeat(3, 1fr); align-items: start; gap: 0 2rem; margin-bottom: .5rem; border-top: 1px solid var(--border); }
 footer details p { margin-bottom: .75rem; }
-footer summary { justify-content: flex-start; color: var(--muted); }
+footer summary { color: var(--muted); }
 footer a { display: inline-block; margin-right: 1.25rem; padding: .85rem 0; }
 :focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
 @media (max-width: 58rem) {
@@ -109,7 +108,10 @@ footer a { display: inline-block; margin-right: 1.25rem; padding: .85rem 0; }
   .card { padding: 1rem; }
 }
 /* The QR code is for people reading on a computer. */
-@media (max-width: 52rem) { .phone { display: none; } }
+@media (max-width: 52rem) {
+  .qr { display: none; }
+  .help { grid-template-columns: 1fr; }
+}
 @media (max-width: 22rem) {
   .bar img { width: 104px; height: auto; }
   .data { font-size: .75rem; letter-spacing: -.03em; }
