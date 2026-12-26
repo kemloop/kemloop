@@ -36,7 +36,11 @@ From version 0.6.0, Kemloop can also work outside your Wi-Fi. No router settings
 2. In at least one of the homes, a Windows computer has [its node on](../run-a-node/turn-on-my-node.md).
 3. The person in the home with the node sends their link from **My code**, and the other one [adds it](contacts.md).
 
-Your own phone also reaches your node when you are away from home.
+### Use your own node away from home
+
+Your phone can also reach your node over mobile data or another Wi-Fi. Turn on **Chat outside this Wi-Fi** on both the computer and the phone, and connect the phone once to your home Wi-Fi while the node is on, so that it learns which node is yours. The computer must stay awake, with Kemloop open.
+
+Install version 0.6.1 or later on both. It finds the node more reliably on slow mobile networks.
 
 {% hint style="warning" %}
 **Your IP address becomes visible** to your contacts, to other Kemloop nodes and to the public bridge that connects the homes. An IP address shows your internet provider and your approximate area. None of them but your contact can read your messages.
