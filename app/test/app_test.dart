@@ -293,6 +293,8 @@ void main() {
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
     expect(find.text('No node of the network is answering. Kemloop keeps trying.'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('network')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('network')));
     await tester.pumpAndSettle();
     await tester.enterText(

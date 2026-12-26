@@ -152,7 +152,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatsEmptyBody.
   ///
   /// In en, this message translates to:
-  /// **'Add someone with their Kemloop link or code, and share yours so they can add you.'**
+  /// **'Invite someone to chat with you, or add them with their Kemloop link or code.'**
   String get chatsEmptyBody;
 
   /// No description provided for @addContact.
@@ -268,6 +268,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add me on Kemloop: {link}'**
   String shareText(String link);
+
+  /// No description provided for @invite.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite'**
+  String get invite;
+
+  /// No description provided for @inviteFriends.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite friends'**
+  String get inviteFriends;
+
+  /// No description provided for @inviteHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'They get a link to download the app and add you'**
+  String get inviteHelp;
+
+  /// No description provided for @inviteText.
+  ///
+  /// In en, this message translates to:
+  /// **'Let\'s chat on Kemloop, a private chat that needs no phone number. Download the app and add me: {link}'**
+  String inviteText(String link);
+
+  /// No description provided for @inviteCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Invitation copied. You can also paste it in any chat.'**
+  String get inviteCopied;
 
   /// No description provided for @securityCode.
   ///

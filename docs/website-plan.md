@@ -13,7 +13,7 @@ The path of a new user: **download → install → create the account in the app
 - **`/` ([`index.html`](../site/index.html))** has the downloads.
 - **`/how` ([`how.html`](../site/how.html))** explains the whole system with one diagram for people without technical knowledge: what works today (app, bridge, nodes) apart from what is planned (chain, payments, mini node). Move a part to "Works today" only when people can use it. The front page links to it from the foot.
 - **`/scan` ([`scan.html`](../site/scan.html))** is the network explorer ([ADR 0015](adr/0015-network-explorer.md)): the chain, from `scan-data.json`, and the downloads and bug reports of the app, from GitHub. Without that file it says that the chain is not public. To see it with data, start a local chain (`KEEP=1 SKIP_DEMO=1 chain/scripts/localnet.sh`), run `chain/scripts/scan.py site/scan-data.json --every 10`, serve the site as below and open `/scan.html`. The file is in `.gitignore`: never publish the one of a local test.
-- **`/add` ([`add.html`](../site/add.html))** receives contact links (`https://kemloop.com/add#kem1…`) when the app does not open them, and helps copy the link into the app. The address goes after the `#`, so browsers never send it to the server.
+- **`/add` ([`add.html`](../site/add.html))** receives contact links (`https://kemloop.com/add#kem1…`), which the app's invitations carry, when the app does not open them. It has the downloads, for who does not have the app yet, and helps copy the link into the app. The address goes after the `#`, so browsers never send it to the server.
 - **`/pay` ([`pay.html`](../site/pay.html))** does the same for the address of a test-coin wallet (`https://kemloop.com/pay#kem1…`, ADR 0017).
 - **[`.well-known/assetlinks.json`](../site/.well-known/assetlinks.json)** lets Android open contact links directly in the app. It lists the certificate that signs the app: add the new one there before the signing key changes, such as for Google Play.
 - **Texts** are in [`locales/`](../site/locales/), and the English ones also in the pages, so that they work without JavaScript. `python3 site/tools/check.py` checks that they match; CI runs it.
@@ -39,10 +39,9 @@ The website has no user accounts, wallet or chat.
 ## Domains, in GoDaddy
 
 - **kemloop.com:** `A` records for `@` to `185.199.108.153`, `185.199.109.153`, `185.199.110.153` and `185.199.111.153` (GitHub Pages); `CNAME` `www` to `kemloop.github.io`. In use, with HTTPS.
-- **kemloo.com:** permanent forwarding (301) to `https://kemloop.com`, with and without `www`. Pending (#13).
+- **kemloo.com:** permanent forwarding (301) to `https://kemloop.com`, with and without `www`. In use since 2026-12-26.
 
 ## Missing
 
-- [ ] Forwarding of kemloo.com
 - [ ] Privacy policy and terms of use, which Google Play requires
 - [ ] A guide to verify a reproducible build, linked from the downloads (#45)
