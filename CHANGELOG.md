@@ -5,6 +5,7 @@ All notable changes to this repository are documented here. The format follows [
 ## [Unreleased]
 
 ### Added
+- **Recent activity** in the app's node tab, on computers and phones: when the node turns on or off, devices that connect and leave, encrypted messages that arrive and are delivered, messages this device sends and receives, and every failure. The full list can show only the problems, be copied to send it to someone who can help, and be deleted. It never holds message text, contacts, accounts or packet ids, and stays on the device (`activity.log`, last 500 events). New in `mailbox-node`: `NodeConfig::events` and `NodeEvent`; new in the bridge: `api::activity`.
 - PRP-0002 (mini node, accepted into the plan): phones that choose to help keep extra encrypted copies of vault files while charging on Wi-Fi, with rewards. The economic simulation gains `mini_node.py` and `results/mini-nodes.md`, an estimate of what a phone or a home computer could earn.
 - The public documentation describes app 0.4.0: downloads from kemloop.com, the node inside the Windows app (new page `gitbook/run-a-node/turn-on-my-node.md`), nodes found on the Wi-Fi without addresses, and light and dark mode.
 - App v0.4.0: the new look, in light and dark mode, and everything in v0.3.0. Test release.
@@ -86,6 +87,7 @@ All notable changes to this repository are documented here. The format follows [
 - CI: actions pinned to commit SHAs, `--locked` builds, Go job reads its version from `chain/go.mod`.
 
 ### Fixed
+- The first message of a new chat could be lost when it was sent in the same second as the chat's welcome: the two could be read in the wrong order, and the message was dropped. Frames that cannot be applied yet are now tried again after the others (spec/06, open points).
 - Networks where a node is off, as home computers often are: sending skips a node that does not answer and gives its fragments to the others, instead of failing; publishing keys no longer fails when only some directory nodes answer; and a sync that cannot publish new key packages still returns the messages it collected, which were lost before. Connecting no longer takes 10 seconds when the network has fewer than 3 nodes, and no longer reports success when only silent nodes are known.
 - The Android app now declares the `INTERNET` permission for every build. It was only in the debug and profile manifests, so a release build would have opened but never connected to a node.
 - Automatic delivery could miss an inbox entry created in the same second as the last one a device handled, or a little earlier by another sender's clock: devices now re-read 30 minutes before their saved position (`client_core::INBOX_LOOKBACK_SECS`), and nodes refuse to notify receipts older than 15 minutes (`Limits::max_notify_age_secs`). Found by the new chat test in CI (spec/05 §7.3).

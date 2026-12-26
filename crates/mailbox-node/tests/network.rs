@@ -9,7 +9,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use mailbox_node::client::{params_for, Client};
-use mailbox_node::{lan, Node, NodeConfig};
+use mailbox_node::{lan, Node, NodeConfig, NodeEvent};
 use packet::{fragment, Attestation, AttestationKind, Receipt};
 use pq_crypto::{envelope, IdentityKey, SecretKey};
 
@@ -238,7 +238,11 @@ async fn local_network_without_addresses() {
     drop(probe);
 
     let dirs = [tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap()];
-    let first = Node::start(wildcard_node(&dirs[0], port)).await.unwrap();
+    let events = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let sink = events.clone();
+    let mut cfg = wildcard_node(&dirs[0], port);
+    cfg.events = Some(Arc::new(move |e| sink.lock().unwrap().push(e)));
+    let first = Node::start(cfg).await.unwrap();
     assert!(first.discoverable());
     // Only one node of a computer can answer, but the other finds it.
     let second = Node::start(wildcard_node(&dirs[1], port)).await.unwrap();
@@ -251,6 +255,11 @@ async fn local_network_without_addresses() {
     assert_eq!(first.activity().devices, 0, "this computer does not count");
 
     second.stop().await;
+    assert_eq!(
+        events.lock().unwrap().first(),
+        Some(&NodeEvent::NodeConnected),
+        "the client on this computer is not reported"
+    );
     let alice = IdentityKey::generate().unwrap();
     let bob = IdentityKey::generate().unwrap();
     let key = SecretKey::generate().unwrap().public_key();

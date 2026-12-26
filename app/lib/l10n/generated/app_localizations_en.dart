@@ -409,4 +409,100 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get nodeSearchAgain => 'Search again';
+
+  @override
+  String get activityTitle => 'Recent activity';
+
+  @override
+  String get activitySeeAll => 'See all';
+
+  @override
+  String get activityEmpty => 'Nothing yet.';
+
+  @override
+  String get activityNoProblems => 'No problems.';
+
+  @override
+  String get activityProblemsOnly => 'Only problems';
+
+  @override
+  String get activityPrivacy =>
+      'It stays on this device. It does not include your messages or who you talk to.';
+
+  @override
+  String get activityCopy => 'Copy';
+
+  @override
+  String get activityCopied => 'Activity copied';
+
+  @override
+  String get activityClear => 'Delete the list';
+
+  @override
+  String get activityNodeStarted => 'Your node turned on';
+
+  @override
+  String get activityNodeStopped => 'Your node turned off';
+
+  @override
+  String get activityNodeFailed => 'Your node could not turn on';
+
+  @override
+  String get activityDeviceConnected => 'A device connected';
+
+  @override
+  String get activityDeviceLeft => 'A device disconnected';
+
+  @override
+  String get activityOtherNodeConnected => 'Another node connected';
+
+  @override
+  String get activityOtherNodeLeft => 'Another node disconnected';
+
+  @override
+  String get activityMessageStored => 'Encrypted message received by your node';
+
+  @override
+  String get activityMessageDelivered =>
+      'Encrypted message delivered by your node';
+
+  @override
+  String activityMessagesExpired(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count messages expired without being collected',
+      one: '1 message expired without being collected',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get activityRequestRefused => 'Your node refused a request';
+
+  @override
+  String get activityConnectionFailed => 'Could not connect to a node';
+
+  @override
+  String get activityMessageSent => 'You sent a message';
+
+  @override
+  String activityMessagesReceived(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'You received $count messages',
+      one: 'You received 1 message',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get activitySendFailed => 'A message could not be sent';
+
+  @override
+  String get activityReceiveFailed => 'New messages could not be read';
+
+  @override
+  String get activityAppError => 'The app had an error';
 }

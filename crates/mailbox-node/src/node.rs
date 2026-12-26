@@ -17,7 +17,7 @@ use crate::lan;
 use crate::mailbox::{system_clock, Clock, Limits, Mailbox};
 use crate::net::{self, BehaviourEvent, Role};
 use crate::outside::{self, Bridges};
-use crate::protocol::{Request, Response};
+use crate::protocol::{ErrorCode, Request, Response};
 use crate::store::StoreError;
 
 /// How often a node looks for other nodes on its local network.
@@ -65,6 +65,8 @@ pub struct NodeConfig {
     /// Let devices and nodes outside the local network reach this node through
     /// these bridges, and join nodes in other homes. `None` to stay local.
     pub outside: Option<Bridges>,
+    /// Called with what happens in the node, from its own task: it must be quick.
+    pub events: Option<EventSink>,
 }
 
 impl NodeConfig {
@@ -80,6 +82,7 @@ impl NodeConfig {
             sweep_every: Duration::from_secs(60),
             lan: None,
             outside: None,
+            events: None,
         }
     }
 }
@@ -134,6 +137,37 @@ impl Known {
     }
 }
 
+/// Something that happened in a node, for an activity log. It names no accounts,
+/// packets or contents.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum NodeEvent {
+    /// A device of another computer or phone connected.
+    DeviceConnected,
+    /// It left.
+    DeviceLeft,
+    /// Another node connected.
+    NodeConnected,
+    /// It left.
+    NodeLeft,
+    /// A packet arrived complete and its recipient was notified.
+    PacketStored,
+    /// The recipient collected a packet.
+    PacketDelivered,
+    /// This many packets expired without being collected.
+    PacketsExpired(u64),
+    /// A request was refused because it was wrong or the node could not serve it.
+    /// Asking for something the node does not hold is normal and not reported.
+    Refused {
+        /// The request's name.
+        request: &'static str,
+        /// Why.
+        reason: String,
+    },
+}
+
+/// Receives the events of a node ([`NodeConfig::events`]).
+pub type EventSink = Arc<dyn Fn(NodeEvent) + Send + Sync>;
+
 /// What a node is doing, in numbers: no accounts, packet ids or contents.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Activity {
@@ -151,6 +185,8 @@ struct Seen {
     /// It connects from this same computer.
     same_computer: bool,
     is_node: bool,
+    /// Its arrival was reported, so its leaving will be.
+    reported: bool,
 }
 
 #[derive(Default)]
@@ -248,9 +284,15 @@ impl Node {
         let live = Arc::new(Mutex::new(Live::default()));
         let seen = live.clone();
         let sweep_every = cfg.sweep_every;
+        let events = cfg.events;
         let task = tokio::spawn(async move {
             let _lan_tasks = lan_tasks;
             let live = || seen.lock().unwrap_or_else(PoisonError::into_inner);
+            let report = |e: NodeEvent| {
+                if let Some(f) = &events {
+                    f(e);
+                }
+            };
             let mut sweep = tokio::time::interval(sweep_every);
             let mut again = tokio::time::interval(OUTSIDE_EVERY);
             // Nodes that answered since the start: Kademlia keeps track of them.
@@ -260,7 +302,10 @@ impl Node {
                     _ = &mut stopped => break,
                     _ = sweep.tick() => match mb.sweep() {
                         Ok(0) => {}
-                        Ok(n) => tracing::info!(packets = n, "expired packets deleted"),
+                        Ok(n) => {
+                            tracing::info!(packets = n, "expired packets deleted");
+                            report(NodeEvent::PacketsExpired(n));
+                        }
                         Err(e) => tracing::error!(%e, "sweep failed"),
                     },
                     Some(nodes) = found.recv() => {
@@ -300,10 +345,28 @@ impl Node {
                                     .collect();
                                 net::bootstrap(&mut swarm, &new);
                             }
-                            let collected = matches!(request, Request::Collected { .. });
+                            let done = match request {
+                                Request::Collected { .. } => Some(NodeEvent::PacketDelivered),
+                                Request::Notify { .. } => Some(NodeEvent::PacketStored),
+                                _ => None,
+                            };
                             let response = mb.handle(request);
-                            if collected && response == Response::Ok {
-                                live().delivered += 1;
+                            match (&response, done) {
+                                (Response::Ok, Some(done)) => {
+                                    if done == NodeEvent::PacketDelivered {
+                                        live().delivered += 1;
+                                    }
+                                    report(done);
+                                }
+                                (Response::Error { code, message }, _)
+                                    if !matches!(code, ErrorCode::NotFound | ErrorCode::Gone) =>
+                                {
+                                    report(NodeEvent::Refused {
+                                        request: kind,
+                                        reason: message.clone(),
+                                    });
+                                }
+                                _ => {}
                             }
                             // Names and sizes only: no contents, accounts or packet ids.
                             tracing::debug!(%peer, request = kind, result = %response.summary(), "request handled");
@@ -312,13 +375,22 @@ impl Node {
                         SwarmEvent::Behaviour(BehaviourEvent::Identify(
                             identify::Event::Received { peer_id, info, .. },
                         )) => {
-                            let same_computer = {
+                            let (seen, new) = {
                                 let mut live = live();
                                 let seen = live.peers.entry(peer_id).or_default();
                                 seen.is_node = net::is_node(&info);
-                                seen.same_computer
+                                let new = !seen.reported && (seen.is_node || !seen.same_computer);
+                                seen.reported |= new;
+                                (*seen, new)
                             };
-                            net::learn(&mut swarm, peer_id, &info, same_computer);
+                            if new {
+                                report(if seen.is_node {
+                                    NodeEvent::NodeConnected
+                                } else {
+                                    NodeEvent::DeviceConnected
+                                });
+                            }
+                            net::learn(&mut swarm, peer_id, &info, seen.same_computer);
                             if is_outside
                                 && net::is_node(&info)
                                 && net::is_outside(peer_id, &info)
@@ -334,7 +406,14 @@ impl Node {
                         }
                         SwarmEvent::ConnectionClosed { peer_id, num_established: 0, .. } => {
                             tracing::debug!(%peer_id, "disconnected");
-                            live().peers.remove(&peer_id);
+                            let gone = live().peers.remove(&peer_id);
+                            if let Some(seen) = gone.filter(|s| s.reported) {
+                                report(if seen.is_node {
+                                    NodeEvent::NodeLeft
+                                } else {
+                                    NodeEvent::DeviceLeft
+                                });
+                            }
                         }
                         _ => {}
                     },
