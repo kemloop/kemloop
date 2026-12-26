@@ -14,17 +14,19 @@ class Texts(HTMLParser):
     def __init__(self):
         super().__init__()
         self.key = None
-        self.found = {}
+        self.found = []
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
         self.key = attrs.get("data-i18n")
+        if self.key:
+            self.found.append([self.key, ""])
         if "data-i18n-alt" in attrs:
-            self.found[attrs["data-i18n-alt"]] = attrs.get("alt", "")
+            self.found.append([attrs["data-i18n-alt"], attrs.get("alt", "")])
 
     def handle_data(self, data):
         if self.key:
-            self.found[self.key] = self.found.get(self.key, "") + data
+            self.found[-1][1] += data
 
     def handle_endtag(self, tag):
         self.key = None
@@ -42,7 +44,7 @@ errors = [f"only in one language: {key}" for key in sorted(en.keys() ^ es.keys()
 errors += [
     f"{page} differs from en.json: {key}"
     for page, texts in pages.items()
-    for key, text in texts.items()
+    for key, text in texts
     if en.get(key) != text
 ]
 print("\n".join(errors) or f"ok: {len(en)} texts, {len(pages)} pages")

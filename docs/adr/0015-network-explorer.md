@@ -1,6 +1,6 @@
 # ADR 0015: The network explorer is a page of the website that reads a summary file
 
-Status: **proposed** (2026-12-26, pending project-lead approval)
+Status: **accepted** (2026-12-26, project lead, who approved publishing the page)
 
 ## Context
 
