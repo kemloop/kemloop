@@ -51,6 +51,27 @@ From then on, the node starts with the app. To stop it, choose **Turn off my nod
 | Space used | Disk space taken by the waiting messages |
 | On since | When the node started |
 
+## See recent activity
+
+From version 0.5.0, the bottom of this tab shows **Recent activity**: the last five things the app and its node did, newest first. Phones have it too, in the **Node** tab.
+
+Choose **See all** for the full list, which updates while you watch it. There you can:
+
+* turn on **Only problems** to see just what failed, with the technical detail in English;
+* copy the list with the copy icon, to send it to someone who can help;
+* delete it with the trash icon.
+
+| You may see | Meaning |
+|---|---|
+| A device connected | A phone or computer started using your node |
+| Encrypted message received by your node | A message is waiting for its recipient |
+| Encrypted message delivered by your node | The recipient collected it |
+| 2 messages expired without being collected | Nobody collected them in time, so the node deleted them |
+| Your node refused a request | The node did not accept what another device asked |
+| Could not connect to a node | The app could not connect, or lost the connection |
+
+The list stays on your device and keeps the last 500 events. It does not include your messages or who you talk to.
+
 ## What to keep in mind
 
 * **Keep Kemloop open.** The node stops when you close the app or the computer sleeps. Waiting messages stay on the disk, for up to 72 hours.

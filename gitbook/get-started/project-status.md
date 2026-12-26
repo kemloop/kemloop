@@ -19,6 +19,7 @@ No part of Kemloop has been independently audited. Do not use it to protect real
 | Running a node from inside the app | Available on Windows, for the devices on the same Wi-Fi |
 | Finding nodes on the same Wi-Fi without typing addresses | Available |
 | Light and dark mode in the app | Available |
+| A list of recent activity and failures in the app | Available |
 | New versions offered and installed inside the app | Available |
 | Separate mailbox nodes | Available, run from source |
 | Command line: file encryption, file delivery, group chats, linked devices, recovery | Available, run from source |
