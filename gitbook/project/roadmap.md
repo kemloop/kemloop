@@ -27,7 +27,9 @@ Done:
 * A first test on real devices: an Android phone found the node of a Windows laptop by itself, and messages arrived both ways.
 * Chats between different homes, through public bridges.
 * A first test away from home: a phone on mobile data chatted through the node of a laptop at home.
-* A global network that the app enters by itself (version 0.7.0).
+* A global network that the app enters by itself (version 0.7.0), tried with a phone on mobile data.
+* Messages that show at once, with marks for sent, delivered and read (version 0.8.0).
+* A first trial of payments and rewards for nodes, with [coins that have no value](../using-the-app/test-payments.md). It is a part of phase 4 tried early.
 
 Next:
 
