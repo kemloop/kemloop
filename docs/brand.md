@@ -13,7 +13,7 @@ Files: the logos and the machine-readable values are in [`brand/`](../brand/). I
 
 ## 2. Name and logo
 
-There is one name for people, on the app and on the website: **Kemloop**. The website's address will be kemloop.com; today it is still kooment.com.
+There is one name for people, on the app and on the website: **Kemloop**. The website is kemloop.com, in [`site/`](../site/).
 
 | File | Use |
 |---|---|
@@ -200,8 +200,7 @@ The app's theme is [`app/lib/theme.dart`](../app/lib/theme.dart) (Material 3): `
 
 ## 11. Current state (2026-12-26)
 
-The app follows this guide from the version after 0.2.0. The website still has to:
+The app follows this guide from the version after 0.3.0. The website (`site/`) already uses the dark colors, the logo and Plus Jakarta Sans. It still has to:
 
-- change the name kooment to kemloop, and move to kemloop.com;
-- show technical data in IBM Plex Mono instead of the system's monospace font;
-- raise text at 10 and 11 px to 12 px, and buttons at 16 px to 19 px.
+- add the light mode;
+- show technical data in IBM Plex Mono instead of the system's monospace font.
