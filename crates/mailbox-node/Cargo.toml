@@ -20,6 +20,7 @@ tokio.workspace = true
 futures.workspace = true
 getrandom.workspace = true
 iroh.workspace = true
+iroh-dns.workspace = true
 rustls.workspace = true
 url.workspace = true
 if-addrs.workspace = true

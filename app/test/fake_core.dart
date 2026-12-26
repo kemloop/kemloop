@@ -81,7 +81,7 @@ class FakeCore implements Core {
   final List<(String, ChatLine)> incoming = [];
   List<String>? connectedTo;
 
-  /// Nodes of other homes, from contact links.
+  /// Nodes of the global network, also those from contact links.
   final List<String> outsideNodes = [];
   bool connectedOutside = false;
   int _next = 0;
@@ -115,6 +115,16 @@ class FakeCore implements Core {
     connectedTo = nodes;
     return nodes.length;
   }
+
+  @override
+  Future<List<NetworkNode>> networkNodes() async => [
+    for (final n in connectedTo ?? const <String>[])
+      NetworkNode(name: n, connected: true, mine: n == 'own'),
+    ...others,
+  ];
+
+  /// Nodes that the network has besides those this device is connected to.
+  List<NetworkNode> others = [];
 
   @override
   Future<SyncResult> sync() async {

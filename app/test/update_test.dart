@@ -56,7 +56,7 @@ void main() {
     FakeCore? core,
     DateTime Function() now = DateTime.now,
   }) async {
-    final settings = AppSettings(MemoryPreferenceStore());
+    final settings = AppSettings(MemoryPreferenceStore())..global = true;
     await tester.pumpWidget(
       KemloopApp(
         core: core ?? FakeCore(withAccount: true),
@@ -203,7 +203,7 @@ void main() {
     final later = updates.next;
     updates.next = null;
     await start(tester, updates, now: () => time);
-    await tester.tap(find.text('Node'));
+    await tester.tap(find.text('Network'));
     await tester.pumpAndSettle();
     updates.next = later;
     for (var i = 0; i < 3; i++) {
@@ -222,7 +222,7 @@ void main() {
     TestWidgetsFlutterBinding.ensureInitialized();
     var time = DateTime(2027);
     final updates = FakeUpdates()..online = false;
-    final settings = AppSettings(MemoryPreferenceStore());
+    final settings = AppSettings(MemoryPreferenceStore())..global = true;
     final controller = UpdateController(updates, settings, now: () => time);
     addTearDown(controller.dispose);
     Future<void> resume() async {

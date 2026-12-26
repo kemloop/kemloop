@@ -38,7 +38,7 @@ class NodeController extends ChangeNotifier {
 
   /// Starts the node again when the user allows or stops reaching it from outside.
   Future<void> _settingsChanged() async {
-    if (_state != NodeState.on || (settings.outside ?? false) == _outside) return;
+    if (_state != NodeState.on || (settings.global ?? false) == _outside) return;
     try {
       await stop();
     } on CoreException {
@@ -82,7 +82,7 @@ class NodeController extends ChangeNotifier {
       // Before the node listens; otherwise Windows asks a question of its own.
       _firewallOpen = await core.firewallOpen();
       if (!_firewallOpen && ask) _firewallOpen = await core.openFirewall();
-      _outside = settings.outside ?? false;
+      _outside = settings.global ?? false;
       await core.startNode(outside: _outside);
       _status = await core.nodeStatus();
       _set(NodeState.on);

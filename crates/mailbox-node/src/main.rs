@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use clap::Parser;
 use libp2p::Multiaddr;
 use mailbox_node::store::Store;
-use mailbox_node::{lan, load_or_create_key, Bridges, Node, NodeConfig};
+use mailbox_node::{entry, lan, load_or_create_key, Bridges, Node, NodeConfig};
 
 /// Kemloop mailbox node: stores encrypted fragments for up to 72 hours.
 #[derive(Parser)]
@@ -27,6 +27,16 @@ struct Args {
     /// public bridges and without opening ports on the router.
     #[arg(long)]
     outside: bool,
+    /// Offer this node to the global Kemloop network: anyone can find it and
+    /// leave encrypted messages on it, and its IP address is visible to them.
+    #[arg(long, requires = "outside")]
+    public: bool,
+    /// The name of the open network, for tests apart from the global one.
+    #[arg(long, requires = "public", default_value = entry::GLOBAL)]
+    network: String,
+    /// Disk space for messages, in GB. A quarter more is kept for the directory.
+    #[arg(long, default_value_t = 4)]
+    max_gb: u64,
     /// Use this iroh relay as the bridge instead of the public ones (repeatable).
     #[arg(long, requires = "outside")]
     relay: Vec<String>,
@@ -57,10 +67,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     let mut cfg = NodeConfig::new(args.data_dir.clone(), args.listen, args.bootstrap);
     cfg.keypair = load_or_create_key(&args.data_dir)?;
+    cfg.limits.max_fragment_bytes = args.max_gb.saturating_mul(1 << 30);
+    cfg.limits.max_directory_bytes = cfg.limits.max_fragment_bytes / 4;
     cfg.lan = args.lan.then_some(lan::LAN_PORT);
     if args.outside {
         let mut bridges = Bridges {
             relays: args.relay,
+            network: args.public.then_some(args.network),
             ..Bridges::default()
         };
         if let Some(d) = args.directory {

@@ -15,7 +15,7 @@ enum NetworkStatus { noNodes, connecting, online, offline }
 class Messenger extends ChangeNotifier with WidgetsBindingObserver {
   Messenger(this.core, this.settings, {this.interval = const Duration(seconds: 15)}) {
     _nodes = settings.networkNodes;
-    _outside = settings.outside ?? false;
+    _outside = settings.global ?? false;
     settings.addListener(_settingsChanged);
   }
 
@@ -56,7 +56,7 @@ class Messenger extends ChangeNotifier with WidgetsBindingObserver {
 
   void _settingsChanged() {
     final nodes = settings.networkNodes;
-    final outside = settings.outside ?? false;
+    final outside = settings.global ?? false;
     if (nodes.join('\n') == _nodes.join('\n') && outside == _outside) return;
     _nodes = nodes;
     _outside = outside;

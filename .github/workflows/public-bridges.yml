@@ -10,6 +10,9 @@ on:
       - Cargo.toml
       - app/rust/src/outside.rs
       - app/rust/tests/outside.rs
+      - crates/mailbox-node/src/client.rs
+      - crates/mailbox-node/src/entry.rs
+      - crates/mailbox-node/src/net.rs
       - crates/mailbox-node/src/outside.rs
   schedule:
     - cron: "17 6 * * 1"

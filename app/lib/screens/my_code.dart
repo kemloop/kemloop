@@ -38,7 +38,7 @@ class _MyCodeScreenState extends State<MyCodeScreen> {
   /// The nodes in the link change when the user moves to another one.
   Future<void> _load() async {
     try {
-      final link = await widget.core.contactLink(outside: widget.settings.outside ?? false);
+      final link = await widget.core.contactLink(outside: widget.settings.global ?? false);
       if (mounted) setState(() => _link = link);
     } on CoreException {
       // The plain link still works on this Wi-Fi.
@@ -95,7 +95,7 @@ class _MyCodeScreenState extends State<MyCodeScreen> {
               ),
             ],
           ),
-          if (!_link.contains('&n=')) ...[
+          if (!(widget.settings.global ?? false)) ...[
             const SizedBox(height: 16),
             Text(l.myCodeLocal, key: const Key('code-local'), textAlign: TextAlign.center),
           ],

@@ -512,7 +512,7 @@ abstract class AppLocalizations {
   /// No description provided for @networkNoNodes.
   ///
   /// In en, this message translates to:
-  /// **'No node found on this Wi-Fi.'**
+  /// **'No node of the network is answering. Kemloop keeps trying.'**
   String get networkNoNodes;
 
   /// No description provided for @networkOffline.
@@ -530,13 +530,13 @@ abstract class AppLocalizations {
   /// No description provided for @networkNodesHelp.
   ///
   /// In en, this message translates to:
-  /// **'Usually empty: nodes on your Wi-Fi are found by themselves. To use others, write their addresses, one per line.'**
+  /// **'Usually empty: Kemloop finds the nodes by itself. To use others as well, write their addresses, one per line.'**
   String get networkNodesHelp;
 
   /// No description provided for @tabNode.
   ///
   /// In en, this message translates to:
-  /// **'Node'**
+  /// **'Network'**
   String get tabNode;
 
   /// No description provided for @tabMyNode.
@@ -548,13 +548,13 @@ abstract class AppLocalizations {
   /// No description provided for @nodeOfferTitle.
   ///
   /// In en, this message translates to:
-  /// **'Turn on your node to start chatting'**
+  /// **'Turn on your node to strengthen the network'**
   String get nodeOfferTitle;
 
   /// No description provided for @nodeOfferBody.
   ///
   /// In en, this message translates to:
-  /// **'Your node carries the encrypted messages of the devices on your Wi-Fi. It is already in this app: nothing else to download. Windows will ask you to allow it: answer Yes.'**
+  /// **'No other node is answering now. Yours carries encrypted messages for you and for other people, and keeps up to 5 GB of them for a while. It is already in this app. Windows will ask you to allow it: answer Yes.'**
   String get nodeOfferBody;
 
   /// No description provided for @nodeTurnOn.
@@ -602,19 +602,19 @@ abstract class AppLocalizations {
   /// No description provided for @nodeOnBody.
   ///
   /// In en, this message translates to:
-  /// **'Phones and computers with Kemloop on this Wi-Fi find it by themselves.'**
+  /// **'Your node is part of the network and carries encrypted messages for you and for other people.'**
   String get nodeOnBody;
 
   /// No description provided for @nodeOnAloneBody.
   ///
   /// In en, this message translates to:
-  /// **'It works on this computer, but other devices cannot find it yet.'**
+  /// **'It works, but the devices next to this computer cannot find it directly yet.'**
   String get nodeOnAloneBody;
 
   /// No description provided for @nodeOffBody.
   ///
   /// In en, this message translates to:
-  /// **'Turn it on so that the devices on this Wi-Fi can chat.'**
+  /// **'Turn it on to carry encrypted messages for you and for other people. It uses up to 5 GB of disk and your internet connection.'**
   String get nodeOffBody;
 
   /// No description provided for @nodeStartingBody.
@@ -692,7 +692,7 @@ abstract class AppLocalizations {
   /// No description provided for @nodeAddPhoneBody.
   ///
   /// In en, this message translates to:
-  /// **'Install Kemloop on it and connect it to this same Wi-Fi. There is nothing to set up.'**
+  /// **'Install Kemloop on it and open it. There is nothing to set up.'**
   String get nodeAddPhoneBody;
 
   /// No description provided for @nodeKeepOpen.
@@ -758,14 +758,8 @@ abstract class AppLocalizations {
   /// No description provided for @nodeNotFoundBody.
   ///
   /// In en, this message translates to:
-  /// **'Open Kemloop on a computer on this same Wi-Fi and turn on its node. This phone will find it by itself.'**
+  /// **'No node of the network is answering. They run on computers of people who use Kemloop: open it on one and turn on its node. This device keeps trying by itself.'**
   String get nodeNotFoundBody;
-
-  /// No description provided for @nodeAwayBody.
-  ///
-  /// In en, this message translates to:
-  /// **'No node answered. If you are away from home, check that your computer is awake, with Kemloop open and its node on. This phone keeps trying by itself.'**
-  String get nodeAwayBody;
 
   /// No description provided for @nodeSearchAgain.
   ///
@@ -1013,59 +1007,125 @@ abstract class AppLocalizations {
   /// **'Asks GitHub, where the versions are published. It does not send your account or messages.'**
   String get updateAutoBody;
 
-  /// No description provided for @outsideTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Chat outside this Wi-Fi too?'**
-  String get outsideTitle;
-
-  /// No description provided for @outsideBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Kemloop will use a public bridge to connect you with people in other homes. Your internet address (IP) will be visible to the people you chat with, to other Kemloop nodes and to the bridge. None of them but your contact can read your messages.'**
-  String get outsideBody;
-
-  /// No description provided for @outsideAllow.
-  ///
-  /// In en, this message translates to:
-  /// **'Turn on'**
-  String get outsideAllow;
-
-  /// No description provided for @outsideNotNow.
-  ///
-  /// In en, this message translates to:
-  /// **'Not now'**
-  String get outsideNotNow;
-
-  /// No description provided for @outsideSwitch.
-  ///
-  /// In en, this message translates to:
-  /// **'Chat outside this Wi-Fi'**
-  String get outsideSwitch;
-
-  /// No description provided for @outsideOff.
-  ///
-  /// In en, this message translates to:
-  /// **'Off: Kemloop only works on this Wi-Fi. If you turn it on, your internet address (IP) will be visible to your contacts, to other nodes and to the public bridge.'**
-  String get outsideOff;
-
-  /// No description provided for @outsideOn.
-  ///
-  /// In en, this message translates to:
-  /// **'On. Send your code to people in other homes so that they can write to you.'**
-  String get outsideOn;
-
-  /// No description provided for @outsideWaiting.
-  ///
-  /// In en, this message translates to:
-  /// **'Connecting to the public bridge… Without internet, your node keeps working on this Wi-Fi.'**
-  String get outsideWaiting;
-
   /// No description provided for @myCodeLocal.
   ///
   /// In en, this message translates to:
-  /// **'This code only works for people on your Wi-Fi. For someone in another home, turn on the chat outside this Wi-Fi and connect to a node; then share your code again.'**
+  /// **'The global network is off, so this code only works for people next to you, on your same network.'**
   String get myCodeLocal;
+
+  /// No description provided for @nodeOnLocalBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your node works on your own network only. To open it to everyone, turn on the global network in Settings.'**
+  String get nodeOnLocalBody;
+
+  /// No description provided for @nodeOnWaitingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It is on, and still joining the global network. Check that this computer has internet.'**
+  String get nodeOnWaitingBody;
+
+  /// No description provided for @globalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to the global network'**
+  String get globalTitle;
+
+  /// No description provided for @globalBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Kemloop connects by itself to the nodes of the global network, from any internet connection. A public bridge, run by another company, sees your internet address (IP). Nodes and other people do not. Nobody but your contacts can read your messages, but the nodes that carry them can see which account writes to which. If you have a node, it will carry messages for other people.'**
+  String get globalBody;
+
+  /// No description provided for @globalConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get globalConnect;
+
+  /// No description provided for @globalNotNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get globalNotNow;
+
+  /// No description provided for @globalSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Global network'**
+  String get globalSwitch;
+
+  /// No description provided for @globalOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On: you can write to anyone, from any internet connection. The public bridge sees your internet address (IP).'**
+  String get globalOn;
+
+  /// No description provided for @globalOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off: Kemloop only works with devices on your same network, and your internet address (IP) is not shown to anyone.'**
+  String get globalOff;
+
+  /// No description provided for @welcomeNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'When you create your account, Kemloop connects by itself to its global network. A public bridge, run by another company, sees your internet address (IP); nodes and other people do not. The nodes cannot read your messages, but they can see which account writes to which. You can turn this off in Settings.'**
+  String get welcomeNetwork;
+
+  /// No description provided for @mapTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The global network'**
+  String get mapTitle;
+
+  /// No description provided for @mapCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 node on now} other{{count} nodes on now}}'**
+  String mapCount(int count);
+
+  /// No description provided for @mapLooking.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking at the network…'**
+  String get mapLooking;
+
+  /// No description provided for @mapYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get mapYou;
+
+  /// No description provided for @mapMine.
+  ///
+  /// In en, this message translates to:
+  /// **'Your node'**
+  String get mapMine;
+
+  /// No description provided for @mapConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected to you'**
+  String get mapConnected;
+
+  /// No description provided for @mapOthers.
+  ///
+  /// In en, this message translates to:
+  /// **'Other nodes'**
+  String get mapOthers;
+
+  /// No description provided for @mapPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'The drawing does not show where nodes are: Kemloop does not know.'**
+  String get mapPrivacy;
+
+  /// No description provided for @mapOnlyOne.
+  ///
+  /// In en, this message translates to:
+  /// **'With only one node, messages stop while it is off. Each computer that turns on its node makes the network stronger.'**
+  String get mapOnlyOne;
 }
 
 class _AppLocalizationsDelegate
