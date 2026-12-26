@@ -112,7 +112,12 @@ class _HomeScreenState extends State<HomeScreen> {
             onOpenNode: () => setState(() => _tab = 1),
             account: widget.account,
           ),
-          NodeScreen(node: widget.node, messenger: widget.messenger, visible: _tab == 1),
+          NodeScreen(
+            node: widget.node,
+            messenger: widget.messenger,
+            updates: widget.updates,
+            visible: _tab == 1,
+          ),
           SettingsScreen(
             core: widget.core,
             settings: widget.settings,
