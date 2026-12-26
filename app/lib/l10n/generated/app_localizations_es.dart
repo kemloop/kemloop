@@ -375,13 +375,6 @@ class AppLocalizationsEs extends AppLocalizations {
       'El nodo se detiene si cierras la app o la computadora se suspende. Los mensajes en espera se guardan, hasta 72 horas.';
 
   @override
-  String get nodeOtherNetworks => 'Por ahora, solo en este Wi-Fi';
-
-  @override
-  String get nodeOtherNetworksBody =>
-      'Fuera de él, los mensajes esperan a que el dispositivo vuelva al mismo Wi-Fi que el nodo.';
-
-  @override
   String get nodeAdvanced => 'Dirección del nodo';
 
   @override
@@ -559,4 +552,36 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get updateAutoBody =>
       'Pregunta a GitHub, donde se publican las versiones. No envía tu cuenta ni tus mensajes.';
+
+  @override
+  String get outsideTitle => '¿Chatear también fuera de este Wi-Fi?';
+
+  @override
+  String get outsideBody =>
+      'Kemloop usará un puente público para conectarte con personas en otras casas. Tu dirección de internet (IP) será visible para las personas con las que chateas, para otros nodos de Kemloop y para el puente. Solo tu contacto puede leer tus mensajes.';
+
+  @override
+  String get outsideAllow => 'Activar';
+
+  @override
+  String get outsideNotNow => 'Ahora no';
+
+  @override
+  String get outsideSwitch => 'Chatear fuera de este Wi-Fi';
+
+  @override
+  String get outsideOff =>
+      'Apagado: Kemloop solo funciona en este Wi-Fi. Si lo activas, tu dirección de internet (IP) será visible para tus contactos, para otros nodos y para el puente público.';
+
+  @override
+  String get outsideOn =>
+      'Activado. Envía tu código a las personas de otras casas para que puedan escribirte.';
+
+  @override
+  String get outsideWaiting =>
+      'Conectando con el puente público… Sin internet, tu nodo sigue funcionando en este Wi-Fi.';
+
+  @override
+  String get myCodeLocal =>
+      'Este código solo sirve para personas de tu Wi-Fi. Para alguien de otra casa, activa el chat fuera de este Wi-Fi y conéctate a un nodo; luego comparte tu código otra vez.';
 }

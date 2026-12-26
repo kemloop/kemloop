@@ -12,6 +12,7 @@ import '../messenger.dart';
 import '../node.dart';
 import '../theme.dart';
 import 'activity_screen.dart';
+import 'outside.dart';
 
 /// The state of the user's node. On a computer: turn it on or off and see what
 /// it does. On a phone: the node the phone uses.
@@ -73,7 +74,7 @@ class _NodeScreenState extends State<NodeScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(own ? l.tabMyNode : l.tabNode)),
       body: ListenableBuilder(
-        listenable: Listenable.merge([widget.node, widget.messenger]),
+        listenable: Listenable.merge([widget.node, widget.messenger, widget.node.settings]),
         builder: (context, _) => Align(
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
@@ -152,11 +153,7 @@ class _NodeScreenState extends State<NodeScreen> {
           title: Text(l.nodeKeepOpen),
           subtitle: Text(l.nodeKeepOpenBody),
         ),
-        ListTile(
-          leading: const Icon(BrandIcons.wifi),
-          title: Text(l.nodeOtherNetworks),
-          subtitle: Text(l.nodeOtherNetworksBody),
-        ),
+        OutsideSwitch(settings: node.settings, connected: status?.outside),
         if (status != null && status.addresses.isNotEmpty) _Addresses(addresses: status.addresses),
         const SizedBox(height: 16),
         OutlinedButton(
@@ -226,11 +223,7 @@ class _NodeScreenState extends State<NodeScreen> {
           label: Text(l.nodeSearchAgain),
         ),
       const SizedBox(height: 8),
-      ListTile(
-        leading: const Icon(BrandIcons.wifi),
-        title: Text(l.nodeOtherNetworks),
-        subtitle: Text(l.nodeOtherNetworksBody),
-      ),
+      OutsideSwitch(settings: widget.node.settings),
     ];
   }
 }

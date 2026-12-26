@@ -4,6 +4,8 @@ use std::path::Path;
 
 use client_core::Account;
 
+use crate::outside::link_nodes;
+
 pub use crate::api::contacts::{CoreError, ErrorCode};
 
 /// What the app shows about the account.
@@ -41,6 +43,20 @@ fn info(account: &Account) -> AccountInfo {
         fingerprint: grouped(&account.verifying_key().fingerprint()),
         linked_device: account.device_certificate().is_some(),
     }
+}
+
+/// This account's contact link. With `outside`, it also names the nodes where
+/// people in other homes can leave messages for it.
+pub fn contact_link(dir: String, outside: bool) -> Result<String, CoreError> {
+    let dir = Path::new(&dir);
+    let mut link = info(&Account::open(dir)?).contact_link;
+    if outside {
+        let nodes = link_nodes(dir)?;
+        if !nodes.is_empty() {
+            link = format!("{link}&n={}", nodes.join(","));
+        }
+    }
+    Ok(link)
 }
 
 /// Whether `dir` holds an account (identity key or linked device).

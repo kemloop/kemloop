@@ -707,18 +707,6 @@ abstract class AppLocalizations {
   /// **'The node stops when you close the app or the computer sleeps. Waiting messages are kept, for up to 72 hours.'**
   String get nodeKeepOpenBody;
 
-  /// No description provided for @nodeOtherNetworks.
-  ///
-  /// In en, this message translates to:
-  /// **'Only on this Wi-Fi for now'**
-  String get nodeOtherNetworks;
-
-  /// No description provided for @nodeOtherNetworksBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Away from it, messages wait until the device is back on the same Wi-Fi as the node.'**
-  String get nodeOtherNetworksBody;
-
   /// No description provided for @nodeAdvanced.
   ///
   /// In en, this message translates to:
@@ -1018,6 +1006,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Asks GitHub, where the versions are published. It does not send your account or messages.'**
   String get updateAutoBody;
+
+  /// No description provided for @outsideTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat outside this Wi-Fi too?'**
+  String get outsideTitle;
+
+  /// No description provided for @outsideBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Kemloop will use a public bridge to connect you with people in other homes. Your internet address (IP) will be visible to the people you chat with, to other Kemloop nodes and to the bridge. None of them but your contact can read your messages.'**
+  String get outsideBody;
+
+  /// No description provided for @outsideAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get outsideAllow;
+
+  /// No description provided for @outsideNotNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get outsideNotNow;
+
+  /// No description provided for @outsideSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat outside this Wi-Fi'**
+  String get outsideSwitch;
+
+  /// No description provided for @outsideOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off: Kemloop only works on this Wi-Fi. If you turn it on, your internet address (IP) will be visible to your contacts, to other nodes and to the public bridge.'**
+  String get outsideOff;
+
+  /// No description provided for @outsideOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On. Send your code to people in other homes so that they can write to you.'**
+  String get outsideOn;
+
+  /// No description provided for @outsideWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting to the public bridge… Without internet, your node keeps working on this Wi-Fi.'**
+  String get outsideWaiting;
+
+  /// No description provided for @myCodeLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'This code only works for people on your Wi-Fi. For someone in another home, turn on the chat outside this Wi-Fi and connect to a node; then share your code again.'**
+  String get myCodeLocal;
 }
 
 class _AppLocalizationsDelegate

@@ -66,7 +66,7 @@ openmls_traits = { version = "=0.7.0", features = ["draft-ietf-mls-pq-ciphersuit
 openmls_memory_storage = { version = "=0.7.0", features = ["draft-ietf-mls-pq-ciphersuites"] }
 # Networking (spec/05): QUIC with rustls + aws-lc-rs, which negotiates X25519MLKEM768 first.
 libp2p = { version = "0.57", default-features = false, features = ["tokio", "quic", "kad", "request-response", "cbor", "identify", "ping", "macros", "ed25519"] }
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "signal"] }
+tokio = { version = "1", features = ["rt-multi-thread", "net", "macros", "sync", "time", "signal"] }
 futures = "0.3"
 # Fragment store (spec/05 §3): pure Rust, crash-safe, no C++ toolchain needed.
 redb = "5"

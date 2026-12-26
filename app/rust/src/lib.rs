@@ -14,4 +14,5 @@ mod firewall;
 mod frb_generated;
 mod history;
 mod journal;
+pub mod outside;
 mod runtime;

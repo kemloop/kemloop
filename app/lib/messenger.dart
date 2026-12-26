@@ -10,11 +10,12 @@ enum NetworkStatus { noNodes, connecting, online, offline }
 
 /// Keeps the app connected and its chats up to date: finds nodes on the local
 /// network, connects to them and to those in Settings, and reads new messages
-/// (or tries to connect again) every [interval] while the app is on screen. Screens listen to it and reload
-/// when [revision] changes.
+/// (or tries to connect again) every [interval] while the app is on screen. Screens
+/// listen to it and reload when [revision] changes.
 class Messenger extends ChangeNotifier with WidgetsBindingObserver {
   Messenger(this.core, this.settings, {this.interval = const Duration(seconds: 15)}) {
     _nodes = settings.networkNodes;
+    _outside = settings.outside ?? false;
     settings.addListener(_settingsChanged);
   }
 
@@ -42,6 +43,7 @@ class Messenger extends ChangeNotifier with WidgetsBindingObserver {
   bool _started = false;
   bool _disposed = false;
   late List<String> _nodes;
+  late bool _outside;
 
   /// Connects, reads what arrived, and starts the periodic reads.
   Future<void> start() async {
@@ -54,8 +56,10 @@ class Messenger extends ChangeNotifier with WidgetsBindingObserver {
 
   void _settingsChanged() {
     final nodes = settings.networkNodes;
-    if (nodes.join('\n') == _nodes.join('\n')) return;
+    final outside = settings.outside ?? false;
+    if (nodes.join('\n') == _nodes.join('\n') && outside == _outside) return;
     _nodes = nodes;
+    _outside = outside;
     if (_started) reconnect();
   }
 
@@ -82,15 +86,20 @@ class Messenger extends ChangeNotifier with WidgetsBindingObserver {
     if (!quiet) _set(NetworkStatus.connecting);
     try {
       final nodes = {...await core.findNodes(), ..._nodes}.toList();
-      if (nodes.isEmpty) {
+      if (nodes.isEmpty && !_outside) {
         _set(NetworkStatus.noNodes);
         return;
       }
-      _nodeCount = await core.connect(nodes);
+      _nodeCount = await core.connect(nodes, outside: _outside);
       _set(NetworkStatus.online);
-    } on CoreException {
-      _set(NetworkStatus.offline);
+    } on CoreException catch (e) {
+      _set(e.failure == CoreFailure.noNetwork ? NetworkStatus.noNodes : NetworkStatus.offline);
     }
+  }
+
+  /// A new contact may read their messages on a node of another home.
+  Future<void> contactAdded() async {
+    if (_started && _outside) await reconnect();
   }
 
   void _schedule() {

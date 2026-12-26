@@ -107,8 +107,8 @@ void main() {
     final qr = tester.widget<QrImageView>(find.byKey(const Key('my-qr')));
     expect(find.byKey(const Key('my-qr')), findsOneWidget);
     expect(qr, isNotNull);
-    expect(find.text(FakeCore.me.fingerprint), findsOneWidget);
     expect(find.text('Share link'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text(FakeCore.me.fingerprint), 100);
   });
 
   testWidgets('the text size setting enlarges text and is remembered', (tester) async {
@@ -136,7 +136,8 @@ void main() {
 
   AppSettings online() {
     final store = MemoryPreferenceStore()
-      ..values['network_nodes'] = '/ip4/127.0.0.1/udp/4100/quic-v1';
+      ..values['network_nodes'] = '/ip4/127.0.0.1/udp/4100/quic-v1'
+      ..values['outside'] = 'false';
     return AppSettings(store);
   }
 
@@ -308,6 +309,53 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Connected through 1 node'), findsWidgets);
     expect(core.connectedTo, ['laptop']);
+  });
+
+  testWidgets('a computer asks once about chatting outside the Wi-Fi', (tester) async {
+    final core = FakeCore(withAccount: true)..canRunNode = true;
+    final store = MemoryPreferenceStore();
+    await start(tester, core: core, settings: AppSettings(store));
+    expect(find.byKey(const Key('outside-allow')), findsNothing, reason: 'the node comes first');
+    await tester.tap(find.byKey(const Key('node-offer')));
+    await tester.pumpAndSettle();
+    expect(core.nodeOutside, isFalse, reason: 'nothing shows the IP address before the answer');
+    expect(find.textContaining('Your internet address (IP) will be visible'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('My code'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('code-local')), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('outside-allow')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('outside-allow')), findsNothing);
+    expect(store.values['outside'], 'true');
+    expect(core.nodeRunning && core.nodeOutside && core.connectedOutside, isTrue);
+    await tester.tap(find.byTooltip('My code'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('code-local')), findsNothing);
+  });
+
+  testWidgets('a phone reaches the node of a contact in another home', (tester) async {
+    final core = FakeCore(withAccount: true);
+    final settings = AppSettings(MemoryPreferenceStore())..outside = true;
+    await start(tester, core: core, settings: settings);
+    expect(find.text('No node found on this Wi-Fi.'), findsOneWidget);
+    await addBob(tester, 'https://kemloop.com/add#${FakeCore.bob}&n=far');
+    expect(core.connectedTo, ['far']);
+    expect(find.text('No node found on this Wi-Fi.'), findsNothing);
+  });
+
+  testWidgets('without permission nothing goes outside the Wi-Fi', (tester) async {
+    final core = FakeCore(withAccount: true)..found = ['laptop'];
+    final store = MemoryPreferenceStore();
+    await start(tester, core: core, settings: AppSettings(store));
+    await tester.tap(find.byKey(const Key('outside-not-now')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('outside-allow')), findsNothing);
+    expect(store.values['outside'], 'false');
+    expect(core.connectedOutside, isFalse);
   });
 
   testWidgets('the appearance follows the device until one is chosen', (tester) async {

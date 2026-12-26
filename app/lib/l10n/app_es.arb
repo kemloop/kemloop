@@ -102,8 +102,6 @@
   "nodeAddPhoneBody": "Instala Kemloop en el teléfono y conéctalo a este mismo Wi-Fi. No hay que configurar nada.",
   "nodeKeepOpen": "Deja Kemloop abierto",
   "nodeKeepOpenBody": "El nodo se detiene si cierras la app o la computadora se suspende. Los mensajes en espera se guardan, hasta 72 horas.",
-  "nodeOtherNetworks": "Por ahora, solo en este Wi-Fi",
-  "nodeOtherNetworksBody": "Fuera de él, los mensajes esperan a que el dispositivo vuelva al mismo Wi-Fi que el nodo.",
   "nodeAdvanced": "Dirección del nodo",
   "nodeAddressHelp": "Solo si un dispositivo no encuentra el nodo: pega esto en Ajustes › Red de ese dispositivo.",
   "nodeCopy": "Copiar",
@@ -153,5 +151,14 @@
   "updateUpToDate": "Tienes la versión más nueva",
   "updateCheckFailed": "No se pudo comprobar. ¿Hay conexión a internet?",
   "updateAuto": "Avisarme de versiones nuevas",
-  "updateAutoBody": "Pregunta a GitHub, donde se publican las versiones. No envía tu cuenta ni tus mensajes."
+  "updateAutoBody": "Pregunta a GitHub, donde se publican las versiones. No envía tu cuenta ni tus mensajes.",
+  "outsideTitle": "¿Chatear también fuera de este Wi-Fi?",
+  "outsideBody": "Kemloop usará un puente público para conectarte con personas en otras casas. Tu dirección de internet (IP) será visible para las personas con las que chateas, para otros nodos de Kemloop y para el puente. Solo tu contacto puede leer tus mensajes.",
+  "outsideAllow": "Activar",
+  "outsideNotNow": "Ahora no",
+  "outsideSwitch": "Chatear fuera de este Wi-Fi",
+  "outsideOff": "Apagado: Kemloop solo funciona en este Wi-Fi. Si lo activas, tu dirección de internet (IP) será visible para tus contactos, para otros nodos y para el puente público.",
+  "outsideOn": "Activado. Envía tu código a las personas de otras casas para que puedan escribirte.",
+  "outsideWaiting": "Conectando con el puente público… Sin internet, tu nodo sigue funcionando en este Wi-Fi.",
+  "myCodeLocal": "Este código solo sirve para personas de tu Wi-Fi. Para alguien de otra casa, activa el chat fuera de este Wi-Fi y conéctate a un nodo; luego comparte tu código otra vez."
 }

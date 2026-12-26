@@ -2757,6 +2757,7 @@ dependencies = [
  "client-core",
  "flutter_rust_bridge",
  "hex",
+ "iroh-relay",
  "mailbox-node",
  "pq-crypto",
  "ring",

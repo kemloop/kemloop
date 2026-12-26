@@ -200,7 +200,8 @@ impl Client {
             loop {
                 tokio::select! {
                     _ = tick.tick() => {
-                        while let Some((_, p)) = resting.pop_front_if(|(at, _)| at.elapsed() > REST) {
+                        while resting.front().is_some_and(|(at, _)| at.elapsed() > REST) {
+                            let Some((_, p)) = resting.pop_front() else { break };
                             swarm.behaviour_mut().resting.unblock_peer(p);
                         }
                         if wait.is_some_and(|w| w.elapsed() > MORE_NODES) {

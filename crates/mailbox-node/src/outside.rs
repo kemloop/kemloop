@@ -14,6 +14,7 @@
 
 use std::future::Future;
 use std::io;
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 use std::pin::Pin;
 use std::sync::Arc;
 use std::task::{ready, Context, Poll};
@@ -22,6 +23,7 @@ use std::time::Duration;
 use futures::future::BoxFuture;
 use futures::{AsyncRead, AsyncWrite, FutureExt};
 use iroh::address_lookup::{PkarrPublisher, PkarrResolver, N0_DNS_PKARR_RELAY_PROD};
+use iroh::dns::{BoxIter, DnsError, DnsResolver, Resolver, TxtRecordData};
 use iroh::endpoint::{self, presets, Connection, RecvStream, SendStream, Side};
 use iroh::{Endpoint, EndpointId, RelayMap, RelayMode, RelayUrl, SecretKey, Watcher};
 use libp2p::core::muxing::StreamMuxerEvent;
@@ -80,6 +82,59 @@ fn peer_id(id: &EndpointId) -> Option<PeerId> {
     Some(identity::PublicKey::from(key).to_peer_id())
 }
 
+/// Resolves names as any other program of the device does. The resolver of iroh
+/// reads the system's DNS servers itself, which on Android needs Java code and
+/// ignores the user's private DNS.
+#[derive(Debug)]
+struct SystemDns;
+
+impl SystemDns {
+    fn lookup<T: Send + 'static>(
+        host: String,
+        pick: fn(IpAddr) -> Option<T>,
+    ) -> BoxFuture<'static, Result<BoxIter<T>, DnsError>> {
+        async move {
+            // A name that does not resolve gives no addresses.
+            let found: Vec<T> = tokio::net::lookup_host((host.trim_end_matches('.'), 0))
+                .await
+                .map(|list| list.filter_map(|a| pick(a.ip())).collect())
+                .unwrap_or_default();
+            Ok(Box::new(found.into_iter()) as BoxIter<T>)
+        }
+        .boxed()
+    }
+}
+
+impl Resolver for SystemDns {
+    fn lookup_ipv4(&self, host: String) -> BoxFuture<'static, Result<BoxIter<Ipv4Addr>, DnsError>> {
+        Self::lookup(host, |ip| match ip {
+            IpAddr::V4(ip) => Some(ip),
+            IpAddr::V6(_) => None,
+        })
+    }
+
+    fn lookup_ipv6(&self, host: String) -> BoxFuture<'static, Result<BoxIter<Ipv6Addr>, DnsError>> {
+        Self::lookup(host, |ip| match ip {
+            IpAddr::V4(_) => None,
+            IpAddr::V6(ip) => Some(ip),
+        })
+    }
+
+    fn lookup_txt(
+        &self,
+        _: String,
+    ) -> BoxFuture<'static, Result<BoxIter<TxtRecordData>, DnsError>> {
+        // Only the DNS form of the directory needs them; Kemloop asks over HTTPS.
+        async { Ok(Box::new(std::iter::empty()) as BoxIter<TxtRecordData>) }.boxed()
+    }
+
+    fn clear_cache(&self) {}
+
+    fn reset(&self) -> Box<dyn Resolver> {
+        Box::new(Self)
+    }
+}
+
 /// Starts iroh with the libp2p key. Only a node (`serve`) publishes which
 /// bridge it uses; a client can reach nodes but not be reached.
 pub(crate) async fn bind(
@@ -114,6 +169,7 @@ pub(crate) async fn bind(
         .crypto_provider(Arc::new(provider))
         .secret_key(SecretKey::from_bytes(&secret))
         .relay_mode(relays)
+        .dns_resolver(DnsResolver::custom(SystemDns))
         .address_lookup(PkarrResolver::builder(directory.clone()));
     if serve {
         // Publishes the bridge only, never the computer's IP addresses.

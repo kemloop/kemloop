@@ -20,7 +20,7 @@ class FakeCore implements Core {
 
   String? _parse(String link) {
     final t = link.trim();
-    final a = t.startsWith('https://kemloop.com/add#') ? t.substring(24) : t;
+    final a = (t.startsWith('https://kemloop.com/add#') ? t.substring(24) : t).split('&').first;
     return a.startsWith('kem1') && a.length == 41 ? a : null;
   }
 
@@ -37,6 +37,10 @@ class FakeCore implements Core {
   Future<AccountInfo> loadAccount() async => _account!;
 
   @override
+  Future<String> contactLink({bool outside = false}) async =>
+      outside && nodeRunning ? '${me.contactLink}&n=own' : me.contactLink;
+
+  @override
   Future<List<Contact>> contacts() async =>
       [..._contacts]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
 
@@ -49,6 +53,7 @@ class FakeCore implements Core {
     if (_contacts.any((c) => c.address == a)) throw const CoreException(CoreFailure.alreadyAdded);
     final c = Contact(name: name.trim(), address: a);
     _contacts.add(c);
+    if (link.contains('&n=')) outsideNodes.add(link.split('&n=').last.trim());
     return c;
   }
 
@@ -75,6 +80,10 @@ class FakeCore implements Core {
   final Map<String, int> _read = {};
   final List<(String, ChatLine)> incoming = [];
   List<String>? connectedTo;
+
+  /// Nodes of other homes, from contact links.
+  final List<String> outsideNodes = [];
+  bool connectedOutside = false;
   int _next = 0;
 
   ChatLine _line(String chat, ChatLineKind kind, String from, bool outgoing, String text) =>
@@ -98,8 +107,11 @@ class FakeCore implements Core {
   }
 
   @override
-  Future<int> connect(List<String> nodes) async {
+  Future<int> connect(List<String> nodes, {bool outside = false}) async {
     if (!online) throw const CoreException(CoreFailure.network);
+    connectedOutside = outside;
+    if (outside) nodes = [...nodes, ...outsideNodes];
+    if (nodes.isEmpty) throw const CoreException(CoreFailure.noNetwork);
     connectedTo = nodes;
     return nodes.length;
   }
@@ -172,11 +184,13 @@ class FakeCore implements Core {
   bool userAllows = true;
   bool failNode = false;
   bool nodeRunning = false;
+  bool nodeOutside = false;
   int devices = 0;
 
   @override
-  Future<void> startNode() async {
+  Future<void> startNode({bool outside = false}) async {
     if (failNode) throw const CoreException(CoreFailure.node);
+    nodeOutside = outside;
     nodeRunning = true;
   }
 
@@ -193,6 +207,7 @@ class FakeCore implements Core {
           delivered: 7,
           since: DateTime(2026, 12, 25, 9, 30),
           discoverable: true,
+          outside: nodeOutside ? true : null,
           addresses: const ['/ip4/192.168.1.20/udp/4100/quic-v1/p2p/12D3KooTest'],
         )
       : null;

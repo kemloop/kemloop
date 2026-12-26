@@ -10,7 +10,7 @@ import '../brand_icons.dart';
 import '../core.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../theme.dart';
-import 'settings_screen.dart';
+import '../update.dart';
 
 /// What an event is called on screen.
 String activityTitle(AppLocalizations l, ActivityEntry e) {
@@ -61,7 +61,7 @@ IconData _icon(ActivityKind kind) => switch (kind) {
 String activityText(List<ActivityEntry> entries) {
   final time = DateFormat('yyyy-MM-dd HH:mm:ss');
   return [
-    'Kemloop ${SettingsScreen.appVersion}, ${Platform.operatingSystem}',
+    'Kemloop $appVersion, ${Platform.operatingSystem}',
     for (final e in entries)
       [
         time.format(e.at),
