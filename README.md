@@ -28,6 +28,7 @@ New here? The user and node guides, with an overview of the project, are at [kem
 | 16 | [docs/reproducible-builds.md](docs/reproducible-builds.md) | How to rebuild a binary and check it is bit-for-bit identical |
 | 17 | [docs/repository-settings.md](docs/repository-settings.md) | GitHub settings that enforce the rules (rulesets, signed commits) |
 | 18 | [docs/local-test.md](docs/local-test.md) | Try the app with two phones and nodes on your own computer, without servers |
+| 19 | [docs/brand.md](docs/brand.md) | Visual identity: logo, colors, typography, icons, images and how to use them |
 
 ## How it works, in three parts
 
@@ -60,6 +61,7 @@ New here? The user and node guides, with an overview of the project, are at [kem
 | `audits/` | External audit reports | — |
 | `gitbook/` | Public documentation site: guides and overview, published with GitBook | Markdown |
 | `docs/` | ADRs, proposals (PRP), guides | Markdown |
+| `brand/` | Logos, icons, images and design tokens ([docs/brand.md](docs/brand.md)) | SVG / JSON |
 
 ## Links
 

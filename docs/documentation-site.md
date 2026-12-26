@@ -40,7 +40,7 @@ GitBook's free plan includes GitHub synchronization ([plans](https://gitbook.com
 
 ## Look
 
-The site follows the project's brand. GitBook keeps these settings itself (**Customize** in the site's menu), not in this repository, so write any change here too.
+The site follows the [brand guide](brand.md). GitBook keeps these settings itself (**Customize** in the site's menu), not in this repository, so write any change here too.
 
 | Setting | Light | Dark |
 |---|---|---|
@@ -56,8 +56,8 @@ The site follows the project's brand. GitBook keeps these settings itself (**Cus
 - Theme **Clean**, corners **Rounded**, depth **Flat**.
 - The site follows the visitor's system, with a switch for light and dark.
 - Fonts: Plus Jakarta Sans (uploaded, weights 400, 600 and 700) and IBM Plex Mono for code.
-- Image for shared links: the brand cover, 1200 × 630 px.
-- Links are orange, although the brand uses light blue for links: GitBook has one color for links and for the active page.
+- Image for shared links: [`cover-kemloop.png`](../brand/images/cover-kemloop.png).
+- Links are orange, although the guide uses light blue for links: GitBook has one color for links and for the active page.
 - GitBook lists the custom logo, the uploaded font and the state colors as features of a paid plan ([customization](https://gitbook.com/docs/docs-site/customization)). If they go away when the trial ends, the icon, the title and the primary color remain.
 
 ## Rules for the pages
