@@ -1,0 +1,130 @@
+---
+description: "Help test Kemloop on real phones and computers: tests still pending, each with short steps, the expected result and what has been tried so far."
+---
+
+# Help test Kemloop
+
+Automatic tests run on every change, but they do not replace real phones, routers and people. This page lists what still has to be tried with the published app, **0.7.0**, and the last known result.
+
+Last updated: 26 December 2026.
+
+{% hint style="warning" %}
+Use test messages only. Kemloop has not been independently audited.
+{% endhint %}
+
+## Before you start
+
+1. [Install or update Kemloop](../get-started/install-kemloop.md) on every device. **Settings** shows the version.
+2. A node must be on. Today few people run one, so [turn on yours](../run-a-node/turn-on-my-node.md) on a Windows computer if none answers.
+3. Create an account on each device and [add each other](../using-the-app/contacts.md).
+
+## Summary
+
+| Test | State |
+|---|---|
+| 1. Enter the network with no Wi-Fi in common | Pending |
+| 2. Two different homes | Pending |
+| 3. Message to a device that is off | Pending |
+| 4. The computer sleeps and wakes | Pending |
+| 5. Update from inside the app | Tried in part |
+| 6. Contact link on Android | Pending |
+| 7. A node leaves | Pending: needs two computers |
+| 8. Several days of use | Pending |
+
+## The tests
+
+### 1. Enter the network with no Wi-Fi in common
+
+1. On a phone where Kemloop was never installed, turn off Wi-Fi and use mobile data.
+2. Install Kemloop and create an account.
+3. Open the **Network** tab.
+4. Exchange messages with someone on another connection.
+
+**Expected:** within a minute or so the tab says "Connected through 1 node" or more, and messages arrive both ways.
+
+**So far:** passes in the automatic tests, also through the real public bridges. Not tried on a phone. With 0.6.0, a phone on mobile data worked after it had first been on the home Wi-Fi.
+
+### 2. Two different homes
+
+1. Each person stays in their own home, on their own Wi-Fi.
+2. One of them, or someone else, has a node on.
+3. Write to each other, in both directions.
+
+**Expected:** messages arrive both ways, with nothing to set up.
+
+**So far:** not tried.
+
+### 3. Message to a device that is off
+
+1. Close Kemloop on the second device, or turn the device off.
+2. Send it a message, and keep the node on.
+3. After ten minutes or more, open Kemloop on the second device.
+
+**Expected:** the message arrives when the app opens. This works for up to 72 hours.
+
+**So far:** not tried on real devices.
+
+### 4. The computer sleeps and wakes
+
+1. Turn on the node, and put the computer to sleep for ten minutes.
+2. Wake it, without touching Kemloop.
+3. Look at **My node**, and send a message between two other devices.
+
+**Expected:** the node is on again and the message arrives.
+
+**So far:** not tried.
+
+### 5. Update from inside the app
+
+1. With an earlier version installed, wait for the notice or choose **Settings › Look for a new version**.
+2. Tap **Update**.
+3. Check that your messages are still there. On a computer whose node was on, open **My node**.
+
+**Expected:** the new version opens with the same account and messages, and the node is on.
+
+**So far:** Android offered 0.6.0 by itself. After the update to 0.6.1 on a Windows computer, the messages were intact and the node was on. To confirm: the **Update** button on Windows, and the update to 0.7.0.
+
+### 6. Contact link on Android
+
+1. Share your link from **Settings › My code**.
+2. On an Android phone with Kemloop, open the link from another app.
+
+**Expected:** Kemloop opens and offers to add the contact. If the browser opens instead, the page helps to copy the link.
+
+**So far:** not tried on a phone.
+
+### 7. A node leaves
+
+1. Turn on the node on two computers, and wait until each one shows another node connected.
+2. Send some messages, then turn off one node.
+3. Keep writing.
+
+**Expected:** the devices continue through the other node. A message that was only on the node that left waits until it is back.
+
+**So far:** passes in the automatic tests.
+
+### 8. Several days of use
+
+Use Kemloop with another person for a few days and note what fails, when, and on which device.
+
+**So far:** not tried.
+
+## Tell us the result
+
+Success is useful too. Write in [GitHub Discussions](https://github.com/kemloop/kemloop/discussions), or [open an issue](https://github.com/kemloop/kemloop/issues/new/choose) if something fails, with:
+
+* the number of the test and what happened;
+* the app version, and your device and system version;
+* the list from **Recent activity**, if something failed. [How to copy it](../run-a-node/turn-on-my-node.md#see-recent-activity).
+
+Leave out addresses, keys, IP addresses and private messages: these pages are public.
+
+## Already tried on real devices
+
+| Test | Version | Result |
+|---|---|---|
+| A phone finds the node of a computer on the same Wi-Fi, and messages go both ways | 0.4.0 | Passed |
+| A phone on mobile data chats through a node at home, after being once on the home Wi-Fi | 0.6.0 | Passed, after some failed attempts that 0.6.1 corrects |
+| The node turns off, on and reconnects on Windows | 0.6.1 | Passed |
+
+The [status report](https://github.com/kemloop/kemloop/blob/main/docs/status-report.md) has the details.
