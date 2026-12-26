@@ -4,12 +4,14 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../activity.dart';
 import '../brand_icons.dart';
 import '../core.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../messenger.dart';
 import '../node.dart';
 import '../theme.dart';
+import 'activity_screen.dart';
 
 /// The state of the user's node. On a computer: turn it on or off and see what
 /// it does. On a phone: the node the phone uses.
@@ -28,6 +30,7 @@ class NodeScreen extends StatefulWidget {
 
 class _NodeScreenState extends State<NodeScreen> {
   Timer? _timer;
+  late final ActivityLog _log = ActivityLog(widget.node.core);
 
   @override
   void initState() {
@@ -43,17 +46,23 @@ class _NodeScreenState extends State<NodeScreen> {
 
   void _schedule() {
     _timer?.cancel();
-    if (!widget.visible || !widget.node.available) return;
-    widget.node.refresh();
+    if (!widget.visible) return;
+    _refresh();
     // Follows the messenger, which has no timer in tests.
     if (widget.messenger.interval != null) {
-      _timer = Timer.periodic(const Duration(seconds: 3), (_) => widget.node.refresh());
+      _timer = Timer.periodic(const Duration(seconds: 3), (_) => _refresh());
     }
+  }
+
+  void _refresh() {
+    widget.node.refresh();
+    _log.refresh();
   }
 
   @override
   void dispose() {
     _timer?.cancel();
+    _log.dispose();
     super.dispose();
   }
 
@@ -71,7 +80,11 @@ class _NodeScreenState extends State<NodeScreen> {
             constraints: const BoxConstraints(maxWidth: 640),
             child: ListView(
               padding: const EdgeInsets.all(16),
-              children: own ? _ownNode(context, l) : _usedNode(context, l),
+              children: [
+                ...own ? _ownNode(context, l) : _usedNode(context, l),
+                const Divider(),
+                RecentActivity(log: _log, live: widget.messenger.interval != null),
+              ],
             ),
           ),
         ),

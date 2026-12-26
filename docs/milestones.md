@@ -48,6 +48,7 @@ Progress and what is open are summarised in [status-report.md](status-report.md)
 - [ ] Load tests with Shadow
 - [ ] Prometheus/Grafana dashboards
 - [ ] Content and node-operator liability policy
+- [ ] Measure phones as mini nodes, opt-in and without rewards (proposed, [PRP-0002](proposals/PRP-0002-mini-node.md) §7)
 - [ ] **Gate:** closed group using the chat for 2 months, delivery > 99%
 
 ## Phase 3 — Identities, verification and Roots
@@ -70,6 +71,7 @@ Progress and what is open are summarised in [status-report.md](status-report.md)
 - [ ] Economic simulation v2 with real data
 - [ ] Business and bot API v0
 - [ ] Encrypted vault prototype on testnet (proposed, PRP-0001; compare with existing storage networks first)
+- [ ] Mini node prototype with test rewards, after the vault prototype (proposed, [PRP-0002](proposals/PRP-0002-mini-node.md))
 - [ ] **Gate:** profitable nodes in simulation
 
 ## Phase 5 — Audit and mainnet

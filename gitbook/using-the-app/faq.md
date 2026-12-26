@@ -52,7 +52,11 @@ On the nodes, until they are collected or for up to 72 hours. On your device, un
 
 ### Can I use it without internet?
 
-On your own Wi-Fi, yes, if a [node](../run-a-node/run-a-mailbox-node.md) runs on that network.
+On your own Wi-Fi, yes, once the app is installed and a Windows computer has [its node turned on](../run-a-node/turn-on-my-node.md).
+
+### Can I chat with someone in another house?
+
+Not with the node in the app: it serves its own Wi-Fi only. Chatting between networks needs a public network, which is [planned](../project/roadmap.md).
 
 ### Is it a blockchain messenger?
 

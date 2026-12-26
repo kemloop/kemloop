@@ -9,6 +9,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+from mini_node import report  # noqa: E402
 from model import run, yearly  # noqa: E402
 from scenarios import SCENARIOS  # noqa: E402
 
@@ -36,6 +37,9 @@ def main() -> None:
         md.append("")
     with open(os.path.join(OUT, "summary.md"), "w") as f:
         f.write("\n".join(md))
+    base = next(p for p in SCENARIOS if p.name == "base")
+    with open(os.path.join(OUT, "mini-nodes.md"), "w") as f:
+        f.write(report(base))
     print("\n".join(md))
 
 

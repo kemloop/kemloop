@@ -28,8 +28,8 @@
   <header class="bar">
     <a href="./"><picture><source srcset="logo-light.svg" media="(prefers-color-scheme: light)"><img src="logo.svg" alt="Kemloop" width="130" height="28"></picture></a>
     <div class="langs" role="group" aria-label="Language / Idioma">
-      <button type="button" data-lang="es" lang="es" aria-pressed="false">Español</button>
-      <button type="button" data-lang="en" lang="en" aria-pressed="true">English</button>
+      <button type="button" data-lang="es" lang="es" aria-label="Español" aria-pressed="false">ES</button>
+      <button type="button" data-lang="en" lang="en" aria-label="English" aria-pressed="true">EN</button>
     </div>
   </header>
 
@@ -44,52 +44,54 @@
         <li data-i18n="step_4">Start chatting</li>
       </ol>
       <figure class="qr">
-        <img src="qr.svg" alt="QR code for https://kemloop.com/" data-i18n-alt="qr_alt" width="96" height="96">
-        <figcaption data-i18n="qr_caption">Scan it with your phone's camera to open this page there.</figcaption>
+        <img src="qr.svg" alt="QR code for https://kemloop.com/" data-i18n-alt="qr_alt" width="80" height="80">
+        <figcaption data-i18n="qr_caption">Scan it to get Kemloop on your phone.</figcaption>
       </figure>
     </section>
 
     <section class="card">
       <div class="platforms">
         <div>
-          <a class="button icon download" id="android" href="https://github.com/kemloop/kemloop/releases">Android</a>
-          <p id="android-details" data-i18n="android_needs">Android 8.0 or later</p>
+          <a class="button platform android" id="android" href="https://github.com/kemloop/kemloop/releases">Android</a>
+          <p id="android-details" class="data"></p>
         </div>
         <div>
-          <a class="button icon download" id="windows" href="https://github.com/kemloop/kemloop/releases">Windows</a>
-          <p id="windows-details" data-i18n="windows_needs">Windows 10 or later</p>
+          <a class="button platform windows main" id="windows" href="https://github.com/kemloop/kemloop/releases">Windows</a>
+          <p id="windows-details" class="data"></p>
         </div>
       </div>
       <p id="status" class="muted" role="status"></p>
-      <p class="icon warning" data-i18n="notice">This is a test version and has not been audited: do not use it for anything important yet.</p>
+      <p class="muted" data-i18n="notice">Test version, not audited yet.</p>
+      <p class="muted stores" data-i18n="stores">Coming soon to Google Play and the App Store.</p>
+    </section>
+  </main>
 
+  <footer>
+    <div class="help">
       <details>
         <summary data-i18n="install_title">How do I install it?</summary>
-        <p><strong>Android:</strong> <span data-i18n="install_android">open the downloaded file. If your phone asks, allow your browser to install apps.</span></p>
-        <p><strong>Windows:</strong> <span data-i18n="install_windows">open the downloaded file. The test version is not signed yet, so Windows warns you: choose "More info" and then "Run anyway".</span></p>
+        <p data-i18n="install_android">Android 8.0 or later: open the downloaded file. If your phone asks, allow your browser to install apps.</p>
+        <p data-i18n="install_windows">Windows 10 or later: open the downloaded file. The test version is not signed yet, so Windows warns you: choose "More info" and then "Run anyway".</p>
       </details>
       <details>
         <summary data-i18n="network_title">What do I need to send messages?</summary>
         <p data-i18n="network">There is no public network yet. On a Windows computer, open My node in the app and press Turn on my node (version 0.3.0 or later). Phones on the same Wi-Fi find it by themselves.</p>
       </details>
-    </section>
-  </main>
-
-  <footer>
+      <details>
+        <summary data-i18n="verify_title">How do I check my download?</summary>
+        <p data-i18n="verify">The SHA-256 code of your file must be the same as the one here:</p>
+        <dl>
+          <dt>Android</dt><dd><code id="android-sha256">—</code></dd>
+          <dt>Windows</dt><dd><code id="windows-sha256">—</code></dd>
+        </dl>
+      </details>
+    </div>
     <nav>
       <a href="https://github.com/kemloop/kemloop" data-i18n="source">Source code</a>
       <a href="https://github.com/kemloop/kemloop/releases" data-i18n="all_versions">All versions</a>
       <a href="https://github.com/kemloop/kemloop/issues" data-i18n="report">Report a problem</a>
     </nav>
     <p data-i18n="privacy">This page has no cookies and no analytics. It asks GitHub for the latest version, and the files are downloaded from GitHub.</p>
-    <details>
-      <summary data-i18n="verify_title">How do I check my download?</summary>
-      <p data-i18n="verify">The SHA-256 code of your file must be the same as the one here:</p>
-      <dl>
-        <dt>Android</dt><dd><code id="android-sha256">—</code></dd>
-        <dt>Windows</dt><dd><code id="windows-sha256">—</code></dd>
-      </dl>
-    </details>
   </footer>
 </body>
 </html>

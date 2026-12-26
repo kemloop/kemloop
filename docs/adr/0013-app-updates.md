@@ -1,6 +1,6 @@
 # ADR 0013: The app updates itself from signed releases
 
-Status: **proposed** (2026-12-26, maintainers, after the project lead's request; accepted when the project lead approves its pull request)
+Status: **accepted** (2026-12-26, project lead)
 
 ## Context
 

@@ -7,7 +7,7 @@ description: "Kemloop is an open-source, decentralized messenger with post-quant
 Kemloop is an open network for private messages, files and, later, payments between people. Everything is encrypted on your device with [post-quantum cryptography](how-it-works/post-quantum-cryptography.md), designed to resist both today's computers and future quantum ones. No company owns the network, and you need no phone number or email to join.
 
 {% hint style="warning" %}
-**Kemloop is a test version.** It has not been independently audited, and there is no public network or payment system yet. Do not use it for anything important. See [what works today](get-started/project-status.md).
+**Kemloop is a test version.** It has not been independently audited, and it works between devices on the same Wi-Fi, without a public network or payment system yet. Do not use it for anything important. See [what works today](get-started/project-status.md).
 {% endhint %}
 
 ## Start here
@@ -17,7 +17,7 @@ Kemloop is an open network for private messages, files and, later, payments betw
 | Install the app on Android or Windows | [Download and install](get-started/install-kemloop.md) |
 | Send a first message | [Quickstart](get-started/quickstart.md) |
 | Know what works and what does not | [Project status](get-started/project-status.md) |
-| Run a node | [Run a mailbox node](run-a-node/run-a-mailbox-node.md) |
+| Turn my computer into a node | [Turn on your node](run-a-node/turn-on-my-node.md) |
 | Understand the design | [Architecture](how-it-works/architecture.md) |
 | Know what is protected, and what is not | [Security model](security/security-model.md) |
 | Help build it | [Contribute](project/contribute.md) |

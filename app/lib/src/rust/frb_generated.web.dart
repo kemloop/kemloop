@@ -7,6 +7,7 @@
 // ignore_for_file: argument_type_not_assignable
 
 import 'api/account.dart';
+import 'api/activity.dart';
 import 'api/chats.dart';
 import 'api/contacts.dart';
 import 'api/node.dart';
@@ -16,6 +17,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'frb_generated.dart';
+import 'journal.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated_web.dart';
 
@@ -32,6 +34,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   AccountInfo dco_decode_account_info(dynamic raw);
+
+  @protected
+  ActivityEntry dco_decode_activity_entry(dynamic raw);
+
+  @protected
+  ActivityKind dco_decode_activity_kind(dynamic raw);
 
   @protected
   bool dco_decode_bool(dynamic raw);
@@ -68,6 +76,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<String> dco_decode_list_String(dynamic raw);
+
+  @protected
+  List<ActivityEntry> dco_decode_list_activity_entry(dynamic raw);
 
   @protected
   List<ChatLine> dco_decode_list_chat_line(dynamic raw);
@@ -121,6 +132,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AccountInfo sse_decode_account_info(SseDeserializer deserializer);
 
   @protected
+  ActivityEntry sse_decode_activity_entry(SseDeserializer deserializer);
+
+  @protected
+  ActivityKind sse_decode_activity_kind(SseDeserializer deserializer);
+
+  @protected
   bool sse_decode_bool(SseDeserializer deserializer);
 
   @protected
@@ -155,6 +172,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<String> sse_decode_list_String(SseDeserializer deserializer);
+
+  @protected
+  List<ActivityEntry> sse_decode_list_activity_entry(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<ChatLine> sse_decode_list_chat_line(SseDeserializer deserializer);
@@ -212,6 +234,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_account_info(AccountInfo self, SseSerializer serializer);
 
   @protected
+  void sse_encode_activity_entry(ActivityEntry self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_activity_kind(ActivityKind self, SseSerializer serializer);
+
+  @protected
   void sse_encode_bool(bool self, SseSerializer serializer);
 
   @protected
@@ -255,6 +283,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_String(List<String> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_activity_entry(
+    List<ActivityEntry> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_chat_line(List<ChatLine> self, SseSerializer serializer);

@@ -208,6 +208,46 @@
   "nodeNotFound": "No node found",
   "nodeNotFoundBody": "Open Kemloop on a computer on this same Wi-Fi and turn on its node. This phone will find it by itself.",
   "nodeSearchAgain": "Search again",
+  "activityTitle": "Recent activity",
+  "activitySeeAll": "See all",
+  "activityEmpty": "Nothing yet.",
+  "activityNoProblems": "No problems.",
+  "activityProblemsOnly": "Only problems",
+  "activityPrivacy": "It stays on this device. It does not include your messages or who you talk to.",
+  "activityCopy": "Copy",
+  "activityCopied": "Activity copied",
+  "activityClear": "Delete the list",
+  "activityNodeStarted": "Your node turned on",
+  "activityNodeStopped": "Your node turned off",
+  "activityNodeFailed": "Your node could not turn on",
+  "activityDeviceConnected": "A device connected",
+  "activityDeviceLeft": "A device disconnected",
+  "activityOtherNodeConnected": "Another node connected",
+  "activityOtherNodeLeft": "Another node disconnected",
+  "activityMessageStored": "Encrypted message received by your node",
+  "activityMessageDelivered": "Encrypted message delivered by your node",
+  "activityMessagesExpired": "{count, plural, =1{1 message expired without being collected} other{{count} messages expired without being collected}}",
+  "@activityMessagesExpired": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "activityRequestRefused": "Your node refused a request",
+  "activityConnectionFailed": "Could not connect to a node",
+  "activityMessageSent": "You sent a message",
+  "activityMessagesReceived": "{count, plural, =1{You received 1 message} other{You received {count} messages}}",
+  "@activityMessagesReceived": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "activitySendFailed": "A message could not be sent",
+  "activityReceiveFailed": "New messages could not be read",
+  "activityAppError": "The app had an error",
   "updateTitle": "New version {version}",
   "@updateTitle": {
     "placeholders": {

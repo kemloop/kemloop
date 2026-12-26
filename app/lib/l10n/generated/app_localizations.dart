@@ -779,6 +779,162 @@ abstract class AppLocalizations {
   /// **'Search again'**
   String get nodeSearchAgain;
 
+  /// No description provided for @activityTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent activity'**
+  String get activityTitle;
+
+  /// No description provided for @activitySeeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'See all'**
+  String get activitySeeAll;
+
+  /// No description provided for @activityEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing yet.'**
+  String get activityEmpty;
+
+  /// No description provided for @activityNoProblems.
+  ///
+  /// In en, this message translates to:
+  /// **'No problems.'**
+  String get activityNoProblems;
+
+  /// No description provided for @activityProblemsOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only problems'**
+  String get activityProblemsOnly;
+
+  /// No description provided for @activityPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'It stays on this device. It does not include your messages or who you talk to.'**
+  String get activityPrivacy;
+
+  /// No description provided for @activityCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get activityCopy;
+
+  /// No description provided for @activityCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity copied'**
+  String get activityCopied;
+
+  /// No description provided for @activityClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the list'**
+  String get activityClear;
+
+  /// No description provided for @activityNodeStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Your node turned on'**
+  String get activityNodeStarted;
+
+  /// No description provided for @activityNodeStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Your node turned off'**
+  String get activityNodeStopped;
+
+  /// No description provided for @activityNodeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your node could not turn on'**
+  String get activityNodeFailed;
+
+  /// No description provided for @activityDeviceConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'A device connected'**
+  String get activityDeviceConnected;
+
+  /// No description provided for @activityDeviceLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'A device disconnected'**
+  String get activityDeviceLeft;
+
+  /// No description provided for @activityOtherNodeConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Another node connected'**
+  String get activityOtherNodeConnected;
+
+  /// No description provided for @activityOtherNodeLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Another node disconnected'**
+  String get activityOtherNodeLeft;
+
+  /// No description provided for @activityMessageStored.
+  ///
+  /// In en, this message translates to:
+  /// **'Encrypted message received by your node'**
+  String get activityMessageStored;
+
+  /// No description provided for @activityMessageDelivered.
+  ///
+  /// In en, this message translates to:
+  /// **'Encrypted message delivered by your node'**
+  String get activityMessageDelivered;
+
+  /// No description provided for @activityMessagesExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 message expired without being collected} other{{count} messages expired without being collected}}'**
+  String activityMessagesExpired(int count);
+
+  /// No description provided for @activityRequestRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Your node refused a request'**
+  String get activityRequestRefused;
+
+  /// No description provided for @activityConnectionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not connect to a node'**
+  String get activityConnectionFailed;
+
+  /// No description provided for @activityMessageSent.
+  ///
+  /// In en, this message translates to:
+  /// **'You sent a message'**
+  String get activityMessageSent;
+
+  /// No description provided for @activityMessagesReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{You received 1 message} other{You received {count} messages}}'**
+  String activityMessagesReceived(int count);
+
+  /// No description provided for @activitySendFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'A message could not be sent'**
+  String get activitySendFailed;
+
+  /// No description provided for @activityReceiveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'New messages could not be read'**
+  String get activityReceiveFailed;
+
+  /// No description provided for @activityAppError.
+  ///
+  /// In en, this message translates to:
+  /// **'The app had an error'**
+  String get activityAppError;
+
   /// No description provided for @updateTitle.
   ///
   /// In en, this message translates to:

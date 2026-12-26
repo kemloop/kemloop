@@ -120,4 +120,36 @@ async fn chat_by_address() {
     assert!(
         matches!(&run.events[..], [ChatEvent::Joined { conversation, .. }] if conversation == &id2)
     );
+
+    // The first message of a new conversation, sent in the same second as the
+    // welcome, may sort before it in the inbox. It must not be lost.
+    let mut started = Vec::new();
+    for _ in 0..6 {
+        let id = alice
+            .start_conversation(&c, &[bob.address()], now)
+            .await
+            .unwrap();
+        alice.send_message(&c, &id, b"first", now).await.unwrap();
+        started.push(id);
+    }
+    let run = bob_again.sync(&c, now).await.unwrap();
+    assert_eq!(run.ignored, 0);
+    for id in started {
+        let of_id: Vec<_> = run
+            .events
+            .iter()
+            .filter(|e| match e {
+                ChatEvent::Joined { conversation, .. }
+                | ChatEvent::Message { conversation, .. } => *conversation == id,
+                _ => false,
+            })
+            .collect();
+        assert!(
+            matches!(
+                of_id[..],
+                [ChatEvent::Joined { .. }, ChatEvent::Message { .. }]
+            ),
+            "{of_id:?}"
+        );
+    }
 }

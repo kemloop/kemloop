@@ -93,6 +93,7 @@ Flat: layers are separated by tone and thin borders, without shadows or gradient
 |---|---|
 | Main button | `accent` background, white `button` text |
 | Secondary button | `surfaceRaised` background, `borderStrong`, `text` |
+| Download button (website) | Main or secondary button with the icon of the system above its name; version and size below, in IBM Plex Mono, `textMuted` |
 | Destructive button | `surfaceRaised` background, `error` text and border; asks for confirmation |
 | Sent message | `accentContainer`, on the right, `text` |
 | Received message | `surfaceRaised`, on the left, `text` |
