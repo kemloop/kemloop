@@ -162,4 +162,47 @@ class FakeCore implements Core {
 
   @override
   Future<void> markRead(String chat) async => _read[chat] = _lines[chat]?.length ?? 0;
+
+  // The node of this computer. [canRunNode] is false on phones; [found] is
+  // what a search on the Wi-Fi returns; [userAllows] is the answer to Windows.
+  @override
+  bool canRunNode = false;
+  List<String> found = [];
+  bool firewall = false;
+  bool userAllows = true;
+  bool failNode = false;
+  bool nodeRunning = false;
+  int devices = 0;
+
+  @override
+  Future<void> startNode() async {
+    if (failNode) throw const CoreException(CoreFailure.node);
+    nodeRunning = true;
+  }
+
+  @override
+  Future<void> stopNode() async => nodeRunning = false;
+
+  @override
+  Future<NodeStatus?> nodeStatus() async => nodeRunning
+      ? NodeStatus(
+          devices: devices,
+          nodes: 0,
+          waiting: 2,
+          storedBytes: 12345,
+          delivered: 7,
+          since: DateTime(2026, 12, 25, 9, 30),
+          discoverable: true,
+          addresses: const ['/ip4/192.168.1.20/udp/4100/quic-v1/p2p/12D3KooTest'],
+        )
+      : null;
+
+  @override
+  Future<List<String>> findNodes() async => [if (nodeRunning) 'own', ...found];
+
+  @override
+  Future<bool> firewallOpen() async => firewall;
+
+  @override
+  Future<bool> openFirewall() async => firewall = userAllows;
 }

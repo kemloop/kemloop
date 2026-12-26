@@ -206,7 +206,9 @@ impl Account {
         }
         self.save_participant(&me)?;
         if inbox.key_packages_left < KEY_PACKAGES_LOW {
-            self.publish_key_packages(client, now).await?;
+            // The messages above are already collected and deleted from the
+            // nodes: a failure here must not lose them. The next sync tries again.
+            let _ = self.publish_key_packages(client, now).await;
         }
         Ok(run)
     }

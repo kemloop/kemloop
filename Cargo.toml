@@ -68,6 +68,8 @@ tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time"
 futures = "0.3"
 # Fragment store (spec/05 §3): pure Rust, crash-safe, no C++ toolchain needed.
 redb = "5"
+# The computer's networks, to find nodes on them (spec/05 §8).
+if-addrs = "0.15"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 tempfile = "3"

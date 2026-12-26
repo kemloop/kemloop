@@ -103,19 +103,30 @@ impl Account {
     }
 
     /// Publishes other one-time keys (for example MLS key packages) on the
-    /// directory nodes, spread so that each node holds different ones.
+    /// directory nodes, spread so that each node holds different ones. Nodes that
+    /// do not answer are skipped; it fails only if no node took any.
     pub async fn publish_prekeys(&self, client: &Client, keys: &[SignedPrekey]) -> Result<()> {
         let nodes = client.directory_nodes(&self.address()).await?;
+        let mut failed = None;
+        let mut published = false;
         for (i, peer) in nodes.iter().enumerate() {
             let share: Vec<SignedPrekey> =
                 keys.iter().skip(i).step_by(nodes.len()).cloned().collect();
-            if !share.is_empty() {
-                client
-                    .publish_prekeys(*peer, self.device_certificate(), &share)
-                    .await?;
+            if share.is_empty() {
+                continue;
+            }
+            match client
+                .publish_prekeys(*peer, self.device_certificate(), &share)
+                .await
+            {
+                Ok(()) => published = true,
+                Err(e) => failed = Some(e),
             }
         }
-        Ok(())
+        match failed {
+            Some(e) if !published => Err(e.into()),
+            _ => Ok(()),
+        }
     }
 
     /// Sends `data` to every device of `recipient` that has a receive key

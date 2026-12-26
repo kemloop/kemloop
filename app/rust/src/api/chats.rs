@@ -6,7 +6,7 @@
 //! state are kept by the core in `conversations.klcs`.
 
 use std::path::Path;
-use std::sync::{LazyLock, Mutex};
+use std::sync::Mutex;
 use std::time::Duration;
 
 use client_core::{Account, AccountError, ChatEvent, MailboxClient, Multiaddr};
@@ -15,21 +15,17 @@ use pq_crypto::Address;
 use crate::api::contacts::{CoreError, ErrorCode};
 use crate::contacts::now;
 use crate::history::{History, Kind, Thread};
+use crate::runtime::RUNTIME;
 
-/// The async runtime the network runs on, started on first use.
-static RUNTIME: LazyLock<tokio::runtime::Runtime> = LazyLock::new(|| {
-    tokio::runtime::Builder::new_multi_thread()
-        .worker_threads(2)
-        .enable_all()
-        .build()
-        .expect("the async runtime starts")
-});
 /// The connection to the network, once [`set_network`] succeeded.
 static NETWORK: Mutex<Option<MailboxClient>> = Mutex::new(None);
 /// One chat operation at a time: they all rewrite the same files.
 static BUSY: Mutex<()> = Mutex::new(());
 /// How long [`set_network`] waits to see the mailbox nodes.
 const CONNECT_WAIT: Duration = Duration::from_secs(10);
+/// It stops earlier when no more nodes have appeared for this long: a home
+/// network often has a single one.
+const NO_MORE_NODES: Duration = Duration::from_secs(2);
 
 /// What a history line is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -148,10 +144,15 @@ pub fn set_network(nodes: Vec<String>) -> Result<u32, CoreError> {
             .map_err(network_error)?;
         let deadline = tokio::time::Instant::now() + CONNECT_WAIT;
         let mut found = 0;
+        let mut grew = tokio::time::Instant::now();
         while tokio::time::Instant::now() < deadline {
-            let _ = c.closest(vec![0; 32]).await;
-            found = c.nodes().await.map_err(network_error)?.len();
-            if found >= 3 {
+            // Only nodes that answer are listed here.
+            let answering = c.closest(vec![0; 32]).await.map_err(network_error)?.len();
+            if answering > found {
+                found = answering;
+                grew = tokio::time::Instant::now();
+            }
+            if found >= 3 || (found > 0 && grew.elapsed() >= NO_MORE_NODES) {
                 break;
             }
             tokio::time::sleep(Duration::from_millis(300)).await;

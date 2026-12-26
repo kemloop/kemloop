@@ -2,7 +2,7 @@
 //! recipient fetches them and confirms collection (`spec/05-mailbox-protocol.md` §2).
 
 use std::collections::hash_map::Entry;
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 use futures::StreamExt;
 use libp2p::kad::{self, QueryId, QueryResult};
@@ -160,6 +160,7 @@ impl Client {
                 OutboundRequestId,
                 oneshot::Sender<Result<Response, String>>,
             > = HashMap::new();
+            let mut same_computer = HashSet::new();
             loop {
                 tokio::select! {
                     cmd = rx.recv() => match cmd {
@@ -234,7 +235,15 @@ impl Client {
                         },
                         SwarmEvent::Behaviour(BehaviourEvent::Identify(
                             identify::Event::Received { peer_id, info, .. },
-                        )) => net::learn(&mut swarm, peer_id, &info),
+                        )) => {
+                            let same = same_computer.contains(&peer_id);
+                            net::learn(&mut swarm, peer_id, &info, same);
+                        }
+                        SwarmEvent::ConnectionEstablished { peer_id, endpoint, .. }
+                            if net::is_loopback(endpoint.get_remote_address()) =>
+                        {
+                            same_computer.insert(peer_id);
+                        }
                         _ => {}
                     },
                 }
@@ -281,7 +290,9 @@ impl Client {
     }
 
     /// Stores every fragment on the closest node that is not yet over its share
-    /// (`ceil(n / nodes)` fragments), trying the next node on failure.
+    /// (`ceil(n / nodes)` fragments), trying the next node on failure. When the nodes
+    /// with room are gone, the others take more than their share: a message with less
+    /// redundancy is better than one that is not sent.
     pub async fn send(
         &self,
         receipt: &SignedReceipt,
@@ -296,12 +307,17 @@ impl Client {
         let mut load: HashMap<PeerId, usize> = HashMap::new();
         let mut placement = Placement::default();
         let rbytes = receipt.to_bytes();
+        // Nodes that did not answer: a home computer may be off, and waiting for
+        // it again for every fragment would take minutes.
+        let mut gone: HashSet<PeerId> = HashSet::new();
         for f in fragments {
             let candidates = self.closest(placement_key(&f.packet_id, f.index)).await?;
             let mut last = "no candidate node".to_string();
             let mut done = false;
-            for peer in candidates {
-                if load.get(&peer).copied().unwrap_or(0) >= cap {
+            let full = |p: &PeerId| load.get(p).copied().unwrap_or(0) >= cap;
+            let (over, room): (Vec<_>, Vec<_>) = candidates.into_iter().partition(full);
+            for peer in room.into_iter().chain(over) {
+                if gone.contains(&peer) {
                     continue;
                 }
                 let req = Request::Store {
@@ -316,7 +332,10 @@ impl Client {
                         break;
                     }
                     Ok(other) => last = format!("{other:?}"),
-                    Err(e) => last = e.to_string(),
+                    Err(e) => {
+                        gone.insert(peer);
+                        last = e.to_string();
+                    }
                 }
             }
             if !done {

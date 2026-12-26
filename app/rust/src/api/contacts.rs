@@ -36,6 +36,8 @@ pub enum ErrorCode {
     UnknownChat,
     /// A message cannot be empty.
     EmptyMessage,
+    /// This computer's node could not start or answer.
+    Node,
     /// Reading or writing the phone's storage failed, or another core error.
     Storage,
 }

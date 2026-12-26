@@ -1,14 +1,15 @@
 //! End-to-end test on a local network of five mailbox nodes (QUIC on 127.0.0.1):
 //! a packet goes from Alice to Bob while two nodes are down, the nodes prove they
 //! hold their fragments, and every fragment is deleted once Bob confirms collection,
-//! including on nodes he did not need to fetch from.
+//! including on nodes he did not need to fetch from. Also: nodes and clients of one
+//! local network find each other without addresses.
 
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
 use mailbox_node::client::{params_for, Client};
-use mailbox_node::{Node, NodeConfig};
+use mailbox_node::{lan, Node, NodeConfig};
 use packet::{fragment, Attestation, AttestationKind, Receipt};
 use pq_crypto::{envelope, IdentityKey, SecretKey};
 
@@ -218,4 +219,60 @@ async fn collection_reaches_nodes_not_fetched_from() {
         let s = n.mailbox().store().stats().unwrap();
         assert_eq!((s.fragments, s.tombstones), (0, 1));
     }
+}
+
+fn wildcard_node(dir: &tempfile::TempDir, lan: u16) -> NodeConfig {
+    let listen = vec!["/ip4/0.0.0.0/udp/0/quic-v1".parse().unwrap()];
+    let mut cfg = NodeConfig::new(dir.path().to_path_buf(), listen, Vec::new());
+    cfg.lan = Some(lan);
+    cfg
+}
+
+/// Nodes on one network join each other by themselves, a client finds them
+/// without an address, and a packet still goes out when one of them is off.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn local_network_without_addresses() {
+    // A free port, so that the test does not meet a real node.
+    let probe = std::net::UdpSocket::bind("0.0.0.0:0").unwrap();
+    let port = probe.local_addr().unwrap().port();
+    drop(probe);
+
+    let dirs = [tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap()];
+    let first = Node::start(wildcard_node(&dirs[0], port)).await.unwrap();
+    assert!(first.discoverable());
+    // Only one node of a computer can answer, but the other finds it.
+    let second = Node::start(wildcard_node(&dirs[1], port)).await.unwrap();
+    assert!(!second.discoverable());
+
+    let found = lan::find(port, lan::FIND_WAIT).await;
+    assert_eq!(found.len(), 1);
+    let client = client_seeing(&found, 2).await;
+    assert_eq!(first.activity().nodes, 1);
+    assert_eq!(first.activity().devices, 0, "this computer does not count");
+
+    second.stop().await;
+    let alice = IdentityKey::generate().unwrap();
+    let bob = IdentityKey::generate().unwrap();
+    let key = SecretKey::generate().unwrap().public_key();
+    let env = envelope::seal(&key, b"still delivered", b"").unwrap();
+    let params = params_for(2);
+    let set = fragment(&env, params).unwrap();
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs();
+    let receipt = Receipt::for_packet(
+        alice.verifying_key(),
+        bob.verifying_key().address(),
+        key.fingerprint(),
+        &set,
+        params,
+        env.len() as u64,
+        now,
+    )
+    .sign(&alice)
+    .unwrap();
+    let placement = client.send(&receipt, &set.fragments).await.unwrap();
+    assert_eq!(placement.nodes().len(), 1);
+    assert_eq!(client.fetch(&receipt).await.unwrap().0, env);
 }

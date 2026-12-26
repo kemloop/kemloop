@@ -152,14 +152,14 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('without network nodes the chat list says how to set one', (tester) async {
+  testWidgets('without a node on the Wi-Fi the chat list says so', (tester) async {
     await start(tester, withAccount: true);
-    expect(find.text('No network set yet. Add a node in Settings › Network.'), findsOneWidget);
+    expect(find.text('No node found on this Wi-Fi.'), findsOneWidget);
   });
 
   testWidgets('sending a message to a contact', (tester) async {
     await start(tester, withAccount: true, settings: online());
-    expect(find.textContaining('No network set yet'), findsNothing);
+    expect(find.textContaining('No node found'), findsNothing);
     await addBob(tester);
     expect(find.text('No messages yet'), findsOneWidget);
     await tester.tap(find.widgetWithText(ListTile, 'Bob'));
@@ -209,7 +209,7 @@ void main() {
     await start(tester, core: core, settings: AppSettings(store));
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
-    expect(find.text('No network set yet. Add a node in Settings › Network.'), findsOneWidget);
+    expect(find.text('No node found on this Wi-Fi.'), findsOneWidget);
     await tester.tap(find.byKey(const Key('network')));
     await tester.pumpAndSettle();
     await tester.enterText(
@@ -221,5 +221,92 @@ void main() {
     expect(store.values['network_nodes'], '/ip4/10.0.0.1/udp/1/quic-v1');
     expect(core.connectedTo, ['/ip4/10.0.0.1/udp/1/quic-v1']);
     expect(find.text('Connected through 1 node'), findsOneWidget);
+  });
+
+  testWidgets('one button on a computer turns the node on and connects', (tester) async {
+    final core = FakeCore(withAccount: true)
+      ..canRunNode = true
+      ..devices = 1;
+    final store = MemoryPreferenceStore();
+    await start(tester, core: core, settings: AppSettings(store));
+    expect(find.text('Turn on your node to start chatting'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('node-offer')));
+    await tester.pumpAndSettle();
+    expect(find.text('Turn on your node to start chatting'), findsNothing);
+    expect(core.connectedTo, ['own']);
+    expect(store.values['node_on'], 'true');
+
+    await tester.tap(find.text('My node'));
+    await tester.pumpAndSettle();
+    expect(find.text('On'), findsOneWidget);
+    expect(
+      find.descendant(of: find.byKey(const Key('node-devices')), matching: find.text('1')),
+      findsOneWidget,
+    );
+    expect(find.text('12.3 kB'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('node-off')),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(find.byKey(const Key('node-off')));
+    await tester.pumpAndSettle();
+    expect(core.nodeRunning, isFalse);
+    expect(find.text('Off'), findsOneWidget);
+    expect(store.values['node_on'], 'false');
+  });
+
+  testWidgets('a node that was on starts with the app and asks nothing', (tester) async {
+    final core = FakeCore(withAccount: true)..canRunNode = true;
+    final store = MemoryPreferenceStore()..values['node_on'] = 'true';
+    await start(tester, core: core, settings: AppSettings(store));
+    expect(core.nodeRunning, isTrue);
+    expect(core.connectedTo, ['own']);
+    expect(core.firewall, isFalse, reason: 'Windows is only asked when the user turns it on');
+  });
+
+  testWidgets('refusing the Windows permission is explained and can be undone', (tester) async {
+    final core = FakeCore(withAccount: true)
+      ..canRunNode = true
+      ..userAllows = false;
+    await start(tester, core: core);
+    await tester.tap(find.byKey(const Key('node-offer')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('My node'));
+    await tester.pumpAndSettle();
+    expect(find.text('Windows is not letting other devices reach your node.'), findsOneWidget);
+    core.userAllows = true;
+    await tester.tap(find.byKey(const Key('node-firewall')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('not letting'), findsNothing);
+  });
+
+  testWidgets('a node that cannot start can be tried again', (tester) async {
+    final core = FakeCore(withAccount: true)
+      ..canRunNode = true
+      ..failNode = true;
+    await start(tester, core: core);
+    await tester.tap(find.byKey(const Key('node-offer')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('not open twice'), findsOneWidget);
+    core.failNode = false;
+    await tester.tap(find.byKey(const Key('node-offer')));
+    await tester.pumpAndSettle();
+    expect(core.connectedTo, ['own']);
+  });
+
+  testWidgets('a phone finds the node on the Wi-Fi without typing anything', (tester) async {
+    final core = FakeCore(withAccount: true);
+    await start(tester, core: core);
+    expect(find.byKey(const Key('node-offer')), findsNothing);
+    await tester.tap(find.text('See'));
+    await tester.pumpAndSettle();
+    expect(find.text('No node found'), findsOneWidget);
+    core.found = ['laptop'];
+    await tester.tap(find.byKey(const Key('node-search')));
+    await tester.pumpAndSettle();
+    expect(find.text('Connected through 1 node'), findsWidgets);
+    expect(core.connectedTo, ['laptop']);
   });
 }
