@@ -23,10 +23,11 @@ Done:
 * Automatic delivery to people who are offline.
 * App for Android and Windows with one-to-one chats.
 * A node inside the Windows app, found by the devices on the same Wi-Fi.
+* A first test on real devices: an Android phone found the node of a Windows laptop by itself, and messages arrived both ways.
 
 Next:
 
-* A trial with real devices on nodes run at home.
+* A longer trial with more people on nodes run at home.
 * A public test network.
 * Notifications, and linked devices and recovery in the app.
 * Google Play and F-Droid.
