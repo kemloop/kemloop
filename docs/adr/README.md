@@ -15,4 +15,4 @@ Each important technical decision has a file `NNNN-title.md` with: context, deci
 | [0009](0009-device-keys.md) | Device keys certified by the identity key | Accepted |
 | [0010](0010-recovery-layers-1-and-2.md) | Account recovery, layers 1 and 2 | Accepted |
 | [0011](0011-automatic-delivery.md) | Automatic delivery with directory nodes, one-time keys and an inbox | Accepted |
-| [0012](0012-node-in-the-app.md) | The node runs inside the desktop app and is found on the local network | Proposed |
+| [0012](0012-node-in-the-app.md) | The node runs inside the desktop app and is found on the local network | Accepted |

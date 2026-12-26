@@ -1,6 +1,6 @@
 # ADR 0012: The node runs inside the desktop app and is found on the local network
 
-Status: **proposed** (2026-12-26, maintainers, after the project lead's request; accepted when the project lead approves its pull request)
+Status: **accepted** (2026-12-26, project lead; proposed the same day by the maintainers)
 
 ## Context
 

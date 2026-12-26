@@ -31,6 +31,8 @@ The keys and the message history are not encrypted by the app itself yet. Androi
 2. Create a new account on another device and share the new link.
 3. Ask them to remove the old contact.
 
+The node of the Windows app keeps its own data in `%APPDATA%\Kemloop\Kemloop\node`, apart from your account.
+
 ## What is coming
 
 Kemloop already has three recovery methods: moving the account to a new device, a passphrase backup, and shares given to people you trust. They work in the [command-line tool](../command-line/account-recovery.md) and will come to the app.

@@ -1,7 +1,7 @@
 # PRP-0002: Mini node (lending space from a phone, with rewards)
 
 - Author: project lead (idea), maintainers (write-up)
-- Status: under discussion
+- Status: accepted into the plan (2026-12-26); the open questions are settled before the phase 4 prototype
 - Type: protocol
 - Target: measurements without rewards in phase 2, prototype with test tokens in phase 4 after the vault of [PRP-0001](PRP-0001-encrypted-vault.md), real rewards with mainnet in phase 5 (see [PLAN.md](../../PLAN.md) §4)
 

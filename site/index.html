@@ -43,35 +43,40 @@
         <li data-i18n="step_3">Create your account in the app</li>
         <li data-i18n="step_4">Start chatting</li>
       </ol>
-      <figure class="qr">
-        <img src="qr.svg" alt="QR code for https://kemloop.com/" data-i18n-alt="qr_alt" width="96" height="96">
-        <figcaption data-i18n="qr_caption">Scan it with your phone's camera to open this page there.</figcaption>
-      </figure>
     </section>
 
     <section class="card">
       <div class="platforms">
         <div>
-          <a class="button icon download" id="android" href="https://github.com/kemloop/kemloop/releases">Android</a>
-          <p id="android-details" data-i18n="android_needs">Android 8.0 or later</p>
+          <a class="button platform android" id="android" href="https://github.com/kemloop/kemloop/releases">Android</a>
+          <p id="android-details" class="data"></p>
         </div>
         <div>
-          <a class="button icon download" id="windows" href="https://github.com/kemloop/kemloop/releases">Windows</a>
-          <p id="windows-details" data-i18n="windows_needs">Windows 10 or later</p>
+          <a class="button platform windows main" id="windows" href="https://github.com/kemloop/kemloop/releases">Windows</a>
+          <p id="windows-details" class="data"></p>
         </div>
       </div>
       <p id="status" class="muted" role="status"></p>
-      <p class="icon warning" data-i18n="notice">This is a test version and has not been audited: do not use it for anything important yet.</p>
+      <p class="muted" data-i18n="notice">This is a test version and has not been audited: do not use it for anything important yet.</p>
 
-      <details>
-        <summary data-i18n="install_title">How do I install it?</summary>
-        <p><strong>Android:</strong> <span data-i18n="install_android">open the downloaded file. If your phone asks, allow your browser to install apps.</span></p>
-        <p><strong>Windows:</strong> <span data-i18n="install_windows">open the downloaded file. The test version is not signed yet, so Windows warns you: choose "More info" and then "Run anyway".</span></p>
-      </details>
-      <details>
-        <summary data-i18n="network_title">What do I need to send messages?</summary>
-        <p data-i18n="network">There is no public network yet. On a Windows computer, open My node in the app and press Turn on my node (version 0.3.0 or later). Phones on the same Wi-Fi find it by themselves.</p>
-      </details>
+      <div class="help">
+        <details>
+          <summary data-i18n="install_title">How do I install it?</summary>
+          <p data-i18n="install_android">Android 8.0 or later: open the downloaded file. If your phone asks, allow your browser to install apps.</p>
+          <p data-i18n="install_windows">Windows 10 or later: open the downloaded file. The test version is not signed yet, so Windows warns you: choose "More info" and then "Run anyway".</p>
+        </details>
+        <details>
+          <summary data-i18n="network_title">What do I need to send messages?</summary>
+          <p data-i18n="network">There is no public network yet. On a Windows computer, open My node in the app and press Turn on my node (version 0.3.0 or later). Phones on the same Wi-Fi find it by themselves.</p>
+        </details>
+        <details class="phone">
+          <summary data-i18n="qr_title">Get it on your phone</summary>
+          <figure class="qr">
+            <img src="qr.svg" alt="QR code for https://kemloop.com/" data-i18n-alt="qr_alt" width="112" height="112">
+            <figcaption data-i18n="qr_caption">Scan it with your phone's camera to open this page there.</figcaption>
+          </figure>
+        </details>
+      </div>
     </section>
   </main>
 

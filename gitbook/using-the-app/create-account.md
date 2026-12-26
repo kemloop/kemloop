@@ -24,9 +24,11 @@ No company holds a copy of your key, so nobody can restore it for you. The app h
 
 Each installation of the app creates its own account. Using one account on several devices works in the [command-line tool](../command-line/link-devices.md) and is planned for the app.
 
-## Language and text size
+## Language, text size and appearance
 
 The app is in English and Spanish and follows your device's language. To make the text larger, go to **Settings › Text size** and choose **Normal**, **Large** or **Largest**.
+
+The app follows the light or dark mode of your device. To fix one, go to **Settings › Appearance** and choose **Light** or **Dark**.
 
 ## Next step
 
