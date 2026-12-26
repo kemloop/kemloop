@@ -18,6 +18,10 @@ Nobody owns the network. The code is open source under Apache-2.0, and anyone ca
 
 No. Your account is a key created on your device.
 
+### Does Kemloop update itself?
+
+From version 0.5.0 it tells you when there is a new version, and you install it with one button. See [Update to a newer version](../get-started/install-kemloop.md#update-to-a-newer-version).
+
 ### Is there an iPhone app?
 
 Not yet. It is planned after the Android launch.

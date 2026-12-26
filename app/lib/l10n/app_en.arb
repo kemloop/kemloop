@@ -207,5 +207,33 @@
   "nodeSearchingBody": "This takes a few seconds.",
   "nodeNotFound": "No node found",
   "nodeNotFoundBody": "Open Kemloop on a computer on this same Wi-Fi and turn on its node. This phone will find it by itself.",
-  "nodeSearchAgain": "Search again"
+  "nodeSearchAgain": "Search again",
+  "updateTitle": "New version {version}",
+  "@updateTitle": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateBody": "Your account and messages stay as they are. Kemloop closes for a moment to update.",
+  "updateNow": "Update",
+  "updateDownloading": "Downloading the new version… {percent}%",
+  "@updateDownloading": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "updateInstalling": "Installing. If your device asks, accept.",
+  "updateAllowBody": "Android needs your permission once for Kemloop to update itself. Turn it on for Kemloop, come back here and tap Update.",
+  "updateAllow": "Give permission",
+  "updateFailed": "The new version could not be installed. Your Kemloop has not changed. Try again.",
+  "updateCheck": "Look for a new version",
+  "updateChecking": "Looking…",
+  "updateUpToDate": "You have the newest version",
+  "updateCheckFailed": "Could not check. Is there an internet connection?",
+  "updateAuto": "Tell me about new versions",
+  "updateAutoBody": "Asks GitHub, where the versions are published. It does not send your account or messages."
 }

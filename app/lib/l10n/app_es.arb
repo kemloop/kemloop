@@ -113,5 +113,19 @@
   "nodeSearchingBody": "Tarda unos segundos.",
   "nodeNotFound": "No se encontró un nodo",
   "nodeNotFoundBody": "Abre Kemloop en una computadora de este mismo Wi-Fi y activa su nodo. Este teléfono lo encontrará solo.",
-  "nodeSearchAgain": "Buscar otra vez"
+  "nodeSearchAgain": "Buscar otra vez",
+  "updateTitle": "Nueva versión {version}",
+  "updateBody": "Tu cuenta y tus mensajes quedan como están. Kemloop se cierra un momento para actualizarse.",
+  "updateNow": "Actualizar",
+  "updateDownloading": "Descargando la nueva versión… {percent} %",
+  "updateInstalling": "Instalando. Si tu dispositivo pregunta, acepta.",
+  "updateAllowBody": "Android necesita tu permiso una sola vez para que Kemloop se actualice. Actívalo para Kemloop, vuelve aquí y toca Actualizar.",
+  "updateAllow": "Dar permiso",
+  "updateFailed": "No se pudo instalar la nueva versión. Tu Kemloop no cambió. Vuelve a intentarlo.",
+  "updateCheck": "Buscar una versión nueva",
+  "updateChecking": "Buscando…",
+  "updateUpToDate": "Tienes la versión más nueva",
+  "updateCheckFailed": "No se pudo comprobar. ¿Hay conexión a internet?",
+  "updateAuto": "Avisarme de versiones nuevas",
+  "updateAutoBody": "Pregunta a GitHub, donde se publican las versiones. No envía tu cuenta ni tus mensajes."
 }

@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -403498611;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1596600763;
 
 // Section: executor
 
@@ -562,6 +562,47 @@ fn wire__crate__api__contacts__parse_contact_link_impl(
         },
     )
 }
+fn wire__crate__api__update__read_update_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "read_update",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_manifest = <Vec<u8>>::sse_decode(&mut deserializer);
+            let api_signature = <Vec<u8>>::sse_decode(&mut deserializer);
+            let api_system = <String>::sse_decode(&mut deserializer);
+            let api_current = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, ()>((move || {
+                    let output_ok = Ok::<_, ()>(crate::api::update::read_update(
+                        api_manifest,
+                        api_signature,
+                        api_system,
+                        api_current,
+                    ))?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__contacts__remove_contact_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -833,6 +874,42 @@ fn wire__crate__api__chats__sync_chats_impl(
         },
     )
 }
+fn wire__crate__api__update__update_file_matches_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "update_file_matches",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_path = <String>::sse_decode(&mut deserializer);
+            let api_sha256 = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, ()>((move || {
+                    let output_ok = Ok::<_, ()>(crate::api::update::update_file_matches(
+                        api_path, api_sha256,
+                    ))?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 
 // Section: dart2rust
 
@@ -1085,6 +1162,17 @@ impl SseDecode for Option<crate::api::node::NodeStatus> {
     }
 }
 
+impl SseDecode for Option<crate::api::update::UpdateFile> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::update::UpdateFile>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for crate::api::chats::SyncSummary {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1123,6 +1211,22 @@ impl SseDecode for () {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {}
 }
 
+impl SseDecode for crate::api::update::UpdateFile {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_version = <String>::sse_decode(deserializer);
+        let mut var_name = <String>::sse_decode(deserializer);
+        let mut var_size = <u32>::sse_decode(deserializer);
+        let mut var_sha256 = <String>::sse_decode(deserializer);
+        return crate::api::update::UpdateFile {
+            version: var_version,
+            name: var_name,
+            size: var_size,
+            sha256: var_sha256,
+        };
+    }
+}
+
 fn pde_ffi_dispatcher_primary_impl(
     func_id: i32,
     port: flutter_rust_bridge::for_generated::MessagePort,
@@ -1144,14 +1248,16 @@ fn pde_ffi_dispatcher_primary_impl(
         12 => wire__crate__api__chats__mark_read_impl(port, ptr, rust_vec_len, data_len),
         14 => wire__crate__api__node__node_status_impl(port, ptr, rust_vec_len, data_len),
         15 => wire__crate__api__node__open_firewall_impl(port, ptr, rust_vec_len, data_len),
-        17 => wire__crate__api__contacts__remove_contact_impl(port, ptr, rust_vec_len, data_len),
-        18 => wire__crate__api__contacts__rename_contact_impl(port, ptr, rust_vec_len, data_len),
-        19 => wire__crate__api__chats__send_text_impl(port, ptr, rust_vec_len, data_len),
-        20 => wire__crate__api__chats__set_network_impl(port, ptr, rust_vec_len, data_len),
-        21 => wire__crate__api__chats__start_chat_impl(port, ptr, rust_vec_len, data_len),
-        22 => wire__crate__api__node__start_node_impl(port, ptr, rust_vec_len, data_len),
-        23 => wire__crate__api__node__stop_node_impl(port, ptr, rust_vec_len, data_len),
-        24 => wire__crate__api__chats__sync_chats_impl(port, ptr, rust_vec_len, data_len),
+        17 => wire__crate__api__update__read_update_impl(port, ptr, rust_vec_len, data_len),
+        18 => wire__crate__api__contacts__remove_contact_impl(port, ptr, rust_vec_len, data_len),
+        19 => wire__crate__api__contacts__rename_contact_impl(port, ptr, rust_vec_len, data_len),
+        20 => wire__crate__api__chats__send_text_impl(port, ptr, rust_vec_len, data_len),
+        21 => wire__crate__api__chats__set_network_impl(port, ptr, rust_vec_len, data_len),
+        22 => wire__crate__api__chats__start_chat_impl(port, ptr, rust_vec_len, data_len),
+        23 => wire__crate__api__node__start_node_impl(port, ptr, rust_vec_len, data_len),
+        24 => wire__crate__api__node__stop_node_impl(port, ptr, rust_vec_len, data_len),
+        25 => wire__crate__api__chats__sync_chats_impl(port, ptr, rust_vec_len, data_len),
+        26 => wire__crate__api__update__update_file_matches_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -1384,6 +1490,29 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::chats::SyncSummary>
         self
     }
 }
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::update::UpdateFile {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.version.into_into_dart().into_dart(),
+            self.name.into_into_dart().into_dart(),
+            self.size.into_into_dart().into_dart(),
+            self.sha256.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::update::UpdateFile
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::update::UpdateFile>
+    for crate::api::update::UpdateFile
+{
+    fn into_into_dart(self) -> crate::api::update::UpdateFile {
+        self
+    }
+}
 
 impl SseEncode for String {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -1589,6 +1718,16 @@ impl SseEncode for Option<crate::api::node::NodeStatus> {
     }
 }
 
+impl SseEncode for Option<crate::api::update::UpdateFile> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::update::UpdateFile>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for crate::api::chats::SyncSummary {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -1621,6 +1760,16 @@ impl SseEncode for u8 {
 impl SseEncode for () {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {}
+}
+
+impl SseEncode for crate::api::update::UpdateFile {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.version, serializer);
+        <String>::sse_encode(self.name, serializer);
+        <u32>::sse_encode(self.size, serializer);
+        <String>::sse_encode(self.sha256, serializer);
+    }
 }
 
 #[cfg(not(target_family = "wasm"))]

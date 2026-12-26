@@ -2,6 +2,10 @@
 
 A dated summary of where the project stands: what is done, how it was checked, and what comes next. It complements the [changelog](../CHANGELOG.md) (what changed), the [decision log](decision-log.md) and [ADRs](adr/README.md) (why), and the [milestones](milestones.md) (the plan). Newest report first.
 
+## 2026-12-26: updates inside the app
+
+The project lead asked how people find out about a new version. Until now they did not. App v0.5.0 tells them and installs it with one button (ADR 0013, proposed). It is checked by widget and Rust tests, and by CI, which updates the installed Windows app while it is open. Still to be seen: an update from a published release, and the Android installation on a real phone. Both need v0.5.0 installed and a later version published.
+
 ## 2026-12-26: the node inside the app
 
 The project lead tried the Windows app and asked for the node to be offered by the app itself. App v0.3.0 does it (ADR 0012, proposed): one button, no addresses, and a "My node" section. It is checked by tests on Linux and Windows; it has not been tried yet between a computer and a phone on a real Wi-Fi. Chatting between different homes still needs a node reachable from the internet (open decision 17).

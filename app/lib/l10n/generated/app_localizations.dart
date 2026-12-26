@@ -778,6 +778,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Search again'**
   String get nodeSearchAgain;
+
+  /// No description provided for @updateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New version {version}'**
+  String updateTitle(String version);
+
+  /// No description provided for @updateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account and messages stay as they are. Kemloop closes for a moment to update.'**
+  String get updateBody;
+
+  /// No description provided for @updateNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get updateNow;
+
+  /// No description provided for @updateDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading the new version… {percent}%'**
+  String updateDownloading(int percent);
+
+  /// No description provided for @updateInstalling.
+  ///
+  /// In en, this message translates to:
+  /// **'Installing. If your device asks, accept.'**
+  String get updateInstalling;
+
+  /// No description provided for @updateAllowBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Android needs your permission once for Kemloop to update itself. Turn it on for Kemloop, come back here and tap Update.'**
+  String get updateAllowBody;
+
+  /// No description provided for @updateAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Give permission'**
+  String get updateAllow;
+
+  /// No description provided for @updateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The new version could not be installed. Your Kemloop has not changed. Try again.'**
+  String get updateFailed;
+
+  /// No description provided for @updateCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Look for a new version'**
+  String get updateCheck;
+
+  /// No description provided for @updateChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking…'**
+  String get updateChecking;
+
+  /// No description provided for @updateUpToDate.
+  ///
+  /// In en, this message translates to:
+  /// **'You have the newest version'**
+  String get updateUpToDate;
+
+  /// No description provided for @updateCheckFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check. Is there an internet connection?'**
+  String get updateCheckFailed;
+
+  /// No description provided for @updateAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell me about new versions'**
+  String get updateAuto;
+
+  /// No description provided for @updateAutoBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Asks GitHub, where the versions are published. It does not send your account or messages.'**
+  String get updateAutoBody;
 }
 
 class _AppLocalizationsDelegate

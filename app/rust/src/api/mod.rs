@@ -4,3 +4,4 @@ pub mod account;
 pub mod chats;
 pub mod contacts;
 pub mod node;
+pub mod update;

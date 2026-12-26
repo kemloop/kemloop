@@ -5,6 +5,8 @@ All notable changes to this repository are documented here. The format follows [
 ## [Unreleased]
 
 ### Added
+- App v0.5.0: the app tells you when there is a new version and installs it with one button, on Windows and Android (ADR 0013, proposed). It checks the project's signature first. It looks when it opens and twice a day; Settings has a button to look now and a switch to turn the automatic check off. Versions before this one have to be updated by hand one last time.
+- Releases carry `update.json` and its signature, which the installed apps read. Builds for app stores (`-P store=true`) leave out the permissions to install new versions.
 - App v0.4.0: the new look, in light and dark mode, and everything in v0.3.0. Test release.
 - The brand on the repository itself: logo and links at the top of the README, a preview image for GitHub (`brand/images/github-social.png`), and the page of the local test in the brand colors, light and dark.
 - `gitbook/`: the public documentation, 37 pages, published at [kemloop.gitbook.io/kemloop-docs](https://kemloop.gitbook.io/kemloop-docs/): project status, app guides, running a node, the command line, how the protocol works, security and privacy, and the project. Each page has its own title and search description. Setup and rules in `docs/documentation-site.md`.

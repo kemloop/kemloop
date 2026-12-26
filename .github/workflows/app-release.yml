@@ -58,9 +58,21 @@ jobs:
           grep -q "package: name='com.kemloop.app'" badging.txt
           # Without this permission the app opens but can never connect.
           grep -q "uses-permission: name='android.permission.INTERNET'" badging.txt
+          # Without this one it cannot update itself.
+          grep -q "uses-permission: name='android.permission.REQUEST_INSTALL_PACKAGES'" badging.txt
           if grep -q application-debuggable badging.txt; then echo "::error::debuggable build"; exit 1; fi
           for abi in arm64-v8a armeabi-v7a; do unzip -l "$apk" | grep "lib/$abi/libkemloop_bridge.so"; done
           ls -l "$apk"
+      # Google Play refuses apps that install other versions of themselves (ADR 0013).
+      - name: Check that store builds cannot update themselves
+        working-directory: app/android
+        run: |
+          ./gradlew -q -Pstore=true :app:processReleaseMainManifest
+          manifest=$(find ../build/app/intermediates/merged_manifest/release -name AndroidManifest.xml)
+          grep -q android.permission.INTERNET "$manifest"
+          if grep -E 'REQUEST_INSTALL_PACKAGES|UPDATE_PACKAGES_WITHOUT_USER_ACTION' "$manifest"; then
+            echo "::error::the store build can install packages"; exit 1
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: kemloop-release-unsigned
@@ -120,7 +132,16 @@ jobs:
           if ($app.HasExited) { throw "The app closed by itself: exit code $($app.ExitCode)" }
           if ($app.MainWindowTitle -ne 'Kemloop') { throw "No window: '$($app.MainWindowTitle)'" }
           Get-ChildItem -Recurse "$env:APPDATA\Kemloop" | Select-Object FullName
-          $app | Stop-Process
+          # The update as the app does it (app/lib/update.dart), with the app still open.
+          $update = Start-Process $installer '/SILENT /SUPPRESSMSGBOXES /CURRENTUSER /RELAUNCH=1' -PassThru
+          if (-not $update.WaitForExit(120000)) { throw 'The update did not finish' }
+          if ($update.ExitCode) { throw "The update failed: exit code $($update.ExitCode)" }
+          Start-Sleep 10
+          $app.Refresh()
+          if (-not $app.HasExited) { throw 'The old app is still open' }
+          $new = @(Get-Process kemloop -ErrorAction SilentlyContinue)
+          if ($new.Count -ne 1) { throw "$($new.Count) copies of the app are open after the update" }
+          $new | Stop-Process
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -165,6 +186,17 @@ jobs:
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
           name: kemloop-windows
+      # The APK can come in a later run than the installer. The list of files is
+      # then about the installer already offered, not about the one of this run.
+      - name: Use the installer already in the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          version=$(sed -n 's/^version: \([0-9.]*\)+.*/\1/p' app/pubspec.yaml)
+          if gh release view "app-v$version" > /dev/null; then
+            gh release download "app-v$version" --clobber --pattern "kemloop-$version-windows.exe"
+          fi
       - name: Sign with the test key
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_TEST_KEYSTORE_BASE64 }}
@@ -178,7 +210,8 @@ jobs:
           fi
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           keystore="$RUNNER_TEMP/test.p12"
-          trap 'rm -f "$keystore"' EXIT
+          key="$RUNNER_TEMP/test.pem"
+          trap 'rm -f "$keystore" "$key"' EXIT
           (umask 077; printf %s "$KEYSTORE_BASE64" | base64 -d > "$keystore")
           "$tools/zipalign" -P 16 -f 4 app-release.apk aligned.apk
           "$tools/apksigner" sign --ks "$keystore" --ks-type PKCS12 --ks-pass env:KEYSTORE_PASSWORD \
@@ -192,6 +225,18 @@ jobs:
             echo
             echo "Android certificate SHA-256: $cert"
           } > android.md
+          # What the installed apps read to update themselves (ADR 0013).
+          entry() {
+            jq -n --arg system "$1" --arg name "$2" --argjson size "$(stat -c %s "$2")" \
+              --arg sha256 "$(sha256sum "$2" | cut -d' ' -f1)" '{$system, $name, $size, $sha256}'
+          }
+          { entry android "kemloop-$version.apk"; entry windows "kemloop-$version-windows.exe"; } |
+            jq -s --arg version "$version" '{type: "kemloop-app-update", $version, files: .}' > update.json
+          (umask 077; openssl pkcs12 -in "$keystore" -passin env:KEYSTORE_PASSWORD -nocerts -noenc -out "$key")
+          openssl dgst -sha256 -sign "$key" -out update.json.sig update.json
+          # The apps only accept the key they carry.
+          openssl rsa -RSAPublicKey_in -inform DER -in app/rust/keys/update-test.der -pubout -out update.pub
+          openssl dgst -sha256 -verify update.pub -signature update.json.sig update.json
       - name: Draft the release, or add the APK to it
         env:
           GH_TOKEN: ${{ github.token }}
@@ -204,7 +249,7 @@ jobs:
             # Both files of a version come from the same commit, and a file already offered never changes.
             test "$target" = "$GITHUB_SHA" || { echo "::error::$tag was built from another commit: raise the version"; exit 1; }
             test -f "$apk" || { echo "::error::$tag exists and there is no APK to add"; exit 1; }
-            gh release upload "$tag" "$apk"
+            gh release upload "$tag" "$apk" update.json update.json.sig
             gh release view "$tag" --json body --jq .body > notes.md
             cat android.md >> notes.md
             gh release edit "$tag" --notes-file notes.md
@@ -217,7 +262,7 @@ jobs:
           } > notes.md
           files=("$exe")
           if [ -f "$apk" ]; then
-            files+=("$apk")
+            files+=("$apk" update.json update.json.sig)
             cat android.md >> notes.md
           fi
           gh release create "$tag" "${files[@]}" --draft --prerelease --target "$GITHUB_SHA" \

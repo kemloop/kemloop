@@ -12,6 +12,7 @@ Package name: **`com.kemloop.app`** (fixed forever once on Google Play). `minSdk
 - **My node** (computers): one button turns the computer into a mailbox node that runs inside the app; afterwards it starts with the app. The tab shows its state, connected devices and nodes, messages waiting and delivered, and space used. Windows asks once to let the local network reach it ([ADR 0012](../docs/adr/0012-node-in-the-app.md)). On phones the tab shows the node in use.
 - **Network**: the app finds the nodes on its Wi-Fi by itself and adds those set in Settings › Network (one multiaddress per line, normally none). It tries again every 15 seconds while it is not connected. Once connected it reads new messages when it opens, every 15 seconds while it is on screen, and when the list is pulled down. Coming online publishes the phone's one-time keys and key packages (spec/05 §7).
 - **My code**: the account's QR code and contact link (share or copy), and the security code (identity key fingerprint) to compare in person.
+- **Updates**: when there is a new version, a card above the chats offers it with one button. The app looks when it opens and twice a day; Settings has a button to look now and a switch to stop the automatic check ([ADR 0013](../docs/adr/0013-app-updates.md)).
 - **Settings**: text size (normal, large, largest; never smaller than the phone's own setting), network, my code, version.
 
 The look follows [docs/brand.md](../docs/brand.md): colors and text styles in `lib/theme.dart`, icons in `lib/brand_icons.dart`, fonts in `assets/fonts/`. It has a light and a dark mode: it follows the device unless the user picks one in Settings.
@@ -27,6 +28,7 @@ Not yet: chatting between different networks (it needs a node reachable from the
 | `lib/core.dart` | `Core`: what the screens need from Rust; `FfiCore` calls the bridge |
 | `lib/messenger.dart` | `Messenger`: connects to the network and reads new messages while the app is on screen |
 | `lib/node.dart` | `NodeController`: turns this computer's node on and off |
+| `lib/update.dart` | `UpdateController`: finds, downloads and installs new versions; `Updates.kt` does the Android part |
 | `lib/screens/` | One file per screen |
 | `lib/l10n/` | Strings (`app_en.arb`, `app_es.arb`); `generated/` is produced by `flutter gen-l10n` |
 | `lib/links.dart` | Contact links handed over by `MainActivity.kt` |
