@@ -1,6 +1,6 @@
 # Brand and visual identity
 
-This guide defines how every Kemloop product looks and sounds: the Android and Windows app, the website and any new screen. Black background, one accent color (orange `#FF4500`), bold white titles, short texts. The base is the look of [kooment.com](https://kooment.com).
+This guide defines how every Kemloop product looks and sounds: the Android and Windows app, the website and any new screen. Black background, one accent color (orange `#FF4500`), bold white titles, short texts. The base is the look of the project's website, [kooment.com](https://kooment.com).
 
 Files: the logos and the machine-readable values are in [`brand/`](../brand/). If this page and [`brand/tokens.json`](../brand/tokens.json) differ, fix both in the same pull request.
 
@@ -13,14 +13,13 @@ Files: the logos and the machine-readable values are in [`brand/`](../brand/). I
 
 ## 2. Name and logo
 
-The same symbol identifies the Kemloop app and kooment.com.
+There is one name for people, on the app and on the website: **Kemloop**. kooment.com is only the address of the website; its header, titles and images say Kemloop.
 
 | File | Use |
 |---|---|
 | [`symbol.svg`](../brand/symbol.svg) | Symbol in orange: the default |
 | [`symbol-white.svg`](../brand/symbol-white.svg), [`symbol-black.svg`](../brand/symbol-black.svg) | One-color printing, engraving, Android monochrome icon |
-| [`kemloop-on-dark.svg`](../brand/kemloop-on-dark.svg), [`kemloop-on-light.svg`](../brand/kemloop-on-light.svg) | Symbol and name of the app |
-| [`kooment-on-dark.svg`](../brand/kooment-on-dark.svg), [`kooment-on-light.svg`](../brand/kooment-on-light.svg) | Symbol and name of the website |
+| [`kemloop-on-dark.svg`](../brand/kemloop-on-dark.svg), [`kemloop-on-light.svg`](../brand/kemloop-on-light.svg) | Symbol and name |
 | [`app-icon.svg`](../brand/app-icon.svg) | App icon: orange symbol on black, on Android's 108-unit adaptive canvas and inside its 66-unit safe zone |
 
 - In the logo the name is lowercase (kemloop). In a sentence, write Kemloop.
@@ -120,12 +119,12 @@ Flat: layers are separated by tone and thin borders, without shadows or gradient
 
 | File | Use |
 |---|---|
-| [`cover-kemloop`](../brand/images/cover-kemloop.png), [`cover-kooment`](../brand/images/cover-kooment.png) | Preview when a link is shared, 1200 × 630 px |
+| [`cover-kemloop`](../brand/images/cover-kemloop.png) | Preview when a link is shared, 1200 × 630 px |
 | [`play-feature-graphic`](../brand/images/play-feature-graphic.png) | Google Play header, 1024 × 500 px |
 | [`app-icon-512`](../brand/images/app-icon-512.png) | Google Play icon, 512 × 512 px |
 | [`background`](../brand/images/background.svg) | Background for front pages and presentations |
 
-The covers also have an SVG source next to the PNG.
+The cover and the header also have an SVG source next to the PNG.
 
 - The brand graphic is the symbol, very large and cropped, in `surfaceRaised` on black. No other illustrations are needed.
 - Screenshots are real, in dark mode and with invented names and messages. Never show a real person's chat, address or code.
@@ -151,7 +150,7 @@ Friendly and direct; in Spanish, address the user as "tú". Use words that someo
 
 **In a new screen:** black background; one `title`; content in `surface` cards; one orange button; everything else secondary. Then check: does the text fit with the largest text size, does each state have an icon and a word, is there only one orange action?
 
-**On the website:** load both fonts from the site itself, copy the values of `tokens.json` into CSS variables, and set `cover-*.png` as the sharing image.
+**On the website:** load both fonts from the site itself, copy the values of `tokens.json` into CSS variables, and set `cover-kemloop.png` as the sharing image.
 
 **In a document or on paper:** white background, black text, the `-on-light` logo and `accentOnLight` for orange text.
 
@@ -186,10 +185,8 @@ For the app's `ThemeData` (Material 3, `Brightness.dark`), set the roles by hand
 | Element | kooment.com | App 0.2.0 |
 |---|---|---|
 | Colors | Follows the guide | Teal `#1B6E6A`: replace |
-| Icon and logo | Follows the guide | Placeholder icon: replace |
+| Name and logo | Symbol follows the guide; the name says kooment: change to kemloop | Placeholder icon: replace |
 | Icons | Lucide | Material Icons: replace with the set in section 6 |
 | Typeface | Follows the guide; technical data still shows the system's monospace font | System font: bundle both fonts |
 | Appearance | Dark | Follows the system: make it always dark |
 | Sizes | Some text at 10 and 11 px and buttons at 16 px: raise to 12 and 19 px | Buttons to 19 px |
-
-**[O]** Whether both names, Kemloop and kooment, stay in the long term. The guide holds either way, because the symbol is shared.

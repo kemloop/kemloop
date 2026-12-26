@@ -4,6 +4,7 @@ Chronological record of project-level decisions. Newest first. Each entry states
 
 | Date | Decision | Decided by | Rationale | Details |
 |---|---|---|---|---|
+| 2026-12-26 | People see **one name, Kemloop**, in the app and on the website. The website stays at kooment.com for now, but shows the Kemloop name and logo | Project lead | Two names confused people about what the project is called | [brand.md](brand.md) §2 |
 | 2026-12-26 | One **visual identity** for the app, the website and new screens, based on kooment.com: black background, orange `#FF4500`, Plus Jakarta Sans, the orange symbol, always dark. It closes the open logo and palette decision of the website plan. The app is restyled in a later change | Project lead | Every product should look like the same brand | [brand.md](brand.md) |
 | 2026-12-25 | The app is offered for **Android and Windows** from the website: the user picks one, clicks and installs. The Windows app is the same Flutter app; this moves the Windows part of #46 ahead of the Android launch | Project lead | People should install Kemloop on what they have with one click | [app/README.md](../app/README.md) |
 | 2026-12-25 | The Android app is offered for download on the website, as a direct APK | Project lead | People install it on their phone without a store | [website-plan.md](website-plan.md) §0 |
