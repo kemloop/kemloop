@@ -1,5 +1,5 @@
 ---
-description: "Kemloop payments are planned, not available: no token exists or is for sale. Read how payments, node rewards and paid services are meant to work."
+description: "Kemloop payments with real value are planned: no token exists or is for sale. Read how payments, node rewards and paid services are meant to work."
 ---
 
 # Payments and network economy
@@ -7,6 +7,8 @@ description: "Kemloop payments are planned, not available: no token exists or is
 {% hint style="danger" %}
 **No Kemloop token exists, and nothing is for sale.** No public token sale is planned. Anyone offering you one is not part of this project.
 {% endhint %}
+
+From version 0.8.0 you can [try payments and rewards](../using-the-app/test-payments.md) with test coins that have no value.
 
 This page describes a plan for [phase 4](roadmap.md) and later. It may change, and it is not financial advice or a promise.
 
@@ -28,7 +30,7 @@ This page describes a plan for [phase 4](roadmap.md) and later. It may change, a
 
 ## Open questions
 
-Fees and how tokens are created are not decided. Payments will be public: which wallet paid which, when and how much, but never the IP address or place of anyone. They are listed in the [open decisions](https://github.com/kemloop/kemloop/blob/main/docs/open-decisions.md), and the first [economic simulation](https://github.com/kemloop/kemloop/blob/main/sim/economics/README.md) is public.
+15 % of all coins will be set aside for nodes at the start, with none created later to refill it. Payments will be public: which wallet paid which, when and how much, without names, IP addresses or places. Fees and the other amounts are not decided. They are listed in the [open decisions](https://github.com/kemloop/kemloop/blob/main/docs/open-decisions.md), and the first [economic simulation](https://github.com/kemloop/kemloop/blob/main/sim/economics/README.md) is public.
 
 ## Before real money
 

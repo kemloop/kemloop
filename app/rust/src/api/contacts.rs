@@ -39,6 +39,18 @@ pub enum ErrorCode {
     EmptyMessage,
     /// This computer's node could not start or answer.
     Node,
+    /// No node that keeps the test chain answers.
+    NoChain,
+    /// Another test chain answers, not the one these wallets were used on.
+    OtherChain,
+    /// A payment was sent but not confirmed: it can still arrive.
+    Unconfirmed,
+    /// The wallet does not have the amount.
+    NotEnough,
+    /// The text is not the address of a wallet, or it is the paying wallet's own.
+    InvalidWallet,
+    /// The test chain refused the operation.
+    Refused,
     /// Reading or writing the phone's storage failed, or another core error.
     Storage,
 }

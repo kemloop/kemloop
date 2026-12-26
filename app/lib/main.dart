@@ -30,7 +30,7 @@ Future<void> main() async {
   );
   runApp(
     KemloopApp(
-      core: FfiCore('${dir.path}/account', '${dir.path}/node'),
+      core: FfiCore(dir.path),
       settings: AppSettings(SharedPreferenceStore(prefs)),
       links: IncomingLinks(),
       updates: DeviceUpdates(),

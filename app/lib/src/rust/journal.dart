@@ -63,6 +63,24 @@ enum ActivityKind {
   /// New messages could not be read.
   receiveFailed,
 
+  /// This computer's test chain started.
+  chainStarted,
+
+  /// This computer's test chain stopped.
+  chainStopped,
+
+  /// This computer's test chain could not start.
+  chainFailed,
+
+  /// A payment was sent.
+  paymentSent,
+
+  /// A payment could not be sent, or test coins could not be received.
+  paymentFailed,
+
+  /// The node could not report to collect its reward.
+  rewardFailed,
+
   /// The app itself failed.
   appError,
 }

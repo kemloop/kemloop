@@ -28,8 +28,8 @@ pub mod protocol;
 pub mod store;
 
 pub use client::{Client, InboxPage, SeenNode, TakenKey};
-pub use libp2p::Multiaddr;
+pub use libp2p::{Multiaddr, PeerId};
 pub use mailbox::{Limits, Mailbox};
-pub use node::{load_or_create_key, Activity, EventSink, Node, NodeConfig, NodeEvent};
+pub use node::{load_or_create_key, Activity, ChainKeeper, EventSink, Node, NodeConfig, NodeEvent};
 pub use outside::Bridges;
 pub use protocol::{Request, Response};

@@ -2,19 +2,27 @@
 //!
 //! The app connects once to the network ([`set_network`]), then calls
 //! [`sync_chats`] when it opens and every few seconds while it is on screen.
+//! Writing a message ([`queue_text`]) only stores it, so it shows at once;
+//! [`send_next`] sends what is stored, and the acknowledgements owed for what
+//! was received (ADR 0018).
 //! Messages are kept in `history.json` (see `history.rs`); the keys and MLS
 //! state are kept by the core in `conversations.klcs`.
 
+use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Mutex;
 use std::time::Duration;
 
-use client_core::{Account, AccountError, ChatEvent, MailboxClient, Multiaddr};
+use client_core::{
+    message_id, Account, AccountError, AckStatus, ChatEvent, MailboxClient, MessageId, Multiaddr,
+    MAX_ACKS,
+};
 use pq_crypto::Address;
+use serde::{Deserialize, Serialize};
 
 use crate::api::contacts::{CoreError, ErrorCode};
 use crate::api::node::own_peer_id;
-use crate::contacts::now;
+use crate::contacts::{now, Book};
 use crate::history::{History, Kind, Thread};
 use crate::journal::{self, ActivityKind};
 use crate::outside;
@@ -28,8 +36,22 @@ struct Network {
 
 /// The connection to the network, once [`set_network`] succeeded.
 static NETWORK: Mutex<Option<Network>> = Mutex::new(None);
-/// One chat operation at a time: they all rewrite the same files.
+/// One operation on the network or the keys at a time. It can take seconds.
 static BUSY: Mutex<()> = Mutex::new(());
+/// Held while `history.json` is read, changed and saved, and never while waiting
+/// for the network: the screen must be able to add a message at any time.
+/// Taken after [`BUSY`] when both are needed.
+static HISTORY: Mutex<()> = Mutex::new(());
+/// Chats (account folder and id) whose acknowledgements could not be sent, and
+/// until when to leave them.
+static RESTING: Mutex<BTreeMap<(String, String), u64>> = Mutex::new(BTreeMap::new());
+/// How long [`send_next`] keeps trying a message before showing it as not sent.
+const GIVE_UP: u64 = 60;
+/// How long the acknowledgements of a chat wait after failing.
+const ACK_REST: u64 = 60;
+/// Start of the id of a chat that only exists on this device, because its first
+/// message has not been sent; the contact's address follows.
+const NOT_STARTED: &str = "to:";
 /// How long [`set_network`] waits to see the mailbox nodes.
 const CONNECT_WAIT: Duration = Duration::from_secs(10);
 /// The same away from any node of the local network, where it takes longer.
@@ -68,6 +90,40 @@ impl From<Kind> for LineKind {
     }
 }
 
+/// How far a sent message got.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LineState {
+    /// On this device, waiting to be sent or being sent.
+    Queued,
+    /// It could not be sent: the user can try again.
+    Failed,
+    /// It could not be sent because the contact has no keys published: they
+    /// have not opened the app yet, or not for long.
+    Unreachable,
+    /// On the network, waiting for the contact.
+    Sent,
+    /// On the contact's device.
+    Delivered,
+    /// Seen by the contact.
+    Read,
+}
+
+/// What a [`send_next`] did.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SendStep {
+    /// There was nothing to send.
+    Idle,
+    /// A message was sent. There may be more.
+    Sent,
+    /// A message is now shown as not sent. There may be others to send.
+    Failed,
+    /// Something was sent that changes nothing on screen. There may be more.
+    Quiet,
+    /// The network does not answer: try again later.
+    Waiting,
+}
+
 /// One line of a chat.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ChatLine {
@@ -83,12 +139,15 @@ pub struct ChatLine {
     pub text: String,
     /// Unix seconds.
     pub at: u64,
+    /// How far a sent text got; `None` for anything else.
+    pub state: Option<LineState>,
 }
 
 /// A chat in the list.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ChatSummary {
-    /// The conversation id (hex).
+    /// The conversation id (hex), or a provisional one until the first message
+    /// is sent.
     pub id: String,
     /// The other members' addresses.
     pub members: Vec<String>,
@@ -138,7 +197,7 @@ fn log<T>(result: &Result<T, CoreError>, failed: ActivityKind) {
     }
 }
 
-fn client() -> Result<MailboxClient, CoreError> {
+pub(crate) fn client() -> Result<MailboxClient, CoreError> {
     NETWORK
         .lock()
         .map_err(CoreError::storage)?
@@ -370,6 +429,7 @@ fn sync(dir: &str) -> Result<SyncSummary, CoreError> {
     // The node may have been opened to the outside since this device connected.
     remember_home(dir)?;
     let me = account.address();
+    let _history = HISTORY.lock().map_err(CoreError::storage)?;
     let mut history = History::load(dir)?;
     let mut summary = SyncSummary {
         new_messages: 0,
@@ -379,6 +439,7 @@ fn sync(dir: &str) -> Result<SyncSummary, CoreError> {
         let id = match &event {
             ChatEvent::Joined { conversation, .. }
             | ChatEvent::Message { conversation, .. }
+            | ChatEvent::Acks { conversation, .. }
             | ChatEvent::Membership { conversation, .. }
             | ChatEvent::Removed { conversation } => conversation.clone(),
         };
@@ -390,10 +451,18 @@ fn sync(dir: &str) -> Result<SyncSummary, CoreError> {
                 thread.active = true;
                 thread.push(Kind::Started, "", false, "", at);
             }
-            ChatEvent::Message { from, body, .. } => {
+            ChatEvent::Message { from, body, id, .. } => {
                 let text = String::from_utf8_lossy(&body);
-                thread.push(Kind::Text, &from.to_string(), false, &text, at);
+                thread
+                    .push(Kind::Text, &from.to_string(), false, &text, at)
+                    .id = Some(hex::encode(id));
                 summary.new_messages += 1;
+            }
+            ChatEvent::Acks { from, acks, .. } => {
+                // Only the other person can say that they have a message.
+                if from == me || !apply_acks(thread, &acks) {
+                    continue;
+                }
             }
             ChatEvent::Membership { added, removed, .. } => {
                 for a in added.iter().filter(|a| **a != me) {
@@ -421,85 +490,425 @@ fn sync(dir: &str) -> Result<SyncSummary, CoreError> {
     Ok(summary)
 }
 
-/// Opens the chat with one contact: the existing one if there is an active
-/// chat with only them, otherwise a new one. Returns its id.
-pub fn start_chat(dir: String, address: String) -> Result<String, CoreError> {
-    let result = open_chat(&dir, &address);
-    log(&result, ActivityKind::SendFailed);
-    result
-}
-
-fn open_chat(dir: &str, address: &str) -> Result<String, CoreError> {
-    let contact: Address = address
-        .parse()
-        .map_err(|_| CoreError::from(ErrorCode::InvalidContact))?;
-    let _busy = BUSY.lock().map_err(CoreError::storage)?;
-    let dir = Path::new(dir);
-    let mut history = History::load(dir)?;
-    let target = vec![contact.to_string()];
-    if let Some((id, _)) = history
-        .threads
-        .iter()
-        .find(|(_, t)| t.active && t.members == target)
-    {
-        return Ok(id.clone());
+/// Marks the messages that `acks` name. Returns whether anything changed.
+fn apply_acks(thread: &mut Thread, acks: &[(MessageId, AckStatus)]) -> bool {
+    let mut changed = false;
+    for (id, status) in acks {
+        let id = hex::encode(id);
+        let state = match status {
+            AckStatus::Delivered => LineState::Delivered,
+            AckStatus::Read => LineState::Read,
+        };
+        for e in thread.entries.iter_mut().rev() {
+            if e.outgoing && e.id.as_ref() == Some(&id) {
+                changed |= e.advance(state);
+                break;
+            }
+        }
     }
-    let account = Account::open(dir).map_err(map)?;
-    if contact == account.address() {
-        return Err(ErrorCode::OwnAddress.into());
-    }
-    let c = client()?;
-    let at = now();
-    let id = RUNTIME
-        .block_on(account.start_conversation(&c, &[contact], at))
-        .map_err(map)?;
-    let key = hex::encode(&id);
-    let thread = history.threads.entry(key.clone()).or_default();
-    thread.members = target;
-    thread.active = true;
-    thread.push(Kind::Started, "", true, "", at);
-    thread.devices = device_list(&account, &id)?;
-    history.save(dir)?;
-    Ok(key)
+    changed
 }
 
 fn conversation_id(id: &str) -> Result<Vec<u8>, CoreError> {
     hex::decode(id).map_err(|_| CoreError::from(ErrorCode::UnknownChat))
 }
 
-/// Sends a text message. Returns the line as stored.
-pub fn send_text(dir: String, conversation: String, text: String) -> Result<ChatLine, CoreError> {
-    let result = send(&dir, &conversation, &text);
-    if result.is_ok() {
-        journal::record(ActivityKind::MessageSent, "");
-    }
-    log(&result, ActivityKind::SendFailed);
-    result
+/// The active chat with only `address`, if there is one.
+fn chat_with(history: &History, address: &str) -> Option<String> {
+    let only = |t: &Thread| t.active && t.members.len() == 1 && t.members[0] == address;
+    let mut found = history.threads.iter().filter(|(_, t)| only(t));
+    // One that has started comes first.
+    found
+        .clone()
+        .find(|(id, _)| !id.starts_with(NOT_STARTED))
+        .or_else(|| found.next())
+        .map(|(id, _)| id.clone())
 }
 
-fn send(dir: &str, conversation: &str, text: &str) -> Result<ChatLine, CoreError> {
-    let text = text.trim().to_owned();
+/// Stores a text message for the contact with `address`, to be sent by
+/// [`send_next`]. It goes to `conversation` if that chat is open, otherwise to
+/// the chat with that contact, which starts when the message is sent. Returns
+/// the id of the chat. Does not use the network.
+pub fn queue_text(
+    dir: String,
+    address: String,
+    conversation: Option<String>,
+    text: String,
+) -> Result<String, CoreError> {
+    let text = text.trim();
     if text.is_empty() {
         return Err(ErrorCode::EmptyMessage.into());
     }
-    let _busy = BUSY.lock().map_err(CoreError::storage)?;
-    let dir = Path::new(dir);
+    let contact: Address = address
+        .parse()
+        .map_err(|_| CoreError::from(ErrorCode::InvalidContact))?;
+    let dir = Path::new(&dir);
+    let me = Account::open(dir).map_err(map)?.address();
+    if contact == me {
+        return Err(ErrorCode::OwnAddress.into());
+    }
+    let contact = contact.to_string();
+    let _history = HISTORY.lock().map_err(CoreError::storage)?;
     let mut history = History::load(dir)?;
-    let thread = history
-        .threads
-        .get_mut(conversation)
-        .filter(|t| t.active)
-        .ok_or(CoreError::from(ErrorCode::UnknownChat))?;
-    let account = Account::open(dir).map_err(map)?;
-    let c = client()?;
+    let id = conversation
+        .filter(|id| history.threads.get(id).is_some_and(|t| t.active))
+        .or_else(|| chat_with(&history, &contact))
+        .unwrap_or_else(|| format!("{NOT_STARTED}{contact}"));
+    let thread = history.threads.entry(id.clone()).or_insert_with(|| Thread {
+        members: vec![contact],
+        active: true,
+        ..Thread::default()
+    });
     let at = now();
-    RUNTIME
-        .block_on(account.send_message(&c, &conversation_id(conversation)?, text.as_bytes(), at))
-        .map_err(map)?;
-    let me = account.address().to_string();
-    let line = line(thread.push(Kind::Text, &me, true, &text, at));
+    // Messages leave in the order they were written: those that failed before
+    // this one are tried again with it.
+    requeue(thread, at);
+    let entry = thread.push(Kind::Text, &me.to_string(), true, text, at);
+    entry.state = Some(LineState::Queued);
+    entry.queued = Some(at);
     history.save(dir)?;
-    Ok(line)
+    Ok(id)
+}
+
+fn requeue(thread: &mut Thread, at: u64) {
+    for e in thread.entries.iter_mut().filter(|e| e.unsent()) {
+        if e.state != Some(LineState::Queued) {
+            e.state = Some(LineState::Queued);
+            e.queued = Some(at);
+        }
+    }
+}
+
+/// Queues again the messages that were not sent, of one chat or of all.
+pub fn retry_unsent(dir: String, conversation: Option<String>) -> Result<(), CoreError> {
+    let dir = Path::new(&dir);
+    let _history = HISTORY.lock().map_err(CoreError::storage)?;
+    let mut history = History::load(dir)?;
+    let at = now();
+    for (id, thread) in &mut history.threads {
+        if thread.active && conversation.as_ref().is_none_or(|c| c == id) {
+            requeue(thread, at);
+        }
+    }
+    history.save(dir)
+}
+
+/// One thing to send.
+enum Job {
+    /// Create the chat with a contact, whose messages wait under a provisional id.
+    Start { waiting: String, contact: Address },
+    /// Tell the contact that the chat exists.
+    Welcome { chat: String, frame: Vec<u8> },
+    /// Send the message `seq`, already encrypted if there is a frame.
+    Text {
+        chat: String,
+        seq: u64,
+        text: String,
+        frame: Option<Vec<u8>>,
+    },
+    /// Tell the contact what arrived and what was read.
+    Acks {
+        chat: String,
+        acks: Vec<(MessageId, AckStatus)>,
+    },
+}
+
+impl Job {
+    fn chat(&self) -> &str {
+        match self {
+            Self::Start { waiting, .. } => waiting,
+            Self::Welcome { chat, .. } | Self::Text { chat, .. } | Self::Acks { chat, .. } => chat,
+        }
+    }
+}
+
+fn unhex(text: &str) -> Result<Vec<u8>, CoreError> {
+    hex::decode(text).map_err(CoreError::storage)
+}
+
+/// The oldest message waiting or, if there is none, acknowledgements.
+fn next_job(dir: &Path, history: &History) -> Result<Option<Job>, CoreError> {
+    let waiting = history
+        .threads
+        .iter()
+        .filter(|(_, t)| t.active)
+        .filter_map(|(id, t)| {
+            let e = t
+                .entries
+                .iter()
+                .find(|e| e.outgoing && e.state == Some(LineState::Queued))?;
+            Some((id, t, e))
+        })
+        .min_by_key(|(_, _, e)| e.at);
+    if let Some((id, thread, entry)) = waiting {
+        if let Some(address) = id.strip_prefix(NOT_STARTED) {
+            return Ok(Some(Job::Start {
+                waiting: id.clone(),
+                contact: address
+                    .parse()
+                    .map_err(|_| CoreError::from(ErrorCode::InvalidContact))?,
+            }));
+        }
+        if let Some(welcome) = &thread.welcome {
+            return Ok(Some(Job::Welcome {
+                chat: id.clone(),
+                frame: unhex(welcome)?,
+            }));
+        }
+        return Ok(Some(Job::Text {
+            chat: id.clone(),
+            seq: entry.seq,
+            text: entry.text.clone(),
+            frame: entry.frame.as_deref().map(unhex).transpose()?,
+        }));
+    }
+    let contacts = Book::load(dir)?.contacts;
+    let resting = RESTING.lock().map_err(CoreError::storage)?;
+    for (id, thread) in &history.threads {
+        let key = (dir.to_string_lossy().into_owned(), id.clone());
+        // A stranger learns nothing, not even that this account is in use,
+        // until the user writes back or adds them. And a message that could not
+        // be sent goes first: MLS drops one that comes long after later ones.
+        let known = thread
+            .entries
+            .iter()
+            .any(|e| e.outgoing && e.kind == Kind::Text)
+            || contacts.iter().any(|c| thread.members.contains(&c.address));
+        if !thread.active
+            || !known
+            || thread.entries.iter().any(|e| e.unsent())
+            || resting.get(&key).is_some_and(|until| now() < *until)
+        {
+            continue;
+        }
+        let acks = owed(thread);
+        if !acks.is_empty() {
+            return Ok(Some(Job::Acks {
+                chat: id.clone(),
+                acks,
+            }));
+        }
+    }
+    Ok(None)
+}
+
+/// The acknowledgements not sent yet for what this chat received.
+fn owed(thread: &Thread) -> Vec<(MessageId, AckStatus)> {
+    thread
+        .entries
+        .iter()
+        .filter(|e| !e.outgoing)
+        .filter_map(|e| {
+            let (state, status) = if e.seq <= thread.read_upto {
+                (LineState::Read, AckStatus::Read)
+            } else {
+                (LineState::Delivered, AckStatus::Delivered)
+            };
+            let id = hex::decode(e.id.as_ref()?).ok()?.try_into().ok()?;
+            (e.state < Some(state)).then_some((id, status))
+        })
+        .take(MAX_ACKS)
+        .collect()
+}
+
+/// Reads the history, changes it and saves it.
+fn change<T>(
+    dir: &Path,
+    f: impl FnOnce(&mut History) -> Result<T, CoreError>,
+) -> Result<T, CoreError> {
+    let _history = HISTORY.lock().map_err(CoreError::storage)?;
+    let mut history = History::load(dir)?;
+    let out = f(&mut history)?;
+    history.save(dir)?;
+    Ok(out)
+}
+
+fn thread_mut<'a>(history: &'a mut History, chat: &str) -> Result<&'a mut Thread, CoreError> {
+    history
+        .threads
+        .get_mut(chat)
+        .ok_or_else(|| ErrorCode::UnknownChat.into())
+}
+
+/// Sends the next thing that waits: a message, or acknowledgements. Call it
+/// again until it returns [`SendStep::Idle`] or [`SendStep::Waiting`].
+///
+/// A message that fails is tried again by later calls, during a minute; then,
+/// or at once if trying again cannot help, it is marked as not sent.
+pub fn send_next(dir: String) -> Result<SendStep, CoreError> {
+    let _busy = BUSY.lock().map_err(CoreError::storage)?;
+    let path = Path::new(&dir);
+    let job = {
+        let _history = HISTORY.lock().map_err(CoreError::storage)?;
+        next_job(path, &History::load(path)?)?
+    };
+    let Some(job) = job else {
+        return Ok(SendStep::Idle);
+    };
+    let result = run(path, &job);
+    match &result {
+        // Being offline is not a failure of its own: the connection logs it.
+        Err(e) if e.code == ErrorCode::NoNetwork => {}
+        _ => log(&result, ActivityKind::SendFailed),
+    }
+    match (result, &job) {
+        (Ok(()), Job::Text { .. }) => {
+            journal::record(ActivityKind::MessageSent, "");
+            Ok(SendStep::Sent)
+        }
+        (Ok(()), _) => Ok(SendStep::Quiet),
+        (Err(e), Job::Acks { chat, .. }) => {
+            let key = (dir.clone(), chat.clone());
+            RESTING
+                .lock()
+                .map_err(CoreError::storage)?
+                .insert(key, now() + ACK_REST);
+            Ok(match e.code {
+                ErrorCode::Network | ErrorCode::NoNetwork => SendStep::Waiting,
+                _ => SendStep::Quiet,
+            })
+        }
+        (Err(e), job) => give_up(path, job.chat(), &e),
+    }
+}
+
+/// After a failure: keeps the messages of `chat` waiting, or marks them all as
+/// not sent, so that a later one never goes before an earlier one.
+fn give_up(dir: &Path, chat: &str, e: &CoreError) -> Result<SendStep, CoreError> {
+    let at = now();
+    change(dir, |history| {
+        let thread = thread_mut(history, chat)?;
+        let state = match e.code {
+            ErrorCode::Unreachable => LineState::Unreachable,
+            _ => LineState::Failed,
+        };
+        let mut waiting = thread
+            .entries
+            .iter_mut()
+            .filter(|e| e.state == Some(LineState::Queued))
+            .peekable();
+        let since = waiting.peek().and_then(|e| e.queued).unwrap_or(0);
+        let may_recover = matches!(e.code, ErrorCode::Network | ErrorCode::NoNetwork);
+        if may_recover && at.saturating_sub(since) < GIVE_UP {
+            return Ok(SendStep::Waiting);
+        }
+        for e in waiting {
+            e.state = Some(state);
+        }
+        Ok(SendStep::Failed)
+    })
+}
+
+fn run(dir: &Path, job: &Job) -> Result<(), CoreError> {
+    let c = client()?;
+    let account = Account::open(dir).map_err(map)?;
+    let send = |chat: &str, frame: &[u8], at: u64| {
+        let id = conversation_id(chat)?;
+        RUNTIME
+            .block_on(account.send_frame(&c, &id, frame, at))
+            .map_err(map)
+    };
+    match job {
+        Job::Start { waiting, contact } => {
+            // The contact may have started a chat meanwhile.
+            let started = change(dir, |history| {
+                let found = chat_with(history, &contact.to_string());
+                let Some(id) = found.filter(|id| id != waiting) else {
+                    return Ok(false);
+                };
+                if let Some(old) = history.threads.remove(waiting) {
+                    thread_mut(history, &id)?.absorb(old);
+                }
+                Ok(true)
+            })?;
+            if started {
+                return Ok(());
+            }
+            let at = now();
+            let (id, welcome) = RUNTIME
+                .block_on(account.create_conversation(&c, &[*contact], at))
+                .map_err(map)?;
+            let mut thread = Thread {
+                members: vec![contact.to_string()],
+                devices: device_list(&account, &id)?,
+                active: true,
+                welcome: Some(hex::encode(welcome)),
+                ..Thread::default()
+            };
+            thread.push(Kind::Started, "", true, "", at);
+            change(dir, |history| {
+                if let Some(old) = history.threads.remove(waiting) {
+                    thread.absorb(old);
+                }
+                history.threads.insert(hex::encode(&id), thread);
+                Ok(())
+            })
+        }
+        Job::Welcome { chat, frame } => {
+            let at = change(dir, |h| Ok(h.stamp(now())))?;
+            send(chat, frame, at)?;
+            change(dir, |h| {
+                thread_mut(h, chat)?.welcome = None;
+                Ok(())
+            })
+        }
+        Job::Text {
+            chat,
+            seq,
+            text,
+            frame,
+        } => {
+            let id = conversation_id(chat)?;
+            let current = match frame {
+                Some(f) => account.frame_is_current(&id, f).map_err(map)?,
+                None => false,
+            };
+            let frame = match frame {
+                Some(f) if current => f.clone(),
+                _ => account.encrypt_message(&id, text.as_bytes()).map_err(map)?,
+            };
+            // Saved before sending: the next try, even after closing the app,
+            // sends this same frame.
+            let at = change(dir, |h| {
+                let entries = &mut thread_mut(h, chat)?.entries;
+                if let Some(e) = entries.iter_mut().find(|e| e.seq == *seq) {
+                    e.id = Some(hex::encode(message_id(&frame)));
+                    e.frame = Some(hex::encode(&frame));
+                }
+                Ok(h.stamp(now()))
+            })?;
+            send(chat, &frame, at)?;
+            change(dir, |h| {
+                let entries = &mut thread_mut(h, chat)?.entries;
+                if let Some(e) = entries.iter_mut().find(|e| e.seq == *seq) {
+                    e.advance(LineState::Sent);
+                }
+                Ok(())
+            })
+        }
+        Job::Acks { chat, acks } => {
+            let id = conversation_id(chat)?;
+            let frame = account.encrypt_acks(&id, acks).map_err(map)?;
+            let at = change(dir, |h| Ok(h.stamp(now())))?;
+            send(chat, &frame, at)?;
+            change(dir, |h| {
+                let thread = thread_mut(h, chat)?;
+                for (id, status) in acks {
+                    let id = hex::encode(id);
+                    let state = match status {
+                        AckStatus::Delivered => LineState::Delivered,
+                        AckStatus::Read => LineState::Read,
+                    };
+                    for e in thread.entries.iter_mut() {
+                        if !e.outgoing && e.id.as_ref() == Some(&id) {
+                            e.advance(state);
+                        }
+                    }
+                }
+                Ok(())
+            })
+        }
+    }
 }
 
 fn line(e: &crate::history::Entry) -> ChatLine {
@@ -510,11 +919,14 @@ fn line(e: &crate::history::Entry) -> ChatLine {
         outgoing: e.outgoing,
         text: e.text.clone(),
         at: e.at,
+        // Messages from versions without states were sent before being stored.
+        state: (e.outgoing && e.kind == Kind::Text).then(|| e.state.unwrap_or(LineState::Sent)),
     }
 }
 
 /// The chats, the most recent first.
 pub fn list_chats(dir: String) -> Result<Vec<ChatSummary>, CoreError> {
+    let _history = HISTORY.lock().map_err(CoreError::storage)?;
     let history = History::load(Path::new(&dir))?;
     let mut list: Vec<ChatSummary> = history
         .threads
@@ -533,6 +945,7 @@ pub fn list_chats(dir: String) -> Result<Vec<ChatSummary>, CoreError> {
 
 /// The lines of one chat, oldest first.
 pub fn chat_lines(dir: String, conversation: String) -> Result<Vec<ChatLine>, CoreError> {
+    let _history = HISTORY.lock().map_err(CoreError::storage)?;
     let history = History::load(Path::new(&dir))?;
     let thread = history
         .threads
@@ -541,14 +954,17 @@ pub fn chat_lines(dir: String, conversation: String) -> Result<Vec<ChatLine>, Co
     Ok(thread.entries.iter().map(line).collect())
 }
 
-/// Marks every line of a chat as seen.
+/// Marks every line of a chat as seen. The next [`send_next`] tells the contact.
 pub fn mark_read(dir: String, conversation: String) -> Result<(), CoreError> {
-    let _busy = BUSY.lock().map_err(CoreError::storage)?;
+    let _history = HISTORY.lock().map_err(CoreError::storage)?;
     let dir = Path::new(&dir);
     let mut history = History::load(dir)?;
     if let Some(t) = history.threads.get_mut(&conversation) {
-        t.read_upto = t.entries.last().map(|e| e.seq).unwrap_or(0);
-        history.save(dir)?;
+        let last = t.entries.last().map(|e| e.seq).unwrap_or(0);
+        if t.read_upto != last {
+            t.read_upto = last;
+            history.save(dir)?;
+        }
     }
     Ok(())
 }
@@ -562,7 +978,7 @@ mod tests {
     fn offline_errors_and_empty_history() {
         let dir = tempfile::tempdir().unwrap();
         let d = dir.path().to_string_lossy().into_owned();
-        create_account(d.clone()).unwrap();
+        let me = create_account(d.clone()).unwrap();
         assert_eq!(list_chats(d.clone()).unwrap(), vec![]);
         assert_eq!(
             chat_lines(d.clone(), "00".into()).unwrap_err().code,
@@ -583,16 +999,92 @@ mod tests {
             sync_chats(d.clone()).unwrap_err().code,
             ErrorCode::NoNetwork
         );
+        let queue = |to: &str, text: &str| queue_text(d.clone(), to.into(), None, text.into());
         assert_eq!(
-            send_text(d.clone(), "00".into(), "  ".into())
-                .unwrap_err()
-                .code,
+            queue("kem1nope", "  ").unwrap_err().code,
             ErrorCode::EmptyMessage
         );
         assert_eq!(
-            start_chat(d, "kem1nope".into()).unwrap_err().code,
+            queue("kem1nope", "hi").unwrap_err().code,
             ErrorCode::InvalidContact
         );
+        assert_eq!(
+            queue(&me.address, "hi").unwrap_err().code,
+            ErrorCode::OwnAddress
+        );
+        assert_eq!(send_next(d.clone()).unwrap(), SendStep::Idle);
+    }
+
+    fn states(dir: &str, chat: &str) -> Vec<Option<LineState>> {
+        let lines = chat_lines(dir.into(), chat.into()).unwrap();
+        lines.into_iter().map(|l| l.state).collect()
+    }
+
+    #[test]
+    fn a_message_written_offline_waits_then_fails_and_can_be_retried() {
+        let dir = tempfile::tempdir().unwrap();
+        let d = dir.path().to_string_lossy().into_owned();
+        create_account(d.clone()).unwrap();
+        let other = tempfile::tempdir().unwrap();
+        let bob = create_account(other.path().to_string_lossy().into_owned())
+            .unwrap()
+            .address;
+        let queue = |text: &str| queue_text(d.clone(), bob.clone(), None, text.into()).unwrap();
+        let chat = queue("one");
+        assert_eq!(queue("two"), chat, "both wait in the same chat");
+        assert_eq!(list_chats(d.clone()).unwrap()[0].members, vec![bob.clone()]);
+        assert_eq!(send_next(d.clone()).unwrap(), SendStep::Waiting);
+        let queued = Some(LineState::Queued);
+        let failed = Some(LineState::Failed);
+        assert_eq!(states(&d, &chat), vec![queued, queued]);
+
+        // A minute later both are shown as not sent.
+        change(dir.path(), |h| {
+            for e in &mut thread_mut(h, &chat)?.entries {
+                e.queued = e.queued.map(|q| q - GIVE_UP);
+            }
+            Ok(())
+        })
+        .unwrap();
+        assert_eq!(send_next(d.clone()).unwrap(), SendStep::Failed);
+        assert_eq!(states(&d, &chat), vec![failed, failed]);
+        assert_eq!(send_next(d.clone()).unwrap(), SendStep::Idle);
+
+        retry_unsent(d.clone(), Some("another".into())).unwrap();
+        assert_eq!(states(&d, &chat), vec![failed, failed]);
+        retry_unsent(d.clone(), Some(chat.clone())).unwrap();
+        assert_eq!(states(&d, &chat), vec![queued, queued]);
+        assert_eq!(send_next(d.clone()).unwrap(), SendStep::Waiting);
+    }
+
+    #[test]
+    fn acknowledgements_only_move_forward() {
+        let mut t = Thread::default();
+        let e = t.push(Kind::Text, "kem1me", true, "hi", 1);
+        e.id = Some(hex::encode([1; 16]));
+        e.state = Some(LineState::Sent);
+        assert!(!apply_acks(&mut t, &[([2; 16], AckStatus::Read)]));
+        assert!(apply_acks(&mut t, &[([1; 16], AckStatus::Read)]));
+        assert!(!apply_acks(&mut t, &[([1; 16], AckStatus::Delivered)]));
+        assert_eq!(t.entries[0].state, Some(LineState::Read));
+
+        // Received: first that it arrived, then that it was read, each once.
+        t.push(Kind::Text, "kem1a", false, "hello", 2).id = Some(hex::encode([3; 16]));
+        assert_eq!(owed(&t), vec![([3; 16], AckStatus::Delivered)]);
+        t.entries[1].advance(LineState::Delivered);
+        assert_eq!(owed(&t), vec![]);
+        t.read_upto = 2;
+        assert_eq!(owed(&t), vec![([3; 16], AckStatus::Read)]);
+        t.entries[1].advance(LineState::Read);
+        assert_eq!(owed(&t), vec![]);
+    }
+
+    #[test]
+    fn frames_sent_in_the_same_second_keep_their_order() {
+        let mut h = History::default();
+        assert_eq!((h.stamp(100), h.stamp(100), h.stamp(100)), (100, 101, 102));
+        assert_eq!(h.stamp(500), 500);
+        assert_eq!(h.stamp(100), 300, "the clock went back");
     }
 
     #[test]

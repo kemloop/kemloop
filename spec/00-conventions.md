@@ -38,7 +38,8 @@ A reader MUST reject an object whose magic it does not expect, and MUST report (
 | `KLSH` | Threshold share of an identity key | [09](09-recovery.md) |
 | `KLPR` | One-time key published by a device (a receive key or an MLS key package) | [05](05-mailbox-protocol.md) §7.2 |
 | `KLIQ` | Signed inbox query of a device | [05](05-mailbox-protocol.md) §7.3 |
-| `KLCM` | Conversation frame (an MLS message: key package, welcome or group message) | [06](06-conversations.md) |
+| `KLCM` | Conversation frame (an MLS message: key package, welcome, group message or acknowledgements) | [06](06-conversations.md) |
+| `KLAK` | Acknowledgements of messages, the content of a `KLCM` frame of kind 4 | [06](06-conversations.md) §3.1 |
 
 ## Algorithm suite registry
 

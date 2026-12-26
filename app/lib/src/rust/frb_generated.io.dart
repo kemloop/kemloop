@@ -8,7 +8,9 @@ import 'api/activity.dart';
 import 'api/chats.dart';
 import 'api/contacts.dart';
 import 'api/node.dart';
+import 'api/test_chain.dart';
 import 'api/update.dart';
+import 'api/wallet.dart';
 
 import 'dart:async';
 import 'dart:convert';
@@ -49,7 +51,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ChatLine dco_decode_box_autoadd_chat_line(dynamic raw);
 
   @protected
+  LineState dco_decode_box_autoadd_line_state(dynamic raw);
+
+  @protected
   NodeStatus dco_decode_box_autoadd_node_status(dynamic raw);
+
+  @protected
+  TestChainStatus dco_decode_box_autoadd_test_chain_status(dynamic raw);
+
+  @protected
+  int dco_decode_box_autoadd_u_32(dynamic raw);
 
   @protected
   UpdateFile dco_decode_box_autoadd_update_file(dynamic raw);
@@ -76,6 +87,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LineKind dco_decode_line_kind(dynamic raw);
 
   @protected
+  LineState dco_decode_line_state(dynamic raw);
+
+  @protected
   List<String> dco_decode_list_String(dynamic raw);
 
   @protected
@@ -100,10 +114,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
 
   @protected
+  List<TestChainError> dco_decode_list_test_chain_error(dynamic raw);
+
+  @protected
+  List<WalletInfo> dco_decode_list_wallet_info(dynamic raw);
+
+  @protected
+  List<WalletPayment> dco_decode_list_wallet_payment(dynamic raw);
+
+  @protected
   NetworkNode dco_decode_network_node(dynamic raw);
 
   @protected
+  NodeRewards dco_decode_node_rewards(dynamic raw);
+
+  @protected
   NodeStatus dco_decode_node_status(dynamic raw);
+
+  @protected
+  String? dco_decode_opt_String(dynamic raw);
 
   @protected
   bool? dco_decode_opt_box_autoadd_bool(dynamic raw);
@@ -112,13 +141,34 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ChatLine? dco_decode_opt_box_autoadd_chat_line(dynamic raw);
 
   @protected
+  LineState? dco_decode_opt_box_autoadd_line_state(dynamic raw);
+
+  @protected
   NodeStatus? dco_decode_opt_box_autoadd_node_status(dynamic raw);
+
+  @protected
+  TestChainStatus? dco_decode_opt_box_autoadd_test_chain_status(dynamic raw);
+
+  @protected
+  int? dco_decode_opt_box_autoadd_u_32(dynamic raw);
 
   @protected
   UpdateFile? dco_decode_opt_box_autoadd_update_file(dynamic raw);
 
   @protected
+  SendStep dco_decode_send_step(dynamic raw);
+
+  @protected
   SyncSummary dco_decode_sync_summary(dynamic raw);
+
+  @protected
+  TestChainError dco_decode_test_chain_error(dynamic raw);
+
+  @protected
+  TestChainSource dco_decode_test_chain_source(dynamic raw);
+
+  @protected
+  TestChainStatus dco_decode_test_chain_status(dynamic raw);
 
   @protected
   int dco_decode_u_32(dynamic raw);
@@ -134,6 +184,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   UpdateFile dco_decode_update_file(dynamic raw);
+
+  @protected
+  WalletInfo dco_decode_wallet_info(dynamic raw);
+
+  @protected
+  WalletPayment dco_decode_wallet_payment(dynamic raw);
+
+  @protected
+  WalletView dco_decode_wallet_view(dynamic raw);
 
   @protected
   String sse_decode_String(SseDeserializer deserializer);
@@ -157,7 +216,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ChatLine sse_decode_box_autoadd_chat_line(SseDeserializer deserializer);
 
   @protected
+  LineState sse_decode_box_autoadd_line_state(SseDeserializer deserializer);
+
+  @protected
   NodeStatus sse_decode_box_autoadd_node_status(SseDeserializer deserializer);
+
+  @protected
+  TestChainStatus sse_decode_box_autoadd_test_chain_status(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  int sse_decode_box_autoadd_u_32(SseDeserializer deserializer);
 
   @protected
   UpdateFile sse_decode_box_autoadd_update_file(SseDeserializer deserializer);
@@ -182,6 +252,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   LineKind sse_decode_line_kind(SseDeserializer deserializer);
+
+  @protected
+  LineState sse_decode_line_state(SseDeserializer deserializer);
 
   @protected
   List<String> sse_decode_list_String(SseDeserializer deserializer);
@@ -210,10 +283,29 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
 
   @protected
+  List<TestChainError> sse_decode_list_test_chain_error(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<WalletInfo> sse_decode_list_wallet_info(SseDeserializer deserializer);
+
+  @protected
+  List<WalletPayment> sse_decode_list_wallet_payment(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   NetworkNode sse_decode_network_node(SseDeserializer deserializer);
 
   @protected
+  NodeRewards sse_decode_node_rewards(SseDeserializer deserializer);
+
+  @protected
   NodeStatus sse_decode_node_status(SseDeserializer deserializer);
+
+  @protected
+  String? sse_decode_opt_String(SseDeserializer deserializer);
 
   @protected
   bool? sse_decode_opt_box_autoadd_bool(SseDeserializer deserializer);
@@ -222,9 +314,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ChatLine? sse_decode_opt_box_autoadd_chat_line(SseDeserializer deserializer);
 
   @protected
+  LineState? sse_decode_opt_box_autoadd_line_state(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   NodeStatus? sse_decode_opt_box_autoadd_node_status(
     SseDeserializer deserializer,
   );
+
+  @protected
+  TestChainStatus? sse_decode_opt_box_autoadd_test_chain_status(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer);
 
   @protected
   UpdateFile? sse_decode_opt_box_autoadd_update_file(
@@ -232,7 +337,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  SendStep sse_decode_send_step(SseDeserializer deserializer);
+
+  @protected
   SyncSummary sse_decode_sync_summary(SseDeserializer deserializer);
+
+  @protected
+  TestChainError sse_decode_test_chain_error(SseDeserializer deserializer);
+
+  @protected
+  TestChainSource sse_decode_test_chain_source(SseDeserializer deserializer);
+
+  @protected
+  TestChainStatus sse_decode_test_chain_status(SseDeserializer deserializer);
 
   @protected
   int sse_decode_u_32(SseDeserializer deserializer);
@@ -248,6 +365,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   UpdateFile sse_decode_update_file(SseDeserializer deserializer);
+
+  @protected
+  WalletInfo sse_decode_wallet_info(SseDeserializer deserializer);
+
+  @protected
+  WalletPayment sse_decode_wallet_payment(SseDeserializer deserializer);
+
+  @protected
+  WalletView sse_decode_wallet_view(SseDeserializer deserializer);
 
   @protected
   void sse_encode_String(String self, SseSerializer serializer);
@@ -274,10 +400,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_line_state(
+    LineState self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_node_status(
     NodeStatus self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_box_autoadd_test_chain_status(
+    TestChainStatus self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_update_file(
@@ -305,6 +446,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_line_kind(LineKind self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_line_state(LineState self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_String(List<String> self, SseSerializer serializer);
@@ -343,10 +487,34 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_test_chain_error(
+    List<TestChainError> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_wallet_info(
+    List<WalletInfo> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_wallet_payment(
+    List<WalletPayment> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_network_node(NetworkNode self, SseSerializer serializer);
 
   @protected
+  void sse_encode_node_rewards(NodeRewards self, SseSerializer serializer);
+
+  @protected
   void sse_encode_node_status(NodeStatus self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_String(String? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_bool(bool? self, SseSerializer serializer);
@@ -358,10 +526,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_line_state(
+    LineState? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_node_status(
     NodeStatus? self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_opt_box_autoadd_test_chain_status(
+    TestChainStatus? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_update_file(
@@ -370,7 +553,28 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_send_step(SendStep self, SseSerializer serializer);
+
+  @protected
   void sse_encode_sync_summary(SyncSummary self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_test_chain_error(
+    TestChainError self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_test_chain_source(
+    TestChainSource self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_test_chain_status(
+    TestChainStatus self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_u_32(int self, SseSerializer serializer);
@@ -386,6 +590,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_update_file(UpdateFile self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_wallet_info(WalletInfo self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_wallet_payment(WalletPayment self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_wallet_view(WalletView self, SseSerializer serializer);
 }
 
 // Section: wire_class

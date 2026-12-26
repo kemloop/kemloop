@@ -145,6 +145,24 @@ enum ErrorCode {
   /// This computer's node could not start or answer.
   node,
 
+  /// No node that keeps the test chain answers.
+  noChain,
+
+  /// Another test chain answers, not the one these wallets were used on.
+  otherChain,
+
+  /// A payment was sent but not confirmed: it can still arrive.
+  unconfirmed,
+
+  /// The wallet does not have the amount.
+  notEnough,
+
+  /// The text is not the address of a wallet, or it is the paying wallet's own.
+  invalidWallet,
+
+  /// The test chain refused the operation.
+  refused,
+
   /// Reading or writing the phone's storage failed, or another core error.
   storage,
 }

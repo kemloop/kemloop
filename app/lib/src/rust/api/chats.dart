@@ -8,9 +8,9 @@ import 'contacts.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `client`, `connect`, `conversation_id`, `device_list`, `line`, `log`, `map`, `network_error`, `note_device_changes`, `open_chat`, `others`, `peer_id`, `remember_home`, `send`, `sync`
-// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Network`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
+// These functions are ignored because they are not marked as `pub`: `apply_acks`, `change`, `chat_with`, `chat`, `client`, `connect`, `conversation_id`, `device_list`, `give_up`, `line`, `log`, `map`, `network_error`, `next_job`, `note_device_changes`, `others`, `owed`, `peer_id`, `remember_home`, `requeue`, `run`, `sync`, `thread_mut`, `unhex`
+// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Job`, `Network`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `cmp`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `partial_cmp`
 
 /// Connects to the mailbox network through `nodes` (multiaddresses ending in
 /// `/p2p/<peer id>`). With `outside`, also to the global network, for which
@@ -39,21 +39,35 @@ bool networkReady() => RustLib.instance.api.crateApiChatsNetworkReady();
 Future<SyncSummary> syncChats({required String dir}) =>
     RustLib.instance.api.crateApiChatsSyncChats(dir: dir);
 
-/// Opens the chat with one contact: the existing one if there is an active
-/// chat with only them, otherwise a new one. Returns its id.
-Future<String> startChat({required String dir, required String address}) =>
-    RustLib.instance.api.crateApiChatsStartChat(dir: dir, address: address);
-
-/// Sends a text message. Returns the line as stored.
-Future<ChatLine> sendText({
+/// Stores a text message for the contact with `address`, to be sent by
+/// [`send_next`]. It goes to `conversation` if that chat is open, otherwise to
+/// the chat with that contact, which starts when the message is sent. Returns
+/// the id of the chat. Does not use the network.
+Future<String> queueText({
   required String dir,
-  required String conversation,
+  required String address,
+  String? conversation,
   required String text,
-}) => RustLib.instance.api.crateApiChatsSendText(
+}) => RustLib.instance.api.crateApiChatsQueueText(
   dir: dir,
+  address: address,
   conversation: conversation,
   text: text,
 );
+
+/// Queues again the messages that were not sent, of one chat or of all.
+Future<void> retryUnsent({required String dir, String? conversation}) => RustLib
+    .instance
+    .api
+    .crateApiChatsRetryUnsent(dir: dir, conversation: conversation);
+
+/// Sends the next thing that waits: a message, or acknowledgements. Call it
+/// again until it returns [`SendStep::Idle`] or [`SendStep::Waiting`].
+///
+/// A message that fails is tried again by later calls, during a minute; then,
+/// or at once if trying again cannot help, it is marked as not sent.
+Future<SendStep> sendNext({required String dir}) =>
+    RustLib.instance.api.crateApiChatsSendNext(dir: dir);
 
 /// The chats, the most recent first.
 Future<List<ChatSummary>> listChats({required String dir}) =>
@@ -68,7 +82,7 @@ Future<List<ChatLine>> chatLines({
   conversation: conversation,
 );
 
-/// Marks every line of a chat as seen.
+/// Marks every line of a chat as seen. The next [`send_next`] tells the contact.
 Future<void> markRead({required String dir, required String conversation}) =>
     RustLib.instance.api.crateApiChatsMarkRead(
       dir: dir,
@@ -95,6 +109,9 @@ class ChatLine {
   /// Unix seconds.
   final BigInt at;
 
+  /// How far a sent text got; `None` for anything else.
+  final LineState? state;
+
   const ChatLine({
     required this.seq,
     required this.kind,
@@ -102,6 +119,7 @@ class ChatLine {
     required this.outgoing,
     required this.text,
     required this.at,
+    this.state,
   });
 
   @override
@@ -111,7 +129,8 @@ class ChatLine {
       from.hashCode ^
       outgoing.hashCode ^
       text.hashCode ^
-      at.hashCode;
+      at.hashCode ^
+      state.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -123,12 +142,14 @@ class ChatLine {
           from == other.from &&
           outgoing == other.outgoing &&
           text == other.text &&
-          at == other.at;
+          at == other.at &&
+          state == other.state;
 }
 
 /// A chat in the list.
 class ChatSummary {
-  /// The conversation id (hex).
+  /// The conversation id (hex), or a provisional one until the first message
+  /// is sent.
   final String id;
 
   /// The other members' addresses.
@@ -192,6 +213,28 @@ enum LineKind {
   devicesChanged,
 }
 
+/// How far a sent message got.
+enum LineState {
+  /// On this device, waiting to be sent or being sent.
+  queued,
+
+  /// It could not be sent: the user can try again.
+  failed,
+
+  /// It could not be sent because the contact has no keys published: they
+  /// have not opened the app yet, or not for long.
+  unreachable,
+
+  /// On the network, waiting for the contact.
+  sent,
+
+  /// On the contact's device.
+  delivered,
+
+  /// Seen by the contact.
+  read,
+}
+
 /// A node of the network, for the map the app draws. It carries no address: the
 /// app does not know where a node is, only that it answers.
 class NetworkNode {
@@ -227,6 +270,24 @@ class NetworkNode {
           connected == other.connected &&
           mine == other.mine &&
           near == other.near;
+}
+
+/// What a [`send_next`] did.
+enum SendStep {
+  /// There was nothing to send.
+  idle,
+
+  /// A message was sent. There may be more.
+  sent,
+
+  /// A message is now shown as not sent. There may be others to send.
+  failed,
+
+  /// Something was sent that changes nothing on screen. There may be more.
+  quiet,
+
+  /// The network does not answer: try again later.
+  waiting,
 }
 
 /// What a [`sync_chats`] brought.

@@ -24,6 +24,10 @@ The other person's app leaves keys on the nodes the first time it connects, and 
 
 If it worked before, all their keys may have been used while they were offline. Opening the app publishes new ones.
 
+## A message says that it was not sent
+
+From version 0.8.0, this appears after about a minute without a way to send it. Check your internet connection and that a node is on, and use the button to try again. The [marks of a message](messages.md#follow-your-message) show how far each one got.
+
 ## My messages do not arrive
 
 * The other person must open the app: it does not receive messages while closed.
@@ -35,6 +39,10 @@ If it worked before, all their keys may have been used while they were offline. 
 ## My node is off after an update
 
 Open **My node** and choose **Turn on my node**. From version 0.6.1, the app keeps trying for 30 seconds if the node cannot start at first.
+
+## A test payment does not work
+
+See [If something fails](test-payments.md#if-something-fails) on the page about test payments.
 
 ## Android will not install the app
 

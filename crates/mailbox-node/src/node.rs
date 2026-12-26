@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
+use futures::future::BoxFuture;
 use futures::StreamExt;
 use libp2p::multiaddr::Protocol;
 use libp2p::request_response::{self, Message};
@@ -15,7 +16,7 @@ use tokio::task::JoinHandle;
 
 use crate::entry::Entries;
 use crate::lan;
-use crate::mailbox::{system_clock, Clock, Limits, Mailbox};
+use crate::mailbox::{self, system_clock, Clock, Limits, Mailbox};
 use crate::net::{self, BehaviourEvent, Role};
 use crate::outside::{self, Bridges};
 use crate::protocol::{ErrorCode, Request, Response};
@@ -33,6 +34,8 @@ const ENTRY_RETRY: Duration = Duration::from_secs(2);
 const DIRECTORY_EVERY: Duration = Duration::from_secs(3600);
 /// How many nodes of other homes a node remembers.
 const MAX_KNOWN: usize = 32;
+/// How many questions about the test chain a node answers at the same time.
+const MAX_QUESTIONS: usize = 32;
 /// How many nodes one `Meet` request may name.
 const MAX_MEET: usize = 8;
 
@@ -74,6 +77,8 @@ pub struct NodeConfig {
     pub outside: Option<Bridges>,
     /// Called with what happens in the node, from its own task: it must be quick.
     pub events: Option<EventSink>,
+    /// Answers questions about the test chain, if this computer keeps it.
+    pub chain: Option<ChainKeeper>,
 }
 
 impl NodeConfig {
@@ -90,6 +95,7 @@ impl NodeConfig {
             lan: None,
             outside: None,
             events: None,
+            chain: None,
         }
     }
 }
@@ -174,6 +180,10 @@ pub enum NodeEvent {
 
 /// Receives the events of a node ([`NodeConfig::events`]).
 pub type EventSink = Arc<dyn Fn(NodeEvent) + Send + Sync>;
+
+/// Answers an encoded question about the test chain, or gives nothing if this
+/// computer does not keep it now ([`NodeConfig::chain`]).
+pub type ChainKeeper = Arc<dyn Fn(Vec<u8>) -> BoxFuture<'static, Option<Vec<u8>>> + Send + Sync>;
 
 /// What a node is doing, in numbers: no accounts, packet ids or contents.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -323,6 +333,7 @@ impl Node {
         let seen = live.clone();
         let sweep_every = cfg.sweep_every;
         let events = cfg.events;
+        let chain = cfg.chain;
         let task = tokio::spawn(async move {
             let _tasks = tasks;
             let mut directory = tokio::time::interval(DIRECTORY_EVERY);
@@ -335,6 +346,9 @@ impl Node {
             };
             let mut sweep = tokio::time::interval(sweep_every);
             let mut again = tokio::time::interval(OUTSIDE_EVERY);
+            // The chain takes seconds to answer: the node goes on meanwhile.
+            let (answer_tx, mut answers) = mpsc::channel(MAX_QUESTIONS);
+            let mut asking = tokio::task::JoinSet::new();
             // Nodes that answered since the start: Kademlia keeps track of them.
             let mut met: HashSet<PeerId> = HashSet::new();
             loop {
@@ -369,6 +383,10 @@ impl Node {
                             .collect();
                         net::bootstrap(&mut swarm, &direct, &missing);
                     }
+                    Some((channel, answer)) = answers.recv() => {
+                        let _ = swarm.behaviour_mut().mailbox.send_response(channel, answer);
+                    }
+                    Some(_) = asking.join_next() => {}
                     ev = swarm.select_next_some() => match ev {
                         SwarmEvent::Behaviour(BehaviourEvent::Mailbox(
                             request_response::Event::Message {
@@ -400,6 +418,21 @@ impl Node {
                             minute.1 = minute.1.saturating_add(1);
                             let response = if minute.1 > mb.limits().max_requests_per_minute {
                                 Response::error(ErrorCode::Limit, "too many requests")
+                            } else if let (Request::Chain { question }, Some(ask)) = (&request, &chain) {
+                                if asking.len() >= MAX_QUESTIONS {
+                                    Response::error(ErrorCode::Limit, "too many questions")
+                                } else {
+                                    let answer = ask(question.clone());
+                                    let tx = answer_tx.clone();
+                                    asking.spawn(async move {
+                                        let answer = match answer.await {
+                                            Some(a) => Response::Chain(a),
+                                            None => mailbox::no_chain(),
+                                        };
+                                        let _ = tx.send((channel, answer)).await;
+                                    });
+                                    continue;
+                                }
                             } else {
                                 mb.handle(request)
                             };

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta property="og:site_name" content="Kemloop">
+  <meta property="og:title" content="Pay me with Kemloop test coins">
+  <meta property="og:image" content="https://kemloop.com/cover.png">
+  <title>Kemloop</title>
+  <link rel="icon" href="symbol.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <!-- Wallet links (https://kemloop.com/pay#kem1…). A phone with the app opens
+       them there. The address is after the #, so it is never sent to a server. -->
+  <header class="bar">
+    <a href="./"><picture><source srcset="logo-light.svg" media="(prefers-color-scheme: light)"><img src="logo.svg" alt="Kemloop" width="130" height="28"></picture></a>
+    <div class="langs" role="group" aria-label="Language / Idioma">
+      <button type="button" data-lang="es" lang="es" aria-label="Español" aria-pressed="false">ES</button>
+      <button type="button" data-lang="en" lang="en" aria-label="English" aria-pressed="true">EN</button>
+    </div>
+  </header>
+
+  <main class="add">
+    <h1 data-i18n="pay_title">A wallet for test coins</h1>
+    <p class="lead" data-i18n="pay_lead">This link is the address of a Kemloop wallet. To pay it, copy the link and paste it in the app, in Wallet, Send. The coins are for testing and have no value.</p>
+    <button type="button" class="button main icon copy" id="copy" data-i18n="add_copy">Copy the link</button>
+    <p id="copied" class="icon done" role="status"></p>
+    <p><span data-i18n="add_no_app">Don't have the app yet?</span> <a href="./" data-i18n="add_download">Download it first</a></p>
+  </main>
+</body>
+</html>

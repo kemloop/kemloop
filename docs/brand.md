@@ -124,7 +124,11 @@ Flat: layers are separated by tone and thin borders, without shadows or gradient
 | Network | `network` | Phone | `smartphone` |
 | Computer | `laptop` | Connected devices | `monitor-smartphone` |
 | Space used | `hard-drive` | On since | `calendar-clock` |
-| Advanced options | `sliders-horizontal` | | |
+| Advanced options | `sliders-horizontal` | Wallet | `wallet` |
+| Rewards | `coins` | New wallet, more | `plus` |
+| Paid | `arrow-up-right` | Received | `arrow-down-left` |
+| Test coins from the chain | `gift` | Test chain | `boxes` |
+| Less | `minus` | Change wallet | `arrow-left-right` |
 
 - Size: 24 px; 20 px next to text; 32 px on an empty screen. The touch target stays at 48 px.
 - Color: `text`, or `textMuted` when inactive. `accent` only for the active item, `info` for verified. State colors only for states.

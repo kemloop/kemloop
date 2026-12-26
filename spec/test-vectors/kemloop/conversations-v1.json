@@ -20,6 +20,12 @@
       "valid": true
     },
     {
+      "bytes": "4b4c434d01040104000102",
+      "kind": 4,
+      "name": "acknowledgements",
+      "valid": true
+    },
+    {
       "bytes": "4b4c43580104010300",
       "kind": null,
       "name": "wrong magic",
@@ -44,7 +50,7 @@
       "valid": false
     },
     {
-      "bytes": "4b4c434d0104010400",
+      "bytes": "4b4c434d0104010500",
       "kind": null,
       "name": "unknown kind",
       "valid": false

@@ -72,6 +72,7 @@ Request-response over libp2p streams. Each message is one frame `length u32 ‖ 
 | Notify | `0x08` | `var(KLRC receipt)` | Ok or Error (§7.3) |
 | Inbox | `0x09` | `var(KLDC certificate or empty) ‖ var(KLIQ query)` | Inbox or Error (§7.3) |
 | Meet | `0x0A` | `list(peer_id)` | Ok (§9) |
+| Chain | `0x0B` | `var(question)` | Chain or Error (§11) |
 
 | Response | Tag | Body |
 |---|---|---|
@@ -81,6 +82,7 @@ Request-response over libp2p streams. Each message is one frame `length u32 ‖ 
 | Proof | `0x83` | `var(retention proof)` |
 | Prekeys | `0x84` | `count u16 ‖ (var(certificate or empty) ‖ var(KLPR key)) × count` |
 | Inbox | `0x85` | `list(KLRC receipt) ‖ more u8 (0 or 1) ‖ count u8 ‖ keys_left u16 × count` (one count per prekey kind, in kind order, for the asking device) |
+| Chain | `0x86` | `var(answer)` |
 | Error | `0xFF` | `code u8 ‖ var(UTF-8 message)`; codes: 1 malformed, 2 invalid, 3 not found, 4 gone, 5 limit, 6 internal |
 
 `list(x)` is `count u16 ‖ var(x) × count`.
@@ -191,6 +193,26 @@ Check: the public key of slot 0 of `global` in period 500000 is `c51715f0c60f5b2
 - An entry is a hint, as in `Meet`: it proves that the node offered itself, not that it behaves well. The rest of the network is learned through Kademlia.
 
 **Limits of an open node.** The reference node keeps at most 4 GiB of fragments and 1 GiB of keys, certificates and inbox entries, and answers `Limit` (code 5) to what does not fit and to a peer that sends more than 1200 requests in a minute; senders go on to the next node. It accepts at most 512 incoming connections.
+
+## 11. Questions about the test chain
+
+One computer keeps the test chain ([ADR 0017](../docs/adr/0017-test-chain-in-the-app.md)). Its RPC server listens only on that computer; wallets reach the chain through its mailbox node, over the same encrypted connections as messages. A node that does not keep the chain answers `NotFound` (code 3).
+
+Question and answer are JSON in UTF-8. A name alone, or an object with a single name:
+
+| Question | Answer |
+|---|---|
+| `"about"` | `{"about": {"chain", "height", "operator"}}` |
+| `{"wallet": {"address"}}` | `{"wallet": {"balance", "account": {"number", "sequence"} or null}}` |
+| `{"payments": {"address"}}` | `{"payments": [{"hash", "at", "from", "to", "amount", "ok"}]}`, the newest 50 |
+| `{"test_coins": {"address"}}` | `{"done": {"hash"}}` |
+| `{"submit": {"tx"}}`, a signed transaction in hex | `{"done": {"hash"}}` once a block has it |
+| `{"rewards": {"address"}}` | `{"rewards": {…}}`, the state of `x/rewards` and what the wallet earned |
+
+Any of them can be answered with `{"refused": {"code", "reason"}}`, when the chain refused the transaction, or `"not_now"`, when it is starting or busy. Amounts are in `utkem` (1 TKEM = 10^6 `utkem`). A question has at most 32 KiB. The wallet signs the transaction on its own device; the node only carries it.
+
+- The node sees which device asks about which wallet, but not its IP address when it connects through a bridge. It must not write either down.
+- **[O]** The answers are not proven: the computer that keeps the chain could lie. That is acceptable only while the coins have no value.
 
 ## Open points
 
