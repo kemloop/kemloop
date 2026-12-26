@@ -1,0 +1,104 @@
+import 'package:flutter/foundation.dart';
+
+import 'core.dart';
+import 'settings.dart';
+
+/// This computer's node as the app shows it.
+enum NodeState { off, starting, on, failed }
+
+/// Turns this computer's node on and off, and remembers the choice: once on,
+/// the node starts with the app. Phones only use nodes ([available] is false).
+class NodeController extends ChangeNotifier {
+  NodeController(this.core, this.settings);
+
+  final Core core;
+  final AppSettings settings;
+
+  bool get available => core.canRunNode;
+
+  NodeState _state = NodeState.off;
+  NodeState get state => _state;
+
+  /// What the node is doing; null while it is off.
+  NodeStatus? _status;
+  NodeStatus? get status => _status;
+
+  /// Whether the computer's firewall lets other devices reach the node.
+  bool _firewallOpen = true;
+  bool get firewallOpen => _firewallOpen;
+
+  bool _disposed = false;
+
+  /// Starts the node if it was on the last time. Never asks the user anything.
+  Future<void> start() async {
+    if (available && settings.nodeOn && _state == NodeState.off) await _run(ask: false);
+  }
+
+  /// Turns the node on. Windows may ask the user to let other devices in.
+  Future<void> turnOn() async {
+    if (_state == NodeState.starting || _state == NodeState.on) return;
+    await _run(ask: true);
+    if (_state == NodeState.on) settings.nodeOn = true;
+  }
+
+  Future<void> _run({required bool ask}) async {
+    _set(NodeState.starting);
+    try {
+      // Before the node listens; otherwise Windows asks a question of its own.
+      _firewallOpen = await core.firewallOpen();
+      if (!_firewallOpen && ask) _firewallOpen = await core.openFirewall();
+      await core.startNode();
+      _status = await core.nodeStatus();
+      _set(NodeState.on);
+    } on CoreException {
+      _set(NodeState.failed);
+    }
+  }
+
+  Future<void> turnOff() async {
+    if (_state != NodeState.on) return;
+    settings.nodeOn = false;
+    try {
+      await core.stopNode();
+    } on CoreException {
+      // It is off either way for this app; nothing the user can do about it.
+    }
+    _status = null;
+    _set(NodeState.off);
+  }
+
+  /// Asks Windows again to let other devices in.
+  Future<void> allowDevices() async {
+    _firewallOpen = await core.openFirewall();
+    _notify();
+  }
+
+  /// Reads again what the node is doing.
+  Future<void> refresh() async {
+    if (_state != NodeState.on) return;
+    try {
+      final s = await core.nodeStatus();
+      if (_state == NodeState.on && s != null) {
+        _status = s;
+        _notify();
+      }
+    } on CoreException {
+      // Keep showing the last reading.
+    }
+  }
+
+  void _set(NodeState s) {
+    _state = s;
+    _notify();
+  }
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+}

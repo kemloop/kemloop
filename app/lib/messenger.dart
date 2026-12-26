@@ -8,9 +8,9 @@ import 'settings.dart';
 /// The connection to the network as the app shows it.
 enum NetworkStatus { noNodes, connecting, online, offline }
 
-/// Keeps the app connected and its chats up to date: connects at start and
-/// when the nodes change in Settings, and reads new messages every
-/// [interval] while the app is on screen. Screens listen to it and reload
+/// Keeps the app connected and its chats up to date: finds nodes on the local
+/// network, connects to them and to those in Settings, and reads new messages
+/// (or tries to connect again) every [interval] while the app is on screen. Screens listen to it and reload
 /// when [revision] changes.
 class Messenger extends ChangeNotifier with WidgetsBindingObserver {
   Messenger(this.core, this.settings, {this.interval = const Duration(seconds: 15)}) {
@@ -24,8 +24,12 @@ class Messenger extends ChangeNotifier with WidgetsBindingObserver {
   /// How often to read new messages; null to read only when asked (tests).
   final Duration? interval;
 
-  NetworkStatus _status = NetworkStatus.offline;
+  NetworkStatus _status = NetworkStatus.connecting;
   NetworkStatus get status => _status;
+
+  /// How many nodes answered when the app connected.
+  int _nodeCount = 0;
+  int get nodeCount => _nodeCount;
 
   /// Increases whenever chats may have changed.
   int _revision = 0;
@@ -33,7 +37,10 @@ class Messenger extends ChangeNotifier with WidgetsBindingObserver {
 
   Timer? _timer;
   bool _syncing = false;
+  bool _connecting = false;
+  bool _connectAgain = false;
   bool _started = false;
+  bool _disposed = false;
   late List<String> _nodes;
 
   /// Connects, reads what arrived, and starts the periodic reads.
@@ -41,28 +48,46 @@ class Messenger extends ChangeNotifier with WidgetsBindingObserver {
     if (_started) return;
     _started = true;
     WidgetsBinding.instance.addObserver(this);
-    await _connect();
+    _schedule();
+    await reconnect();
   }
 
   void _settingsChanged() {
     final nodes = settings.networkNodes;
     if (nodes.join('\n') == _nodes.join('\n')) return;
     _nodes = nodes;
-    if (_started) _connect();
+    if (_started) reconnect();
   }
 
-  Future<void> _connect() async {
-    _timer?.cancel();
-    if (_nodes.isEmpty) {
-      _set(NetworkStatus.noNodes);
+  /// Looks for nodes and connects again, for example after this computer's
+  /// node was turned on or off. A [quiet] try shows nothing until it succeeds.
+  Future<void> reconnect({bool quiet = false}) async {
+    if (_connecting) {
+      if (!quiet) _connectAgain = true;
       return;
     }
-    _set(NetworkStatus.connecting);
+    _connecting = true;
     try {
-      await core.connect(_nodes);
+      do {
+        _connectAgain = false;
+        await _connect(quiet: quiet);
+      } while (_connectAgain && !_disposed);
+    } finally {
+      _connecting = false;
+    }
+    if (_status == NetworkStatus.online) await refresh();
+  }
+
+  Future<void> _connect({required bool quiet}) async {
+    if (!quiet) _set(NetworkStatus.connecting);
+    try {
+      final nodes = {...await core.findNodes(), ..._nodes}.toList();
+      if (nodes.isEmpty) {
+        _set(NetworkStatus.noNodes);
+        return;
+      }
+      _nodeCount = await core.connect(nodes);
       _set(NetworkStatus.online);
-      await refresh();
-      _schedule();
     } on CoreException {
       _set(NetworkStatus.offline);
     }
@@ -71,19 +96,18 @@ class Messenger extends ChangeNotifier with WidgetsBindingObserver {
   void _schedule() {
     _timer?.cancel();
     final every = interval;
-    if (every != null && _status == NetworkStatus.online) {
-      _timer = Timer.periodic(every, (_) => refresh());
-    }
+    if (every != null) _timer = Timer.periodic(every, (_) => refresh());
   }
 
   void _set(NetworkStatus s) {
-    if (s == _status) return;
+    if (s == _status || _disposed) return;
     _status = s;
     notifyListeners();
   }
 
   /// Tells listeners that chats changed (for example after sending).
   void changed() {
+    if (_disposed) return;
     _revision++;
     notifyListeners();
   }
@@ -92,7 +116,7 @@ class Messenger extends ChangeNotifier with WidgetsBindingObserver {
   Future<int> refresh() async {
     if (_syncing) return 0;
     if (_status != NetworkStatus.online) {
-      if (_status == NetworkStatus.offline && _nodes.isNotEmpty) await _connect();
+      if (_status != NetworkStatus.connecting) await reconnect(quiet: true);
       return 0;
     }
     _syncing = true;
@@ -122,6 +146,7 @@ class Messenger extends ChangeNotifier with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _disposed = true;
     _timer?.cancel();
     settings.removeListener(_settingsChanged);
     if (_started) WidgetsBinding.instance.removeObserver(this);

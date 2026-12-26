@@ -141,6 +141,9 @@ enum ErrorCode {
   /// A message cannot be empty.
   emptyMessage,
 
+  /// This computer's node could not start or answer.
+  node,
+
   /// Reading or writing the phone's storage failed, or another core error.
   storage,
 }

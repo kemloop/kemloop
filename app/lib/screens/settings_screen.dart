@@ -23,7 +23,7 @@ class SettingsScreen extends StatelessWidget {
   final Messenger messenger;
   final AccountInfo account;
 
-  static const appVersion = '0.2.0';
+  static const appVersion = '0.3.0';
 
   Future<void> _editNodes(BuildContext context) async {
     final l = AppLocalizations.of(context);
@@ -118,7 +118,7 @@ class SettingsScreen extends StatelessWidget {
               leading: const Icon(BrandIcons.network),
               title: Text(l.network),
               subtitle: Text(switch (messenger.status) {
-                NetworkStatus.online => l.networkOnline(settings.networkNodes.length),
+                NetworkStatus.online => l.networkOnline(messenger.nodeCount),
                 NetworkStatus.connecting => l.networkConnecting,
                 NetworkStatus.noNodes => l.networkNoNodes,
                 NetworkStatus.offline => l.networkOffline,

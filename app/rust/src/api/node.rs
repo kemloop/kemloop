@@ -1,0 +1,149 @@
+//! This computer's own mailbox node, and finding nodes on the local network.
+//!
+//! The node runs inside the app, so there is nothing else to download. It keeps
+//! encrypted messages until the devices they are for collect them.
+
+use std::path::Path;
+use std::sync::{Mutex, MutexGuard};
+
+use mailbox_node::{lan, load_or_create_key, Multiaddr, Node, NodeConfig};
+
+use crate::api::contacts::{CoreError, ErrorCode};
+use crate::contacts::now;
+use crate::firewall;
+use crate::runtime::RUNTIME;
+
+/// The UDP port the node prefers; any free one if it is taken.
+const NODE_PORT: u16 = 4100;
+
+struct Running {
+    node: Node,
+    since: u64,
+    /// `/udp/…/quic-v1/p2p/…`, the part of its address after the IP address.
+    rest: String,
+}
+
+static NODE: Mutex<Option<Running>> = Mutex::new(None);
+
+/// What this computer's node is doing.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct NodeStatus {
+    /// Other devices connected to the node now.
+    pub devices: u32,
+    /// Other nodes it is connected to now.
+    pub nodes: u32,
+    /// Encrypted packets waiting to be collected.
+    pub waiting: u32,
+    /// Bytes they take.
+    pub stored_bytes: u64,
+    /// Packets collected by their recipients since the node started.
+    pub delivered: u32,
+    /// When it started (Unix seconds).
+    pub since: u64,
+    /// Whether devices on this network find it by themselves.
+    pub discoverable: bool,
+    /// Its addresses on the computer's networks, to type in by hand elsewhere.
+    /// Empty when the computer is on no network.
+    pub addresses: Vec<String>,
+}
+
+fn node_error(e: impl std::fmt::Display) -> CoreError {
+    CoreError {
+        code: ErrorCode::Node,
+        detail: e.to_string(),
+    }
+}
+
+fn running() -> Result<MutexGuard<'static, Option<Running>>, CoreError> {
+    NODE.lock().map_err(node_error)
+}
+
+/// Starts this computer's node, which keeps its data in `dir`. Does nothing if
+/// it is already running.
+pub fn start_node(dir: String) -> Result<(), CoreError> {
+    let mut slot = running()?;
+    if slot.is_some() {
+        return Ok(());
+    }
+    let dir = Path::new(&dir);
+    let start = |port: u16| {
+        let listen: Multiaddr = format!("/ip4/0.0.0.0/udp/{port}/quic-v1")
+            .parse()
+            .map_err(node_error)?;
+        let mut cfg = NodeConfig::new(dir.to_path_buf(), vec![listen], Vec::new());
+        cfg.keypair = load_or_create_key(dir).map_err(node_error)?;
+        cfg.lan = Some(lan::LAN_PORT);
+        RUNTIME.block_on(Node::start(cfg)).map_err(node_error)
+    };
+    let node = start(NODE_PORT).or_else(|_| start(0))?;
+    let address = node.addresses().first().map(ToString::to_string);
+    let rest = address
+        .as_deref()
+        .and_then(|a| a.find("/udp/").map(|i| a[i..].to_owned()))
+        .ok_or_else(|| node_error("the node has no address"))?;
+    *slot = Some(Running {
+        node,
+        since: now(),
+        rest,
+    });
+    Ok(())
+}
+
+/// Stops this computer's node. What it keeps stays on disk for the next start.
+pub fn stop_node() -> Result<(), CoreError> {
+    if let Some(r) = running()?.take() {
+        RUNTIME.block_on(r.node.stop());
+    }
+    Ok(())
+}
+
+/// What this computer's node is doing, or nothing if it is off.
+pub fn node_status() -> Result<Option<NodeStatus>, CoreError> {
+    let slot = running()?;
+    let Some(r) = slot.as_ref() else {
+        return Ok(None);
+    };
+    let live = r.node.activity();
+    let stored = r.node.mailbox().store().stats().map_err(node_error)?;
+    Ok(Some(NodeStatus {
+        devices: live.devices as u32,
+        nodes: live.nodes as u32,
+        waiting: stored.packets as u32,
+        stored_bytes: stored.bytes,
+        delivered: live.delivered as u32,
+        since: r.since,
+        discoverable: r.node.discoverable(),
+        addresses: lan::local_addresses()
+            .into_iter()
+            .map(|ip| format!("/ip4/{ip}{}", r.rest))
+            .collect(),
+    }))
+}
+
+/// Looks for nodes on this computer and its local networks (at most 1.5
+/// seconds). Returns their addresses, for [`crate::api::chats::set_network`].
+pub fn find_nodes() -> Vec<String> {
+    let mut found = RUNTIME.block_on(lan::find(lan::LAN_PORT, lan::FIND_WAIT));
+    // The own node, also when another program holds the port that answers.
+    if let Ok(slot) = running() {
+        if let Some(r) = slot.as_ref() {
+            if let Ok(a) = format!("/ip4/127.0.0.1{}", r.rest).parse::<Multiaddr>() {
+                if !found.contains(&a) {
+                    found.insert(0, a);
+                }
+            }
+        }
+    }
+    found.iter().map(ToString::to_string).collect()
+}
+
+/// Whether the computer's firewall lets devices of the local network reach the node.
+pub fn firewall_open() -> bool {
+    firewall::is_open()
+}
+
+/// Asks Windows to let devices of the local network reach the node; Windows asks
+/// the user. Returns whether they are let in now.
+pub fn open_firewall() -> bool {
+    firewall::open()
+}

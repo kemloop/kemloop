@@ -5,6 +5,7 @@ import '../brand_icons.dart';
 import '../core.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../messenger.dart';
+import '../node.dart';
 import '../theme.dart';
 import 'add_contact.dart';
 import 'chat.dart';
@@ -26,11 +27,17 @@ class ChatsScreen extends StatefulWidget {
     super.key,
     required this.core,
     required this.messenger,
+    required this.node,
+    required this.onOpenNode,
     required this.account,
   });
 
   final Core core;
   final Messenger messenger;
+  final NodeController node;
+
+  /// Shows the node tab.
+  final VoidCallback onOpenNode;
   final AccountInfo account;
 
   @override
@@ -164,7 +171,11 @@ class ChatsScreenState extends State<ChatsScreen> {
       ),
       body: Column(
         children: [
-          NetworkBanner(messenger: widget.messenger),
+          NetworkBanner(
+            messenger: widget.messenger,
+            node: widget.node,
+            onOpenNode: widget.onOpenNode,
+          ),
           Expanded(
             child: RefreshIndicator(
               onRefresh: () async {
@@ -246,19 +257,32 @@ String formatTime(BuildContext context, DateTime at) {
   return today ? DateFormat.Hm(locale).format(at) : DateFormat.MMMd(locale).format(at);
 }
 
-/// A line at the top when the app cannot reach the network.
+/// What to do when the app cannot reach the network: on a computer without a node,
+/// an offer to turn one on; otherwise a line at the top that opens the node tab.
 class NetworkBanner extends StatelessWidget {
-  const NetworkBanner({super.key, required this.messenger});
+  const NetworkBanner({super.key, required this.messenger, this.node, this.onOpenNode});
 
   final Messenger messenger;
+
+  /// Both null inside a chat, where only the line is shown.
+  final NodeController? node;
+  final VoidCallback? onOpenNode;
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final node = this.node;
     return ListenableBuilder(
-      listenable: messenger,
+      listenable: Listenable.merge([messenger, node]),
       builder: (context, _) {
+        final down =
+            messenger.status == NetworkStatus.noNodes || messenger.status == NetworkStatus.offline;
+        if (node != null &&
+            (node.state == NodeState.starting ||
+                (down && node.available && node.state != NodeState.on))) {
+          return _NodeOffer(node: node);
+        }
         final text = switch (messenger.status) {
           NetworkStatus.online => null,
           NetworkStatus.connecting => l.networkConnecting,
@@ -281,11 +305,49 @@ class NetworkBanner extends StatelessWidget {
                 ),
                 const SizedBox(width: 12),
                 Expanded(child: Text(text)),
+                if (down && onOpenNode != null)
+                  TextButton(onPressed: onOpenNode, child: Text(l.nodeSee)),
               ],
             ),
           ),
         );
       },
+    );
+  }
+}
+
+/// One button from a new installation to being able to chat.
+class _NodeOffer extends StatelessWidget {
+  const _NodeOffer({required this.node});
+
+  final NodeController node;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final starting = node.state == NodeState.starting;
+    return Card(
+      margin: const EdgeInsets.all(16),
+      color: theme.colorScheme.secondaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l.nodeOfferTitle, style: theme.textTheme.titleLarge),
+            const SizedBox(height: 8),
+            Text(node.state == NodeState.failed ? l.nodeFailedBody : l.nodeOfferBody),
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              key: const Key('node-offer'),
+              onPressed: starting ? null : node.turnOn,
+              icon: const Icon(BrandIcons.power),
+              label: Text(starting ? l.nodeStarting : l.nodeTurnOn),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

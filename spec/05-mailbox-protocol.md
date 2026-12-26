@@ -137,6 +137,22 @@ The node checks the signature, that `time` is within 5 minutes of its clock, and
 
 The device asks all its directory nodes, merges and deduplicates the receipts, and handles them in order. A receipt names the receive key it was encrypted to (its `receive_key` fingerprint, [03](03-packets-and-receipts.md)); the device collects the packet if it holds that key's secret part and skips it otherwise (it is for another device of the account). It saves the position of the last receipt handled, and only moves past a packet once it has been collected or skipped, so a network failure never loses a message. Entries are ordered by the sender's `created_at`, so an entry can appear before the saved position after it was read (another sender's clock, or the same second with a smaller packet id); a device therefore lists from 30 minutes before its saved position, twice the 15-minute limit of `Notify`, and recognises packets it already collected because their receive keys are gone.
 
+## 8. Finding nodes on the local network
+
+A device finds the mailbox nodes of its local network without anyone typing an address (ADR 0012). It sends a UDP datagram to port **24100** of the broadcast address of each IPv4 network it is on, and of its own loopback address; nodes answer to the address and port it came from.
+
+```text
+query  = "KLLQ" ‖ 0x01 ‖ nonce(16) ‖ zeros, 128 bytes in total
+answer = "KLLR" ‖ 0x01 ‖ nonce(16) ‖ quic_port u16 ‖ peer_id (libp2p multihash bytes)
+```
+
+- The node's address is `/ip4/<source address of the answer>/udp/<quic_port>/quic-v1/p2p/<peer_id>`. The answer does not carry an IP address, so it cannot point at another computer.
+- The device ignores answers with another nonce, port 0 or a malformed peer id. A node ignores datagrams that are not exactly a query. Both ignore addresses that are not private, link-local or loopback.
+- An answer is never longer than the query, so a node cannot be used to amplify traffic.
+- Answers are not authenticated. QUIC checks the peer id on connecting, and a node learns nothing it could not learn anywhere else in the network (§6).
+
+The reference client repeats the query every 400 ms, for at most 1.5 seconds, and stops 0.5 seconds after the first answer. A node also searches every 30 seconds and joins the nodes it finds. Only one node per computer can hold the port; the others are reached through it.
+
 ## Open points
 
 - **[O]** Requiring X25519MLKEM768 (refusing classical-only peers) needs a hook in `libp2p-quic`; today it is preferred, not enforced.

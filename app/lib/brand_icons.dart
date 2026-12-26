@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 /// Lucide's.
 abstract final class BrandIcons {
   static const arrowLeft = IconData(0xe048, fontFamily: 'Lucide', matchTextDirection: true);
+  static const calendarClock = IconData(0xe304, fontFamily: 'Lucide');
   static const check = IconData(0xe06c, fontFamily: 'Lucide');
   static const checkCheck = IconData(0xe38e, fontFamily: 'Lucide');
   static const circleX = IconData(0xe084, fontFamily: 'Lucide');
@@ -12,10 +13,13 @@ abstract final class BrandIcons {
   static const clock = IconData(0xe087, fontFamily: 'Lucide');
   static const copy = IconData(0xe09e, fontFamily: 'Lucide');
   static const download = IconData(0xe0b2, fontFamily: 'Lucide');
+  static const hardDrive = IconData(0xe0ed, fontFamily: 'Lucide');
   static const info = IconData(0xe0f9, fontFamily: 'Lucide');
   static const keyRound = IconData(0xe4a3, fontFamily: 'Lucide');
+  static const laptop = IconData(0xe1cd, fontFamily: 'Lucide');
   static const lock = IconData(0xe10b, fontFamily: 'Lucide');
   static const messagesSquare = IconData(0xe40d, fontFamily: 'Lucide');
+  static const monitorSmartphone = IconData(0xe3a2, fontFamily: 'Lucide');
   static const network = IconData(0xe125, fontFamily: 'Lucide');
   static const pencil = IconData(0xe1f9, fontFamily: 'Lucide');
   static const power = IconData(0xe140, fontFamily: 'Lucide');
@@ -27,6 +31,8 @@ abstract final class BrandIcons {
   static const settings = IconData(0xe154, fontFamily: 'Lucide');
   static const share2 = IconData(0xe156, fontFamily: 'Lucide');
   static const shieldCheck = IconData(0xe1ff, fontFamily: 'Lucide');
+  static const slidersHorizontal = IconData(0xe29a, fontFamily: 'Lucide');
+  static const smartphone = IconData(0xe163, fontFamily: 'Lucide');
   static const trash2 = IconData(0xe18e, fontFamily: 'Lucide');
   static const triangleAlert = IconData(0xe193, fontFamily: 'Lucide');
   static const user = IconData(0xe19f, fontFamily: 'Lucide');

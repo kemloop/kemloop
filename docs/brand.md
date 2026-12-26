@@ -116,7 +116,10 @@ Flat: layers are separated by tone and thin borders, without shadows or gradient
 | Back | `arrow-left` | Paste | `clipboard-paste` |
 | Several people | `users` | Remove contact | `user-minus` |
 | Edit | `pencil` | Connecting | `refresh-cw` |
-| Network | `network` | | |
+| Network | `network` | Phone | `smartphone` |
+| Computer | `laptop` | Connected devices | `monitor-smartphone` |
+| Space used | `hard-drive` | On since | `calendar-clock` |
+| Advanced options | `sliders-horizontal` | | |
 
 - Size: 24 px; 20 px next to text; 32 px on an empty screen. The touch target stays at 48 px.
 - Color: `text`, or `textMuted` when inactive. `accent` only for the active item, `info` for verified. State colors only for states.

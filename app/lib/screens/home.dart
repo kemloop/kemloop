@@ -7,18 +7,21 @@ import '../core.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../links.dart';
 import '../messenger.dart';
+import '../node.dart';
 import '../settings.dart';
 import 'add_contact.dart';
 import 'chats.dart';
+import 'node_screen.dart';
 import 'settings_screen.dart';
 
-/// The two tabs: Chats and Settings.
+/// The tabs: Chats, My node and Settings.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
     required this.core,
     required this.settings,
     required this.messenger,
+    required this.node,
     required this.account,
     this.links,
   });
@@ -26,6 +29,7 @@ class HomeScreen extends StatefulWidget {
   final Core core;
   final AppSettings settings;
   final Messenger messenger;
+  final NodeController node;
   final AccountInfo account;
   final IncomingLinks? links;
 
@@ -35,13 +39,16 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _tab = 0;
+  late NodeState _nodeWas;
   StreamSubscription<String>? _sub;
   final _chatsKey = GlobalKey<ChatsScreenState>();
 
   @override
   void initState() {
     super.initState();
-    widget.messenger.start();
+    _nodeWas = widget.node.state;
+    widget.node.addListener(_nodeChanged);
+    _start();
     final links = widget.links;
     if (links != null) {
       _sub = links.links.listen(_openLink);
@@ -51,8 +58,23 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  /// The node first, so that this computer connects to it right away.
+  Future<void> _start() async {
+    await widget.node.start();
+    await widget.messenger.start();
+  }
+
+  void _nodeChanged() {
+    final now = widget.node.state;
+    if (now == _nodeWas) return;
+    final was = _nodeWas;
+    _nodeWas = now;
+    if (now == NodeState.on || was == NodeState.on) widget.messenger.reconnect();
+  }
+
   @override
   void dispose() {
+    widget.node.removeListener(_nodeChanged);
     _sub?.cancel();
     super.dispose();
   }
@@ -82,8 +104,11 @@ class _HomeScreenState extends State<HomeScreen> {
             key: _chatsKey,
             core: widget.core,
             messenger: widget.messenger,
+            node: widget.node,
+            onOpenNode: () => setState(() => _tab = 1),
             account: widget.account,
           ),
+          NodeScreen(node: widget.node, messenger: widget.messenger, visible: _tab == 1),
           SettingsScreen(
             core: widget.core,
             settings: widget.settings,
@@ -97,6 +122,10 @@ class _HomeScreenState extends State<HomeScreen> {
         onDestinationSelected: (i) => setState(() => _tab = i),
         destinations: [
           NavigationDestination(icon: const Icon(BrandIcons.messagesSquare), label: l.tabChats),
+          NavigationDestination(
+            icon: const Icon(BrandIcons.server),
+            label: widget.node.available ? l.tabMyNode : l.tabNode,
+          ),
           NavigationDestination(icon: const Icon(BrandIcons.settings), label: l.tabSettings),
         ],
       ),

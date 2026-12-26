@@ -42,7 +42,8 @@ class MemoryPreferenceStore implements PreferenceStore {
 }
 
 /// Mailbox nodes the app connects to unless the user sets others. Empty until
-/// the public testnet runs (issue #48); until then, set a node in Settings.
+/// the public testnet runs (issue #48); nodes on the local network are found
+/// without being listed here.
 const defaultNetworkNodes = <String>[];
 
 /// Preferences kept on this phone (not secret).
@@ -55,13 +56,20 @@ class AppSettings extends ChangeNotifier {
 
   static const _textSizeKey = 'text_size';
   static const _nodesKey = 'network_nodes';
+  static const _nodeOnKey = 'node_on';
 
   final PreferenceStore _prefs;
   TextSize _textSize;
 
   TextSize get textSize => _textSize;
 
-  /// The mailbox nodes to connect through (multiaddresses), one per entry.
+  /// Whether this computer's node starts with the app.
+  bool get nodeOn => _prefs.getString(_nodeOnKey) == 'true';
+
+  set nodeOn(bool value) => _prefs.setString(_nodeOnKey, '$value');
+
+  /// The mailbox nodes to connect through besides the ones
+  /// found on the local network (multiaddresses), one per entry.
   List<String> get networkNodes {
     final saved = _prefs.getString(_nodesKey);
     if (saved == null) return defaultNetworkNodes;
