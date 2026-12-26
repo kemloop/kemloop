@@ -25,7 +25,7 @@ Costs and sizes marked **[A]** are reference estimates (December 2026) to be con
 
 | Service | Purpose | Software | Host | Public |
 |---|---|---|---|---|
-| Block explorer | Browse blocks, transactions, validators | Ping.pub explorer (adapted to ML-DSA) | Static hosting + archive node | explorer.kemloop.com |
+| Block explorer | Browse blocks, transactions, validators | Page of the website that reads a summary file ([ADR 0015](adr/0015-network-explorer.md)) | GitHub Pages | kemloop.com/scan |
 | Status page | Uptime and incident history | Upptime (runs on GitHub Actions, static) | GitHub Pages | status.kemloop.com |
 | Metrics | Node and network metrics | Prometheus + Grafana (public read-only dashboards) | Monitoring server | metrics.kemloop.com |
 | Logs | Operational logs (no personal data) | Loki | Monitoring server | No |
@@ -45,7 +45,6 @@ Costs and sizes marked **[A]** are reference estimates (December 2026) to be con
 | kemloo.com, www.kemloo.com | 301 redirect to https://kemloop.com (registrar forwarding) |
 | docs.kemloop.com | Documentation (GitBook), once the site has a plan with custom domains |
 | status.kemloop.com | Upptime status page |
-| explorer.kemloop.com | Block explorer |
 | rpc.kemloop.com, api.kemloop.com, grpc.kemloop.com | Public RPC load balancer |
 | seed-1..n.kemloop.com | Seed nodes |
 | relay-1..n.kemloop.com | libp2p relays |

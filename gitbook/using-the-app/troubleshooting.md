@@ -6,7 +6,7 @@ description: "Fix common Kemloop problems: the app is not connected, a contact c
 
 ## See what failed
 
-From version 0.5.0, the app keeps a list of what it did. Open the **My node** tab (**Node** on a phone), choose **See all** next to **Recent activity**, and turn on **Only problems**. Each problem shows its time and a technical detail. See [Recent activity](../run-a-node/turn-on-my-node.md#see-recent-activity).
+From version 0.5.0, the app keeps a list of what it did. Open the **My node** tab (**Network** on a phone), choose **See all** next to **Recent activity**, and turn on **Only problems**. Each problem shows its time and a technical detail. See [Recent activity](../run-a-node/turn-on-my-node.md#see-recent-activity).
 
 ## The app is not connected
 

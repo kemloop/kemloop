@@ -53,7 +53,7 @@ From then on, the node starts with the app. To stop it, choose **Turn off my nod
 
 ## See recent activity
 
-From version 0.5.0, the bottom of this tab shows **Recent activity**: the last five things the app and its node did, newest first. Phones have it too, in the **Node** tab.
+From version 0.5.0, the bottom of this tab shows **Recent activity**: the last five things the app and its node did, newest first. Phones have it too, in the **Network** tab.
 
 Choose **See all** for the full list, which updates while you watch it. There you can:
 
