@@ -4,7 +4,7 @@ description: "What works in Kemloop today, what is built but not released, and w
 
 # Kemloop project status
 
-Last updated: 26 December 2026. Current app version: **0.8.0 (test version)**.
+Last updated: 26 December 2026. Current app version: **0.8.1 (test version)**.
 
 {% hint style="warning" %}
 No part of Kemloop has been independently audited. Do not use it to protect real secrets or real money.
@@ -12,7 +12,7 @@ No part of Kemloop has been independently audited. Do not use it to protect real
 
 ## Works today
 
-You can use all of this in version 0.8.0.
+You can use all of this in version 0.8.1.
 
 | Feature | Notes |
 |---|---|

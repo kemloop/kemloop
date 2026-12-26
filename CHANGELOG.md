@@ -5,6 +5,8 @@ All notable changes to this repository are documented here. The format follows [
 ## [Unreleased]
 
 ### Added
+- App v0.8.1: **invite friends from the app**: a button at the top of Chats, in the empty list and in Settings shares an invitation through WhatsApp or any other app. On Windows it is also copied, ready to paste.
+- The website's page for contact links (`/add`), which the invitations open, now has the downloads and the steps to add who sent it.
 - The public documentation for app 0.8.0: results of the tests of 0.7.0, a test of the marks of a message, and what to do if a message is not sent.
 - App v0.8.0: **payments and node rewards to try out in the app, with test coins that have no value** (ADR 0017). The new Wallet tab makes wallets with one touch, separate from the chat account, and pays, receives and lists payments. "My node" shows what nodes earn, and collects it in a wallet. On Windows, one button turns on the test chain, changes how many nodes the network needs, and lists the errors, which can be copied. Links to a wallet (`https://kemloop.com/pay#…`) open the app on Android.
 - `chain/x/rewards`: pays nodes from a fixed fund, with a price that rises when capacity is missing. `kemloopd init-test-chain` makes a chain with one validator, a fixed supply and 15 % of it in the fund; `kemloopd start --with-parent` ends when the program that started it does.
