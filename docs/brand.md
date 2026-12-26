@@ -201,7 +201,4 @@ The app's theme is [`app/lib/theme.dart`](../app/lib/theme.dart) (Material 3): `
 
 ## 11. Current state (2026-12-26)
 
-The app follows this guide from the version after 0.3.0. The website (`site/`) already uses the dark colors, the logo and Plus Jakarta Sans. It still has to:
-
-- add the light mode;
-- show technical data in IBM Plex Mono instead of the system's monospace font.
+The app follows this guide from the version after 0.3.0. The website (`site/`) follows it, in light and dark mode according to the device.
