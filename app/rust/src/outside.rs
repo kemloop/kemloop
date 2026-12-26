@@ -1,4 +1,4 @@
-//! Chatting over the global network (ADR 0015): which of its nodes this device
+//! Chatting over the global network (ADR 0016): which of its nodes this device
 //! goes back to, and which ones travel in contact links (ADR 0014).
 //!
 //! `outside.json` holds the *home nodes*: those this device used on its own

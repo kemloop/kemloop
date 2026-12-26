@@ -15,19 +15,19 @@ The SHA-256 is a long number that changes completely if a single byte of the fil
 Open PowerShell in the download folder:
 
 ```powershell
-Get-FileHash .\kemloop-0.4.0-windows.exe -Algorithm SHA256
+Get-FileHash .\kemloop-0.6.0-windows.exe -Algorithm SHA256
 ```
 {% endtab %}
 
 {% tab title="Linux" %}
 ```sh
-sha256sum kemloop-0.4.0.apk
+sha256sum kemloop-0.6.0.apk
 ```
 {% endtab %}
 
 {% tab title="macOS" %}
 ```sh
-shasum -a 256 kemloop-0.4.0.apk
+shasum -a 256 kemloop-0.6.0.apk
 ```
 {% endtab %}
 {% endtabs %}
@@ -39,7 +39,7 @@ The result must match the value in the release notes. Capital or small letters m
 Every APK is signed. With the Android SDK build tools installed:
 
 ```sh
-apksigner verify --print-certs kemloop-0.4.0.apk
+apksigner verify --print-certs kemloop-0.6.0.apk
 ```
 
 Test versions are signed with a certificate whose SHA-256 is:

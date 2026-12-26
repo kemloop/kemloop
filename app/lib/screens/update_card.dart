@@ -5,11 +5,16 @@ import '../l10n/generated/app_localizations.dart';
 import '../settings.dart';
 import '../update.dart';
 
-/// Offers the new version above the chats, with one button. Nothing otherwise.
+/// Offers the new version above the chats and in the node tab, with one button. Nothing otherwise.
 class UpdateCard extends StatelessWidget {
-  const UpdateCard({super.key, required this.updates});
+  const UpdateCard({
+    super.key,
+    required this.updates,
+    this.margin = const EdgeInsets.fromLTRB(16, 16, 16, 0),
+  });
 
   final UpdateController updates;
+  final EdgeInsets margin;
 
   @override
   Widget build(BuildContext context) {
@@ -23,7 +28,7 @@ class UpdateCard extends StatelessWidget {
         final state = updates.state;
         final working = state == UpdateState.downloading || state == UpdateState.installing;
         return Card(
-          margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+          margin: margin,
           color: theme.colorScheme.secondaryContainer,
           child: Padding(
             padding: const EdgeInsets.all(20),
