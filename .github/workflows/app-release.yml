@@ -10,7 +10,9 @@ on:
     paths:
       - app/android/**
       - app/windows/**
+      - app/rust/**
       - app/rust_builder/**
+      - crates/mailbox-node/**
       - app/pubspec.*
       - .github/workflows/app-release.yml
 
@@ -128,11 +130,27 @@ jobs:
             app/build/screen.png
           retention-days: 7
 
+  # The node inside the app, on Windows: two accounts chat through it, found
+  # without an address, and the firewall rule is added (runners are administrators).
+  windows-node:
+    name: Node inside the app on Windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: cargo test --locked -p kemloop_bridge
+      - run: cargo test --locked -p kemloop_bridge --lib -- --ignored firewall
+      - run: cargo test --locked -p mailbox-node lan
+      - run: cargo test --locked -p mailbox-node --test network local_network
+
   # A separate job, so the code of the build's dependencies never runs where
   # the signing key is.
   sign:
     name: Sign and draft the release
-    needs: [build, windows]
+    needs: [build, windows, windows-node]
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:

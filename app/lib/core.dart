@@ -1,9 +1,12 @@
 // The app's view of the Rust core. Screens talk to [Core]; [FfiCore] calls
 // the Rust library through flutter_rust_bridge, and tests use a fake.
 
+import 'dart:io' show Platform;
+
 import 'src/rust/api/account.dart' as account;
 import 'src/rust/api/chats.dart' as rchat;
 import 'src/rust/api/contacts.dart' as rc;
+import 'src/rust/api/node.dart' as rn;
 
 /// What the app shows about the account on this phone.
 class AccountInfo {
@@ -79,6 +82,40 @@ class SyncResult {
   final List<String> changed;
 }
 
+/// What this computer's node is doing.
+class NodeStatus {
+  const NodeStatus({
+    required this.devices,
+    required this.nodes,
+    required this.waiting,
+    required this.storedBytes,
+    required this.delivered,
+    required this.since,
+    required this.discoverable,
+    required this.addresses,
+  });
+
+  /// Other devices connected now.
+  final int devices;
+
+  /// Other nodes connected now.
+  final int nodes;
+
+  /// Encrypted messages kept until their recipients collect them.
+  final int waiting;
+  final int storedBytes;
+
+  /// Collected by their recipients since the node started.
+  final int delivered;
+  final DateTime since;
+
+  /// Whether devices on this network find the node by themselves.
+  final bool discoverable;
+
+  /// To type in by hand on another device.
+  final List<String> addresses;
+}
+
 /// Why a core call failed. Screens turn each value into their own message.
 enum CoreFailure {
   invalidContact,
@@ -91,6 +128,7 @@ enum CoreFailure {
   unreachable,
   unknownChat,
   emptyMessage,
+  node,
   other,
 }
 
@@ -127,14 +165,32 @@ abstract class Core {
   Future<List<ChatSummary>> chats();
   Future<List<ChatLine>> chatLines(String chat);
   Future<void> markRead(String chat);
+
+  /// Whether this device can be a node: computers can, phones only use nodes.
+  bool get canRunNode;
+  Future<void> startNode();
+  Future<void> stopNode();
+
+  /// Null while the node is off.
+  Future<NodeStatus?> nodeStatus();
+
+  /// Nodes on this computer and its local network, without typing addresses.
+  Future<List<String>> findNodes();
+
+  /// Whether other devices may reach the node, and asking Windows for it.
+  Future<bool> firewallOpen();
+  Future<bool> openFirewall();
 }
 
 /// The real core: the Rust library, with the account stored in [dir]
 /// (the app's private storage).
 class FfiCore implements Core {
-  FfiCore(this.dir);
+  FfiCore(this.dir, this.nodeDir);
 
   final String dir;
+
+  /// Where this computer's node keeps its key and other people's encrypted messages.
+  final String nodeDir;
 
   static AccountInfo _info(account.AccountInfo a) => AccountInfo(
     address: a.address,
@@ -160,6 +216,7 @@ class FfiCore implements Core {
         rc.ErrorCode.unreachable => CoreFailure.unreachable,
         rc.ErrorCode.unknownChat => CoreFailure.unknownChat,
         rc.ErrorCode.emptyMessage => CoreFailure.emptyMessage,
+        rc.ErrorCode.node => CoreFailure.node,
         _ => CoreFailure.other,
       };
       throw CoreException(failure, '${e.code.name}: ${e.detail}');
@@ -250,4 +307,38 @@ class FfiCore implements Core {
 
   @override
   Future<void> markRead(String chat) => _guard(() => rchat.markRead(dir: dir, conversation: chat));
+
+  @override
+  bool get canRunNode => Platform.isWindows || Platform.isLinux || Platform.isMacOS;
+
+  @override
+  Future<void> startNode() => _guard(() => rn.startNode(dir: nodeDir));
+
+  @override
+  Future<void> stopNode() => _guard(rn.stopNode);
+
+  @override
+  Future<NodeStatus?> nodeStatus() => _guard(() async {
+    final s = await rn.nodeStatus();
+    if (s == null) return null;
+    return NodeStatus(
+      devices: s.devices,
+      nodes: s.nodes,
+      waiting: s.waiting,
+      storedBytes: s.storedBytes.toInt(),
+      delivered: s.delivered,
+      since: DateTime.fromMillisecondsSinceEpoch(s.since.toInt() * 1000),
+      discoverable: s.discoverable,
+      addresses: s.addresses,
+    );
+  });
+
+  @override
+  Future<List<String>> findNodes() => rn.findNodes();
+
+  @override
+  Future<bool> firewallOpen() => rn.firewallOpen();
+
+  @override
+  Future<bool> openFirewall() => rn.openFirewall();
 }

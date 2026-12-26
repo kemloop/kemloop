@@ -1,0 +1,60 @@
+//! Two people chat with nothing but the app: one of them turns the computer into
+//! a node, and the app finds it without anyone typing an address. One node alone
+//! is enough.
+
+use kemloop_bridge::api::account::create_account;
+use kemloop_bridge::api::chats::{chat_lines, send_text, set_network, start_chat, sync_chats};
+use kemloop_bridge::api::node::{find_nodes, node_status, start_node, stop_node};
+
+fn path(dir: &tempfile::TempDir) -> String {
+    dir.path().to_string_lossy().into_owned()
+}
+
+#[test]
+fn chat_through_the_node_in_the_app() {
+    let dirs: Vec<_> = (0..3).map(|_| tempfile::tempdir().unwrap()).collect();
+    let (node, a, b) = (path(&dirs[0]), path(&dirs[1]), path(&dirs[2]));
+    create_account(a.clone()).unwrap();
+    let bob = create_account(b.clone()).unwrap();
+
+    assert_eq!(node_status().unwrap(), None);
+    start_node(node.clone()).unwrap();
+    start_node(node.clone()).unwrap(); // already on: nothing happens
+    let status = node_status().unwrap().unwrap();
+    assert_eq!((status.waiting, status.delivered), (0, 0));
+
+    let found = find_nodes();
+    assert_eq!(found.len(), 1, "{found:?}");
+    let began = std::time::Instant::now();
+    assert_eq!(set_network(found.clone()).unwrap(), 1);
+    assert!(
+        began.elapsed().as_secs() < 6,
+        "a lone node must not make the user wait: {:?}",
+        began.elapsed()
+    );
+
+    sync_chats(a.clone()).unwrap();
+    sync_chats(b.clone()).unwrap();
+    let id = start_chat(a.clone(), bob.address).unwrap();
+    send_text(a.clone(), id.clone(), "hello".into()).unwrap();
+    let status = node_status().unwrap().unwrap();
+    assert!(status.waiting >= 1 && status.stored_bytes > 0);
+
+    // The node goes off and on again, as when the computer restarts: it is the
+    // same node, and it still has the message.
+    stop_node().unwrap();
+    assert_eq!(node_status().unwrap(), None);
+    start_node(node).unwrap();
+    let again = find_nodes();
+    assert_eq!(again.len(), 1);
+    let id_of = |a: &str| a.rsplit('/').next().map(str::to_owned);
+    assert_eq!(id_of(&again[0]), id_of(&found[0]));
+    set_network(again).unwrap();
+
+    assert_eq!(sync_chats(b.clone()).unwrap().new_messages, 1);
+    assert_eq!(chat_lines(b, id).unwrap().last().unwrap().text, "hello");
+    let status = node_status().unwrap().unwrap();
+    assert_eq!(status.waiting, 0, "collected messages are deleted");
+    assert!(status.delivered >= 1);
+    stop_node().unwrap();
+}

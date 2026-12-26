@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'core.dart';
 import 'links.dart';
 import 'messenger.dart';
+import 'node.dart';
 import 'l10n/generated/app_localizations.dart';
 import 'screens/home.dart';
 import 'screens/welcome.dart';
@@ -44,6 +45,7 @@ class _KemloopAppState extends State<KemloopApp> {
     widget.settings,
     interval: widget.syncInterval,
   );
+  late final NodeController _node = NodeController(widget.core, widget.settings);
 
   @override
   void initState() {
@@ -54,6 +56,7 @@ class _KemloopAppState extends State<KemloopApp> {
   @override
   void dispose() {
     _messenger.dispose();
+    _node.dispose();
     super.dispose();
   }
 
@@ -116,6 +119,7 @@ class _KemloopAppState extends State<KemloopApp> {
                     core: widget.core,
                     settings: widget.settings,
                     messenger: _messenger,
+                    node: _node,
                     account: info,
                     links: widget.links,
                   );

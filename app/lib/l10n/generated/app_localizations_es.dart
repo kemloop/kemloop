@@ -245,8 +245,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get networkConnecting => 'Conectando a la red…';
 
   @override
-  String get networkNoNodes =>
-      'Todavía no hay red configurada. Agrega un nodo en Ajustes › Red.';
+  String get networkNoNodes => 'No se encontró un nodo en este Wi-Fi.';
 
   @override
   String get networkOffline =>
@@ -265,5 +264,140 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get networkNodesHelp =>
-      'Direcciones de los nodos de buzón a los que conectarse, una por línea. La red de prueba lo completará sola cuando esté funcionando.';
+      'Normalmente vacío: los nodos de tu Wi-Fi se encuentran solos. Para usar otros, escribe sus direcciones, una por línea.';
+
+  @override
+  String get tabNode => 'Nodo';
+
+  @override
+  String get tabMyNode => 'Mi nodo';
+
+  @override
+  String get nodeOfferTitle => 'Activa tu nodo para empezar a chatear';
+
+  @override
+  String get nodeOfferBody =>
+      'Tu nodo lleva los mensajes cifrados de los dispositivos de tu Wi-Fi. Ya viene en esta app: no hay que descargar nada más. Windows te pedirá permiso: responde Sí.';
+
+  @override
+  String get nodeTurnOn => 'Activar mi nodo';
+
+  @override
+  String get nodeTurnOff => 'Apagar mi nodo';
+
+  @override
+  String get nodeSee => 'Ver';
+
+  @override
+  String get nodeOn => 'Activo';
+
+  @override
+  String get nodeOff => 'Apagado';
+
+  @override
+  String get nodeStarting => 'Activando…';
+
+  @override
+  String get nodeFailed => 'No se pudo activar';
+
+  @override
+  String get nodeOnBody =>
+      'Los teléfonos y computadoras con Kemloop en este Wi-Fi lo encuentran solos.';
+
+  @override
+  String get nodeOnAloneBody =>
+      'Funciona en esta computadora, pero los otros dispositivos todavía no lo encuentran.';
+
+  @override
+  String get nodeOffBody =>
+      'Actívalo para que los dispositivos de este Wi-Fi puedan chatear.';
+
+  @override
+  String get nodeStartingBody => 'Si Windows pide permiso, responde Sí.';
+
+  @override
+  String get nodeFailedBody =>
+      'Revisa que Kemloop no esté abierto dos veces y vuelve a intentarlo.';
+
+  @override
+  String get nodeFirewall =>
+      'Windows no deja que otros dispositivos lleguen a tu nodo.';
+
+  @override
+  String get nodeFirewallAllow => 'Permitir';
+
+  @override
+  String get nodePortTaken =>
+      'Otro programa de esta computadora usa el puerto donde buscan los teléfonos. Cierra otros nodos de Kemloop y luego apaga y activa el tuyo.';
+
+  @override
+  String get nodeDevices => 'Otros dispositivos conectados';
+
+  @override
+  String get nodeOthers => 'Otros nodos conectados';
+
+  @override
+  String get nodeWaiting => 'Mensajes cifrados en espera';
+
+  @override
+  String get nodeDelivered => 'Entregados desde que se activó';
+
+  @override
+  String get nodeSpace => 'Espacio usado';
+
+  @override
+  String get nodeSince => 'Activo desde';
+
+  @override
+  String get nodeAddPhone => 'Suma un teléfono';
+
+  @override
+  String get nodeAddPhoneBody =>
+      'Instala Kemloop en el teléfono y conéctalo a este mismo Wi-Fi. No hay que configurar nada.';
+
+  @override
+  String get nodeKeepOpen => 'Deja Kemloop abierto';
+
+  @override
+  String get nodeKeepOpenBody =>
+      'El nodo se detiene si cierras la app o la computadora se suspende. Los mensajes en espera se guardan, hasta 72 horas.';
+
+  @override
+  String get nodeOtherNetworks => 'Por ahora, solo en este Wi-Fi';
+
+  @override
+  String get nodeOtherNetworksBody =>
+      'Fuera de él, los mensajes esperan a que el dispositivo vuelva al mismo Wi-Fi que el nodo.';
+
+  @override
+  String get nodeAdvanced => 'Dirección del nodo';
+
+  @override
+  String get nodeAddressHelp =>
+      'Solo si un dispositivo no encuentra el nodo: pega esto en Ajustes › Red de ese dispositivo.';
+
+  @override
+  String get nodeCopy => 'Copiar';
+
+  @override
+  String get nodeCopied => 'Dirección copiada';
+
+  @override
+  String get nodeUsedBody => 'Tus mensajes cifrados pasan por ahí.';
+
+  @override
+  String get nodeSearching => 'Buscando un nodo…';
+
+  @override
+  String get nodeSearchingBody => 'Tarda unos segundos.';
+
+  @override
+  String get nodeNotFound => 'No se encontró un nodo';
+
+  @override
+  String get nodeNotFoundBody =>
+      'Abre Kemloop en una computadora de este mismo Wi-Fi y activa su nodo. Este teléfono lo encontrará solo.';
+
+  @override
+  String get nodeSearchAgain => 'Buscar otra vez';
 }

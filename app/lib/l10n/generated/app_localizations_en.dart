@@ -243,8 +243,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get networkConnecting => 'Connecting to the network…';
 
   @override
-  String get networkNoNodes =>
-      'No network set yet. Add a node in Settings › Network.';
+  String get networkNoNodes => 'No node found on this Wi-Fi.';
 
   @override
   String get networkOffline => 'Not connected. Pull down to try again.';
@@ -262,5 +261,140 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get networkNodesHelp =>
-      'Addresses of the mailbox nodes to connect through, one per line. The test network will fill this in for you once it runs.';
+      'Usually empty: nodes on your Wi-Fi are found by themselves. To use others, write their addresses, one per line.';
+
+  @override
+  String get tabNode => 'Node';
+
+  @override
+  String get tabMyNode => 'My node';
+
+  @override
+  String get nodeOfferTitle => 'Turn on your node to start chatting';
+
+  @override
+  String get nodeOfferBody =>
+      'Your node carries the encrypted messages of the devices on your Wi-Fi. It is already in this app: nothing else to download. Windows will ask you to allow it: answer Yes.';
+
+  @override
+  String get nodeTurnOn => 'Turn on my node';
+
+  @override
+  String get nodeTurnOff => 'Turn off my node';
+
+  @override
+  String get nodeSee => 'See';
+
+  @override
+  String get nodeOn => 'On';
+
+  @override
+  String get nodeOff => 'Off';
+
+  @override
+  String get nodeStarting => 'Turning on…';
+
+  @override
+  String get nodeFailed => 'Could not turn on';
+
+  @override
+  String get nodeOnBody =>
+      'Phones and computers with Kemloop on this Wi-Fi find it by themselves.';
+
+  @override
+  String get nodeOnAloneBody =>
+      'It works on this computer, but other devices cannot find it yet.';
+
+  @override
+  String get nodeOffBody =>
+      'Turn it on so that the devices on this Wi-Fi can chat.';
+
+  @override
+  String get nodeStartingBody => 'If Windows asks for permission, answer Yes.';
+
+  @override
+  String get nodeFailedBody =>
+      'Check that Kemloop is not open twice, and try again.';
+
+  @override
+  String get nodeFirewall =>
+      'Windows is not letting other devices reach your node.';
+
+  @override
+  String get nodeFirewallAllow => 'Allow';
+
+  @override
+  String get nodePortTaken =>
+      'Another program on this computer is using the port that phones search on. Close other Kemloop nodes, then turn yours off and on.';
+
+  @override
+  String get nodeDevices => 'Other devices connected';
+
+  @override
+  String get nodeOthers => 'Other nodes connected';
+
+  @override
+  String get nodeWaiting => 'Encrypted messages waiting';
+
+  @override
+  String get nodeDelivered => 'Delivered since it was turned on';
+
+  @override
+  String get nodeSpace => 'Space used';
+
+  @override
+  String get nodeSince => 'On since';
+
+  @override
+  String get nodeAddPhone => 'Add a phone';
+
+  @override
+  String get nodeAddPhoneBody =>
+      'Install Kemloop on it and connect it to this same Wi-Fi. There is nothing to set up.';
+
+  @override
+  String get nodeKeepOpen => 'Keep Kemloop open';
+
+  @override
+  String get nodeKeepOpenBody =>
+      'The node stops when you close the app or the computer sleeps. Waiting messages are kept, for up to 72 hours.';
+
+  @override
+  String get nodeOtherNetworks => 'Only on this Wi-Fi for now';
+
+  @override
+  String get nodeOtherNetworksBody =>
+      'Away from it, messages wait until the device is back on the same Wi-Fi as the node.';
+
+  @override
+  String get nodeAdvanced => 'Address of the node';
+
+  @override
+  String get nodeAddressHelp =>
+      'Only if a device does not find the node by itself: paste this in Settings › Network there.';
+
+  @override
+  String get nodeCopy => 'Copy';
+
+  @override
+  String get nodeCopied => 'Address copied';
+
+  @override
+  String get nodeUsedBody => 'Your encrypted messages go through it.';
+
+  @override
+  String get nodeSearching => 'Looking for a node…';
+
+  @override
+  String get nodeSearchingBody => 'This takes a few seconds.';
+
+  @override
+  String get nodeNotFound => 'No node found';
+
+  @override
+  String get nodeNotFoundBody =>
+      'Open Kemloop on a computer on this same Wi-Fi and turn on its node. This phone will find it by itself.';
+
+  @override
+  String get nodeSearchAgain => 'Search again';
 }

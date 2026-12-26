@@ -18,3 +18,4 @@
 | 14 | Encrypted vault: what is free and what is paid | 4 | **Decided**: mixed model (free automatic download of small files; paid large files, backup, retention beyond 72 h); threshold to set; [PRP-0001 §8](proposals/PRP-0001-encrypted-vault.md) |
 | 15 | Token name, denomination and chain IDs | 2 | Placeholders in code: `utkem` (display `tkem`), `kem` prefix, `kemloop-local-1`; decide before the public testnet |
 | 16 | Who may submit attestation batches, and what a batch unlocks | 4 | Any account in phase 1; decide with `x/mailbox` |
+| 17 | How devices in different homes reach each other before there are public nodes | 2 | At least one node reachable from the internet, as a relay and meeting point: a volunteer whose provider allows incoming connections, or a low-cost server ([ADR 0012](adr/0012-node-in-the-app.md)) |
