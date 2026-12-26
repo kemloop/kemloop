@@ -140,7 +140,7 @@ Build the public website for Kemloop, an open, ownerless network for private cha
 Hard technical rules:
 - React + TypeScript + Vite, built as a fully static single-page app (output in dist/). No server code, no Node runtime in production.
 - Do NOT call the Gemini API or any AI service. No API keys anywhere.
-- No analytics, cookies, trackers, third-party scripts, CDNs or external fonts. Use the system font stack and inline SVG icons.
+- No analytics, cookies, trackers, third-party scripts, CDNs or external fonts. Serve Plus Jakarta Sans from the site itself and use inline SVG icons.
 - Tailwind CSS bundled locally.
 - Client-side routing with these routes: /, /download, /how-it-works, /security, /transparency, /run-a-node, /roadmap, /community, /faq, /privacy, /terms, /brand. Add a 404.html fallback for GitHub Pages.
 - Internationalization: English (default) and Spanish. All visible text lives in src/locales/en.json and src/locales/es.json. Language switch in the header; remember the choice in localStorage only.
@@ -197,7 +197,7 @@ FAQ: accordion with questions: Is Kemloop free? Who owns Kemloop? Can Kemloop re
 Build three pages with clear headings and short paragraphs.
 Privacy: this website collects no data, uses no cookies and no analytics. The Kemloop app keeps messages end-to-end encrypted on users' devices; mailbox nodes hold only encrypted pieces for at most 72 hours; the public chain contains public keys, delivery proofs and payments, which are public by design. Contact: privacy@kemloop.com. Add "Last updated" with a date.
 Terms: open-source software provided as is, test network without real-money value, users are responsible for their keys, no warranty. Mark the page with a visible note "Draft".
-Brand: show the "Kemloop" wordmark in the primary color on light and dark backgrounds, the color palette with hex values, and simple usage rules.
+Brand: show the logo files from the repository's brand/ folder on light and dark backgrounds, the color palette with hex values, and simple usage rules.
 Translate to Spanish.
 ```
 
