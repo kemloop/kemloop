@@ -5,6 +5,7 @@ All notable changes to this repository are documented here. The format follows [
 ## [Unreleased]
 
 ### Added
+- PRP-0002 (mini node, accepted into the plan): phones that choose to help keep extra encrypted copies of vault files while charging on Wi-Fi, with rewards. The economic simulation gains `mini_node.py` and `results/mini-nodes.md`, an estimate of what a phone or a home computer could earn.
 - The public documentation describes app 0.4.0: downloads from kemloop.com, the node inside the Windows app (new page `gitbook/run-a-node/turn-on-my-node.md`), nodes found on the Wi-Fi without addresses, and light and dark mode.
 - App v0.4.0: the new look, in light and dark mode, and everything in v0.3.0. Test release.
 - The brand on the repository itself: logo and links at the top of the README, a preview image for GitHub (`brand/images/github-social.png`), and the page of the local test in the brand colors, light and dark.

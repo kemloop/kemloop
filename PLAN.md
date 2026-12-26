@@ -178,6 +178,7 @@ Deliverables:
 - Economic simulation v2 with real testnet data.
 - API for businesses and bots v0 (scoped keys, signed webhooks) — may move to phase 5.
 - **Proposed:** encrypted vault (PRP-0001): spec, `x/storage` sharing code with `x/mailbox`, testnet prototype; compare first with existing storage networks. Paid launch with mainnet (phase 5).
+- **Proposed:** mini node (PRP-0002): phones that choose to help keep extra encrypted copies of vault files while charging on Wi-Fi, and earn for what they prove. Prototype after the vault's. A test without rewards can measure phones earlier, in phase 2.
 
 Gate (the design's second control gate): simulation v2 shows profitable nodes under realistic traffic without relying only on issuance.
 
