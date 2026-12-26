@@ -16,11 +16,23 @@ The site links to `spec/` and `docs/` instead of copying them, so each fact has 
 
 1. Sign in to GitBook and create an organization and a documentation site named **Kemloop**.
 2. Open the site's **Git Sync** settings, choose GitHub, and give the GitBook app access to `kemloop/kemloop` only.
-3. Choose the repository, the branch `main` and the project directory `gitbook`.
+3. Choose the repository, the branch `docs-site` and the folder `./gitbook`. [`gitbook-docs.yaml`](../gitbook/gitbook-docs.yaml) tells GitBook that the folder is one space.
 4. For the first synchronization, choose **GitHub → GitBook**, so that the repository's content is used.
 5. Publish the site as public, so that search engines can index it.
 
-GitBook can also write to the repository. The rules of `main` require a pull request, so edits made in the GitBook editor cannot be pushed there. Edit the files in the repository instead.
+## The `docs-site` branch
+
+GitBook must be able to push to the branch it reads, and `main` accepts changes only through pull requests. So GitBook uses its own branch, `docs-site`, and has no way around the rules of `main`.
+
+Write in `gitbook/` through a pull request to `main`, never in the GitBook editor. After the merge, bring `main` into `docs-site`, and the site updates:
+
+```sh
+git fetch origin
+git switch docs-site
+git pull
+git merge origin/main
+git push
+```
 
 ## Plan and address
 

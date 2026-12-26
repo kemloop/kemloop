@@ -27,7 +27,7 @@ The rules are in [CONTRIBUTING.md](https://github.com/kemloop/kemloop/blob/main/
 
 ## Improve this documentation
 
-These pages are Markdown files in the [`gitbook`](https://github.com/kemloop/kemloop/tree/main/gitbook) folder. Edit them there and open a pull request; the site updates after it is merged.
+These pages are Markdown files in the [`gitbook`](https://github.com/kemloop/kemloop/tree/main/gitbook) folder. Edit them there and open a pull request; a maintainer updates the site after it is merged.
 
 When you write:
 
