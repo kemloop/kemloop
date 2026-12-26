@@ -22,4 +22,5 @@ Status: **draft** (2026-12-13). Summarises the original design document and late
 ## Open points
 
 - Prices, fees and issuance: set by the economic simulation (phase 1 v0, phase 4 v2).
+- Node rewards that rise when capacity is missing, and where the money comes from before there are customers: [PRP-0004](proposals/PRP-0004-adaptive-rewards.md).
 - Paying in ordinary money (plans in the app) as well as in the token, for the vault and the business API.

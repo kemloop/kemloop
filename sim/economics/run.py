@@ -9,6 +9,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+import adaptive_rewards  # noqa: E402
 from mini_node import report  # noqa: E402
 from model import run, yearly  # noqa: E402
 from scenarios import SCENARIOS  # noqa: E402
@@ -40,6 +41,8 @@ def main() -> None:
     base = next(p for p in SCENARIOS if p.name == "base")
     with open(os.path.join(OUT, "mini-nodes.md"), "w") as f:
         f.write(report(base))
+    with open(os.path.join(OUT, "adaptive-rewards.md"), "w") as f:
+        f.write(adaptive_rewards.report())
     print("\n".join(md))
 
 
