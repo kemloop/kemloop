@@ -58,8 +58,8 @@ Two phones with the same fragment hold the same bytes, so one person with many f
 
 - **Paid by the proven gigabyte and period**, plus the data served for repairs. Nothing for installing the app, being online, inviting people or having more accounts. Ten fake phones that together hold 10 GB earn what one phone with 10 GB earns.
 - **Paid from what vault customers pay, not from issuance.** If new tokens paid for storage, storing junk with oneself would be profitable.
-- **First as vault space, then as money.** Rewards start as credit for the user's own vault. Once payments exist, the user chooses between credit and the token. This is the maintainers' recommendation; the project lead decides (open decision 18).
-- **Batched.** An ML-DSA transaction weighs about 8.8 KB, more than a phone's daily earnings can pay for. Credits add up off chain and are settled in batches (Merkle root, as in spec/04 §2) above a minimum amount **[A]**.
+- **In money from the start** (decided by the project lead, 2026-12-26). Rewards are paid in the network's token to the user's wallet, with no earlier stage of credit in vault space. They therefore start when real payments do, with mainnet; until then the prototype uses test tokens without value.
+- **Batched.** An ML-DSA transaction weighs about 8.8 KB, more than a phone's daily earnings can pay for. Earnings add up off chain and are settled in batches (Merkle root, as in spec/04 §2) above a minimum amount **[A]**.
 - **No bond.** A phone that disconnects just stops earning. New mini nodes start with little data and grow as they prove it.
 
 ### 6. What a person could earn
@@ -75,7 +75,7 @@ From [`sim/economics/results/mini-nodes.md`](../../sim/economics/results/mini-no
 
 The market price is Storj's: $1.35 per TB stored and month since September 1, 2026 **[V]** 2026-12-26 ([source](https://storj.dev/node/payouts)).
 
-- A phone's earnings are a thank-you, not an income. Credit is worth more to the user: lending space at home in exchange for a backup elsewhere.
+- A phone's earnings are a thank-you, not an income.
 - **A home computer is the way to earn more**, with the node that is already in the app. It has the space, stays on and can hold main fragments.
 - Nobody earns before there are paying vault customers.
 
@@ -84,7 +84,7 @@ The market price is Storj's: $1.35 per TB stored and month since September 1, 20
 | Step | Phase | What | Needs |
 |---|---|---|---|
 | 1. Measure | 2 | Opt-in test build: a phone holds made-up fragments from a test node and answers challenges. Measures time proven, data and battery by phone model. No rewards | A node on the same Wi-Fi is enough |
-| 2. Prototype | 4 | Mini node over the vault prototype, sealed copies, credit in test units | PRP-0001 prototype, `x/storage`, nodes reachable from the internet (open decision 17) |
+| 2. Prototype | 4 | Mini node over the vault prototype, sealed copies, rewards in test tokens | PRP-0001 prototype, `x/storage`, nodes reachable from the internet (open decision 17) |
 | 3. Launch | 5 | Real rewards | Audits, mainnet, review of store policies |
 
 Step 2 starts only if step 1 shows that phones prove their data often enough to be worth the traffic.
@@ -110,19 +110,20 @@ Facts from the [blockchain policy](https://support.google.com/googleplay/android
 - Apps that let users earn tokenized assets must declare it in the Play Console.
 - Promoting or glamorizing possible earnings from playing or trading is forbidden. Kemloop applies the same rule to mini nodes: no "earn money" in the store, the website or the app, only the measured figures.
 
-If Google objects, the Play version can offer credit only, or leave the mini node out.
+If Google objects, the Play version can leave out the rewards or the mini node.
 
 ## Alternatives considered
 
 - **Phones as mailbox nodes.** More visible help, but messages would wait for phones that are off.
 - **Phones as relays.** Useful between homes, but against the Google Play policy above, and heavy on the user's connection.
 - **Rewards from issuance or per device.** Attractive at first; pays for fake devices and junk data.
+- **Vault space first, money later.** Recommended by the maintainers, because a backup is worth more to a person than cents and could arrive before real payments. The project lead chose money from the start.
 - **No rewards.** Simplest. Remains the fallback if the measurements or the store rules go against them.
 
 ## Open questions
 
-- **[O]** Credit first, or money from the start (open decision 18).
-- **[O]** Exchange rate between space lent and vault space.
+- Vault space first or money from the start: **decided**, money (§5).
+- **[O]** Price paid per proven gigabyte.
 - **[O]** Collusion between an anchor and its mini nodes, and who pays for challenges.
 - **[O]** Delivering the sealing keys to stable nodes.
 - **[A]** Space options, minimum settlement, number of anchors, and the 80% of time proven used in §6: set with the measurements of step 1.

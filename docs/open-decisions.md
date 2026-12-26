@@ -19,4 +19,4 @@
 | 15 | Token name, denomination and chain IDs | 2 | Placeholders in code: `utkem` (display `tkem`), `kem` prefix, `kemloop-local-1`; decide before the public testnet |
 | 16 | Who may submit attestation batches, and what a batch unlocks | 4 | Any account in phase 1; decide with `x/mailbox` |
 | 17 | How devices in different homes reach each other before there are public nodes | 2 | At least one node reachable from the internet, as a relay and meeting point: a volunteer whose provider allows incoming connections, or a low-cost server ([ADR 0012](adr/0012-node-in-the-app.md)) |
-| 18 | Mini nodes on phones: rewards as vault space first, or as money from the start | 4 | Vault space first, money as an option once payments exist ([PRP-0002](proposals/PRP-0002-mini-node.md) §5) |
+| 18 | Mini nodes on phones: rewards as vault space first, or as money from the start | 4 | **Decided 2026-12-26: money from the start**, once real payments exist ([PRP-0002](proposals/PRP-0002-mini-node.md) §5) |
