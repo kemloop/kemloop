@@ -1,6 +1,6 @@
 # ADR 0014: Homes reach each other through public bridges (iroh)
 
-Status: **proposed** (2026-12-26, maintainers, after the project lead asked for chats between homes without paid servers; accepted when the project lead approves its pull request)
+Status: **accepted** (2026-12-26, project lead)
 
 ## Context
 

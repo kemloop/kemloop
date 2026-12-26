@@ -56,7 +56,7 @@ On your own Wi-Fi, yes, once the app is installed and a Windows computer has [it
 
 ### Can I chat with someone in another house?
 
-Yes, in versions after 0.5.0, if both of you allow it and one of the homes has a computer with its node on. See [Chat with people in other homes](connect-to-a-network.md#chat-with-people-in-other-homes).
+Yes, from version 0.6.0, if both of you allow it and one of the homes has a computer with its node on. See [Chat with people in other homes](connect-to-a-network.md#chat-with-people-in-other-homes).
 
 ### Is it a blockchain messenger?
 

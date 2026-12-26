@@ -30,7 +30,7 @@ The app keeps looking for a node while it is open and not connected. To search r
 
 ## Chat with people in other homes
 
-In versions after 0.5.0, Kemloop can also work outside your Wi-Fi. No router settings, open ports or typed addresses are needed.
+From version 0.6.0, Kemloop can also work outside your Wi-Fi. No router settings, open ports or typed addresses are needed.
 
 1. In each home, choose **Turn on** when the app asks "Chat outside this Wi-Fi too?". You can change it later in **Settings › Chat outside this Wi-Fi**.
 2. In at least one of the homes, a Windows computer has [its node on](../run-a-node/turn-on-my-node.md).

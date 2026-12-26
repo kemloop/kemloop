@@ -22,7 +22,7 @@ No part of Kemloop has been independently audited. Do not use it to protect real
 | Separate mailbox nodes | Available, run from source |
 | Command line: file encryption, file delivery, group chats, linked devices, recovery | Available, run from source |
 | Chain for identities and delivery records | Prototype, local network only |
-| Chatting between different homes | Ready for the version after 0.5.0, through public bridges |
+| Chatting between different homes | Ready for version 0.6.0, through public bridges |
 | Public test network | Planned |
 | Notifications while the app is closed | Planned |
 | Group chats, linked devices and recovery in the app | Planned |

@@ -4,12 +4,13 @@ A dated summary of where the project stands: what is done, how it was checked, a
 
 ## 2026-12-26: chat between different homes, ready to try
 
-The code for chats between homes without servers of the project is written ([ADR 0014](adr/0014-chat-between-homes.md), proposed).
+The code for chats between homes without servers of the project is written ([ADR 0014](adr/0014-chat-between-homes.md), app v0.6.0).
 
 | Check | Result |
 |---|---|
 | Two people in separate networks that reach only a bridge, Ben with nothing but Ana's link | Connected in 2.3 s; messages arrived both ways |
 | The same on one computer, with a local bridge (`app/rust/tests/outside.rs`, in CI) | Passed |
+| Through the real public bridges, from GitHub (`public-bridges.yml`) | Passed |
 | App tests: asks once, nothing goes out without permission, the link names the node | Passed |
 
 Not checked yet: two real homes, phones on mobile data, and the direct connection between two routers (the tests above keep the traffic on the bridge).

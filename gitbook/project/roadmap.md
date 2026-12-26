@@ -24,7 +24,7 @@ Done:
 * App for Android and Windows with one-to-one chats.
 * A node inside the Windows app, found by the devices on the same Wi-Fi.
 * A first test on real devices: an Android phone found the node of a Windows laptop by itself, and messages arrived both ways.
-* Chats between different homes, ready for the version after 0.5.0.
+* Chats between different homes, ready for version 0.6.0.
 
 Next:
 

@@ -30,7 +30,7 @@ If it worked before, all their keys may have been used while they were offline. 
 
 ## I cannot chat with someone in another home
 
-This needs a version newer than 0.5.0 on both sides.
+This needs version 0.6.0 or later on both sides.
 
 * Both of you must turn on **Settings › Chat outside this Wi-Fi**.
 * A computer in at least one of the homes must have its node on and be awake, with Kemloop open.
