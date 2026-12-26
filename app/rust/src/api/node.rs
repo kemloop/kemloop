@@ -82,8 +82,9 @@ fn log_event(e: NodeEvent) {
 }
 
 /// Starts this computer's node, which keeps its data in `dir`. Does nothing if
-/// it is already running. With `outside`, people in other homes can reach it
-/// through a public bridge, which shows the bridge and them its IP address.
+/// it is already running. With `outside`, it joins the global network: anyone can
+/// find it and leave encrypted messages on it, through a public bridge, which is
+/// the only one that sees its IP address.
 pub fn start_node(dir: String, outside: bool) -> Result<(), CoreError> {
     start(&dir, outside).inspect_err(|e| journal::record(ActivityKind::NodeFailed, &e.detail))
 }
@@ -132,6 +133,11 @@ fn start(dir: &str, outside: bool) -> Result<(), CoreError> {
     });
     journal::record(ActivityKind::NodeStarted, "");
     Ok(())
+}
+
+/// The peer id of this computer's node, if it is on.
+pub(crate) fn own_peer_id() -> Result<Option<String>, CoreError> {
+    Ok(running()?.as_ref().map(|r| r.node.peer_id().to_string()))
 }
 
 /// Stops this computer's node. What it keeps stays on disk for the next start.

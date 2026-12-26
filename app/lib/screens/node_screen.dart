@@ -13,8 +13,8 @@ import '../node.dart';
 import '../theme.dart';
 import '../update.dart';
 import 'activity_screen.dart';
+import 'network_map.dart';
 import 'update_card.dart';
-import 'outside.dart';
 
 /// The state of the user's node. On a computer: turn it on or off and see what
 /// it does. On a phone: the node the phone uses.
@@ -94,6 +94,8 @@ class _NodeScreenState extends State<NodeScreen> {
                 // On a computer this may be the only tab the user looks at.
                 UpdateCard(updates: widget.updates, margin: const EdgeInsets.only(bottom: 16)),
                 ...own ? _ownNode(context, l) : _usedNode(context, l),
+                const SizedBox(height: 16),
+                NetworkMap(messenger: widget.messenger, visible: widget.visible),
                 const Divider(),
                 RecentActivity(log: _log, live: widget.messenger.interval != null),
               ],
@@ -124,7 +126,12 @@ class _NodeScreenState extends State<NodeScreen> {
         NodeState.on => _StateCard(
           color: reachable ? BrandColors.of(context).success : BrandColors.of(context).warning,
           word: l.nodeOn,
-          explanation: reachable ? l.nodeOnBody : l.nodeOnAloneBody,
+          explanation: switch (status?.outside) {
+            true => l.nodeOnBody,
+            _ when !reachable => l.nodeOnAloneBody,
+            false => l.nodeOnWaitingBody,
+            null => l.nodeOnLocalBody,
+          },
         ),
         NodeState.failed => _StateCard(
           color: colors.error,
@@ -164,7 +171,6 @@ class _NodeScreenState extends State<NodeScreen> {
           title: Text(l.nodeKeepOpen),
           subtitle: Text(l.nodeKeepOpenBody),
         ),
-        OutsideSwitch(settings: node.settings, connected: status?.outside),
         if (status != null && status.addresses.isNotEmpty) _Addresses(addresses: status.addresses),
         const SizedBox(height: 16),
         OutlinedButton(
@@ -222,9 +228,7 @@ class _NodeScreenState extends State<NodeScreen> {
         NetworkStatus.noNodes || NetworkStatus.offline => _StateCard(
           color: BrandColors.of(context).textMuted,
           word: l.nodeNotFound,
-          explanation: (widget.node.settings.outside ?? false)
-              ? l.nodeAwayBody
-              : l.nodeNotFoundBody,
+          explanation: l.nodeNotFoundBody,
         ),
       },
       const SizedBox(height: 16),
@@ -235,8 +239,6 @@ class _NodeScreenState extends State<NodeScreen> {
           icon: const Icon(BrandIcons.search),
           label: Text(l.nodeSearchAgain),
         ),
-      const SizedBox(height: 8),
-      OutsideSwitch(settings: widget.node.settings),
     ];
   }
 }

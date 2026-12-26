@@ -115,11 +115,33 @@ class NodeStatus {
   /// Whether devices on this network find the node by themselves.
   final bool discoverable;
 
-  /// Whether people in other homes can reach it now; null if that is off.
+  /// Whether it is reachable in the global network now; null if that is off.
   final bool? outside;
 
   /// To type in by hand on another device.
   final List<String> addresses;
+}
+
+/// A node of the global network, without any address: the app does not know where it is.
+class NetworkNode {
+  const NetworkNode({
+    required this.name,
+    this.connected = false,
+    this.mine = false,
+    this.near = false,
+  });
+
+  /// A few letters that tell it from others.
+  final String name;
+
+  /// This device is connected to it now.
+  final bool connected;
+
+  /// It runs on this computer.
+  final bool mine;
+
+  /// It is on this device's own network.
+  final bool near;
 }
 
 /// What an event of the activity log is.
@@ -209,8 +231,11 @@ abstract class Core {
   String get coreVersion;
 
   /// Connects to the mailbox network through [nodes]; returns how many nodes answered.
-  /// With [outside], also through the nodes of other homes that it knows.
+  /// With [outside], also to the global network, which it finds by itself.
   Future<int> connect(List<String> nodes, {bool outside = false});
+
+  /// The nodes of the network that answer now.
+  Future<List<NetworkNode>> networkNodes();
 
   /// Reads new messages from the network.
   Future<SyncResult> sync();
@@ -225,7 +250,7 @@ abstract class Core {
   /// Whether this device can be a node: computers can, phones only use nodes.
   bool get canRunNode;
 
-  /// With [outside], people in other homes can reach the node.
+  /// With [outside], the node joins the global network and anyone can use it.
   Future<void> startNode({bool outside = false});
   Future<void> stopNode();
 
@@ -338,6 +363,14 @@ class FfiCore implements Core {
   @override
   Future<int> connect(List<String> nodes, {bool outside = false}) =>
       _guard(() => rchat.setNetwork(dir: dir, nodes: nodes, outside: outside));
+
+  @override
+  Future<List<NetworkNode>> networkNodes() => _guard(
+    () async => [
+      for (final n in await rchat.networkNodes())
+        NetworkNode(name: n.name, connected: n.connected, mine: n.mine, near: n.near),
+    ],
+  );
 
   @override
   Future<SyncResult> sync() => _guard(() async {

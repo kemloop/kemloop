@@ -255,7 +255,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get networkConnecting => 'Connecting to the network…';
 
   @override
-  String get networkNoNodes => 'No node found on this Wi-Fi.';
+  String get networkNoNodes =>
+      'No node of the network is answering. Kemloop keeps trying.';
 
   @override
   String get networkOffline => 'Not connected. Pull down to try again.';
@@ -273,20 +274,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get networkNodesHelp =>
-      'Usually empty: nodes on your Wi-Fi are found by themselves. To use others, write their addresses, one per line.';
+      'Usually empty: Kemloop finds the nodes by itself. To use others as well, write their addresses, one per line.';
 
   @override
-  String get tabNode => 'Node';
+  String get tabNode => 'Network';
 
   @override
   String get tabMyNode => 'My node';
 
   @override
-  String get nodeOfferTitle => 'Turn on your node to start chatting';
+  String get nodeOfferTitle => 'Turn on your node to strengthen the network';
 
   @override
   String get nodeOfferBody =>
-      'Your node carries the encrypted messages of the devices on your Wi-Fi. It is already in this app: nothing else to download. Windows will ask you to allow it: answer Yes.';
+      'No other node is answering now. Yours carries encrypted messages for you and for other people, and keeps up to 5 GB of them for a while. It is already in this app. Windows will ask you to allow it: answer Yes.';
 
   @override
   String get nodeTurnOn => 'Turn on my node';
@@ -311,15 +312,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get nodeOnBody =>
-      'Phones and computers with Kemloop on this Wi-Fi find it by themselves.';
+      'Your node is part of the network and carries encrypted messages for you and for other people.';
 
   @override
   String get nodeOnAloneBody =>
-      'It works on this computer, but other devices cannot find it yet.';
+      'It works, but the devices next to this computer cannot find it directly yet.';
 
   @override
   String get nodeOffBody =>
-      'Turn it on so that the devices on this Wi-Fi can chat.';
+      'Turn it on to carry encrypted messages for you and for other people. It uses up to 5 GB of disk and your internet connection.';
 
   @override
   String get nodeStartingBody => 'If Windows asks for permission, answer Yes.';
@@ -362,7 +363,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get nodeAddPhoneBody =>
-      'Install Kemloop on it and connect it to this same Wi-Fi. There is nothing to set up.';
+      'Install Kemloop on it and open it. There is nothing to set up.';
 
   @override
   String get nodeKeepOpen => 'Keep Kemloop open';
@@ -398,11 +399,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get nodeNotFoundBody =>
-      'Open Kemloop on a computer on this same Wi-Fi and turn on its node. This phone will find it by itself.';
-
-  @override
-  String get nodeAwayBody =>
-      'No node answered. If you are away from home, check that your computer is awake, with Kemloop open and its node on. This phone keeps trying by itself.';
+      'No node of the network is answering. They run on computers of people who use Kemloop: open it on one and turn on its node. This device keeps trying by itself.';
 
   @override
   String get nodeSearchAgain => 'Search again';
@@ -555,34 +552,79 @@ class AppLocalizationsEn extends AppLocalizations {
       'Asks GitHub, where the versions are published. It does not send your account or messages.';
 
   @override
-  String get outsideTitle => 'Chat outside this Wi-Fi too?';
-
-  @override
-  String get outsideBody =>
-      'Kemloop will use a public bridge to connect you with people in other homes. Your internet address (IP) will be visible to the people you chat with, to other Kemloop nodes and to the bridge. None of them but your contact can read your messages.';
-
-  @override
-  String get outsideAllow => 'Turn on';
-
-  @override
-  String get outsideNotNow => 'Not now';
-
-  @override
-  String get outsideSwitch => 'Chat outside this Wi-Fi';
-
-  @override
-  String get outsideOff =>
-      'Off: Kemloop only works on this Wi-Fi. If you turn it on, your internet address (IP) will be visible to your contacts, to other nodes and to the public bridge.';
-
-  @override
-  String get outsideOn =>
-      'On. Send your code to people in other homes so that they can write to you.';
-
-  @override
-  String get outsideWaiting =>
-      'Connecting to the public bridge… Without internet, your node keeps working on this Wi-Fi.';
-
-  @override
   String get myCodeLocal =>
-      'This code only works for people on your Wi-Fi. For someone in another home, turn on the chat outside this Wi-Fi and connect to a node; then share your code again.';
+      'The global network is off, so this code only works for people next to you, on your same network.';
+
+  @override
+  String get nodeOnLocalBody =>
+      'Your node works on your own network only. To open it to everyone, turn on the global network in Settings.';
+
+  @override
+  String get nodeOnWaitingBody =>
+      'It is on, and still joining the global network. Check that this computer has internet.';
+
+  @override
+  String get globalTitle => 'Connect to the global network';
+
+  @override
+  String get globalBody =>
+      'Kemloop connects by itself to the nodes of the global network, from any internet connection. A public bridge, run by another company, sees your internet address (IP). Nodes and other people do not. Nobody but your contacts can read your messages, but the nodes that carry them can see which account writes to which. If you have a node, it will carry messages for other people.';
+
+  @override
+  String get globalConnect => 'Connect';
+
+  @override
+  String get globalNotNow => 'Not now';
+
+  @override
+  String get globalSwitch => 'Global network';
+
+  @override
+  String get globalOn =>
+      'On: you can write to anyone, from any internet connection. The public bridge sees your internet address (IP).';
+
+  @override
+  String get globalOff =>
+      'Off: Kemloop only works with devices on your same network, and your internet address (IP) is not shown to anyone.';
+
+  @override
+  String get welcomeNetwork =>
+      'When you create your account, Kemloop connects by itself to its global network. A public bridge, run by another company, sees your internet address (IP); nodes and other people do not. The nodes cannot read your messages, but they can see which account writes to which. You can turn this off in Settings.';
+
+  @override
+  String get mapTitle => 'The global network';
+
+  @override
+  String mapCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count nodes on now',
+      one: '1 node on now',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mapLooking => 'Looking at the network…';
+
+  @override
+  String get mapYou => 'You';
+
+  @override
+  String get mapMine => 'Your node';
+
+  @override
+  String get mapConnected => 'Connected to you';
+
+  @override
+  String get mapOthers => 'Other nodes';
+
+  @override
+  String get mapPrivacy =>
+      'The drawing does not show where nodes are: Kemloop does not know.';
+
+  @override
+  String get mapOnlyOne =>
+      'With only one node, messages stop while it is off. Each computer that turns on its node makes the network stronger.';
 }

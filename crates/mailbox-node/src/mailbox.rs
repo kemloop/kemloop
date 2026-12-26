@@ -50,6 +50,16 @@ pub struct Limits {
     pub max_notify_age_secs: u64,
     /// Receipts returned by one inbox request.
     pub inbox_page: usize,
+    /// Bytes of fragments kept. A full node refuses new ones, and senders go on
+    /// to the next node.
+    pub max_fragment_bytes: u64,
+    /// Bytes kept of the directory (keys, certificates and inboxes). Apart from
+    /// the fragments, so that filling one does not stop the other.
+    pub max_directory_bytes: u64,
+    /// Requests one peer may send per minute.
+    pub max_requests_per_minute: u32,
+    /// Devices and nodes connected from outside at the same time.
+    pub max_connections: u32,
 }
 
 impl Default for Limits {
@@ -64,6 +74,10 @@ impl Default for Limits {
             max_inbox_entries: 10_000,
             max_notify_age_secs: 15 * 60,
             inbox_page: 100,
+            max_fragment_bytes: 4 << 30,
+            max_directory_bytes: 1 << 30,
+            max_requests_per_minute: 1200,
+            max_connections: 512,
         }
     }
 }
@@ -97,6 +111,24 @@ impl Mailbox {
     /// Deletes expired packets. Returns how many were swept.
     pub fn sweep(&self) -> Result<u64, StoreError> {
         self.store.sweep((self.clock)())
+    }
+
+    /// Deletes expired one-time keys and what was kept with them.
+    pub fn sweep_directory(&self) -> Result<(), StoreError> {
+        self.store.sweep_directory((self.clock)())
+    }
+
+    pub(crate) fn clock(&self) -> Clock {
+        self.clock.clone()
+    }
+
+    /// The limits this mailbox enforces.
+    pub fn limits(&self) -> &Limits {
+        &self.limits
+    }
+
+    fn directory_full(&self, more: usize) -> bool {
+        self.store.held().directory_bytes + more as u64 > self.limits.max_directory_bytes
     }
 
     /// Handles one request.
@@ -152,6 +184,10 @@ impl Mailbox {
             };
             parsed.push(k);
         }
+        let size = certificate.len() + prekeys.iter().map(Vec::len).sum::<usize>();
+        if self.directory_full(size) {
+            return Response::error(ErrorCode::Limit, "node full");
+        }
         let first = &parsed[0].prekey;
         let (account, device_key) = (first.account, first.device_key.clone());
         if parsed
@@ -204,6 +240,9 @@ impl Mailbox {
 
     fn notify(&self, receipt: &[u8]) -> Response {
         let now = (self.clock)();
+        if self.directory_full(receipt.len()) {
+            return Response::error(ErrorCode::Limit, "node full");
+        }
         let Ok(receipt) = SignedReceipt::from_bytes(receipt) else {
             return Response::error(ErrorCode::Invalid, "receipt does not parse or verify");
         };
@@ -292,6 +331,10 @@ impl Mailbox {
             || fragment.verify(&r.fragment_root).is_err()
         {
             return Response::error(ErrorCode::Invalid, "fragment does not match the receipt");
+        }
+        let held = self.store.held().fragment_bytes;
+        if held + fragment.data.len() as u64 > self.limits.max_fragment_bytes {
+            return Response::error(ErrorCode::Limit, "node full");
         }
         match self.store.is_tombstoned(&r.packet_id) {
             Ok(true) => return Response::error(ErrorCode::Gone, "packet already collected"),
@@ -640,6 +683,11 @@ mod tests {
                 ..
             }
         ));
+
+        // The certificate stayed; without keys it goes, and nothing is left.
+        assert!(fx.mb.store().held().directory_bytes > 0);
+        fx.mb.sweep_directory().unwrap();
+        assert_eq!(fx.mb.store().held(), crate::store::Held::default());
     }
 
     #[test]
@@ -734,5 +782,30 @@ mod tests {
                 ..
             }
         ));
+    }
+
+    #[test]
+    fn a_full_node_refuses_and_frees_space() {
+        let fx = fixture();
+        assert_eq!(store(&fx, 0), Response::Ok);
+        let one = fx.mb.store().held();
+        assert_eq!(one.fragments, 1);
+        // The same fragment again takes no more space.
+        assert_eq!(store(&fx, 0), Response::Ok);
+        assert_eq!(fx.mb.store().held(), one);
+
+        let mut mb = fx.mb;
+        mb.limits.max_fragment_bytes = one.fragment_bytes + 1;
+        mb.limits.max_directory_bytes = 0;
+        let fx = Fixture { mb, ..fx };
+        let full = |r| matches!(r, Response::Error { code: ErrorCode::Limit, message } if message == "node full");
+        assert!(full(store(&fx, 1)));
+        assert!(full(fx.mb.handle(Request::Notify {
+            receipt: fx.receipt.to_bytes()
+        })));
+
+        fx.now.fetch_add(73 * 3600, Ordering::SeqCst);
+        assert_eq!(fx.mb.sweep().unwrap(), 1);
+        assert_eq!(fx.mb.store().held(), crate::store::Held::default());
     }
 }

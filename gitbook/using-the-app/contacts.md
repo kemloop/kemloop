@@ -11,7 +11,7 @@ There is no public directory and the app never reads your phone's address book. 
 1. In **Chats**, tap the QR icon at the top, or open **Settings › My code**.
 2. Show the QR code, or choose **Share link** or **Copy link**.
 
-The link looks like `https://kemloop.com/add#kem1…`. If you [chat outside your Wi-Fi](connect-to-a-network.md#chat-with-people-in-other-homes), it also names your node, so share it while you are connected to it. If Kemloop does not open with it, the page helps to copy the link. Anyone who has it can write to you, so share it as you would share a phone number.
+The link looks like `https://kemloop.com/add#kem1…`. It may also name up to two nodes that you use, without any IP address. If Kemloop does not open with it, the page helps to copy the link. Anyone who has it can write to you, so share it as you would share a phone number.
 
 ## Add someone
 

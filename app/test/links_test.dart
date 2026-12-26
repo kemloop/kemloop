@@ -19,7 +19,7 @@ void main() {
     await tester.pumpWidget(
       KemloopApp(
         core: FakeCore(withAccount: true),
-        settings: AppSettings(MemoryPreferenceStore()),
+        settings: AppSettings(MemoryPreferenceStore())..global = true,
         locale: const Locale('en'),
         links: IncomingLinks(channel),
       ),

@@ -4,15 +4,24 @@
 //! which offers the hybrid post-quantum key exchange X25519MLKEM768 first. Peer
 //! identities are libp2p Ed25519 keys (spec/05 §6 explains why that is acceptable).
 
+use std::collections::HashSet;
+use std::pin::Pin;
+use std::sync::{Arc, Mutex, PoisonError};
+use std::task::{Context, Poll};
 use std::time::Duration;
 
 use libp2p::allow_block_list::{self, BlockedPeers};
-use libp2p::core::transport::OptionalTransport;
+use libp2p::connection_limits::{self, ConnectionLimits};
+use libp2p::core::transport::{
+    DialOpts as TransportDialOpts, ListenerId, OptionalTransport, TransportError, TransportEvent,
+};
 use libp2p::multiaddr::Protocol;
 use libp2p::request_response::{self, ProtocolSupport};
 use libp2p::swarm::dial_opts::DialOpts;
 use libp2p::swarm::NetworkBehaviour;
-use libp2p::{identify, identity, kad, ping, Multiaddr, PeerId, StreamProtocol, Swarm};
+use libp2p::{
+    identify, identity, kad, ping, quic, Multiaddr, PeerId, StreamProtocol, Swarm, Transport,
+};
 
 use crate::outside::{self, OutsideTransport};
 use crate::protocol::{Codec, PROTOCOL};
@@ -25,7 +34,7 @@ pub const IDENTIFY_VERSION: &str = "/kemloop/id/1";
 /// Whether this peer serves the mailbox protocol or only uses it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Role {
-    Node,
+    Node { max_connections: u32 },
     Client,
 }
 
@@ -37,24 +46,99 @@ pub(crate) struct Behaviour {
     pub ping: ping::Behaviour,
     /// Peers not to dial for a while.
     pub resting: allow_block_list::Behaviour<BlockedPeers>,
+    pub limits: connection_limits::Behaviour,
 }
 
-/// Builds the swarm. With `outside`, it also reaches nodes beyond the local network.
+/// The IP addresses that this device may connect to directly: those it was given
+/// or found on its own network. Peers of the open network announce addresses
+/// too, and connecting to one would show this device's IP address to whoever
+/// is there; those peers are only reached through a bridge.
+#[derive(Clone, Default)]
+pub(crate) struct Direct(Arc<Mutex<HashSet<Multiaddr>>>);
+
+impl Direct {
+    fn bare(addr: &Multiaddr) -> Multiaddr {
+        split_peer(addr).map_or_else(|| addr.clone(), |(_, a)| a)
+    }
+
+    fn allow(&self, addr: &Multiaddr) {
+        let mut set = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        set.insert(Self::bare(addr));
+    }
+
+    fn allows(&self, addr: &Multiaddr) -> bool {
+        let set = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        set.contains(&Self::bare(addr))
+    }
+}
+
+/// QUIC that dials only the addresses in `only`, if given.
+struct Near<T> {
+    inner: T,
+    only: Option<Direct>,
+}
+
+impl<T: Transport + Unpin> Transport for Near<T> {
+    type Output = T::Output;
+    type Error = T::Error;
+    type ListenerUpgrade = T::ListenerUpgrade;
+    type Dial = T::Dial;
+
+    fn listen_on(
+        &mut self,
+        id: ListenerId,
+        addr: Multiaddr,
+    ) -> Result<(), TransportError<Self::Error>> {
+        self.inner.listen_on(id, addr)
+    }
+
+    fn remove_listener(&mut self, id: ListenerId) -> bool {
+        self.inner.remove_listener(id)
+    }
+
+    fn dial(
+        &mut self,
+        addr: Multiaddr,
+        opts: TransportDialOpts,
+    ) -> Result<Self::Dial, TransportError<Self::Error>> {
+        if self.only.as_ref().is_some_and(|only| !only.allows(&addr)) {
+            return Err(TransportError::MultiaddrNotSupported(addr));
+        }
+        self.inner.dial(addr, opts)
+    }
+
+    fn poll(
+        mut self: Pin<&mut Self>,
+        cx: &mut Context<'_>,
+    ) -> Poll<TransportEvent<Self::ListenerUpgrade, Self::Error>> {
+        Pin::new(&mut self.inner).poll(cx)
+    }
+}
+
+/// Builds the swarm. With `outside`, it also reaches nodes beyond the local network,
+/// connects directly only to the addresses in `direct`, and tells other peers no
+/// IP address of this device.
 pub(crate) fn build_swarm(
     keypair: identity::Keypair,
     role: Role,
     outside: Option<iroh::Endpoint>,
+    direct: &Direct,
 ) -> Swarm<Behaviour> {
+    let only = outside.is_some().then(|| direct.clone());
+    let is_outside = outside.is_some();
     let outside = match outside {
         Some(e) => OptionalTransport::some(OutsideTransport::new(e, keypair.public().to_peer_id())),
         None => OptionalTransport::none(),
     };
     libp2p::SwarmBuilder::with_existing_identity(keypair)
         .with_tokio()
-        .with_quic_config(|mut c| {
+        .with_other_transport(|key| {
+            let mut c = quic::Config::new(key);
             c.handshake_timeout = Duration::from_secs(3);
-            c
+            let inner = quic::tokio::Transport::new(c);
+            Near { inner, only }
         })
+        .expect("the transport is already built")
         .with_other_transport(|_| outside)
         .expect("the transport is already built")
         .with_behaviour(|key| {
@@ -64,12 +148,19 @@ pub(crate) fn build_swarm(
             let mut kad =
                 kad::Behaviour::with_config(id, kad::store::MemoryStore::new(id), kad_config);
             kad.set_mode(Some(match role {
-                Role::Node => kad::Mode::Server,
+                Role::Node { .. } => kad::Mode::Server,
                 Role::Client => kad::Mode::Client,
             }));
             let support = match role {
-                Role::Node => ProtocolSupport::Full,
+                Role::Node { .. } => ProtocolSupport::Full,
                 Role::Client => ProtocolSupport::Outbound,
+            };
+            let limits = match role {
+                Role::Node { max_connections } => ConnectionLimits::default()
+                    .with_max_established_incoming(Some(max_connections))
+                    .with_max_pending_incoming(Some(max_connections))
+                    .with_max_established_per_peer(Some(8)),
+                Role::Client => ConnectionLimits::default(),
             };
             Behaviour {
                 kad,
@@ -79,12 +170,13 @@ pub(crate) fn build_swarm(
                     request_response::Config::default()
                         .with_request_timeout(Duration::from_secs(30)),
                 ),
-                identify: identify::Behaviour::new(identify::Config::new(
-                    IDENTIFY_VERSION.into(),
-                    key.public(),
-                )),
+                identify: identify::Behaviour::new(
+                    identify::Config::new(IDENTIFY_VERSION.into(), key.public())
+                        .with_hide_listen_addrs(is_outside),
+                ),
                 ping: ping::Behaviour::default(),
                 resting: Default::default(),
+                limits: connection_limits::Behaviour::new(limits),
             }
         })
         .expect("behaviour construction is infallible")
@@ -145,13 +237,21 @@ pub(crate) fn learn(
 /// All the addresses of a peer are one attempt, which fails only when none of
 /// them answers: a node of this Wi-Fi can also have an address outside it, and
 /// one failing says nothing about the other.
-pub(crate) fn bootstrap(swarm: &mut Swarm<Behaviour>, addrs: &[Multiaddr]) -> usize {
+/// Never pass here an IP address that another peer told ([`Direct`]).
+pub(crate) fn bootstrap(
+    swarm: &mut Swarm<Behaviour>,
+    direct: &Direct,
+    addrs: &[Multiaddr],
+) -> usize {
     let mut peers: Vec<(PeerId, Vec<Multiaddr>)> = Vec::new();
     for addr in addrs {
         let Some((peer, _)) = split_peer(addr) else {
             tracing::warn!(%addr, "bootstrap address without /p2p/<peer id>, ignored");
             continue;
         };
+        if outside::peer_of(addr).is_none() {
+            direct.allow(addr);
+        }
         swarm.behaviour_mut().kad.add_address(&peer, addr.clone());
         match peers.iter_mut().find(|(p, _)| *p == peer) {
             Some((_, list)) => list.push(addr.clone()),
@@ -171,4 +271,36 @@ pub(crate) fn bootstrap(swarm: &mut Swarm<Behaviour>, addrs: &[Multiaddr]) -> us
         let _ = swarm.behaviour_mut().kad.bootstrap();
     }
     n
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A peer of the network cannot make this device show its IP address by
+    /// telling an address of its own.
+    #[tokio::test]
+    async fn dials_only_addresses_it_was_given() {
+        let key = identity::Keypair::generate_ed25519();
+        let peer = PeerId::random();
+        let given: Multiaddr = "/ip4/192.168.1.2/udp/4100/quic-v1".parse().unwrap();
+        let told: Multiaddr = "/ip4/203.0.113.7/udp/4100/quic-v1".parse().unwrap();
+        let direct = Direct::default();
+        direct.allow(&given.clone().with(Protocol::P2p(peer)));
+        let mut near = Near {
+            inner: quic::tokio::Transport::new(quic::Config::new(&key)),
+            only: Some(direct),
+        };
+        let opts = TransportDialOpts {
+            role: libp2p::core::Endpoint::Dialer,
+            port_use: libp2p::core::transport::PortUse::New,
+        };
+        assert!(near.dial(given, opts).is_ok());
+        assert!(matches!(
+            near.dial(told.clone(), opts),
+            Err(TransportError::MultiaddrNotSupported(_))
+        ));
+        near.only = None;
+        assert!(near.dial(told, opts).is_ok());
+    }
 }

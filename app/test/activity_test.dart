@@ -29,13 +29,13 @@ void main() {
     await tester.pumpWidget(
       KemloopApp(
         core: core,
-        settings: AppSettings(MemoryPreferenceStore()),
+        settings: AppSettings(MemoryPreferenceStore())..global = true,
         locale: const Locale('en'),
         syncInterval: null,
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Node'));
+    await tester.tap(find.text('Network'));
     await tester.pumpAndSettle();
   }
 
