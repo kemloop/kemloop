@@ -5,8 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
-  <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#000000">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
   <meta name="description" content="Private chat for Android and Windows. Download the app, create your account and chat.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Kemloop">
@@ -25,7 +26,7 @@
 </head>
 <body>
   <header class="bar">
-    <a href="./"><img src="logo.svg" alt="Kemloop" width="130" height="28"></a>
+    <a href="./"><picture><source srcset="logo-light.svg" media="(prefers-color-scheme: light)"><img src="logo.svg" alt="Kemloop" width="130" height="28"></picture></a>
     <div class="langs" role="group" aria-label="Language / Idioma">
       <button type="button" data-lang="es" lang="es" aria-pressed="false">Español</button>
       <button type="button" data-lang="en" lang="en" aria-pressed="true">English</button>
@@ -51,16 +52,16 @@
     <section class="card">
       <div class="platforms">
         <div>
-          <a class="button" id="android" href="https://github.com/kemloop/kemloop/releases">Android</a>
+          <a class="button icon download" id="android" href="https://github.com/kemloop/kemloop/releases">Android</a>
           <p id="android-details" data-i18n="android_needs">Android 8.0 or later</p>
         </div>
         <div>
-          <a class="button" id="windows" href="https://github.com/kemloop/kemloop/releases">Windows</a>
+          <a class="button icon download" id="windows" href="https://github.com/kemloop/kemloop/releases">Windows</a>
           <p id="windows-details" data-i18n="windows_needs">Windows 10 or later</p>
         </div>
       </div>
       <p id="status" class="muted" role="status"></p>
-      <p data-i18n="notice">This is a test version and has not been audited: do not use it for anything important yet.</p>
+      <p class="icon warning" data-i18n="notice">This is a test version and has not been audited: do not use it for anything important yet.</p>
 
       <details>
         <summary data-i18n="install_title">How do I install it?</summary>

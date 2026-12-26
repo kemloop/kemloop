@@ -1,21 +1,37 @@
-/* Colors, sizes and shapes: docs/brand.md. */
+/* Colors, sizes and shapes: docs/brand.md. The page follows the light or dark
+   mode of the device. */
 @font-face {
   font-family: 'Plus Jakarta Sans'; src: url('fonts/plus-jakarta-sans-latin-wght-normal.woff2') format('woff2');
   font-weight: 200 800; font-display: swap;
 }
+@font-face {
+  font-family: 'IBM Plex Mono'; src: url('fonts/ibm-plex-mono-latin-400-normal.woff2') format('woff2');
+  font-display: swap;
+}
 :root {
-  --surface: #0e0e10; --raised: #1a1a1d; --accent: #ff4500;
+  --background: #000; --surface: #0e0e10; --raised: #1a1a1d;
+  --accent: #ff4500; --accent-text: #ff4500; --info: #4cc9f0;
   --text: #fff; --soft: #e4e4e7; --muted: #9a9aa0;
   --border: #ffffff1a; --border-strong: #ffffff26;
+  --success: #34d399; --warning: #fbbf24;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --background: #fff; --surface: #f6f6f7; --raised: #ececee;
+    --accent-text: #c23400; --info: #006c8c;
+    --text: #0e0e10; --soft: #2a2a2e; --muted: #5c5c62;
+    --border: #0000001a; --border-strong: #00000026;
+    --success: #0b7a4f; --warning: #8a5a00;
+  }
 }
 * { box-sizing: border-box; }
 body {
   display: flex; flex-direction: column; min-height: 100vh;
   margin: 0 auto; max-width: 68rem; padding: 0 1.25rem;
-  background: #000; color: var(--soft);
+  background: var(--background); color: var(--soft);
   font: 1rem/1.5 'Plus Jakarta Sans', system-ui, sans-serif;
 }
-a { color: var(--accent); }
+a { color: var(--info); }
 p { margin: 0; }
 .bar { display: flex; justify-content: space-between; align-items: center; padding: 1rem 0; }
 .bar img { display: block; }
@@ -24,13 +40,13 @@ p { margin: 0; }
   min-height: 48px; padding: 0 .4rem; border: 0; background: none;
   color: var(--muted); font: inherit; font-weight: 600; cursor: pointer;
 }
-.langs [aria-pressed="true"] { color: var(--accent); }
+.langs [aria-pressed="true"] { color: var(--accent-text); }
 main { flex: 1; }
 .home { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 3rem; padding: 2rem 0; }
 .add { max-width: 34rem; padding: 3rem 0; }
 .add > * + * { margin-top: 1rem; }
 h1 { margin: 0 0 1rem; color: var(--text); font-size: clamp(2rem, 5vw, 3rem); font-weight: 800; line-height: 1.08; letter-spacing: -.025em; text-wrap: balance; }
-h1 em { color: var(--accent); font-style: normal; }
+h1 em { color: var(--accent-text); font-style: normal; }
 .lead { font-size: 1.125rem; }
 .steps { display: grid; gap: .75rem; margin: 1.5rem 0 0; padding: 0; list-style: none; counter-reset: step; }
 .steps li { display: flex; align-items: center; gap: .75rem; color: var(--text); font-weight: 600; counter-increment: step; }
@@ -52,8 +68,19 @@ h1 em { color: var(--accent); font-style: normal; }
   font: inherit; font-size: 1.1875rem; font-weight: 700; line-height: 1.25; text-align: center; text-decoration: none; cursor: pointer;
 }
 .button:hover { border-color: var(--text); }
-.button.main { border-color: var(--accent); background: var(--accent); }
+.button.main { border-color: var(--accent); background: var(--accent); color: #fff; }
 .button.main:hover { border-color: var(--text); }
+/* Lucide icons, painted with the color of the text or of the state. */
+.icon { display: flex; align-items: center; gap: .6rem; }
+.icon::before { content: ''; flex: none; width: 1.25rem; height: 1.25rem; background: currentColor; mask: var(--icon) center / contain no-repeat; }
+.button.icon { justify-content: center; }
+.download { --icon: url('icons/download.svg'); }
+.copy { --icon: url('icons/copy.svg'); }
+.warning { --icon: url('icons/triangle-alert.svg'); align-items: flex-start; }
+.warning::before { margin-top: .15rem; background: var(--warning); }
+.done { --icon: url('icons/check.svg'); }
+.done::before { background: var(--success); }
+.done:empty { display: none; }
 .card details { border-top: 1px solid var(--border); padding-top: .25rem; }
 summary { padding: .7rem 0; color: var(--text); font-weight: 600; cursor: pointer; }
 details p { margin-bottom: .75rem; }
@@ -61,11 +88,11 @@ strong { color: var(--text); }
 dl { margin: 0; }
 dt { font-weight: 600; }
 dd { margin: 0 0 .75rem; }
-code { font: .875rem/1.5 ui-monospace, monospace; overflow-wrap: anywhere; }
+code { font: .875rem/1.5 'IBM Plex Mono', monospace; overflow-wrap: anywhere; }
 footer { padding: 1rem 0 1.5rem; border-top: 1px solid var(--border); color: var(--muted); font-size: .875rem; }
 footer code { color: var(--soft); }
 footer summary { color: var(--muted); }
-footer a { display: inline-block; margin-right: 1.25rem; padding: .85rem 0; color: var(--soft); }
+footer a { display: inline-block; margin-right: 1.25rem; padding: .85rem 0; }
 :focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
 @media (max-width: 52rem) {
   .home { grid-template-columns: 1fr; gap: 1.5rem; padding: 1rem 0 2rem; }
@@ -77,4 +104,7 @@ footer a { display: inline-block; margin-right: 1.25rem; padding: .85rem 0; colo
   /* The QR code is for people reading on a computer. */
   .qr { display: none; }
 }
-@media (max-width: 22rem) { .bar img { width: 104px; height: auto; } }
+@media (max-width: 22rem) {
+  .bar img { width: 104px; height: auto; }
+  .platforms .icon::before { display: none; }
+}
