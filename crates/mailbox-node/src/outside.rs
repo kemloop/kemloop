@@ -484,6 +484,8 @@ impl AsyncWrite for Stream {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use iroh::EndpointAddr;
+    use iroh_relay::server::{RelayConfig, Server, ServerConfig};
 
     #[test]
     fn one_key_two_names() {
@@ -495,5 +497,43 @@ mod tests {
             .unwrap();
         assert_eq!(peer_of(&near), None);
         assert_eq!(endpoint_id(&PeerId::random()), None, "not an Ed25519 key");
+    }
+
+    /// The gate of the first step of PRP-0003: neither end learns the other's
+    /// IP address, even when both are on one computer and could connect directly.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn neither_end_learns_an_ip_address() {
+        let mut config = ServerConfig::default();
+        config.relay = Some(RelayConfig::new((Ipv4Addr::LOCALHOST, 0)));
+        let relay = Server::spawn(config).await.unwrap();
+        let relay_url = format!("http://{}", relay.http_addr().unwrap());
+        let bridges = Bridges {
+            relays: vec![relay_url.clone()],
+            directory: "http://localhost:1/pkarr".into(),
+            network: None,
+        };
+        let key = identity::Keypair::generate_ed25519;
+        let node = bind(&key(), &bridges, true).await.unwrap();
+        let client = bind(&key(), &bridges, false).await.unwrap();
+        node.online().await;
+
+        let to = EndpointAddr::new(node.id()).with_relay_url(relay_url.parse().unwrap());
+        let (dialed, accepted) =
+            tokio::join!(async { client.connect(to, ALPN).await.unwrap() }, async {
+                node.accept().await.unwrap().await.unwrap()
+            },);
+        // iroh looks for a direct path during the first moments of a connection.
+        for _ in 0..20 {
+            for end in [&dialed, &accepted] {
+                let paths = end.paths();
+                assert!(paths.iter().count() > 0);
+                assert!(paths.iter().all(|p| p.is_relay()));
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+        for endpoint in [&node, &client] {
+            assert!(endpoint.bound_sockets().is_empty());
+            assert_eq!(endpoint.addr().ip_addrs().count(), 0);
+        }
     }
 }

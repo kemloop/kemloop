@@ -33,6 +33,7 @@ Initial version. To be completed in phase 1, component by component.
 | Flood of the open network | Fills the entry slots with false entries, or the disk of a node with messages | Slots change every hour, entries are signed by the node they name, and devices remember nodes. Nodes limit space, connections and requests. Many identities still get around it until the anti-spam deposit (phase 4) |
 | A contact, or someone with a node's peer id | Learns when that node is on, and which bridge it uses, which hints at its region | IP addresses are not shown (ADR 0016) |
 | Active attacker impersonating a mailbox node (with a future quantum computer) | Forges the classical Ed25519 transport identity of a node | Gains nothing stored: fragments, receipts and attestations are end-to-end encrypted or ML-DSA-signed; worst case is denial of service. Binding node ids to ML-DSA keys is planned (spec/05 §6) |
+| Payer who sends money to locate someone (planned payments) | Watches how the device of the receiver reacts; may run the node it asks | The receiver's device takes no part in a payment and never answers by itself; it asks for its balance only through the bridge, at its own times ([PRP-0003](proposals/PRP-0003-metadata-privacy.md) §5) |
 | Signature replay across object types | Reuses a valid signature from one kind of object as another | One FIPS 204 context string per object type (spec/01 §4) |
 
 ## Checked by the formal models
@@ -41,7 +42,7 @@ Initial version. To be completed in phase 1, component by component.
 
 ## Out of scope (declared limits)
 
-- Metadata: the network sees who sends to whom and when, until multi-hop routing exists.
+- Metadata: the nodes that carry a message see who sends to whom and when, and the bridge sees IP addresses. The plan to reduce this, and what will stay visible, is [PRP-0003](proposals/PRP-0003-metadata-privacy.md); none of it is built yet.
 - Whatever the recipient stores in plaintext on their device.
 - A device compromised by malware.
 - Simultaneous loss of every device, the recovery passphrase and the guardians.
