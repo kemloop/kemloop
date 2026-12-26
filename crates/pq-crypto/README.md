@@ -55,4 +55,4 @@ cargo run -p pq-crypto --example generate_vectors > spec/test-vectors/kemloop/en
 
 ## Origin
 
-This crate is the port of the original encryption tool described in the design document (ML-KEM-768 + AES-256-GCM with HKDF-SHA256). Byte-level compatibility with files that tool produced is still to be confirmed (see spec/02-envelope.md §7).
+This crate is the port of the original encryption tool described in the design document (ML-KEM-768 + AES-256-GCM with HKDF-SHA256). Files that tool produced are not supported ([spec/02 §7](../../spec/02-envelope.md)).

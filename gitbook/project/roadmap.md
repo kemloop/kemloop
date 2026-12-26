@@ -1,5 +1,5 @@
 ---
-description: "The Kemloop roadmap in six phases: foundations, local prototype, test network and chat, identities and trust, payments, and audited main network."
+description: "The Kemloop roadmap in phases: foundations, local prototype, open network and chat, identities and trust, payments, audited main network, and organizations."
 ---
 
 # Kemloop roadmap
@@ -14,6 +14,7 @@ The project advances in phases. Each one ends with a condition that must be met 
 | **3. Identities and trust** | Vouches in person, reputation and protection against spam | Planned |
 | **4. Payments and incentives** | People pay each other and nodes earn, with test tokens | Planned |
 | **5. Audit and main network** | External audits without open critical findings, then launch | Planned |
+| **6. Organizations** | A company uses its own secure zone for 2 months | Planned |
 
 ## In progress: phase 2
 
