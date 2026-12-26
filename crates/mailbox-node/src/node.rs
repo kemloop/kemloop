@@ -116,8 +116,10 @@ impl Node {
                                 ..
                             },
                         )) => {
+                            let kind = request.name();
                             let response = mb.handle(request);
-                            tracing::debug!(%peer, ?response, "request handled");
+                            // Names and sizes only: no contents, accounts or packet ids.
+                            tracing::debug!(%peer, request = kind, result = %response.summary(), "request handled");
                             let _ = swarm.behaviour_mut().mailbox.send_response(channel, response);
                         }
                         SwarmEvent::Behaviour(BehaviourEvent::Identify(
@@ -125,6 +127,9 @@ impl Node {
                         )) => net::learn(&mut swarm, peer_id, &info),
                         SwarmEvent::ConnectionEstablished { peer_id, .. } => {
                             tracing::debug!(%peer_id, "connected");
+                        }
+                        SwarmEvent::ConnectionClosed { peer_id, .. } => {
+                            tracing::debug!(%peer_id, "disconnected");
                         }
                         _ => {}
                     },
