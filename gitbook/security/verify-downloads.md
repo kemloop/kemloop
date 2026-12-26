@@ -1,0 +1,66 @@
+---
+description: "Check that your Kemloop download is authentic: compare its SHA-256 on Windows, Linux or macOS and check the Android signing certificate."
+---
+
+# Verify a Kemloop download
+
+Before installing, you can check that the file is the one the project published. Download it only from [GitHub Releases](https://github.com/kemloop/kemloop/releases), and compare it with the values in the notes of the same release.
+
+## Compare the SHA-256
+
+The SHA-256 is a long number that changes completely if a single byte of the file changes.
+
+{% tabs %}
+{% tab title="Windows" %}
+Open PowerShell in the download folder:
+
+```powershell
+Get-FileHash .\kemloop-0.2.0-windows.exe -Algorithm SHA256
+```
+{% endtab %}
+
+{% tab title="Linux" %}
+```sh
+sha256sum kemloop-0.2.0.apk
+```
+{% endtab %}
+
+{% tab title="macOS" %}
+```sh
+shasum -a 256 kemloop-0.2.0.apk
+```
+{% endtab %}
+{% endtabs %}
+
+The result must match the value in the release notes. Capital or small letters make no difference. If it does not match, delete the file and download it again. If it still differs, do not install it and [tell us](report-a-vulnerability.md).
+
+## Check the Android certificate
+
+Every APK is signed. With the Android SDK build tools installed:
+
+```sh
+apksigner verify --print-certs kemloop-0.2.0.apk
+```
+
+Test versions are signed with a certificate whose SHA-256 is:
+
+```text
+15fed80b6e5a1404ca0095581994781f4c6f5b43d412c59b205aa1e13f1e5a64
+```
+
+After the first installation, Android itself refuses updates signed with another key.
+
+## What this proves, and what it does not
+
+A match shows that you have the file published on GitHub. It does not prove that the file was built from the public source code.
+
+The command-line tool and the chain program can already be rebuilt byte by byte with [Nix](https://nixos.org/download), which does prove it:
+
+```sh
+nix build .#kemloop-cli
+sha256sum result/bin/kemloop
+```
+
+Reproducible builds of the app, and releases signed by several maintainers, are planned. See [Reproducible builds](https://github.com/kemloop/kemloop/blob/main/docs/reproducible-builds.md).
+
+The Windows installer is not signed yet, so its SHA-256 is the only check available.
