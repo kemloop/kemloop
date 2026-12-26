@@ -94,6 +94,12 @@ All notable changes to this repository are documented here. The format follows [
 - CI: actions pinned to commit SHAs, `--locked` builds, Go job reads its version from `chain/go.mod`.
 
 ### Fixed
+- A phone that is allowed to chat outside the Wi-Fi only after leaving home now finds its node: the app remembers the nodes of its Wi-Fi that can be reached from outside before the user allows it. Nothing leaves the device until then.
+- A node of the Wi-Fi was not reached when the way to it through the bridge failed first, for example right after it started. Both ways are now one attempt.
+- While no node has answered, the app tries again every 2 seconds, for 20 seconds, and gives a node outside the Wi-Fi 12 seconds to answer instead of 6, for slow mobile networks.
+- On a computer, a node that was on is tried again for 30 seconds when it cannot start with the app, for example while the previous version is still closing after an update.
+- A node that is turned off and on keeps its address, and applies the answer about chatting outside the Wi-Fi also when it was given while the node was starting.
+- Away from home, the "Node" tab no longer tells the user to look for a computer on the same Wi-Fi.
 - The first message of a new chat could be lost when it was sent in the same second as the chat's welcome: the two could be read in the wrong order, and the message was dropped. Frames that cannot be applied yet are now tried again after the others (spec/06, open points).
 - Networks where a node is off, as home computers often are: sending skips a node that does not answer and gives its fragments to the others, instead of failing; publishing keys no longer fails when only some directory nodes answer; and a sync that cannot publish new key packages still returns the messages it collected, which were lost before. Connecting no longer takes 10 seconds when the network has fewer than 3 nodes, and no longer reports success when only silent nodes are known.
 - The Android app now declares the `INTERNET` permission for every build. It was only in the debug and profile manifests, so a release build would have opened but never connected to a node.

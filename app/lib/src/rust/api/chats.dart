@@ -8,7 +8,8 @@ import 'contacts.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `client`, `connect`, `conversation_id`, `device_list`, `line`, `log`, `map`, `network_error`, `note_device_changes`, `open_chat`, `others`, `peer_id`, `send`, `sync`
+// These functions are ignored because they are not marked as `pub`: `client`, `connect`, `conversation_id`, `device_list`, `line`, `log`, `map`, `network_error`, `note_device_changes`, `open_chat`, `others`, `peer_id`, `remember_home`, `send`, `sync`
+// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Network`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
 
 /// Connects to the mailbox network through `nodes` (multiaddresses ending in

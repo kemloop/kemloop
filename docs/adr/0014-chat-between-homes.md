@@ -26,6 +26,7 @@ With the node inside the app, people chat on one Wi-Fi (ADR 0012). Two homes can
 
 ## Consequences
 
+- A phone keeps the nodes of its Wi-Fi that can be reached from outside, also before the user allows it, so that allowing it away from home is enough. Nothing leaves the phone until then.
 - Two homes chat after one of them sends a link, if both turned this on. **At least one home needs a computer with its node on**; phones only use nodes.
 - **IP addresses.** The nodes a device uses, and the bridge, see its IP address. When the nodes run in the homes of contacts, the contacts see it. A node also tells the peers it connects with its local addresses (such as `192.168.1.20`), so that they can connect directly.
 - **What the bridge sees:** IP addresses, peer ids, times and amounts of traffic. It cannot read messages or learn which accounts write to each other. The directory maps a node's peer id to its bridge and is public: whoever has the peer id can find out whether that node is on, and connect to it.

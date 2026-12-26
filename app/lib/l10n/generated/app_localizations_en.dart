@@ -401,6 +401,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Open Kemloop on a computer on this same Wi-Fi and turn on its node. This phone will find it by itself.';
 
   @override
+  String get nodeAwayBody =>
+      'No node answered. If you are away from home, check that your computer is awake, with Kemloop open and its node on. This phone keeps trying by itself.';
+
+  @override
   String get nodeSearchAgain => 'Search again';
 
   @override

@@ -167,7 +167,7 @@ A node in one home reaches a node in another through a public **bridge**, withou
 
 **Meet.** Different homes start as separate networks, whose directory nodes (§7.1) differ. A client connected to nodes of several homes sends each of them `Meet` with the peer ids (libp2p multihash bytes) of the others, at most 8. A node that allows outside connections connects to those it does not know; others answer Ok and do nothing. `Meet` is a hint: a false peer id costs one failed connection. A node remembers the last 32 outside nodes it has met and tries again every 2 minutes those that are not connected.
 
-**Nodes that are off.** The reference client waits at most 6 seconds for an outside node, starts working 2.5 seconds after the first node answers, and leaves alone for 5 minutes a node that did not.
+**Nodes that are off.** The reference client waits at most 12 seconds for an outside node, tries again every 2 seconds for 20 seconds while none has answered, starts working 2.5 seconds after the first node answers, and leaves alone for 5 minutes a node that did not. The addresses of a node on the Wi-Fi and outside it are one attempt.
 
 ## Open points
 

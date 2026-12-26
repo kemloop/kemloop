@@ -19,12 +19,20 @@ use crate::journal::{self, ActivityKind};
 use crate::outside;
 use crate::runtime::RUNTIME;
 
+struct Network {
+    client: MailboxClient,
+    /// The peer ids of the nodes found on this Wi-Fi.
+    near: Vec<String>,
+}
+
 /// The connection to the network, once [`set_network`] succeeded.
-static NETWORK: Mutex<Option<MailboxClient>> = Mutex::new(None);
+static NETWORK: Mutex<Option<Network>> = Mutex::new(None);
 /// One chat operation at a time: they all rewrite the same files.
 static BUSY: Mutex<()> = Mutex::new(());
 /// How long [`set_network`] waits to see the mailbox nodes.
 const CONNECT_WAIT: Duration = Duration::from_secs(10);
+/// The same away from any node of the local network, where it takes longer.
+const CONNECT_WAIT_AWAY: Duration = Duration::from_secs(20);
 /// It stops earlier when no more nodes have appeared for this long: a home
 /// network often has a single one.
 const NO_MORE_NODES: Duration = Duration::from_secs(2);
@@ -133,8 +141,28 @@ fn client() -> Result<MailboxClient, CoreError> {
     NETWORK
         .lock()
         .map_err(CoreError::storage)?
-        .clone()
+        .as_ref()
+        .map(|n| n.client.clone())
         .ok_or_else(|| ErrorCode::NoNetwork.into())
+}
+
+/// Remembers which nodes of this Wi-Fi can be reached when away from it. Also
+/// before the user allows going outside, so that allowing it away from home is
+/// enough to find them; until then nothing leaves this device.
+fn remember_home(dir: &Path) -> Result<(), CoreError> {
+    let (client, near) = match NETWORK.lock().map_err(CoreError::storage)?.as_ref() {
+        Some(n) if !n.near.is_empty() => (n.client.clone(), n.near.clone()),
+        _ => return Ok(()),
+    };
+    let far = RUNTIME
+        .block_on(client.outside_nodes())
+        .map_err(network_error)?;
+    let home: Vec<String> = far
+        .iter()
+        .map(ToString::to_string)
+        .filter(|p| near.contains(p))
+        .collect();
+    outside::remember_home(dir, &home)
 }
 
 /// Connects to the mailbox network through `nodes` (multiaddresses ending in
@@ -169,14 +197,19 @@ fn connect(dir: &Path, nodes: &[String], outside: bool) -> Result<u32, CoreError
         *NETWORK.lock().map_err(CoreError::storage)? = None;
         return Err(ErrorCode::NoNetwork.into());
     }
-    let (client, found, far) = RUNTIME.block_on(async {
+    let wait = if near.is_empty() {
+        CONNECT_WAIT_AWAY
+    } else {
+        CONNECT_WAIT
+    };
+    let (client, found) = RUNTIME.block_on(async {
         let c = if outside {
             MailboxClient::connect_outside(&addrs, &outside::bridges()).await
         } else {
             MailboxClient::connect(&addrs).await
         }
         .map_err(network_error)?;
-        let deadline = tokio::time::Instant::now() + CONNECT_WAIT;
+        let deadline = tokio::time::Instant::now() + wait;
         let mut found = 0;
         let mut grew = tokio::time::Instant::now();
         while tokio::time::Instant::now() < deadline {
@@ -190,24 +223,17 @@ fn connect(dir: &Path, nodes: &[String], outside: bool) -> Result<u32, CoreError
             }
             tokio::time::sleep(Duration::from_millis(300)).await;
         }
-        // Which of the nodes of this Wi-Fi can be reached when away from it.
-        let far = c.outside_nodes().await.map_err(network_error)?;
-        Ok::<_, CoreError>((c, found, far))
+        Ok::<_, CoreError>((c, found))
     })?;
     if found == 0 {
         return Err(network_error("no mailbox node answered"));
     }
     if outside {
-        let home: Vec<String> = far
-            .iter()
-            .map(ToString::to_string)
-            .filter(|p| near.contains(p))
-            .collect();
-        outside::remember_home(dir, &home)?;
         let c = client.clone();
         RUNTIME.spawn(async move { c.introduce().await });
     }
-    *NETWORK.lock().map_err(CoreError::storage)? = Some(client);
+    *NETWORK.lock().map_err(CoreError::storage)? = Some(Network { client, near });
+    remember_home(dir)?;
     Ok(found as u32)
 }
 
@@ -296,6 +322,8 @@ fn sync(dir: &str) -> Result<SyncSummary, CoreError> {
     let c = client()?;
     let at = now();
     let run = RUNTIME.block_on(account.sync(&c, at)).map_err(map)?;
+    // The node may have been opened to the outside since this device connected.
+    remember_home(dir)?;
     let me = account.address();
     let mut history = History::load(dir)?;
     let mut summary = SyncSummary {

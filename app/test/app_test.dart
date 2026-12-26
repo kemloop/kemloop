@@ -297,6 +297,22 @@ void main() {
     expect(core.connectedTo, ['own']);
   });
 
+  testWidgets('a node that was on is tried again while the old version closes', (tester) async {
+    final core = FakeCore(withAccount: true)
+      ..canRunNode = true
+      ..failNode = true;
+    final store = MemoryPreferenceStore()..values['node_on'] = 'true';
+    await start(tester, core: core, settings: AppSettings(store));
+    expect(core.nodeRunning, isFalse);
+    await tester.pump(const Duration(seconds: 3));
+    expect(core.nodeRunning, isFalse);
+    core.failNode = false;
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(core.nodeRunning, isTrue);
+    expect(core.connectedTo, ['own']);
+  });
+
   testWidgets('a phone finds the node on the Wi-Fi without typing anything', (tester) async {
     final core = FakeCore(withAccount: true);
     await start(tester, core: core);

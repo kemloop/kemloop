@@ -222,7 +222,9 @@ class _NodeScreenState extends State<NodeScreen> {
         NetworkStatus.noNodes || NetworkStatus.offline => _StateCard(
           color: BrandColors.of(context).textMuted,
           word: l.nodeNotFound,
-          explanation: l.nodeNotFoundBody,
+          explanation: (widget.node.settings.outside ?? false)
+              ? l.nodeAwayBody
+              : l.nodeNotFoundBody,
         ),
       },
       const SizedBox(height: 16),

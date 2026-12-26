@@ -10,6 +10,7 @@ use libp2p::allow_block_list::{self, BlockedPeers};
 use libp2p::core::transport::OptionalTransport;
 use libp2p::multiaddr::Protocol;
 use libp2p::request_response::{self, ProtocolSupport};
+use libp2p::swarm::dial_opts::DialOpts;
 use libp2p::swarm::NetworkBehaviour;
 use libp2p::{identify, identity, kad, ping, Multiaddr, PeerId, StreamProtocol, Swarm};
 
@@ -141,16 +142,29 @@ pub(crate) fn learn(
 }
 
 /// Adds bootstrap addresses (which must end in `/p2p/<peer id>`) and dials them.
+/// All the addresses of a peer are one attempt, which fails only when none of
+/// them answers: a node of this Wi-Fi can also have an address outside it, and
+/// one failing says nothing about the other.
 pub(crate) fn bootstrap(swarm: &mut Swarm<Behaviour>, addrs: &[Multiaddr]) -> usize {
-    let mut n = 0;
+    let mut peers: Vec<(PeerId, Vec<Multiaddr>)> = Vec::new();
     for addr in addrs {
-        if let Some((peer, _)) = split_peer(addr) {
-            swarm.behaviour_mut().kad.add_address(&peer, addr.clone());
-            if swarm.dial(addr.clone()).is_ok() {
-                n += 1;
-            }
-        } else {
+        let Some((peer, _)) = split_peer(addr) else {
             tracing::warn!(%addr, "bootstrap address without /p2p/<peer id>, ignored");
+            continue;
+        };
+        swarm.behaviour_mut().kad.add_address(&peer, addr.clone());
+        match peers.iter_mut().find(|(p, _)| *p == peer) {
+            Some((_, list)) => list.push(addr.clone()),
+            None => peers.push((peer, vec![addr.clone()])),
+        }
+    }
+    let mut n = 0;
+    for (peer, list) in peers {
+        if swarm
+            .dial(DialOpts::peer_id(peer).addresses(list).build())
+            .is_ok()
+        {
+            n += 1;
         }
     }
     if n > 0 {
