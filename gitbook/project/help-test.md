@@ -4,7 +4,7 @@ description: "Help test Kemloop on real phones and computers: tests still pendin
 
 # Help test Kemloop
 
-Automatic tests run on every change, but they do not replace real phones, routers and people. This page lists what still has to be tried with the published app, **0.7.0**, and the last known result.
+Automatic tests run on every change, but they do not replace real phones, routers and people. This page lists what still has to be tried with the published app, **0.8.0**, and the last known result.
 
 Last updated: 26 December 2026.
 
@@ -30,6 +30,8 @@ Use test messages only. Kemloop has not been independently audited.
 | 6. Contact link on Android | Pending |
 | 7. A node leaves | Pending: needs two computers |
 | 8. Several days of use | Pending |
+| 9. Pay from a phone | Pending |
+| 10. Rewards for a node | Pending |
 
 ## The tests
 
@@ -108,6 +110,27 @@ Use test messages only. Kemloop has not been independently audited.
 Use Kemloop with another person for a few days and note what fails, when, and on which device.
 
 **So far:** not tried.
+
+### 9. Pay from a phone
+
+1. On a Windows computer with its node on, [turn on the test chain](../using-the-app/test-payments.md).
+2. On a phone, use mobile data, create a wallet and get test coins.
+3. Pay a wallet of the computer, and then pay back.
+4. Close Kemloop on the computer, open it again and look at both wallets.
+
+**Expected:** each payment arrives in a few seconds, and the balances are the same after opening the app again.
+
+**So far:** passes in the automatic tests, on Windows too. Not tried on a phone.
+
+### 10. Rewards for a node
+
+1. On the computer of the previous test, open **My node** and choose **Collect in my wallet**.
+2. Leave the node on for fifteen minutes.
+3. In **Test chain**, raise **Nodes the network needs**, and wait fifteen minutes more.
+
+**Expected:** a reward arrives every 5 minutes, and it grows little by little.
+
+**So far:** passes in the automatic tests.
 
 ## Tell us the result
 

@@ -7,13 +7,14 @@ mod common;
 use std::time::Duration;
 
 use kemloop_bridge::api::account::{contact_link, create_account};
-use kemloop_bridge::api::chats::{
-    chat_lines, network_nodes, send_text, set_network, start_chat, sync_chats,
-};
+use kemloop_bridge::api::chats::{chat_lines, network_nodes, set_network, sync_chats};
 use kemloop_bridge::api::contacts::add_contact;
 use kemloop_bridge::api::node::{find_nodes, node_status, start_node, stop_node};
 use kemloop_bridge::outside::use_bridges;
 use mailbox_node::Bridges;
+
+mod sending;
+use sending::write;
 
 fn path(dir: &tempfile::TempDir) -> String {
     dir.path().to_string_lossy().into_owned()
@@ -70,8 +71,7 @@ fn strangers() {
     assert!(seen[0].connected && !seen[0].near);
     sync_chats(ana.clone()).unwrap();
     assert!(enter(&ben));
-    let chat = start_chat(ben.clone(), contact.address).unwrap();
-    send_text(ben, chat, "we never shared a Wi-Fi".into()).unwrap();
+    write(&ben, &contact.address, "we never shared a Wi-Fi");
     assert!(enter(&ana));
     assert_eq!(sync_chats(ana).unwrap().new_messages, 1);
     stop_node().unwrap();
@@ -82,7 +82,7 @@ fn chat() {
     let (node, ana, ben) = (path(&dirs[0]), path(&dirs[1]), path(&dirs[2]));
     let eve = path(&dirs[3]);
     create_account(ana.clone()).unwrap();
-    create_account(ben.clone()).unwrap();
+    let ben_account = create_account(ben.clone()).unwrap();
 
     // Ana's computer has a node, and she allows people from outside.
     start_node(node.clone(), true).unwrap();
@@ -118,13 +118,15 @@ fn chat() {
     assert!(set_network(ben.clone(), vec![], false).is_err());
     assert_eq!(set_network(ben.clone(), vec![], true).unwrap(), 1);
     sync_chats(ben.clone()).unwrap();
-    let chat = start_chat(ben.clone(), contact.address).unwrap();
-    send_text(ben.clone(), chat.clone(), "hello from my home".into()).unwrap();
+    let chat = write(&ben, &contact.address, "hello from my home");
 
     // Ana is out with her phone, away from her node: it still finds it.
     assert_eq!(set_network(ana.clone(), vec![], true).unwrap(), 1);
     assert_eq!(sync_chats(ana.clone()).unwrap().new_messages, 1);
-    send_text(ana, chat.clone(), "hello from the street".into()).unwrap();
+    assert_eq!(
+        write(&ana, &ben_account.address, "hello from the street"),
+        chat
+    );
     assert_eq!(sync_chats(ben.clone()).unwrap().new_messages, 1);
     let lines = chat_lines(ben, chat).unwrap();
     assert_eq!(lines.last().unwrap().text, "hello from the street");

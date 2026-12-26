@@ -38,6 +38,12 @@ class Contact {
 /// What a chat line is.
 enum ChatLineKind { text, started, added, removed, removedMe, devicesChanged }
 
+/// How far a sent message got. The Rust core explains each one.
+enum LineState { queued, failed, unreachable, sent, delivered, read }
+
+/// What [Core.sendNext] did.
+enum SendStep { idle, sent, failed, quiet, waiting }
+
 /// One line of a chat: a message or a notice.
 class ChatLine {
   const ChatLine({
@@ -47,6 +53,7 @@ class ChatLine {
     required this.outgoing,
     required this.text,
     required this.at,
+    this.state,
   });
 
   final int seq;
@@ -57,6 +64,12 @@ class ChatLine {
   final bool outgoing;
   final String text;
   final DateTime at;
+
+  /// How far a sent message got; null for anything else.
+  final LineState? state;
+
+  /// It did not go out, and the app is not trying any more.
+  bool get notSent => state == LineState.failed || state == LineState.unreachable;
 }
 
 /// A chat in the list.
@@ -387,9 +400,16 @@ abstract class Core {
   /// Reads new messages from the network.
   Future<SyncResult> sync();
 
-  /// The chat with one contact: the existing one, or a new one.
-  Future<String> openChat(String address);
-  Future<ChatLine> sendText(String chat, String text);
+  /// Stores a message for [address], in [chat] if it is open, and returns its
+  /// chat. It does not use the network: [sendNext] sends it.
+  Future<String> queueText(String address, String? chat, String text);
+
+  /// Sends the next message or acknowledgement that waits. Call it again until
+  /// it says idle or waiting.
+  Future<SendStep> sendNext();
+
+  /// Queues again what was not sent, in one chat or in all.
+  Future<void> retryUnsent([String? chat]);
   Future<List<ChatSummary>> chats();
   Future<List<ChatLine>> chatLines(String chat);
   Future<void> markRead(String chat);
@@ -559,6 +579,15 @@ class FfiCore implements Core {
     outgoing: l.outgoing,
     text: l.text,
     at: _time(l.at),
+    state: switch (l.state) {
+      null => null,
+      rchat.LineState.queued => LineState.queued,
+      rchat.LineState.failed => LineState.failed,
+      rchat.LineState.unreachable => LineState.unreachable,
+      rchat.LineState.sent => LineState.sent,
+      rchat.LineState.delivered => LineState.delivered,
+      rchat.LineState.read => LineState.read,
+    },
   );
 
   @override
@@ -580,12 +609,23 @@ class FfiCore implements Core {
   });
 
   @override
-  Future<String> openChat(String address) =>
-      _guard(() => rchat.startChat(dir: dir, address: address));
+  Future<String> queueText(String address, String? chat, String text) =>
+      _guard(() => rchat.queueText(dir: dir, address: address, conversation: chat, text: text));
 
   @override
-  Future<ChatLine> sendText(String chat, String text) =>
-      _guard(() async => _line(await rchat.sendText(dir: dir, conversation: chat, text: text)));
+  Future<SendStep> sendNext() => _guard(
+    () async => switch (await rchat.sendNext(dir: dir)) {
+      rchat.SendStep.idle => SendStep.idle,
+      rchat.SendStep.sent => SendStep.sent,
+      rchat.SendStep.failed => SendStep.failed,
+      rchat.SendStep.quiet => SendStep.quiet,
+      rchat.SendStep.waiting => SendStep.waiting,
+    },
+  );
+
+  @override
+  Future<void> retryUnsent([String? chat]) =>
+      _guard(() => rchat.retryUnsent(dir: dir, conversation: chat));
 
   @override
   Future<List<ChatSummary>> chats() => _guard(() async {

@@ -245,8 +245,19 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get errorNetwork =>
-      'Cannot reach the network. Check your connection and the network setting.';
+  String get notSent => 'Not sent';
+
+  @override
+  String get stateQueued => 'Waiting to be sent';
+
+  @override
+  String get stateSent => 'Sent';
+
+  @override
+  String get stateDelivered => 'Delivered';
+
+  @override
+  String get stateRead => 'Read';
 
   @override
   String get network => 'Network';

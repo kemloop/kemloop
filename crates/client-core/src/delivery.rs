@@ -9,7 +9,7 @@
 
 use std::fs;
 
-use mailbox_node::client::TakenKey;
+use mailbox_node::client::{ClientError, TakenKey};
 use mailbox_node::Client;
 use packet::{Digest32, Prekey, PrekeyKind, SignedPrekey};
 use pq_crypto::{Address, PublicKey};
@@ -147,6 +147,10 @@ impl Account {
             let pk = PublicKey::from_bytes(&key.prekey.payload)?;
             let sent = self.send(client, recipient, &pk, data, now).await?;
             let notified = client.notify(&sent.receipt).await?;
+            if notified == 0 {
+                // Without a receipt in the inbox nobody would ever collect it.
+                return Err(ClientError::Network("no inbox took the receipt".into()).into());
+            }
             out.push(Delivered { sent, notified });
         }
         Ok(out)

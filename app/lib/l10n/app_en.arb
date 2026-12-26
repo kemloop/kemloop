@@ -153,7 +153,11 @@
       }
     }
   },
-  "errorNetwork": "Cannot reach the network. Check your connection and the network setting.",
+  "notSent": "Not sent",
+  "stateQueued": "Waiting to be sent",
+  "stateSent": "Sent",
+  "stateDelivered": "Delivered",
+  "stateRead": "Read",
   "network": "Network",
   "networkConnecting": "Connecting to the network…",
   "networkNoNodes": "No node of the network is answering. Kemloop keeps trying.",

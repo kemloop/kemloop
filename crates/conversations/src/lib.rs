@@ -103,6 +103,9 @@ pub enum FrameKind {
     Welcome = 2,
     /// A message in a conversation (chat text or a membership change).
     Message = 3,
+    /// Acknowledgements: which messages arrived or were read (spec/06 §3.1).
+    /// Versions that do not know this kind refuse the frame and show nothing.
+    Ack = 4,
 }
 
 /// A conversation frame: `"KLCM" ‖ 0x01 ‖ 0x0401 ‖ kind u8 ‖ MLS message`
@@ -136,6 +139,7 @@ impl Frame {
             1 => FrameKind::KeyPackage,
             2 => FrameKind::Welcome,
             3 => FrameKind::Message,
+            4 => FrameKind::Ack,
             _ => return Err(Error::BadFrame),
         };
         Ok(Self {
@@ -153,8 +157,19 @@ impl Frame {
     }
 
     fn parse(bytes: &[u8], kind: FrameKind) -> Result<MlsMessageIn> {
+        Self::parse_any(bytes, &[kind])
+    }
+
+    /// A message of the group: chat, membership change or acknowledgements.
+    fn parse_group(bytes: &[u8]) -> Result<ProtocolMessage> {
+        Self::parse_any(bytes, &[FrameKind::Message, FrameKind::Ack])?
+            .try_into_protocol_message()
+            .map_err(mls)
+    }
+
+    fn parse_any(bytes: &[u8], kinds: &[FrameKind]) -> Result<MlsMessageIn> {
         let f = Self::from_bytes(bytes)?;
-        if f.kind != kind {
+        if !kinds.contains(&f.kind) {
             return Err(Error::BadFrame);
         }
         let mut rest = f.mls.as_slice();
@@ -385,12 +400,7 @@ impl Participant {
     /// Returns the conversation id and what happened. When this participant was
     /// removed, the conversation and its secrets are deleted.
     pub fn receive(&self, frame: &[u8]) -> Result<(Vec<u8>, Event)> {
-        let id = Frame::parse(frame, FrameKind::Message)?
-            .try_into_protocol_message()
-            .map_err(mls)?
-            .group_id()
-            .as_slice()
-            .to_vec();
+        let id = Frame::parse_group(frame)?.group_id().as_slice().to_vec();
         let mut c = self.conversation(&id)?;
         let event = c.receive(self, frame)?;
         if event == Event::Removed {
@@ -617,18 +627,31 @@ impl Conversation {
 
     /// Encrypts a chat message for the current members.
     pub fn send(&mut self, me: &Participant, body: &[u8]) -> Result<Vec<u8>> {
+        self.send_as(me, FrameKind::Message, body)
+    }
+
+    /// Encrypts acknowledgements for the current members.
+    pub fn send_ack(&mut self, me: &Participant, body: &[u8]) -> Result<Vec<u8>> {
+        self.send_as(me, FrameKind::Ack, body)
+    }
+
+    /// Whether the members can still decrypt a frame that was encrypted before:
+    /// nobody joined or left since.
+    pub fn is_current(&self, frame: &[u8]) -> bool {
+        Frame::parse_group(frame).is_ok_and(|m| m.epoch() == self.group.epoch())
+    }
+
+    fn send_as(&mut self, me: &Participant, kind: FrameKind, body: &[u8]) -> Result<Vec<u8>> {
         let msg = self
             .group
             .create_message(&me.provider, &me.signer(), body)
             .map_err(mls)?;
-        Frame::out(FrameKind::Message, &msg)
+        Frame::out(kind, &msg)
     }
 
     /// Processes a message frame from another member.
     pub fn receive(&mut self, me: &Participant, frame: &[u8]) -> Result<Event> {
-        let msg = Frame::parse(frame, FrameKind::Message)?
-            .try_into_protocol_message()
-            .map_err(mls)?;
+        let msg = Frame::parse_group(frame)?;
         let processed = self.group.process_message(&me.provider, msg).map_err(mls)?;
         let sender = processed.credential().clone();
         match processed.into_content() {

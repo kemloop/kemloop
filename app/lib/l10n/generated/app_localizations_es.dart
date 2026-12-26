@@ -247,8 +247,19 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get errorNetwork =>
-      'No se puede llegar a la red. Revisa tu conexión y el ajuste de red.';
+  String get notSent => 'No enviado';
+
+  @override
+  String get stateQueued => 'Esperando para enviarse';
+
+  @override
+  String get stateSent => 'Enviado';
+
+  @override
+  String get stateDelivered => 'Recibido';
+
+  @override
+  String get stateRead => 'Leído';
 
   @override
   String get network => 'Red';

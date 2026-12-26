@@ -1,11 +1,17 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kemloop/app.dart';
 import 'package:kemloop/core.dart';
+import 'package:kemloop/screens/chat.dart';
 import 'package:kemloop/settings.dart';
+import 'package:kemloop/theme.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import 'fake_core.dart';
+
+/// The marks of the messages that got as far as [state].
+Finder mark(LineState state) =>
+    find.byWidgetPredicate((w) => w is LineStateIcon && w.state == state);
 
 Future<FakeCore> start(
   WidgetTester tester, {
@@ -177,6 +183,7 @@ void main() {
     await tester.tap(find.byKey(const Key('send')));
     await tester.pumpAndSettle();
     expect(find.text('Hi Bob!'), findsOneWidget);
+    expect(mark(LineState.sent), findsOneWidget);
     expect(find.text('Chat started. Messages are end-to-end encrypted.'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
@@ -209,6 +216,74 @@ void main() {
     await tester.tap(find.byKey(const Key('send')));
     await tester.pumpAndSettle();
     expect(find.textContaining('has not opened Kemloop yet'), findsOneWidget);
+    expect(find.text('Hi'), findsOneWidget, reason: 'the message stays, to send it later');
+    expect(find.text('Try again'), findsOneWidget);
+  });
+
+  testWidgets('a message shows at once and its mark tells how far it got', (tester) async {
+    final core = FakeCore(withAccount: true);
+    await start(tester, core: core, settings: online());
+    await addBob(tester);
+    await tester.tap(find.widgetWithText(ListTile, 'Bob'));
+    await tester.pumpAndSettle();
+    Future<void> write(String text) async {
+      await tester.enterText(find.byKey(const Key('message')), text);
+      await tester.tap(find.byKey(const Key('send')));
+      await tester.pumpAndSettle();
+    }
+
+    core.online = false;
+    await write('one');
+    await write('two');
+    expect(find.text('one'), findsOneWidget);
+    expect(find.text('two'), findsOneWidget, reason: 'nobody waits for the network to write');
+    expect(mark(LineState.queued), findsNWidgets(2));
+    expect(find.text('Try again'), findsNothing);
+
+    core.givesUp = true;
+    await write('three');
+    expect(find.text('Not sent'), findsNWidgets(3));
+    core.online = true;
+    await tester.tap(find.text('Try again').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Not sent'), findsNothing);
+    expect(mark(LineState.sent), findsNWidgets(3));
+
+    // Bob's app acknowledges them.
+    final messenger = tester.widget<ChatScreen>(find.byType(ChatScreen)).messenger;
+    core.moveTexts('chat0', {LineState.sent}, LineState.delivered);
+    messenger.changed();
+    await tester.pumpAndSettle();
+    expect(mark(LineState.delivered), findsNWidgets(3));
+    core.moveTexts('chat0', {LineState.delivered}, LineState.read);
+    messenger.changed();
+    await tester.pumpAndSettle();
+    final icon = tester.widget<Icon>(
+      find.descendant(of: mark(LineState.read).first, matching: find.byType(Icon)),
+    );
+    expect(icon.semanticLabel, 'Read');
+    expect(icon.color, BrandColors.light.info);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(mark(LineState.read), findsOneWidget, reason: 'the list shows it too');
+  });
+
+  testWidgets('what was not sent goes out when the connection is back', (tester) async {
+    final core = FakeCore(withAccount: true)
+      ..online = false
+      ..givesUp = true;
+    await start(tester, core: core, settings: online());
+    await addBob(tester);
+    await tester.tap(find.widgetWithText(ListTile, 'Bob'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('message')), 'later');
+    await tester.tap(find.byKey(const Key('send')));
+    await tester.pumpAndSettle();
+    expect(find.text('Not sent'), findsOneWidget);
+    core.online = true;
+    await tester.widget<ChatScreen>(find.byType(ChatScreen)).messenger.refresh();
+    await tester.pumpAndSettle();
+    expect(mark(LineState.sent), findsOneWidget);
   });
 
   testWidgets('network nodes are set in Settings and used to connect', (tester) async {

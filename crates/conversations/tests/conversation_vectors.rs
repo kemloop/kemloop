@@ -64,7 +64,12 @@ fn frame_cases() -> Vec<Value> {
         }));
     };
     let body = [0x00, 0x01, 0x02];
-    for (name, kind) in [("key package", 1u8), ("welcome", 2), ("message", 3)] {
+    for (name, kind) in [
+        ("key package", 1u8),
+        ("welcome", 2),
+        ("message", 3),
+        ("acknowledgements", 4),
+    ] {
         let mut b = b"KLCM\x01\x04\x01".to_vec();
         b.push(kind);
         b.extend_from_slice(&body);
@@ -75,7 +80,7 @@ fn frame_cases() -> Vec<Value> {
         ("unknown version", b"KLCM\x02\x04\x01\x03\x00"),
         ("unknown suite", b"KLCM\x01\x00\x01\x03\x00"),
         ("kind 0", b"KLCM\x01\x04\x01\x00\x00"),
-        ("unknown kind", b"KLCM\x01\x04\x01\x04\x00"),
+        ("unknown kind", b"KLCM\x01\x04\x01\x05\x00"),
         ("no kind", b"KLCM\x01\x04\x01"),
         ("empty", b""),
     ];
