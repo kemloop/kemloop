@@ -4,7 +4,7 @@ description: "Try Kemloop payments and node rewards with test coins that have no
 
 # Try payments and rewards
 
-From version 0.7.0, Kemloop has wallets and node rewards to try out, with test coins called TKEM.
+From version 0.8.0, Kemloop has wallets and node rewards to try out, with test coins called TKEM.
 
 {% hint style="danger" %}
 **Test coins have no value.** They cannot be bought or sold, and they will not turn into anything else. Anyone offering to sell you some is trying to deceive you.

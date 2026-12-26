@@ -8,7 +8,7 @@ description: "Kemloop payments are planned, not available: no token exists or is
 **No Kemloop token exists, and nothing is for sale.** No public token sale is planned. Anyone offering you one is not part of this project.
 {% endhint %}
 
-From version 0.7.0 you can [try payments and rewards](../using-the-app/test-payments.md) with test coins that have no value.
+From version 0.8.0 you can [try payments and rewards](../using-the-app/test-payments.md) with test coins that have no value.
 
 This page describes a plan for [phase 4](roadmap.md) and later. It may change, and it is not financial advice or a promise.
 

@@ -4,7 +4,7 @@ A dated summary of where the project stands: what is done, how it was checked, a
 
 ## 2026-12-26: payments and rewards to try out in the app
 
-Written for app v0.7.0 ([ADR 0017](adr/0017-test-chain-in-the-app.md)), with test coins that have no value and a chain kept by one computer.
+Written for app v0.8.0 ([ADR 0017](adr/0017-test-chain-in-the-app.md)), with test coins that have no value and a chain kept by one computer.
 
 | Check | Result |
 |---|---|
