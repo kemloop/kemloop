@@ -10,6 +10,12 @@ This guide starts a node on your own computer and connects the app to it. You ne
 The node is a prototype without an independent audit. Start on your home network instead of exposing it to the internet.
 {% endhint %}
 
+## The quick way on Windows
+
+A ready-made package starts three nodes on a Windows 10 or 11 computer and shows a page with the addresses to copy to each phone. It needs no programming tools, but downloading it requires a GitHub account. Follow the [local test guide](https://github.com/kemloop/kemloop/blob/main/docs/local-test.md).
+
+The rest of this page is for building the node yourself.
+
 ## Requirements
 
 * Linux, macOS or Windows. The node is tested most on Linux.

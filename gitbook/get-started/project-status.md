@@ -16,7 +16,7 @@ No part of Kemloop has been independently audited. Do not use it to protect real
 |---|---|
 | App for Android 8.0 or later and Windows 10 or later | Available as a test version |
 | One-to-one encrypted text chats in the app | Available, with nodes you or someone you know runs |
-| Mailbox nodes | Available, run from source |
+| Mailbox nodes | Available, from source or as a test package for Windows |
 | Command line: file encryption, file delivery, group chats, linked devices, recovery | Available, run from source |
 | Chain for identities and delivery records | Prototype, local network only |
 | Public test network | Planned |

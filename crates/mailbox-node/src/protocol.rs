@@ -74,6 +74,23 @@ pub enum Request {
     },
 }
 
+impl Request {
+    /// The request's name, for logs.
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::Store { .. } => "store",
+            Self::Fetch { .. } => "fetch",
+            Self::List { .. } => "list",
+            Self::Challenge { .. } => "challenge",
+            Self::Collected { .. } => "collected",
+            Self::PublishPrekeys { .. } => "publish-prekeys",
+            Self::TakePrekeys { .. } => "take-prekeys",
+            Self::Notify { .. } => "notify",
+            Self::Inbox { .. } => "inbox",
+        }
+    }
+}
+
 /// Error codes carried in [`Response::Error`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u8)]
@@ -144,6 +161,20 @@ impl Response {
         Self::Error {
             code,
             message: message.into(),
+        }
+    }
+
+    /// What the response says in a few words, for logs: counts, sizes and error
+    /// reasons, never contents.
+    pub fn summary(&self) -> String {
+        match self {
+            Self::Ok => "ok".into(),
+            Self::Fragment(b) => format!("fragment of {} bytes", b.len()),
+            Self::Indices(v) => format!("{} fragments held", v.len()),
+            Self::Proof(_) => "proof".into(),
+            Self::Prekeys(v) => format!("{} keys", v.len()),
+            Self::Inbox { receipts, .. } => format!("{} receipts", receipts.len()),
+            Self::Error { message, .. } => format!("refused: {message}"),
         }
     }
 }
@@ -464,6 +495,23 @@ impl libp2p::request_response::Codec for Codec {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn log_summaries_hold_no_contents() {
+        let take = Request::TakePrekeys {
+            account: [0xab; 20],
+            kind: 1,
+        };
+        assert_eq!(take.name(), "take-prekeys");
+        assert_eq!(
+            Response::Fragment(vec![0xab; 40]).summary(),
+            "fragment of 40 bytes"
+        );
+        assert_eq!(
+            Response::error(ErrorCode::NotFound, "fragment not held").summary(),
+            "refused: fragment not held"
+        );
+    }
 
     #[test]
     fn roundtrip() {
