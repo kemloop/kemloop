@@ -45,7 +45,7 @@ Size **[V]**: with 100 validators and 6-second blocks, ML-DSA signatures add up 
 | Consensus and chain | **CometBFT v0.40 + Cosmos SDK v0.55** | Apache-2.0 | Custom modules (see `chain/README.md`) | Native ML-DSA-65 **[V]** |
 | General signatures | ML-DSA-65: Cosmos (Go) on-chain; in Rust **RustCrypto `ml-dsa`** or **libcrux** | Apache/MIT | Crypto-agile wrapper | No Rust PQ library has an independent audit **[V]** |
 | Long-lived signatures (releases, genesis) | **SLH-DSA**: RustCrypto `slh-dsa` | Apache/MIT | Release-signing tool | libcrux and aws-lc-rs do not implement SLH-DSA **[V]** |
-| File encryption | **ML-KEM-768 + AES-256-GCM + HKDF-SHA256** (the existing encryption tool) | — | Port it into the `pq-crypto` crate | **[A]** the existing tool is in Rust or can be ported; its code has not been reviewed yet |
+| File encryption | **ML-KEM-768 + AES-256-GCM + HKDF-SHA256** | — | The `pq-crypto` crate | Done in phase 0 ([spec/02](spec/02-envelope.md)) |
 | Cross-testing of crypto | **liboqs** (Open Quantum Safe) and NIST ACVP vectors | MIT | Compatibility tests between implementations | liboqs is not recommended for production **[V]**: tests only |
 | Node-to-node channel | **rust-libp2p** over **QUIC (quinn + rustls)** with the **aws-lc-rs** provider and the **X25519MLKEM768** group | MIT / Apache / ISC | Configure the transport to require the hybrid group; disable classical Noise/TCP | rustls offers it with aws-lc-rs, not by default **[V]** |
 | Mailbox discovery | **libp2p-kad** (Kademlia) | MIT | Per-mailbox record keys | |
