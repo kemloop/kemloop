@@ -150,7 +150,7 @@ Deliverables:
 - Recovery layers 1 and 2: multiple devices and passphrase backup (Argon2 + Shamir).
 - An open network of nodes on volunteers' computers, which the app enters by itself ([ADR 0016](docs/adr/0016-open-network.md)): at least three nodes in different homes, some always on. No rented servers (decided 2026-12-25); renting them is considered again only if measured use justifies it ([deployment-and-gaps.md](docs/deployment-and-gaps.md) §2.0).
 - A public test chain, at first with one validator on a computer of the project ([ADR 0015](docs/adr/0015-network-explorer.md)), and its explorer.
-- Account recovery, linked devices, groups and notifications in the app, not only in the command line.
+- Account recovery, linked devices, groups, photos and files in the app, not only in the command line; notifications, blocking and reporting, editing and deleting own messages, and opening the app with fingerprint or face.
 - Load tests with Shadow (hundreds of simulated nodes).
 - Content and node-operator liability policy **[O]**.
 - Privacy of who, with whom and from where ([PRP-0003](docs/proposals/PRP-0003-metadata-privacy.md), accepted 2026-12-26): bridge only, then sealed delivery before the network is offered to the general public, then two hops. In phase 3, Tor as a function the user turns on.
@@ -168,7 +168,10 @@ Deliverables:
 - `roots` on the phone: personalized PageRank ("gravity"), weighted blocks, decay, 1–100 score and plain-word level; only the signed level goes to `x/roots`.
 - `x/antispam`: first-contact deposit, green/yellow/red levels, burn or node fund.
 - Attack simulations on Roots and anti-spam (Mesa + NetworkX): bot farms, coordinated blocking, throwaway accounts.
-- Recovery layer 3 (guardians with a cancellable delay) as a chain module.
+- Recovery layer 3 (guardians with a cancellable delay) as a chain module, and an optional printed key.
+- "My Roots" screen, slow expiry of vouches, vouches at events, the shared task, and unanswered messages to strangers as the main spam signal.
+- Bots that say they are bots, and a setting to accept them or not.
+- Account levels 0 to 3 and rules for verifiers; voluntary deposit for more reach.
 
 Gate: simulations show that mass messaging is not profitable and that a false-blocking attack does not sink a legitimate account. The open problem of **counting blocks without revealing who blocked whom** **[O]** has at least one chosen solution (e.g. aggregate counting on the blocked user's device, or commitments with proofs).
 
@@ -181,6 +184,7 @@ Deliverables:
 - Money screen: one balance, "Send money" from the chat, fingerprint confirmation, warnings for new contacts or unusual amounts, limits that rise with use, "recently recovered" mode.
 - Reserve for node rewards (15% of all tokens, PRP-0004), issuance for validators if any, development fund with gradual vesting, tester allocation with per-device limits: genesis parameters **[O]**.
 - Payments are public (wallets, amount and time), but never the IP address or place of anyone: decided 2026-12-26. The wallet uses only the private network path and the chain holds no record per message. Wallets have keys apart from the chat account, and a user makes as many as they want with one tap ([PRP-0003](docs/proposals/PRP-0003-metadata-privacy.md) §5).
+- Entry of nodes without tokens: a bond that starts small and grows, and a small starting loan.
 - Economic simulation v2 with real data from the network.
 - API for businesses and bots v0 (scoped keys, signed webhooks) — may move to phase 5.
 - **Proposed:** encrypted vault (PRP-0001): spec, `x/storage` sharing code with `x/mailbox`, testnet prototype; compare first with existing storage networks. Paid launch with mainnet (phase 5).
@@ -199,15 +203,24 @@ Deliverables:
 - Reproducible builds verified by two independent people; releases signed with SLH-DSA, 3 of 5 release managers.
 - Public genesis with the distribution published before launch; seed nodes with a declared cap.
 - Legal entity to steward the project (foundation or association) **[O]**.
+- Rules for changing the software, the consensus rules and the parameters: who decides, with what majority and delay. A development fund that needs several signatures.
 - Sunset clause for the initial signing control, written into the code.
 - Periodic anchoring with OpenTimestamps.
 - Liquidity: first an in-network exchange pool or direct payment in an existing currency as a bridge (routes A/B in the design); IBC bridges only once Cosmos supports relayers with ML-DSA **[V]**.
 
 Gate: no open critical audit findings; incident drill and signing-key rotation drill completed.
 
-### After phase 5 (no date)
+### Phase 6 — Organizations (no date)
 
-Business mode and bank secure zones, full commercial API, protection against someone who watches the whole network (mixnet), bridges, exchanges, the Roots "immune system".
+**Goal:** an organization uses Kemloop for its internal messages, on its own terms, and pays for it.
+
+Deliverables: business accounts, secure zones with credentials of the organization, permissions by group and person, approval by two administrators, an optional audit log that members know about, business nodes (own or hosted), a team inbox, connectors and the full commercial API. The list is in [docs/milestones.md](docs/milestones.md).
+
+Gate (proposed): one real organization uses a secure zone for 2 months, removing a member works in practice, and the business node passes an external audit.
+
+### After phase 6 (no date)
+
+Protection against someone who watches the whole network (mixnet), bridges, exchanges, the Roots "immune system".
 
 ---
 

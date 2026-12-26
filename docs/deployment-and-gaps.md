@@ -127,7 +127,7 @@ The state of each phase is in [milestones.md](milestones.md). The encryption, th
 | Deposit-based anti-spam, Roots, credentials | Phase 3 | Medium (after v0.1) |
 | Payments, node incentives and economics | Phase 4, requires simulations | Medium (after v0.1) |
 | Liquidity, bridges and exchanges | Phase 5 and later; IBC does not yet support ML-DSA consensus keys | Low at first |
-| Business and bot API | After mainnet | Low at first |
+| Business and bot API, business accounts | A first API in phase 4; accounts for organizations in phase 6 | Low at first |
 
 ### 3.2 Scalability
 
