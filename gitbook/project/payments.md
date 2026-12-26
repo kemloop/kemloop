@@ -8,6 +8,8 @@ description: "Kemloop payments are planned, not available: no token exists or is
 **No Kemloop token exists, and nothing is for sale.** No public token sale is planned. Anyone offering you one is not part of this project.
 {% endhint %}
 
+From version 0.7.0 you can [try payments and rewards](../using-the-app/test-payments.md) with test coins that have no value.
+
 This page describes a plan for [phase 4](roadmap.md) and later. It may change, and it is not financial advice or a promise.
 
 ## Principles
@@ -28,7 +30,7 @@ This page describes a plan for [phase 4](roadmap.md) and later. It may change, a
 
 ## Open questions
 
-Fees, how tokens are created, and how private payments should be are not decided. They are listed in the [open decisions](https://github.com/kemloop/kemloop/blob/main/docs/open-decisions.md), and the first [economic simulation](https://github.com/kemloop/kemloop/blob/main/sim/economics/README.md) is public.
+The supply will be fixed, with 15 % of it set aside for nodes. Payments will be public: which wallet paid which, when and how much, without names, IP addresses or places. Fees and the other amounts are not decided. They are listed in the [open decisions](https://github.com/kemloop/kemloop/blob/main/docs/open-decisions.md), and the first [economic simulation](https://github.com/kemloop/kemloop/blob/main/sim/economics/README.md) is public.
 
 ## Before real money
 

@@ -53,6 +53,19 @@ Left for the phase 1 gate: the same scenario with 5 mailbox nodes and 2 of them 
 
 ---
 
+### The test chain of the app
+
+The Windows app runs a chain of its own, with one validator and coins without value ([ADR 0017](adr/0017-test-chain-in-the-app.md)). To run the same one by hand:
+
+```sh
+kemloopd init-test-chain --home ./test-chain    # does nothing if it already exists
+kemloopd start --home ./test-chain
+```
+
+Its data is in `%APPDATA%\Kemloop\Kemloop\chain`: `errors.json` has the errors, and `operator.seed` the key that gives test coins. Deleting the folder while the app is closed starts a new chain; the wallets ask before using it.
+
+---
+
 ## Stage 2 — Public testnet (phase 2)
 
 ### 2.1 Prepare
