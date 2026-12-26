@@ -100,7 +100,8 @@ async fn homes_join_one_network() {
     for d in &dirs {
         nodes.push(home(d, &bridges).await);
     }
-    let at = |i: usize| outside::address(nodes[i].peer_id());
+    let ids: Vec<_> = nodes.iter().map(Node::peer_id).collect();
+    let at = |i: usize| outside::address(ids[i]);
 
     // Someone who knows two homes introduces them. Someone else, who knows only
     // the second and the third, joins the rest.
@@ -152,6 +153,27 @@ async fn homes_join_one_network() {
     let placement = two.send(&receipt, &set.fragments).await.unwrap();
     assert_eq!(placement.nodes().len(), 3);
     assert_eq!(three.fetch(&receipt).await.unwrap().0, env);
+
+    // One home turns its computer off. Nobody waits for it more than once.
+    let off = nodes.pop().unwrap();
+    let gone = off.peer_id();
+    off.stop().await;
+    let began = std::time::Instant::now();
+    let four = Client::connect_outside(&[at(0), at(1), outside::address(gone)], &bridges)
+        .await
+        .unwrap();
+    assert!(
+        began.elapsed() < Duration::from_secs(5),
+        "{:?}",
+        began.elapsed()
+    );
+    assert_eq!(four.connected_nodes().await.unwrap(), 2);
+    assert_eq!(four.fetch(&receipt).await.unwrap().0, env);
+    assert!(
+        began.elapsed() < Duration::from_secs(15),
+        "{:?}",
+        began.elapsed()
+    );
 
     // After a restart the node finds the others by itself.
     nodes.remove(0).stop().await;

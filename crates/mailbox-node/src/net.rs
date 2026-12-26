@@ -6,6 +6,7 @@
 
 use std::time::Duration;
 
+use libp2p::allow_block_list::{self, BlockedPeers};
 use libp2p::core::transport::OptionalTransport;
 use libp2p::multiaddr::Protocol;
 use libp2p::request_response::{self, ProtocolSupport};
@@ -33,6 +34,8 @@ pub(crate) struct Behaviour {
     pub mailbox: request_response::Behaviour<Codec>,
     pub identify: identify::Behaviour,
     pub ping: ping::Behaviour,
+    /// Peers not to dial for a while.
+    pub resting: allow_block_list::Behaviour<BlockedPeers>,
 }
 
 /// Builds the swarm. With `outside`, it also reaches nodes beyond the local network.
@@ -80,6 +83,7 @@ pub(crate) fn build_swarm(
                     key.public(),
                 )),
                 ping: ping::Behaviour::default(),
+                resting: Default::default(),
             }
         })
         .expect("behaviour construction is infallible")

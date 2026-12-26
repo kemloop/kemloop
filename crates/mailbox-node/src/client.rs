@@ -2,12 +2,14 @@
 //! recipient fetches them and confirms collection (`spec/05-mailbox-protocol.md` §2).
 
 use std::collections::hash_map::Entry;
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
+
+use std::time::Duration;
 
 use futures::StreamExt;
 use libp2p::kad::{self, QueryId, QueryResult};
 use libp2p::request_response::{self, Message, OutboundRequestId};
-use libp2p::swarm::SwarmEvent;
+use libp2p::swarm::{DialError, SwarmEvent};
 use libp2p::{identify, identity, Multiaddr, PeerId};
 use packet::{
     device_authorized, reassemble, Attestation, Challenge, Digest32, Fragment, FragmentParams,
@@ -16,6 +18,7 @@ use packet::{
 use pq_crypto::{Address, DeviceCertificate, IdentityKey};
 use sha3::{Digest, Sha3_256};
 use tokio::sync::{mpsc, oneshot};
+use tokio::time::Instant;
 
 use crate::net::{self, BehaviourEvent, Role};
 use crate::outside::{self, Bridges};
@@ -48,6 +51,12 @@ pub enum ClientError {
     #[error("client stopped")]
     Stopped,
 }
+
+/// How long a client leaves alone a node that did not answer. Home computers
+/// come and go, and every lookup would wait again for those that are off.
+const REST: Duration = Duration::from_secs(300);
+/// After the first node answers, how long [`Client::connect`] waits for others.
+const MORE_NODES: Duration = Duration::from_millis(2500);
 
 /// The key a fragment is placed near: `SHA3-256(packet_id ‖ index u16)` (spec/05 §2).
 pub fn placement_key(packet_id: &Digest32, index: u16) -> Vec<u8> {
@@ -127,6 +136,7 @@ enum Cmd {
     Request(PeerId, Request, oneshot::Sender<Result<Response, String>>),
     Peers(oneshot::Sender<Vec<PeerId>>),
     Outside(oneshot::Sender<Vec<PeerId>>),
+    Connected(oneshot::Sender<usize>),
 }
 
 /// A connection to the mailbox network. Cheap to clone.
@@ -183,8 +193,22 @@ impl Client {
                 oneshot::Sender<Result<Response, String>>,
             > = HashMap::new();
             let mut same_computer = HashSet::new();
+            let mut connected: HashSet<PeerId> = HashSet::new();
+            let mut resting: VecDeque<(Instant, PeerId)> = VecDeque::new();
+            let mut wait: Option<Instant> = None;
+            let mut tick = tokio::time::interval(Duration::from_millis(500));
             loop {
                 tokio::select! {
+                    _ = tick.tick() => {
+                        while let Some((_, p)) = resting.pop_front_if(|(at, _)| at.elapsed() > REST) {
+                            swarm.behaviour_mut().resting.unblock_peer(p);
+                        }
+                        if wait.is_some_and(|w| w.elapsed() > MORE_NODES) {
+                            if let Some(r) = ready.take() {
+                                let _ = r.send(());
+                            }
+                        }
+                    }
                     cmd = rx.recv() => match cmd {
                         None => break,
                         Some(Cmd::Closest(key, reply)) => {
@@ -205,6 +229,9 @@ impl Client {
                                 })
                                 .collect();
                             let _ = reply.send(peers);
+                        }
+                        Some(Cmd::Connected(reply)) => {
+                            let _ = reply.send(connected.len());
                         }
                         Some(Cmd::Outside(reply)) => {
                             let mut peers = Vec::new();
@@ -269,8 +296,24 @@ impl Client {
                         SwarmEvent::Behaviour(BehaviourEvent::Identify(
                             identify::Event::Received { peer_id, info, .. },
                         )) => {
+                            if net::is_node(&info) {
+                                connected.insert(peer_id);
+                                wait.get_or_insert_with(Instant::now);
+                            }
                             let same = same_computer.contains(&peer_id);
                             net::learn(&mut swarm, peer_id, &info, same);
+                        }
+                        SwarmEvent::ConnectionClosed { peer_id, num_established: 0, .. } => {
+                            connected.remove(&peer_id);
+                        }
+                        SwarmEvent::OutgoingConnectionError {
+                            peer_id: Some(p),
+                            error: DialError::Transport(_),
+                            ..
+                        } if !swarm.is_connected(&p) => {
+                            if swarm.behaviour_mut().resting.block_peer(p) {
+                                resting.push_back((Instant::now(), p));
+                            }
                         }
                         SwarmEvent::ConnectionEstablished { peer_id, endpoint, .. }
                             if net::is_loopback(endpoint.get_remote_address()) =>
@@ -304,6 +347,11 @@ impl Client {
     /// Mailbox nodes in the local routing table.
     pub async fn nodes(&self) -> Result<Vec<PeerId>, ClientError> {
         self.call(Cmd::Peers).await
+    }
+
+    /// How many nodes this client is connected to now.
+    pub async fn connected_nodes(&self) -> Result<usize, ClientError> {
+        self.call(Cmd::Connected).await
     }
 
     /// Those of [`Client::nodes`] that can be reached from outside their local network.
