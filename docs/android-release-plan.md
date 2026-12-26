@@ -119,7 +119,7 @@ The app carries the public half of this key (`app/rust/keys/update-test.der`) an
 1. Raise `version` in `app/pubspec.yaml`, both the version and the number after `+`, and `appVersion` in `app/lib/update.dart`.
 2. On `main`, run the `app-release` workflow (Actions → app-release → Run workflow). It builds, signs, and leaves a **draft** release with the APK, the Windows installer, their SHA-256, the certificate's SHA-256, and the signed list of files that installed apps read (`update.json` and `update.json.sig`). If the test key secrets are not set yet, the draft has only the Windows installer; once they are, run the workflow again on the same commit to add the APK.
 3. Install the draft's APK on a real phone and send a message. The project lead can skip this step for a version meant to try the download itself.
-4. Publish the draft. The website offers it from that moment, and installed apps (v0.5.0 or later) offer it within half a day, or the next time they open.
+4. Publish the draft. The website offers it from that moment, and installed apps (v0.5.0 or later) offer it the next time they open. If they stay open, v0.6.1 or later take an hour at most; v0.5.0 and v0.6.0, up to 12 hours.
 
 ## Sources
 
