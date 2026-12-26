@@ -117,12 +117,7 @@ class DeviceUpdates implements UpdateSource {
       current: appVersion,
     );
     if (file == null) return null;
-    return AppUpdate(
-      version: file.version,
-      name: file.name,
-      size: file.size,
-      sha256: file.sha256,
-    );
+    return AppUpdate(version: file.version, name: file.name, size: file.size, sha256: file.sha256);
   }
 
   @override
@@ -225,7 +220,9 @@ enum UpdateState {
 /// Looks for new versions when the app opens and twice a day, and installs one
 /// when the user says so.
 class UpdateController extends ChangeNotifier with WidgetsBindingObserver {
-  UpdateController(this._source, this._settings, {
+  UpdateController(
+    this._source,
+    this._settings, {
     this.beforeInstall,
     this.afterFailure,
     this.now = DateTime.now,
