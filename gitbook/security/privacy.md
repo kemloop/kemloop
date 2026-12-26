@@ -46,6 +46,10 @@ The app does not use the chain yet. When it does, identities and delivery record
 
 From version 0.5.0, the app asks GitHub for the newest version when it opens and twice a day. GitHub sees your IP address, as any website does, and that the request comes from Kemloop. The app does not send your account, contacts or messages. You can turn this off in **Settings**, with **Tell me about new versions**.
 
+## Recent activity
+
+The app keeps a list of its last 500 events, such as "You sent a message" or "A device connected", with their times. It has no message text, contacts or accounts, and the app never sends it. You can [copy or delete it](../run-a-node/turn-on-my-node.md#see-recent-activity).
+
 ## Links and codes
 
 A contact link has your address after the `#` sign and, if you chat outside your Wi-Fi, the identifiers of up to two nodes. It never has an IP address. Browsers do not send that part to the website's server when they open the link.
