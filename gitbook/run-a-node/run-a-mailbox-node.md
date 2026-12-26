@@ -4,17 +4,15 @@ description: "Build and run a Kemloop mailbox node from source, join several nod
 
 # Run a Kemloop mailbox node
 
-This guide starts a node on your own computer and connects the app to it. You need to be comfortable with a terminal. Running a node from inside the app is planned.
+This guide starts a node on your own computer and connects the app to it. You need to be comfortable with a terminal.
+
+{% hint style="info" %}
+**On Windows there is an easier way:** the app has a node inside. [Turn it on with one button](turn-on-my-node.md).
+{% endhint %}
 
 {% hint style="warning" %}
 The node is a prototype without an independent audit. Start on your home network instead of exposing it to the internet.
 {% endhint %}
-
-## The quick way on Windows
-
-A ready-made package starts three nodes on a Windows 10 or 11 computer and shows a page with the addresses to copy to each phone. It needs no programming tools, but downloading it requires a GitHub account. Follow the [local test guide](https://github.com/kemloop/kemloop/blob/main/docs/local-test.md).
-
-The rest of this page is for building the node yourself.
 
 ## Requirements
 
@@ -38,8 +36,10 @@ Find your computer's address on the local network, for example `192.168.1.20`, a
 
 ```sh
 ./target/release/kemloop-mailbox --data-dir ./node1 \
-    --listen /ip4/192.168.1.20/udp/4100/quic-v1
+    --listen /ip4/192.168.1.20/udp/4100/quic-v1 --lan
 ```
+
+With `--lan`, the devices on the same network find the node by themselves.
 
 The node prints its complete address:
 
@@ -57,11 +57,11 @@ Listen on the real network address so that the printed address is one that phone
 
 ## 3. Open the port
 
-If the computer has a firewall, allow incoming **UDP** traffic on port 4100. On a home network, allow it for the local network only.
+If the computer has a firewall, allow incoming **UDP** traffic on ports 4100 (the node) and 24100 (the search for nodes). On a home network, allow it for the local network only.
 
 ## 4. Connect the app
 
-Copy the printed address into **Settings › Network** on each device. See [Connect to a network](../using-the-app/connect-to-a-network.md).
+Open Kemloop on a device on the same network. It finds the node by itself. If it does not, copy the printed address into **Settings › Network**. See [Connect to a network](../using-the-app/connect-to-a-network.md).
 
 ## Add more nodes
 
@@ -82,6 +82,7 @@ With three or more nodes, one can stop without losing messages, as long as each 
 | `--data-dir` | Folder with the node's key and database | `./kemloop-mailbox` |
 | `--listen` | Address to listen on; can be repeated | `/ip4/0.0.0.0/udp/4100/quic-v1` |
 | `--bootstrap` | Address of a node to join; can be repeated | none |
+| `--lan` | Let devices on the same local network find this node, and join other nodes there | off |
 | `--stats` | Print what the stopped node's store holds, and exit | |
 
 Set the environment variable `RUST_LOG` to `debug` to see more detail.
@@ -92,6 +93,10 @@ Set the environment variable `RUST_LOG` to `debug` to see more detail.
 |---|---|
 | `node.key` | The node's identity. If you delete it, the node's address changes |
 | `mailbox.redb` | The encrypted pieces, one-time keys and inboxes |
+
+## Watch several nodes on Windows
+
+A test package starts three nodes and shows what each one does as it happens. Downloading it requires a GitHub account. Follow the [local test guide](https://github.com/kemloop/kemloop/blob/main/docs/local-test.md).
 
 ## Try everything on one computer
 

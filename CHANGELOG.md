@@ -6,6 +6,7 @@ All notable changes to this repository are documented here. The format follows [
 
 ### Added
 - **Recent activity** in the app's node tab, on computers and phones: when the node turns on or off, devices that connect and leave, encrypted messages that arrive and are delivered, messages this device sends and receives, and every failure. The full list can show only the problems, be copied to send it to someone who can help, and be deleted. It never holds message text, contacts, accounts or packet ids, and stays on the device (`activity.log`, last 500 events). New in `mailbox-node`: `NodeConfig::events` and `NodeEvent`; new in the bridge: `api::activity`.
+- The public documentation describes app 0.4.0: downloads from kemloop.com, the node inside the Windows app (new page `gitbook/run-a-node/turn-on-my-node.md`), nodes found on the Wi-Fi without addresses, and light and dark mode.
 - App v0.4.0: the new look, in light and dark mode, and everything in v0.3.0. Test release.
 - The brand on the repository itself: logo and links at the top of the README, a preview image for GitHub (`brand/images/github-social.png`), and the page of the local test in the brand colors, light and dark.
 - `gitbook/`: the public documentation, 37 pages, published at [kemloop.gitbook.io/kemloop-docs](https://kemloop.gitbook.io/kemloop-docs/): project status, app guides, running a node, the command line, how the protocol works, security and privacy, and the project. Each page has its own title and search description. Setup and rules in `docs/documentation-site.md`.

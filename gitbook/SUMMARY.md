@@ -22,7 +22,8 @@
 ## Run a node
 
 * [What a mailbox node does](run-a-node/mailbox-nodes.md)
-* [Run a mailbox node](run-a-node/run-a-mailbox-node.md)
+* [Turn on your node (Windows app)](run-a-node/turn-on-my-node.md)
+* [Run a mailbox node from source](run-a-node/run-a-mailbox-node.md)
 * [Run a local test chain](run-a-node/local-test-chain.md)
 
 ## Command line

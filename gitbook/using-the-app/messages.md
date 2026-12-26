@@ -34,6 +34,7 @@ There are no notifications while the app is closed, so open it from time to time
 
 ## Current limits
 
+* Both devices need a node they can reach. Today that usually means [the same Wi-Fi](connect-to-a-network.md).
 * Text only: no photos, files, voice messages or calls.
 * One-to-one chats only. Groups work in the [command-line tool](../command-line/chat.md).
 * The device keeps up to 5,000 messages per chat.

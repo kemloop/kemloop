@@ -1,5 +1,5 @@
 ---
-description: "Send your first post-quantum encrypted message with Kemloop: install the app on two devices, connect them to a node, add each other and chat."
+description: "Send your first post-quantum encrypted message with Kemloop: install the app, turn on a node on your Wi-Fi, add each other and chat."
 ---
 
 # Quickstart: send your first Kemloop message
@@ -9,7 +9,8 @@ This guide takes two people, or two devices, from nothing to a working chat.
 ## Before you start
 
 * Two devices with Android 8.0 or later, or Windows 10 or later.
-* The address of at least one mailbox node that both devices can reach. There is no public network yet, so either someone gives you an address or you [run a node](../run-a-node/run-a-mailbox-node.md) yourself.
+* A **Windows computer** to run the node that carries the messages. It can be one of the two devices.
+* All of them on the **same Wi-Fi**. There is no public network yet. Avoid guest networks, which often keep devices apart.
 
 ## Steps
 
@@ -27,15 +28,11 @@ Open Kemloop and choose **Create my account**. It asks for no phone number, emai
 {% endstep %}
 
 {% step %}
-### Connect both to the same network
+### Turn on the node
 
-Go to **Settings › Network** and enter the node addresses, one per line. A node address looks like this:
+On the Windows computer, open Kemloop, choose **My node** and then **Turn on my node**. When Windows asks for permission, answer **Yes**. If the computer is not one of the two devices, install Kemloop on it too.
 
-```text
-/ip4/192.168.1.20/udp/4100/quic-v1/p2p/12D3Koo…
-```
-
-The banner at the top of the chat list disappears when the app is connected.
+The other devices find the node by themselves. On a phone, the **Node** tab shows "Connected through 1 node". More in [Turn on your node](../run-a-node/turn-on-my-node.md).
 {% endstep %}
 
 {% step %}
@@ -58,7 +55,7 @@ Open the contact, write a message and send it. While the other app is open, the 
 {% endstepper %}
 
 {% hint style="info" %}
-**"… has not opened Kemloop yet"** means that the other device has not been online with these nodes. Open the app there once, wait until it is connected, and send again.
+**"… has not opened Kemloop yet"** means that the other device has not been connected to this node yet. Open the app there once, wait until it is connected, and send again.
 {% endhint %}
 
 ## Next steps
