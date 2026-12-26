@@ -68,7 +68,7 @@ jobs:
         working-directory: app/android
         run: |
           ./gradlew -q -Pstore=true :app:processReleaseMainManifest
-          manifest=$(find ../build/app/intermediates/merged_manifest/release -name AndroidManifest.xml)
+          manifest=../build/app/intermediates/merged_manifest/release/processReleaseMainManifest/AndroidManifest.xml
           grep -q android.permission.INTERNET "$manifest"
           if grep -E 'REQUEST_INSTALL_PACKAGES|UPDATE_PACKAGES_WITHOUT_USER_ACTION' "$manifest"; then
             echo "::error::the store build can install packages"; exit 1
