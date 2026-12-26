@@ -1,7 +1,7 @@
 # PRP-0004: Rewards that rise when the network needs capacity
 
 - Author: project lead (idea), maintainers (write-up and simulation)
-- Status: under discussion
+- Status: accepted into the plan (2026-12-26); the open questions are settled before the phase 4 prototype
 - Type: protocol, parameters
 - Target: test tokens first; real rewards with mainnet in phase 5 (see [PLAN.md](../../PLAN.md) §4)
 
@@ -110,7 +110,7 @@ Every number above is a chain parameter with public limits. Changes go through g
 
 ## Compatibility and migration
 
-Nothing exists yet that has to migrate. It needs `x/mailbox` and `x/storage`. The mini nodes of PRP-0002 use the vault's price from this rule; if the reserve is approved, it can add to customers' payments within the limits above.
+Nothing exists yet that has to migrate. It needs `x/mailbox` and `x/storage`. The mini nodes of PRP-0002 use the vault's price from this rule; the reserve can add to customers' payments within the limits above.
 
 ## Alternatives considered
 
