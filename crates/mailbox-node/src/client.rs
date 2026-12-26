@@ -52,6 +52,9 @@ pub enum ClientError {
     Stopped,
 }
 
+/// While no node has answered, how long to keep trying, and how often.
+const FIRST_TRIES: Duration = Duration::from_secs(20);
+const TRY_EVERY: Duration = Duration::from_secs(2);
 /// How long a client leaves alone a node that did not answer. Home computers
 /// come and go, and every lookup would wait again for those that are off.
 const REST: Duration = Duration::from_secs(300);
@@ -182,6 +185,7 @@ impl Client {
         if net::bootstrap(&mut swarm, bootstrap) == 0 {
             return Err(ClientError::NoNodes);
         }
+        let first = bootstrap.to_vec();
         let (tx, mut rx) = mpsc::channel::<Cmd>(64);
         let (ready_tx, ready_rx) = oneshot::channel();
         tokio::spawn(async move {
@@ -196,6 +200,8 @@ impl Client {
             let mut connected: HashSet<PeerId> = HashSet::new();
             let mut resting: VecDeque<(Instant, PeerId)> = VecDeque::new();
             let mut wait: Option<Instant> = None;
+            let start = Instant::now();
+            let mut tried = start;
             let mut tick = tokio::time::interval(Duration::from_millis(500));
             loop {
                 tokio::select! {
@@ -203,6 +209,12 @@ impl Client {
                         while resting.front().is_some_and(|(at, _)| at.elapsed() > REST) {
                             let Some((_, p)) = resting.pop_front() else { break };
                             swarm.behaviour_mut().resting.unblock_peer(p);
+                        }
+                        // A node that has just started takes a few seconds to
+                        // tell the directory which bridge it uses.
+                        if connected.is_empty() && start.elapsed() < FIRST_TRIES && tried.elapsed() > TRY_EVERY {
+                            tried = Instant::now();
+                            net::bootstrap(&mut swarm, &first);
                         }
                         if wait.is_some_and(|w| w.elapsed() > MORE_NODES) {
                             if let Some(r) = ready.take() {
@@ -311,7 +323,7 @@ impl Client {
                             peer_id: Some(p),
                             error: DialError::Transport(_),
                             ..
-                        } if !swarm.is_connected(&p) => {
+                        } if !connected.is_empty() && !swarm.is_connected(&p) => {
                             if swarm.behaviour_mut().resting.block_peer(p) {
                                 resting.push_back((Instant::now(), p));
                             }

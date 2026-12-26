@@ -53,6 +53,7 @@ fn chat_through_the_node_in_the_app() {
     assert_eq!(again.len(), 1);
     let id_of = |a: &str| a.rsplit('/').next().map(str::to_owned);
     assert_eq!(id_of(&again[0]), id_of(&found[0]));
+    assert_eq!(again, found, "it keeps its address");
     set_network(a.clone(), again, false).unwrap();
 
     assert_eq!(sync_chats(b.clone()).unwrap().new_messages, 1);

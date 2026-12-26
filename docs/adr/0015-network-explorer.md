@@ -4,7 +4,7 @@ Status: **proposed** (2026-12-26, pending project-lead approval)
 
 ## Context
 
-The project lead asked for a page like the explorers of other networks (Etherscan), to see the chain, count transactions, failures and reports, and improve the app with them. Payments are public: which wallet paid which, when and how much. What must never appear is the IP address or the location of a person.
+The project lead asked for a page like the explorers of other networks (Etherscan), to see the chain, count transactions, failures and reports, and improve the app with them. Payments are public: which wallet paid which, when and how much ([PRP-0003](../proposals/PRP-0003-metadata-privacy.md)). What must never appear is the IP address or the location of a person.
 
 Three facts limit it today:
 

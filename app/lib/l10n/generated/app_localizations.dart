@@ -761,6 +761,12 @@ abstract class AppLocalizations {
   /// **'Open Kemloop on a computer on this same Wi-Fi and turn on its node. This phone will find it by itself.'**
   String get nodeNotFoundBody;
 
+  /// No description provided for @nodeAwayBody.
+  ///
+  /// In en, this message translates to:
+  /// **'No node answered. If you are away from home, check that your computer is awake, with Kemloop open and its node on. This phone keeps trying by itself.'**
+  String get nodeAwayBody;
+
   /// No description provided for @nodeSearchAgain.
   ///
   /// In en, this message translates to:

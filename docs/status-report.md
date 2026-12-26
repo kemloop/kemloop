@@ -2,6 +2,19 @@
 
 A dated summary of where the project stands: what is done, how it was checked, and what comes next. It complements the [changelog](../CHANGELOG.md) (what changed), the [decision log](decision-log.md) and [ADRs](adr/README.md) (why), and the [milestones](milestones.md) (the plan). Newest report first.
 
+## 2026-12-26: first real test on mobile data
+
+The project lead tried app v0.6.0 with a Windows laptop at home, its node on, and an Android phone on mobile data. After connecting the phone once to the home Wi-Fi with "Chat outside this Wi-Fi" on, **it worked on mobile data**.
+
+It also showed two problems, corrected for the next version:
+
+- The first attempts failed: the phone found no node and the message was not sent. A phone that was allowed outside only after leaving home had not kept its node, and a failed way through the bridge could cancel the one through the Wi-Fi. Both were reproduced or found in the code; the phone's log was not available to tell which one it met.
+- After the update, the node of the laptop was off and had to be turned on by hand. The cause is not confirmed. The app now tries again when the node cannot start.
+
+The project lead finds the steps impractical: people should reach the network by themselves, without a Wi-Fi first.
+
+Not tried yet: two different homes, and whether the connection was direct or through the bridge.
+
 ## 2026-12-26: chat between different homes, ready to try
 
 The code for chats between homes without servers of the project is written ([ADR 0014](adr/0014-chat-between-homes.md), app v0.6.0).
