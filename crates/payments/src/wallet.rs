@@ -1,0 +1,193 @@
+//! Wallets kept on this device. Each has a random key of its own: nothing links
+//! it to the chat account or to the other wallets, until coins move between them.
+
+use std::fs;
+use std::io::{self, Write};
+use std::path::Path;
+
+use pq_crypto::{Address, IdentityKey};
+use serde::{Deserialize, Serialize};
+
+const FILE: &str = "wallets.json";
+
+/// Errors of the wallet file.
+#[derive(Debug, thiserror::Error)]
+pub enum WalletError {
+    /// Reading or writing the file failed.
+    #[error("the wallets could not be read or saved: {0}")]
+    Storage(#[from] io::Error),
+    /// The file does not hold what it should.
+    #[error("the wallet file is damaged")]
+    Damaged,
+    /// Making a key failed.
+    #[error(transparent)]
+    Crypto(#[from] pq_crypto::Error),
+    /// No wallet has that address.
+    #[error("no such wallet")]
+    Unknown,
+}
+
+#[derive(Serialize, Deserialize)]
+struct Stored {
+    /// Its number, for the name the app shows. Never used again.
+    number: u32,
+    /// The key's seed, in hex.
+    seed: String,
+}
+
+#[derive(Default, Serialize, Deserialize)]
+struct File {
+    wallets: Vec<Stored>,
+    /// The number of the one in use.
+    current: u32,
+    /// The chain they were first used on.
+    chain: Option<String>,
+}
+
+/// A wallet of this device.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Wallet {
+    /// 1 for the first one, and so on.
+    pub number: u32,
+    /// Where others pay.
+    pub address: Address,
+    /// It is the one in use.
+    pub current: bool,
+}
+
+/// The wallets of this device, in `<dir>/wallets.json`.
+pub struct Wallets<'a> {
+    dir: &'a Path,
+    file: File,
+}
+
+impl Stored {
+    fn key(&self) -> Result<IdentityKey, WalletError> {
+        let seed = hex::decode(&self.seed).map_err(|_| WalletError::Damaged)?;
+        let seed = seed.try_into().map_err(|_| WalletError::Damaged)?;
+        Ok(IdentityKey::from_seed(&seed))
+    }
+}
+
+impl<'a> Wallets<'a> {
+    /// Opens the file; without one there are no wallets yet.
+    pub fn open(dir: &'a Path) -> Result<Self, WalletError> {
+        let file = match fs::read(dir.join(FILE)) {
+            Ok(b) => serde_json::from_slice(&b).map_err(|_| WalletError::Damaged)?,
+            Err(e) if e.kind() == io::ErrorKind::NotFound => File::default(),
+            Err(e) => return Err(e.into()),
+        };
+        Ok(Self { dir, file })
+    }
+
+    /// The file is only readable by its owner, and replaced at once.
+    fn save(&self) -> Result<(), WalletError> {
+        let bytes = serde_json::to_vec_pretty(&self.file).map_err(io::Error::other)?;
+        let tmp = self.dir.join(format!("{FILE}.tmp"));
+        let mut options = fs::OpenOptions::new();
+        options.write(true).create(true).truncate(true);
+        #[cfg(unix)]
+        std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+        let mut f = options.open(&tmp)?;
+        f.write_all(&bytes)?;
+        f.sync_all()?;
+        fs::rename(&tmp, self.dir.join(FILE))?;
+        Ok(())
+    }
+
+    /// The wallets, oldest first.
+    pub fn list(&self) -> Result<Vec<Wallet>, WalletError> {
+        self.file
+            .wallets
+            .iter()
+            .map(|w| {
+                Ok(Wallet {
+                    number: w.number,
+                    address: w.key()?.verifying_key().address(),
+                    current: w.number == self.file.current,
+                })
+            })
+            .collect()
+    }
+
+    /// Makes a wallet and starts using it.
+    pub fn create(&mut self) -> Result<(), WalletError> {
+        let key = IdentityKey::generate()?;
+        let last = self.file.wallets.iter().map(|w| w.number).max();
+        let number = last.unwrap_or(0) + 1;
+        self.file.wallets.push(Stored {
+            number,
+            seed: hex::encode(key.seed()),
+        });
+        self.file.current = number;
+        self.save()
+    }
+
+    /// Starts using another wallet.
+    pub fn choose(&mut self, number: u32) -> Result<(), WalletError> {
+        if !self.file.wallets.iter().any(|w| w.number == number) {
+            return Err(WalletError::Unknown);
+        }
+        self.file.current = number;
+        self.save()
+    }
+
+    /// The key of a wallet.
+    pub fn key(&self, address: &Address) -> Result<IdentityKey, WalletError> {
+        for w in &self.file.wallets {
+            let key = w.key()?;
+            if key.verifying_key().address() == *address {
+                return Ok(key);
+            }
+        }
+        Err(WalletError::Unknown)
+    }
+
+    /// The chain these wallets are used on, if any yet.
+    pub fn chain(&self) -> Option<&str> {
+        self.file.chain.as_deref()
+    }
+
+    /// Remembers the chain; `None` to take the next one that answers.
+    pub fn set_chain(&mut self, chain: Option<String>) -> Result<(), WalletError> {
+        self.file.chain = chain;
+        self.save()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn wallets_are_kept_and_chosen() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut w = Wallets::open(dir.path()).unwrap();
+        assert!(w.list().unwrap().is_empty());
+        w.create().unwrap();
+        w.create().unwrap();
+        w.set_chain(Some("c".into())).unwrap();
+        let list = w.list().unwrap();
+        assert_ne!(list[0].address, list[1].address);
+        assert!(list[1].current && !list[0].current);
+        w.choose(1).unwrap();
+        assert!(matches!(w.choose(5), Err(WalletError::Unknown)));
+
+        let again = Wallets::open(dir.path()).unwrap();
+        assert!(again.list().unwrap()[0].current);
+        assert_eq!(again.chain(), Some("c"));
+        let key = again.key(&list[1].address).unwrap();
+        assert_eq!(key.verifying_key().address(), list[1].address);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = fs::metadata(dir.path().join(FILE)).unwrap().permissions();
+            assert_eq!(mode.mode() & 0o777, 0o600);
+        }
+        fs::write(dir.path().join(FILE), "{}x").unwrap();
+        assert!(matches!(
+            Wallets::open(dir.path()),
+            Err(WalletError::Damaged)
+        ));
+    }
+}

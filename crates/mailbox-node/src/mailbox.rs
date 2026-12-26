@@ -89,6 +89,11 @@ pub struct Mailbox {
     clock: Clock,
 }
 
+/// The answer of a node that does not keep the test chain.
+pub(crate) fn no_chain() -> Response {
+    Response::error(ErrorCode::NotFound, "no test chain here")
+}
+
 fn internal(e: StoreError) -> Response {
     Response::error(ErrorCode::Internal, e.to_string())
 }
@@ -154,6 +159,7 @@ impl Mailbox {
             Request::Notify { receipt } => self.notify(&receipt),
             // For the node, which has the connections; nothing to keep here.
             Request::Meet { .. } => Response::Ok,
+            Request::Chain { .. } => no_chain(),
             Request::Inbox { certificate, query } => self.inbox(&certificate, &query),
         }
     }

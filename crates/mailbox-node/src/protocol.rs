@@ -77,6 +77,11 @@ pub enum Request {
         /// Their peer ids (libp2p multihash bytes).
         nodes: Vec<Vec<u8>>,
     },
+    /// A question about the test chain, for a node that keeps it (`spec/05` §11).
+    Chain {
+        /// The encoded question.
+        question: Vec<u8>,
+    },
 }
 
 impl Request {
@@ -93,6 +98,7 @@ impl Request {
             Self::Notify { .. } => "notify",
             Self::Inbox { .. } => "inbox",
             Self::Meet { .. } => "meet",
+            Self::Chain { .. } => "chain",
         }
     }
 }
@@ -152,6 +158,8 @@ pub enum Response {
         /// [`packet::PrekeyKind::ALL`] order.
         prekeys_left: Vec<u16>,
     },
+    /// The encoded answer to a question about the test chain.
+    Chain(Vec<u8>),
     /// The request failed.
     Error {
         /// Machine-readable reason.
@@ -180,6 +188,7 @@ impl Response {
             Self::Proof(_) => "proof".into(),
             Self::Prekeys(v) => format!("{} keys", v.len()),
             Self::Inbox { receipts, .. } => format!("{} receipts", receipts.len()),
+            Self::Chain(_) => "answer".into(),
             Self::Error { message, .. } => format!("refused: {message}"),
         }
     }
@@ -293,6 +302,10 @@ impl Request {
                 o.push(0x0a);
                 put_list(&mut o, nodes);
             }
+            Self::Chain { question } => {
+                o.push(0x0b);
+                put_var(&mut o, question);
+            }
         }
         o
     }
@@ -332,6 +345,7 @@ impl Request {
                 query: c.var()?,
             },
             0x0a => Self::Meet { nodes: c.list()? },
+            0x0b => Self::Chain { question: c.var()? },
             _ => return Err(bad("unknown request")),
         };
         c.end()?;
@@ -381,6 +395,10 @@ impl Response {
                     o.extend_from_slice(&n.to_be_bytes());
                 }
             }
+            Self::Chain(a) => {
+                o.push(0x86);
+                put_var(&mut o, a);
+            }
             Self::Error { code, message } => {
                 o.push(0xff);
                 o.push(*code as u8);
@@ -423,6 +441,7 @@ impl Response {
                     prekeys_left: (0..n).map(|_| c.u16()).collect::<io::Result<_>>()?,
                 }
             }
+            0x86 => Self::Chain(c.var()?),
             0xff => Self::Error {
                 code: ErrorCode::from_u8(c.u8()?)?,
                 message: String::from_utf8(c.var()?).map_err(|_| bad("bad utf-8"))?,
@@ -560,12 +579,16 @@ mod tests {
             Request::Meet {
                 nodes: vec![vec![1; 38], vec![2; 38]],
             },
+            Request::Chain {
+                question: vec![4; 5],
+            },
         ];
         for r in reqs {
             assert_eq!(Request::decode(&r.encode()).unwrap(), r);
         }
         let resps = [
             Response::Ok,
+            Response::Chain(vec![3; 4]),
             Response::Fragment(vec![1; 5]),
             Response::Indices(vec![0, 3, 15]),
             Response::Proof(vec![2; 9]),

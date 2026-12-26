@@ -9,6 +9,7 @@ members = [
     "crates/conversations",
     "crates/roots",
     "crates/recovery",
+    "crates/payments",
     "crates/cli",
     "app/rust",
 ]
@@ -22,6 +23,7 @@ default-members = [
     "crates/conversations",
     "crates/roots",
     "crates/recovery",
+    "crates/payments",
     "crates/cli",
 ]
 
@@ -51,6 +53,7 @@ zeroize = "1.8"
 hex = "0.4"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+base64 = "0.22"
 # Already in the tree through libp2p's QUIC; the app uses it to check updates (ADR 0013).
 ring = "0.17"
 packet = { path = "crates/packet" }
@@ -58,6 +61,7 @@ mailbox-node = { path = "crates/mailbox-node" }
 client-core = { path = "crates/client-core" }
 conversations = { path = "crates/conversations" }
 recovery = { path = "crates/recovery" }
+payments = { path = "crates/payments" }
 # Group chat (ADR 0002, ADR 0008): OpenMLS with the draft post-quantum cipher suites,
 # libcrux crypto provider. Pinned exactly.
 openmls = { version = "=0.10.0", default-features = false, features = ["draft-ietf-mls-pq-ciphersuites"] }

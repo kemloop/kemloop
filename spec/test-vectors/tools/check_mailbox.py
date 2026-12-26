@@ -165,6 +165,8 @@ def check_messages(msgs, packets, directory):
                 nodes = lists(body)
                 assert tag == 0x0A and len(nodes) == 2
                 assert all(len(n) == 38 and n[:6] == bytes.fromhex("002408011220") for n in nodes)
+            elif name == "Chain":
+                assert tag == 0x0B and body.var() == b'"about"'
             else:
                 raise AssertionError(name)
         else:
@@ -183,12 +185,14 @@ def check_messages(msgs, packets, directory):
             elif name == "Inbox":
                 assert tag == 0x85 and lists(body) == [receipt] and body.int(1) == 0
                 assert [body.int(2) for _ in range(body.int(1))] == [9, 3]
+            elif name == "Chain":
+                assert tag == 0x86 and body.var() == b'"not_now"'
             elif name == "Error":
                 assert tag == 0xFF and body.int(1) == 4 and body.var() == b"collected"
             else:
                 raise AssertionError(name)
         body.end()
-    assert len(seen) == 17, "one frame of each of the 17 message types"
+    assert len(seen) == 19, "one frame of each of the 19 message types"
 
 
 def main(path, packets_path, directory_path):
