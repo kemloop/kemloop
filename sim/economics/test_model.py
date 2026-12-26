@@ -7,6 +7,7 @@ from dataclasses import replace
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+from mini_node import DEVICES, Device, phone_coverage, plan_usd_gb_month, yearly_income  # noqa: E402
 from model import DAYS_PER_YEAR, Params, run, users_at, yearly  # noqa: E402
 
 
@@ -46,6 +47,19 @@ class ModelTest(unittest.TestCase):
     def test_no_issuance_means_all_income_from_fees(self):
         q = replace(self.p, issuance_per_year=0.0)
         self.assertEqual(yearly(q, run(q))[-1]["node_income_from_fees_pct"], 100.0)
+
+    def test_lent_space_is_paid_by_the_proven_gigabyte(self):
+        whole = Device("one", 10, 0.5)
+        half = Device("half", 5, 0.5)
+        self.assertAlmostEqual(yearly_income(whole, 0.01), 0.6)
+        # Splitting the same space over many accounts earns nothing extra.
+        self.assertAlmostEqual(yearly_income(whole, 0.01), 2 * yearly_income(half, 0.01))
+
+    def test_plan_income_does_not_exceed_what_users_pay(self):
+        price = plan_usd_gb_month(self.p)
+        self.assertAlmostEqual(price * 50 * 2, self.p.vault_usd_month * self.p.vault_node_share)
+        self.assertGreater(phone_coverage(self.p), 0)
+        self.assertTrue(all(0 < d.proven_share <= 1 for d in DEVICES))
 
 
 if __name__ == "__main__":
