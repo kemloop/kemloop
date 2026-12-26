@@ -23,7 +23,7 @@ The code for one open network that the app enters by itself is written ([ADR 001
 |---|---|
 | Two new accounts that share no Wi-Fi and no node in their link chat through a stranger's node (`app/rust/tests/outside.rs`, local bridge) | Passed |
 | A new device finds 1 and then 3 nodes knowing none; one leaves, and the next device still enters (`crates/mailbox-node/tests/entry.rs`) | Passed |
-| A node tells a stranger no IP address, and a device refuses to connect directly to an address that a peer told | Passed |
+| Neither end of a connection outside the own network learns the IP address of the other (the gate of step 1 of [PRP-0003](proposals/PRP-0003-metadata-privacy.md)), a node tells a stranger none, and a device refuses to connect directly to an address that a peer told | Passed |
 | App tests: nothing connects before the notice, earlier accounts read it first, the node tab has no switch | Passed |
 | The first one, through the real public bridges, from GitHub (`public-bridges.yml`) | Passed (2026-12-26, in a test network of its own) |
 
