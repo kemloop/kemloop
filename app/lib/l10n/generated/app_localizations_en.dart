@@ -20,7 +20,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Private chats with your family, protected with post-quantum encryption. Your keys stay on this device: no phone number or email is needed.';
 
   @override
-  String get welcomeTestNotice => 'Test version: do not use it for anything important yet.';
+  String get welcomeTestNotice =>
+      'Test version: do not use it for anything important yet.';
 
   @override
   String get createAccount => 'Create my account';
@@ -88,7 +89,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get myCodeTitle => 'My Kemloop code';
 
   @override
-  String get myCodeBody => 'Show this code to someone, or send them the link, so they can add you.';
+  String get myCodeBody =>
+      'Show this code to someone, or send them the link, so they can add you.';
 
   @override
   String get shareLink => 'Share link';
@@ -108,7 +110,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get securityCode => 'Security code';
 
   @override
-  String get securityCodeHelp => 'Compare it in person to be sure it is really you.';
+  String get securityCodeHelp =>
+      'Compare it in person to be sure it is really you.';
 
   @override
   String get textSize => 'Text size';
@@ -212,7 +215,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get send => 'Send';
 
   @override
-  String get noticeStarted => 'Chat started. Messages are end-to-end encrypted.';
+  String get noticeStarted =>
+      'Chat started. Messages are end-to-end encrypted.';
 
   @override
   String noticeAdded(String who) {
@@ -251,7 +255,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get networkConnecting => 'Connecting to the network…';
 
   @override
-  String get networkNoNodes => 'No node of the network is answering. Kemloop keeps trying.';
+  String get networkNoNodes =>
+      'No node of the network is answering. Kemloop keeps trying.';
 
   @override
   String get networkOffline => 'Not connected. Pull down to try again.';
@@ -321,10 +326,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nodeStartingBody => 'If Windows asks for permission, answer Yes.';
 
   @override
-  String get nodeFailedBody => 'Check that Kemloop is not open twice, and try again.';
+  String get nodeFailedBody =>
+      'Check that Kemloop is not open twice, and try again.';
 
   @override
-  String get nodeFirewall => 'Windows is not letting other devices reach your node.';
+  String get nodeFirewall =>
+      'Windows is not letting other devices reach your node.';
 
   @override
   String get nodeFirewallAllow => 'Allow';
@@ -355,7 +362,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nodeAddPhone => 'Add a phone';
 
   @override
-  String get nodeAddPhoneBody => 'Install Kemloop on it and open it. There is nothing to set up.';
+  String get nodeAddPhoneBody =>
+      'Install Kemloop on it and open it. There is nothing to set up.';
 
   @override
   String get nodeKeepOpen => 'Keep Kemloop open';
@@ -449,7 +457,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get activityMessageStored => 'Encrypted message received by your node';
 
   @override
-  String get activityMessageDelivered => 'Encrypted message delivered by your node';
+  String get activityMessageDelivered =>
+      'Encrypted message delivered by your node';
 
   @override
   String activityMessagesExpired(int count) {
@@ -532,7 +541,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get updateUpToDate => 'You have the newest version';
 
   @override
-  String get updateCheckFailed => 'Could not check. Is there an internet connection?';
+  String get updateCheckFailed =>
+      'Could not check. Is there an internet connection?';
 
   @override
   String get updateAuto => 'Tell me about new versions';
@@ -611,7 +621,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mapOthers => 'Other nodes';
 
   @override
-  String get mapPrivacy => 'The drawing does not show where nodes are: Kemloop does not know.';
+  String get mapPrivacy =>
+      'The drawing does not show where nodes are: Kemloop does not know.';
 
   @override
   String get mapOnlyOne =>
@@ -666,7 +677,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get walletReceive => 'Receive';
 
   @override
-  String get walletReceiveBody => 'Show this code or share the link to be paid with test coins.';
+  String get walletReceiveBody =>
+      'Show this code or share the link to be paid with test coins.';
 
   @override
   String walletShareText(String link) {
@@ -791,10 +803,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rewardsNodeOff => 'Turn on your node to earn.';
 
   @override
-  String get rewardsCounted => 'Your node was counted. The reward arrives when the period ends.';
+  String get rewardsCounted =>
+      'Your node was counted. The reward arrives when the period ends.';
 
   @override
-  String get rewardsNotCounted => 'Your node has not been counted in this period yet.';
+  String get rewardsNotCounted =>
+      'Your node has not been counted in this period yet.';
 
   @override
   String get rewardsCollect => 'Collect in my wallet';
@@ -813,14 +827,16 @@ class AppLocalizationsEn extends AppLocalizations {
       'Turn it on to try out payments and rewards. This computer keeps the chain, and your other devices use it through your node.';
 
   @override
-  String get chainStartingBody => 'The test chain is starting. It takes a few seconds.';
+  String get chainStartingBody =>
+      'The test chain is starting. It takes a few seconds.';
 
   @override
   String get chainOnBody =>
       'Payments and rewards work while this computer is on with Kemloop open. Balances are kept when you close it.';
 
   @override
-  String get chainFailedBody => 'Try again. If it keeps failing, Recent activity says why.';
+  String get chainFailedBody =>
+      'Try again. If it keeps failing, Recent activity says why.';
 
   @override
   String get chainTurnOn => 'Turn on the test chain';
@@ -895,5 +911,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get activityPaymentFailed => 'A payment failed';
 
   @override
-  String get activityRewardFailed => 'The node could not be counted for its reward';
+  String get activityRewardFailed =>
+      'The node could not be counted for its reward';
+
+  @override
+  String get chainOn => 'On';
+
+  @override
+  String get chainOff => 'Off';
+
+  @override
+  String get chainStarting => 'Starting…';
 }

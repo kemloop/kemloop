@@ -20,7 +20,8 @@ class AppLocalizationsEs extends AppLocalizations {
       'Chats privados con tu familia, protegidos con cifrado poscuántico. Tus claves quedan en este dispositivo: no hace falta número de teléfono ni correo.';
 
   @override
-  String get welcomeTestNotice => 'Versión de prueba: todavía no la uses para nada importante.';
+  String get welcomeTestNotice =>
+      'Versión de prueba: todavía no la uses para nada importante.';
 
   @override
   String get createAccount => 'Crear mi cuenta';
@@ -109,7 +110,8 @@ class AppLocalizationsEs extends AppLocalizations {
   String get securityCode => 'Código de seguridad';
 
   @override
-  String get securityCodeHelp => 'Compáralo en persona para estar seguro de que de verdad eres tú.';
+  String get securityCodeHelp =>
+      'Compáralo en persona para estar seguro de que de verdad eres tú.';
 
   @override
   String get textSize => 'Tamaño del texto';
@@ -154,7 +156,8 @@ class AppLocalizationsEs extends AppLocalizations {
   String get linkedDevice => 'Dispositivo vinculado';
 
   @override
-  String get errorInvalidContact => 'Eso no es un enlace ni un código de Kemloop.';
+  String get errorInvalidContact =>
+      'Eso no es un enlace ni un código de Kemloop.';
 
   @override
   String get errorOwnAddress => 'Ese es tu propio código.';
@@ -213,7 +216,8 @@ class AppLocalizationsEs extends AppLocalizations {
   String get send => 'Enviar';
 
   @override
-  String get noticeStarted => 'Chat iniciado. Los mensajes están cifrados de extremo a extremo.';
+  String get noticeStarted =>
+      'Chat iniciado. Los mensajes están cifrados de extremo a extremo.';
 
   @override
   String noticeAdded(String who) {
@@ -234,7 +238,8 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get noticeDevicesShort => 'Cambiaron sus dispositivos: confirma que fue esa persona';
+  String get noticeDevicesShort =>
+      'Cambiaron sus dispositivos: confirma que fue esa persona';
 
   @override
   String errorUnreachable(String name) {
@@ -242,7 +247,8 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get errorNetwork => 'No se puede llegar a la red. Revisa tu conexión y el ajuste de red.';
+  String get errorNetwork =>
+      'No se puede llegar a la red. Revisa tu conexión y el ajuste de red.';
 
   @override
   String get network => 'Red';
@@ -251,10 +257,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get networkConnecting => 'Conectando a la red…';
 
   @override
-  String get networkNoNodes => 'Ningún nodo de la red responde. Kemloop sigue intentándolo.';
+  String get networkNoNodes =>
+      'Ningún nodo de la red responde. Kemloop sigue intentándolo.';
 
   @override
-  String get networkOffline => 'Sin conexión. Desliza hacia abajo para reintentar.';
+  String get networkOffline =>
+      'Sin conexión. Desliza hacia abajo para reintentar.';
 
   @override
   String networkOnline(int count) {
@@ -325,7 +333,8 @@ class AppLocalizationsEs extends AppLocalizations {
       'Revisa que Kemloop no esté abierto dos veces y vuelve a intentarlo.';
 
   @override
-  String get nodeFirewall => 'Windows no deja que otros dispositivos lleguen a tu nodo.';
+  String get nodeFirewall =>
+      'Windows no deja que otros dispositivos lleguen a tu nodo.';
 
   @override
   String get nodeFirewallAllow => 'Permitir';
@@ -511,7 +520,8 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get updateInstalling => 'Instalando. Si tu dispositivo pregunta, acepta.';
+  String get updateInstalling =>
+      'Instalando. Si tu dispositivo pregunta, acepta.';
 
   @override
   String get updateAllowBody =>
@@ -534,7 +544,8 @@ class AppLocalizationsEs extends AppLocalizations {
   String get updateUpToDate => 'Tienes la versión más nueva';
 
   @override
-  String get updateCheckFailed => 'No se pudo comprobar. ¿Hay conexión a internet?';
+  String get updateCheckFailed =>
+      'No se pudo comprobar. ¿Hay conexión a internet?';
 
   @override
   String get updateAuto => 'Avisarme de versiones nuevas';
@@ -613,7 +624,8 @@ class AppLocalizationsEs extends AppLocalizations {
   String get mapOthers => 'Otros nodos';
 
   @override
-  String get mapPrivacy => 'El dibujo no muestra dónde están los nodos: Kemloop no lo sabe.';
+  String get mapPrivacy =>
+      'El dibujo no muestra dónde están los nodos: Kemloop no lo sabe.';
 
   @override
   String get mapOnlyOne =>
@@ -650,7 +662,8 @@ class AppLocalizationsEs extends AppLocalizations {
   String get walletNew => 'Nueva billetera';
 
   @override
-  String get walletNewBody => 'Se crea al instante, sin relación con las otras.';
+  String get walletNewBody =>
+      'Se crea al instante, sin relación con las otras.';
 
   @override
   String get walletCollects => 'cobra recompensas';
@@ -798,7 +811,8 @@ class AppLocalizationsEs extends AppLocalizations {
       'Tu nodo ya se contó. La recompensa llega cuando termina el período.';
 
   @override
-  String get rewardsNotCounted => 'Tu nodo todavía no se contó en este período.';
+  String get rewardsNotCounted =>
+      'Tu nodo todavía no se contó en este período.';
 
   @override
   String get rewardsCollect => 'Cobrar en mi billetera';
@@ -817,7 +831,8 @@ class AppLocalizationsEs extends AppLocalizations {
       'Enciéndela para probar los pagos y las recompensas. Esta computadora guarda la cadena, y tus otros dispositivos la usan a través de tu nodo.';
 
   @override
-  String get chainStartingBody => 'La cadena de prueba está arrancando. Tarda unos segundos.';
+  String get chainStartingBody =>
+      'La cadena de prueba está arrancando. Tarda unos segundos.';
 
   @override
   String get chainOnBody =>
@@ -900,5 +915,15 @@ class AppLocalizationsEs extends AppLocalizations {
   String get activityPaymentFailed => 'Falló un pago';
 
   @override
-  String get activityRewardFailed => 'No se pudo contar el nodo para su recompensa';
+  String get activityRewardFailed =>
+      'No se pudo contar el nodo para su recompensa';
+
+  @override
+  String get chainOn => 'Encendida';
+
+  @override
+  String get chainOff => 'Apagada';
+
+  @override
+  String get chainStarting => 'Arrancando…';
 }

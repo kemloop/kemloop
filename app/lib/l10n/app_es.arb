@@ -252,5 +252,8 @@
   "activityChainFailed": "Falló la cadena de prueba",
   "activityPaymentSent": "Pago hecho",
   "activityPaymentFailed": "Falló un pago",
-  "activityRewardFailed": "No se pudo contar el nodo para su recompensa"
+  "activityRewardFailed": "No se pudo contar el nodo para su recompensa",
+  "chainOn": "Encendida",
+  "chainOff": "Apagada",
+  "chainStarting": "Arrancando…"
 }

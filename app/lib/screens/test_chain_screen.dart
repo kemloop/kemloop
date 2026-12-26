@@ -50,9 +50,9 @@ class TestChainTile extends StatelessWidget {
 }
 
 String _word(AppLocalizations l, TestChainController chain) => switch (chain.state) {
-  ChainState.off => l.nodeOff,
-  ChainState.starting => l.nodeStarting,
-  ChainState.on => (chain.status?.height ?? 0) == 0 ? l.nodeStarting : l.nodeOn,
+  ChainState.off => l.chainOff,
+  ChainState.starting => l.chainStarting,
+  ChainState.on => (chain.status?.height ?? 0) == 0 ? l.chainStarting : l.chainOn,
   ChainState.failed => l.chainFailed,
 };
 

@@ -461,5 +461,8 @@
   "activityChainFailed": "The test chain failed",
   "activityPaymentSent": "Payment made",
   "activityPaymentFailed": "A payment failed",
-  "activityRewardFailed": "The node could not be counted for its reward"
+  "activityRewardFailed": "The node could not be counted for its reward",
+  "chainOn": "On",
+  "chainOff": "Off",
+  "chainStarting": "Starting…"
 }
