@@ -5,6 +5,7 @@ All notable changes to this repository are documented here. The format follows [
 ## [Unreleased]
 
 ### Added
+- The documentation in order: an index of `docs/` that separates what describes today, plans and records; the project status in three groups (works today, built but not released, planned); a page of pending tests on real devices, with steps and results. `docs/website-plan.md` describes the website that exists, and the README, `VERIFICATION.md`, `CONTRIBUTING.md` and other documents lose data that was no longer true.
 - The public documentation describes app 0.7.0: current version and file names, when the app looks for new versions, and what to do if the node is off after an update.
 - App v0.7.0: **the app enters the global network by itself** (ADR 0016, spec/05 §10): a new phone finds nodes from any internet connection, without a Wi-Fi in common, a link with nodes or an address, and goes on to another node when one leaves. The text above "Create my account" says who sees what; accounts from earlier versions read it before connecting. The node tab shows the network: how many nodes answer and which ones the device uses. On phones the tab is now called "Network". The switch "Chat outside this Wi-Fi" is gone; "Global network" in Settings turns it off.
 - Website: a network explorer, `/scan`, in English and Spanish (ADR 0015). It shows payments, blocks and failures of the chain, with a search by wallet or transaction, and the downloads and bug reports of the app. Until the chain is public, it says so instead of showing data. `chain/scripts/scan.py` writes the summary that it reads.
@@ -100,6 +101,7 @@ All notable changes to this repository are documented here. The format follows [
 - `flake.nix` rewritten: pinned toolchain through `rust-overlay`, reproducible package, checks; `flake-utils` dropped.
 - `deny.toml` extended: source and wildcard checks, documented advisory exception.
 - CI: actions pinned to commit SHAs, `--locked` builds, Go job reads its version from `chain/go.mod`.
+- The plan and the milestones say what the project does today: phase 2 runs on volunteers' computers instead of rented servers, its open items are in order, and phase 0 lists the one that is left. The parts of the original design that had no place join phases 2 to 5 and a new phase 6, for organizations.
 
 ### Fixed
 - A phone that is allowed to chat outside the Wi-Fi only after leaving home now finds its node: the app remembers the nodes of its Wi-Fi that can be reached from outside before the user allows it. Nothing leaves the device until then.

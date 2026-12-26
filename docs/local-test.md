@@ -71,4 +71,4 @@ Add the address it prints to **Settings › Network** in the app. Listen on the 
 
 ## Limits
 
-This tests the app and the mailbox protocol, not how nodes behave across the internet (addresses behind routers, distance, load). That still needs the public testnet (#48).
+This tests the app and the mailbox protocol, not how nodes behave across the internet (addresses behind routers, distance, load). For that, use the published app ([pending tests](../gitbook/project/help-test.md)).

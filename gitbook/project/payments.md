@@ -28,7 +28,7 @@ This page describes a plan for [phase 4](roadmap.md) and later. It may change, a
 
 ## Open questions
 
-Fees, how tokens are created, and how private payments should be are not decided. They are listed in the [open decisions](https://github.com/kemloop/kemloop/blob/main/docs/open-decisions.md), and the first [economic simulation](https://github.com/kemloop/kemloop/blob/main/sim/economics/README.md) is public.
+Fees and how tokens are created are not decided. Payments will be public: which wallet paid which, when and how much, but never the IP address or place of anyone. They are listed in the [open decisions](https://github.com/kemloop/kemloop/blob/main/docs/open-decisions.md), and the first [economic simulation](https://github.com/kemloop/kemloop/blob/main/sim/economics/README.md) is public.
 
 ## Before real money
 

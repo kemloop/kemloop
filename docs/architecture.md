@@ -81,12 +81,10 @@ kemloop/                      (this repository)
 ├── release-keys/             public SLH-DSA keys of the release managers
 ├── audits/                   external audit reports
 ├── sim/, formal/, testnet/   simulations, formal models, local networks
+├── gitbook/                  public documentation site
+├── site/                     website, kemloop.com
 └── docs/                     architecture, runbooks, ADRs, PRPs, decision log
-
-kemloop/website               (separate repository, synced with Google AI Studio)
 ```
-
-The website lives in its own repository because Google AI Studio's GitHub sync works on a whole repository; keeping it separate prevents site edits from touching protocol code.
 
 ---
 

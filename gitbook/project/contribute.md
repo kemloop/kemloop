@@ -10,7 +10,7 @@ Kemloop is developed in public, and you do not need to be a programmer to help.
 
 | If you… | You can |
 |---|---|
-| Use Android or Windows | Try the app and [report what fails](https://github.com/kemloop/kemloop/issues/new/choose) |
+| Use Android or Windows | [Run one of the pending tests](help-test.md) and tell us the result |
 | Write well | Improve this documentation |
 | Know cryptography or security | Review the [specification](../how-it-works/protocol-specification.md) and the [threat model](https://github.com/kemloop/kemloop/blob/main/docs/threat-model.md) |
 | Program in Rust, Go or Flutter | Take an [open issue](https://github.com/kemloop/kemloop/issues) |
