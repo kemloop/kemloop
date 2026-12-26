@@ -16,7 +16,7 @@ Try Kemloop's chat without any server: a Windows computer runs three mailbox nod
 1. On GitHub, open **Actions → ci**, choose the latest successful run on `main`, and download the artifact **`kemloop-local-nodes-windows`** (you must be signed in to GitHub). It holds the nodes and the script.
 2. Extract the whole ZIP file to a folder and double-click **`start-local-nodes.cmd`**. If Windows warns that it does not know the file, choose **More info → Run anyway**: test builds are not signed.
 3. Windows asks once for permission to change the firewall. Answer **Yes**: it lets devices on your local network, and no others, reach the nodes.
-4. The window shows an address such as `http://192.168.1.20:8080`. Open it in the browser of each phone and follow the page: download the app from kooment.com and install it, copy the node addresses, and paste them in **Settings › Network**. To use the Windows app as one of the two, do the same on the computer.
+4. The window shows an address such as `http://192.168.1.20:8080`. Open it in the browser of each phone and follow the page: download the app from kemloop.com and install it, copy the node addresses, and paste them in **Settings › Network**. To use the Windows app as one of the two, do the same on the computer.
 5. In each app, share **Settings › My code** with the other phone, add the other as a contact, and write.
 
 A new chat needs the other phone to have been online once with the nodes set: that is when it publishes the keys others use to reach it.
