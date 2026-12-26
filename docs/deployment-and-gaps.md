@@ -76,7 +76,6 @@ Additional services:
 | GitHub Actions | CI and reproducible builds | Included up to a usage limit |
 | Branch protection, Dependabot, secret scanning, private vulnerability reporting | Repository security | Free |
 | Google Play Console (organization account) | Publish the Android app; see [android-release-plan.md](android-release-plan.md) | USD 25 one-time |
-| Google AI Studio | Build the website; see [website-plan.md](website-plan.md) | Free tier |
 | Apple Developer Program | Publish on iOS (TestFlight) | USD 99/year |
 | A Mac or macOS runners | Build the iOS app | Varies |
 | Hardware security keys (YubiKey or Nitrokey) | Sign commits and protect maintainer accounts, 3–5 people | USD 50–80 each |

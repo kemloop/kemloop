@@ -8,7 +8,7 @@ The public documentation is written in [`gitbook/`](../gitbook/README.md) and pu
 |---|---|
 | Guides and explanations for users, node operators and new contributors | `gitbook/` |
 | Protocol specification and test vectors | `spec/` |
-| Decisions, plans, runbooks | `docs/` |
+| Decisions, plans, runbooks | `docs/`, with an [index](README.md) |
 
 The site links to `spec/` and `docs/` instead of copying them, so each fact has one home.
 
