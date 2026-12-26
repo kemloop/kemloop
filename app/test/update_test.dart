@@ -50,7 +50,12 @@ class FakeUpdates implements UpdateSource {
 }
 
 void main() {
-  Future<AppSettings> start(WidgetTester tester, FakeUpdates updates, {FakeCore? core}) async {
+  Future<AppSettings> start(
+    WidgetTester tester,
+    FakeUpdates updates, {
+    FakeCore? core,
+    DateTime Function() now = DateTime.now,
+  }) async {
     final settings = AppSettings(MemoryPreferenceStore());
     await tester.pumpWidget(
       KemloopApp(
@@ -59,6 +64,7 @@ void main() {
         locale: const Locale('en'),
         syncInterval: null,
         updates: updates,
+        now: now,
       ),
     );
     await tester.pumpAndSettle();
@@ -189,7 +195,30 @@ void main() {
     expect(settings.findUpdates, isFalse);
   });
 
-  test('it looks again after twelve hours, and sooner if it failed', () async {
+  testWidgets('an app left open finds a version published later, also in the node tab', (
+    tester,
+  ) async {
+    var time = DateTime(2027);
+    final updates = FakeUpdates();
+    final later = updates.next;
+    updates.next = null;
+    await start(tester, updates, now: () => time);
+    await tester.tap(find.text('Node'));
+    await tester.pumpAndSettle();
+    updates.next = later;
+    for (var i = 0; i < 3; i++) {
+      time = time.add(const Duration(minutes: 15));
+      await tester.pump(const Duration(minutes: 15));
+    }
+    expect(updates.checks, 1);
+    time = time.add(const Duration(minutes: 15));
+    await tester.pump(const Duration(minutes: 15));
+    await tester.pumpAndSettle();
+    expect(updates.checks, 2);
+    expect(find.text('New version 0.6.0'), findsOneWidget);
+  });
+
+  test('it looks again when the user comes back, but not all the time', () async {
     TestWidgetsFlutterBinding.ensureInitialized();
     var time = DateTime(2027);
     final updates = FakeUpdates()..online = false;
@@ -207,7 +236,7 @@ void main() {
     expect(updates.checks, 2);
     await resume();
     expect(updates.checks, 2);
-    time = time.add(const Duration(hours: 13));
+    time = time.add(const Duration(minutes: 11));
     settings.findUpdates = false;
     await resume();
     expect(updates.checks, 2);

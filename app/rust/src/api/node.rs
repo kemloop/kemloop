@@ -3,8 +3,10 @@
 //! The node runs inside the app, so there is nothing else to download. It keeps
 //! encrypted messages until the devices they are for collect them.
 
+use std::net::Ipv4Addr;
 use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::Duration;
 
 use mailbox_node::{lan, load_or_create_key, Multiaddr, Node, NodeConfig, NodeEvent};
 
@@ -103,7 +105,21 @@ fn start(dir: &str, outside: bool) -> Result<(), CoreError> {
         cfg.events = Some(Arc::new(log_event));
         RUNTIME.block_on(Node::start(cfg)).map_err(node_error)
     };
-    let node = listen_on(NODE_PORT).or_else(|_| listen_on(0))?;
+    // The system frees the port a moment after a node stops. Without the wait, a
+    // node that restarts would change its address.
+    let mut free = false;
+    for _ in 0..10 {
+        free = std::net::UdpSocket::bind((Ipv4Addr::UNSPECIFIED, NODE_PORT)).is_ok();
+        if free {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    let node = if free {
+        listen_on(NODE_PORT).or_else(|_| listen_on(0))?
+    } else {
+        listen_on(0)?
+    };
     let address = node.addresses().first().map(ToString::to_string);
     let rest = address
         .as_deref()
