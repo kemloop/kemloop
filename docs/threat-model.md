@@ -39,7 +39,7 @@ Initial version. To be completed in phase 1, component by component.
 
 ## Out of scope (declared limits)
 
-- Metadata: the network sees who sends to whom and when, until multi-hop routing exists.
+- Metadata: the nodes that carry a message see who sends to whom and when, and the bridge sees IP addresses. The plan to reduce this, and what will stay visible, is [PRP-0003](proposals/PRP-0003-metadata-privacy.md) (under discussion).
 - Whatever the recipient stores in plaintext on their device.
 - A device compromised by malware.
 - Simultaneous loss of every device, the recovery passphrase and the guardians.

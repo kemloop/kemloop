@@ -13,6 +13,7 @@
 | **Mailbox** | Temporary place where nodes hold the encrypted fragments of a packet until the recipient collects it or it expires (72 h by default) |
 | **Mailbox node** | Holds encrypted fragments and is paid for holding them |
 | **Mini node** | Proposed: a phone that keeps extra encrypted copies of vault files while charging on Wi-Fi (PRP-0002) |
+| **Metadata** | Data about a message or payment that is not its content: who, with whom, when, how much and from where (PRP-0003) |
 | **ML-DSA-65** | Post-quantum digital signature, NIST standard FIPS 204 |
 | **ML-KEM-768** | Post-quantum key encapsulation, NIST standard FIPS 203 |
 | **MLS** | Messaging Layer Security (RFC 9420): encrypted conversation protocol for 1:1 chats and groups |

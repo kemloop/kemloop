@@ -50,6 +50,7 @@ Progress and what is open are summarised in [status-report.md](status-report.md)
 - [ ] Prometheus/Grafana dashboards
 - [ ] Content and node-operator liability policy
 - [ ] Measure phones as mini nodes, opt-in and without rewards (proposed, [PRP-0002](proposals/PRP-0002-mini-node.md) §7)
+- [ ] Metadata privacy (proposed, [PRP-0003](proposals/PRP-0003-metadata-privacy.md)): bridge only; sealed delivery before the network is offered to the general public; two hops when there are several independent operators
 - [ ] **Gate:** closed group using the chat for 2 months, delivery > 99%
 
 ## Phase 3 — Identities, verification and Roots
@@ -68,7 +69,8 @@ Progress and what is open are summarised in [status-report.md](status-report.md)
 - [ ] `x/mailbox`: deposit on send, payout on proof, bond and slashing
 - [ ] Money screen with payment protections
 - [ ] Issuance and genesis parameters (test tokens)
-- [ ] Payment privacy decision
+- [ ] Payment privacy decision (proposed, [PRP-0003](proposals/PRP-0003-metadata-privacy.md) §5)
+- [ ] Wallet that uses only the private network path; no chain record per message
 - [ ] Economic simulation v2 with real data
 - [ ] Business and bot API v0
 - [ ] Encrypted vault prototype on testnet (proposed, PRP-0001; compare with existing storage networks first)

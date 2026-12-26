@@ -156,7 +156,7 @@ Current state of the repository: **plan, decisions and structure**. There is no 
 | Validator key management | Common remote-signing tools (tmkms, Horcrux) may not support ML-DSA yet: verify or build. Sentry architecture against denial-of-service attacks |
 | Release-key ceremony | Offline SLH-DSA key generation, 3-of-5 split, rotation and revocation plan |
 | Supply chain | Reproducible builds, SBOM, pinned dependencies, `cargo-deny`, `govulncheck`, OpenSSF Scorecard |
-| Metadata privacy | The network sees who sends to whom; multi-hop routing (Nym) in a later stage |
+| Metadata privacy | The network sees who sends to whom; plan in [PRP-0003](proposals/PRP-0003-metadata-privacy.md), under discussion |
 | Incident response | Published procedure, contacts, drills |
 
 ### 3.4 Organization
