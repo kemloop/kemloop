@@ -15,6 +15,8 @@ An open, ownerless network for messages, files and payments between people, buil
 
 ## Documentation: where to start
 
+New here? The user and node guides, with an overview of the project, are at [kemloop.gitbook.io/kemloop-docs](https://kemloop.gitbook.io/kemloop-docs/) (source: [gitbook/](gitbook/README.md)). The documents below are for contributors.
+
 | Order | Document | Contents |
 |---|---|---|
 | 1 | [PLAN.md](PLAN.md) | End-to-end plan: chosen technology, architecture, phases, deliverables and risks |
@@ -66,6 +68,7 @@ An open, ownerless network for messages, files and payments between people, buil
 | `networks/` | Genesis files, parameters and seed lists per chain | JSON / Markdown |
 | `release-keys/` | Public release-signing keys | — |
 | `audits/` | External audit reports | — |
+| `gitbook/` | Public documentation site: guides and overview, published with GitBook | Markdown |
 | `docs/` | ADRs, proposals (PRP), guides | Markdown |
 | `brand/` | Logos, icons, images and design tokens ([docs/brand.md](docs/brand.md)) | SVG / JSON |
 

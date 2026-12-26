@@ -67,7 +67,7 @@ Additional services:
 | Service | Purpose | Reference cost **[A]** |
 |---|---|---|
 | Domains kemloop.com (primary) and kemloo.com (redirect), DNS with DNSSEC | Website, seed nodes, documentation | Purchased Dec 2026; ~USD 13/year each |
-| Documentation site | GitHub Pages with mdBook | Free |
+| Documentation site | GitBook, synced from `gitbook/` ([documentation-site.md](documentation-site.md)) | Free plan |
 | Backups of configuration and chain snapshots | Recovery from failures | Object storage, USD 5–20/month |
 
 ### 2.2 Accounts and tooling
