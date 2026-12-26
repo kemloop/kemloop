@@ -34,13 +34,14 @@ fn chat_through_the_public_bridges() {
 }
 
 fn chat() {
-    let dirs: Vec<_> = (0..3).map(|_| tempfile::tempdir().unwrap()).collect();
+    let dirs: Vec<_> = (0..4).map(|_| tempfile::tempdir().unwrap()).collect();
     let (node, ana, ben) = (path(&dirs[0]), path(&dirs[1]), path(&dirs[2]));
+    let eve = path(&dirs[3]);
     create_account(ana.clone()).unwrap();
     create_account(ben.clone()).unwrap();
 
     // Ana's computer has a node, and she allows people from outside.
-    start_node(node, true).unwrap();
+    start_node(node.clone(), true).unwrap();
     for _ in 0..100 {
         if node_status().unwrap().unwrap().outside == Some(true) {
             break;
@@ -55,6 +56,17 @@ fn chat() {
     let link = contact_link(ana.clone(), true).unwrap();
     assert!(link.contains("&n="), "{link}");
     assert_eq!(contact_link(ana.clone(), false).unwrap(), plain);
+
+    // At home the app reaches the node through the Wi-Fi even if the way through
+    // the bridge fails at once, as it does right after the node starts.
+    stop_node().unwrap();
+    start_node(node, true).unwrap();
+    assert_eq!(set_network(ana.clone(), find_nodes(), true).unwrap(), 1);
+
+    // Eve shares that Wi-Fi and allows going outside only after leaving.
+    create_account(eve.clone()).unwrap();
+    assert_eq!(set_network(eve.clone(), find_nodes(), false).unwrap(), 1);
+    assert_eq!(set_network(eve, vec![], true).unwrap(), 1);
 
     // Ben, in another home and without a node, adds her with the link: his app
     // finds no node on his Wi-Fi, and reaches hers.

@@ -36,8 +36,8 @@ use tokio::sync::mpsc;
 /// The protocol name inside the TLS handshake.
 const ALPN: &[u8] = b"/kemloop/outside/1";
 /// How long to try to reach a node: through a bridge it takes a second or two,
-/// and a computer that is off never answers.
-const DIAL_WAIT: Duration = Duration::from_secs(6);
+/// more on mobile data, and a computer that is off never answers.
+const DIAL_WAIT: Duration = Duration::from_secs(12);
 
 /// Which public services introduce the two ends.
 #[derive(Clone, Debug, PartialEq, Eq)]

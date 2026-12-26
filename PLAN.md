@@ -69,7 +69,7 @@ Size **[V]**: with 100 validators and 6-second blocks, ML-DSA signatures add up 
 | Observability | **Prometheus** + **Grafana** (CometBFT already exports metrics) | Apache/AGPL | Dashboards | |
 | Block explorer | **Ping.pub explorer** | GPL-3.0 | Adapt to ML-DSA | **[A]** may need changes |
 | Anchoring on another chain | **OpenTimestamps** (Bitcoin) | LGPL-3.0 | Publish a state digest every N blocks | |
-| Metadata privacy (later) | **Nym SDK** (mixnet) | Apache/GPL **[A, verify]** | Optional integration | Later phase, research |
+| Metadata privacy | **iroh** without direct connections, **ohttp** (Oblivious HTTP, X-Wing); Tor as a function the user turns on | MIT/Apache-2.0 (iroh, ohttp) | Sealed receipts, changing inboxes, requests in two hops | Accepted into the plan, [PRP-0003](docs/proposals/PRP-0003-metadata-privacy.md) |
 | Documentation | **GitBook** (hosted service, synced from `gitbook/`) | Content: Apache-2.0 | Guides and project overview; the specification stays in `spec/` | |
 | CI | **GitHub Actions** | — | Workflows | |
 
@@ -148,6 +148,7 @@ Deliverables:
 - Load tests with Shadow (hundreds of simulated nodes).
 - Prometheus/Grafana dashboards for the seed nodes.
 - Content and node-operator liability policy **[O]**.
+- Privacy of who, with whom and from where ([PRP-0003](docs/proposals/PRP-0003-metadata-privacy.md), accepted 2026-12-26): bridge only, then sealed delivery before the network is offered to the general public, then two hops. In phase 3, Tor as a function the user turns on.
 
 Gate (the design's first control gate): sustained real use by a closed group (e.g. 50–200 people **[A]**) for 2 months, delivery > 99%, no security incidents.
 
@@ -174,7 +175,7 @@ Deliverables:
 - `x/mailbox`: payment locked on send, payouts against retention proofs, node bond with slashing, release on collection or expiry.
 - Money screen: one balance, "Send money" from the chat, fingerprint confirmation, warnings for new contacts or unusual amounts, limits that rise with use, "recently recovered" mode.
 - Useful-work issuance, development fund with gradual vesting, tester allocation with per-device limits: genesis parameters **[O]**.
-- Decision on payment privacy vs. traceability **[O]** (starting recommendation: public payments, as in the design, and research privacy later).
+- Payments are public (wallets, amount and time), but never the IP address or place of anyone: decided 2026-12-26. The wallet uses only the private network path and the chain holds no record per message. Wallets have keys apart from the chat account, and a user makes as many as they want with one tap ([PRP-0003](docs/proposals/PRP-0003-metadata-privacy.md) §5).
 - Economic simulation v2 with real testnet data.
 - API for businesses and bots v0 (scoped keys, signed webhooks) — may move to phase 5.
 - **Proposed:** encrypted vault (PRP-0001): spec, `x/storage` sharing code with `x/mailbox`, testnet prototype; compare first with existing storage networks. Paid launch with mainnet (phase 5).
@@ -200,7 +201,7 @@ Gate: no open critical audit findings; incident drill and signing-key rotation d
 
 ### After phase 5 (no date)
 
-Business mode and bank secure zones, full commercial API, metadata privacy with Nym, bridges, exchanges, the Roots "immune system".
+Business mode and bank secure zones, full commercial API, protection against someone who watches the whole network (mixnet), bridges, exchanges, the Roots "immune system".
 
 ---
 
@@ -230,7 +231,7 @@ Business mode and bank secure zones, full commercial API, metadata privacy with 
 | AGPL license of SPQR **[A]** | Conflict with MIT/Apache | OpenMLS as the base |
 | No real demand (the Filecoin lesson) | Nodes without income | Phase 2 without a token, with measured usage before scaling |
 | Roots has no appeals and can be wrong | Legitimate users penalized | Slow changes, many signals, decay, simulation before launch |
-| Visible metadata | Who talks to whom is observable | State it openly; Nym later |
+| Visible metadata | Who talks to whom is observable | State it openly; PRP-0003 step by step |
 | Regulation: token, payments, nodes | Blocking or sanctions | No public sale |
 | Recovery for ordinary people | Loss of account and funds | Layers 1–2 from phase 2, guardians in phase 3 |
 | Small team | Long timelines | Phases usable without a token; seek development-fund financing |

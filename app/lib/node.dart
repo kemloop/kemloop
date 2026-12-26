@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import 'core.dart';
@@ -47,8 +49,24 @@ class NodeController extends ChangeNotifier {
   }
 
   /// Starts the node if it was on the last time. Never asks the user anything.
+  /// Right after an update the old version may still be closing, and it keeps
+  /// the node's files until it ends, so a failure is tried again for a while.
   Future<void> start() async {
-    if (available && settings.nodeOn && _state == NodeState.off) await _run(ask: false);
+    if (!available || !settings.nodeOn || _state != NodeState.off) return;
+    await _run(ask: false);
+    if (_state == NodeState.failed) _startAgain(_startTries);
+  }
+
+  static const _startTries = 10;
+  static const _startEvery = Duration(seconds: 3);
+  Timer? _again;
+
+  void _startAgain(int left) {
+    _again = Timer(_startEvery, () async {
+      if (_disposed || _state != NodeState.failed) return;
+      await _run(ask: false);
+      if (_state == NodeState.failed && left > 1 && !_disposed) _startAgain(left - 1);
+    });
   }
 
   /// Turns the node on. Windows may ask the user to let other devices in.
@@ -70,7 +88,10 @@ class NodeController extends ChangeNotifier {
       _set(NodeState.on);
     } on CoreException {
       _set(NodeState.failed);
+      return;
     }
+    // The user may have answered while the node was starting.
+    await _settingsChanged();
   }
 
   Future<void> turnOff() async {
@@ -126,6 +147,7 @@ class NodeController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _again?.cancel();
     settings.removeListener(_settingsChanged);
     super.dispose();
   }
