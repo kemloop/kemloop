@@ -102,6 +102,7 @@ All notable changes to this repository are documented here. The format follows [
 - `flake.nix` rewritten: pinned toolchain through `rust-overlay`, reproducible package, checks; `flake-utils` dropped.
 - `deny.toml` extended: source and wildcard checks, documented advisory exception.
 - CI: actions pinned to commit SHAs, `--locked` builds, Go job reads its version from `chain/go.mod`.
+- Phase 0 is closed: kemloo.com now redirects to kemloop.com. The open items of phase 2 in `docs/milestones.md` carry their issue numbers.
 - The plan and the milestones say what the project does today: phase 2 runs on volunteers' computers instead of rented servers, its open items are in order, and phase 0 lists the one that is left. The parts of the original design that had no place join phases 2 to 5 and a new phase 6, for organizations.
 
 ### Fixed

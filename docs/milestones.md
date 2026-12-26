@@ -4,7 +4,7 @@ What is done and what is missing in each phase, reviewed against the code on 202
 
 | Phase | State | What is missing |
 |---|---|---|
-| 0. Foundations | Goal met, one small item open | The redirect of kemloo.com |
+| 0. Foundations | **Done** | Nothing |
 | 1. Specification and prototype | **Done** | Nothing |
 | 2. Open network and chat | **In progress: this is the current phase** | More nodes, the missing parts of the app, sealed delivery, the trial with a closed group |
 | 3. Identities, verification and Roots | Not started | Everything |
@@ -24,11 +24,11 @@ What is done and what is missing in each phase, reviewed against the code on 202
 - [x] Draft of `spec/`: packet, receipt, attestation, address
 - [x] Create the `kemloop` GitHub organization, transfer and rename the repository, make it public
 - [x] Website v1 on kemloop.com: static site in [`site/`](../site/), on GitHub Pages with HTTPS (it replaced the AI Studio site in a separate repository)
-- [ ] kemloo.com redirects to kemloop.com (#13): on 2026-12-26 it still shows the registrar's page. Project lead, in the registrar's settings ([website-plan.md](website-plan.md), the GoDaddy steps)
+- [x] kemloo.com redirects to kemloop.com, with and without `www`
 - [x] Add a code of conduct
 - [x] Enable GitHub Discussions, private vulnerability reporting and the `main` ruleset ([repository-settings.md](repository-settings.md))
 - [x] Files made by the original encryption tool (#12): closed without a converter. There are none that have to be opened (project lead, 2026-12-26)
-- [ ] **Gate** (#15): ADRs approved and `pq-crypto` passes the vectors. Both conditions are met since 2026-12-13; it closes when kemloo.com redirects
+- [x] **Gate:** ADRs approved and `pq-crypto` passes the vectors (met on 2026-12-13). Phase closed on 2026-12-26, with the redirect of kemloo.com
 
 ## Phase 1 — Specification and local prototype
 - [x] `packet`: format, Reed-Solomon, Merkle, receipts (and ML-DSA-65 identities and addresses in `pq-crypto`)
@@ -56,25 +56,25 @@ The network runs on computers of volunteers, without rented servers (decision lo
 - [x] Node inside the desktop app, found on the local network without typing addresses, with a "My node" section (ADR 0012). Tried with a laptop and a phone on one Wi-Fi
 - [x] New versions offered and installed inside the app (ADR 0013)
 - [x] Chat outside the own Wi-Fi through public bridges, without servers of the project (ADR 0014). Tried with a phone on mobile data
-- [x] One open network that the app enters by itself (ADR 0016), which is also step 1 of [PRP-0003](proposals/PRP-0003-metadata-privacy.md) (bridge only). In the code for app v0.7.0; to be tried on real phones
+- [x] One open network that the app enters by itself (ADR 0016), which is also step 1 of [PRP-0003](proposals/PRP-0003-metadata-privacy.md) (bridge only). Tried with app v0.7.0 and a phone on mobile data
 - [x] Google Play organization account and developer verification
 
 **Next, in this order**
 1. A network that does not depend on one computer
    - [ ] Three or more nodes in different homes, some always on (#48). Today there is one, and while it is off nobody can send or receive
    - [ ] Test between two homes and with two phones (#41)
-   - [ ] Who runs the bridges for a public launch ([open decision 17](open-decisions.md))
+   - [ ] Who runs the bridges for a public launch (#109, [open decision 17](open-decisions.md))
 2. What the app still lacks for a family
-   - [ ] Notifications while the app is closed
-   - [ ] Account recovery and linked devices in the app (they exist only in the command line)
-   - [ ] Photos and files in the app (the command line already sends files), without the place stored inside photos
-   - [ ] Group chats in the app (they exist only in the command line). Whoever is invited accepts before receiving messages
-   - [ ] Block and report a person; the content goes with the report only if the user attaches it
-   - [ ] Edit and delete own messages. The app says that this cannot remove copies already made
-   - [ ] Open the app with fingerprint or face
-   - [ ] Keys and history encrypted with the phone's Keystore
+   - [ ] Notifications while the app is closed (#101)
+   - [ ] Account recovery and linked devices in the app (#102; they exist only in the command line)
+   - [ ] Photos and files in the app (#103; the command line already sends files), without the place stored inside photos
+   - [ ] Group chats in the app (#104; they exist only in the command line). Whoever is invited accepts before receiving messages
+   - [ ] Block and report a person (#105); the content goes with the report only if the user attaches it
+   - [ ] Edit and delete own messages (#106). The app says that this cannot remove copies already made
+   - [ ] Open the app with fingerprint or face (#107)
+   - [ ] Keys and history encrypted with the phone's Keystore (#107)
 3. Privacy and rules, before the network is offered to the general public
-   - [ ] Sealed delivery: nodes do not see who writes to whom ([PRP-0003](proposals/PRP-0003-metadata-privacy.md))
+   - [ ] Sealed delivery: nodes do not see who writes to whom (#108, [PRP-0003](proposals/PRP-0003-metadata-privacy.md))
    - [ ] Content and node-operator liability policy (#52)
    - [ ] Load tests with Shadow (#50)
 4. Distribution
