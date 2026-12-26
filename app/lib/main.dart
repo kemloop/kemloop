@@ -7,9 +7,11 @@ import 'core.dart';
 import 'links.dart';
 import 'settings.dart';
 import 'src/rust/frb_generated.dart';
+import 'theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  registerBrandLicenses();
   await RustLib.init();
   // Private storage of the app on Android, or of the user on Windows
   // (%APPDATA%\Kemloop\Kemloop). Android backup is turned off for it

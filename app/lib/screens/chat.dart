@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../brand_icons.dart';
 import '../core.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../messenger.dart';
+import '../theme.dart';
 import 'add_contact.dart';
 import 'chats.dart';
 import 'contact.dart';
@@ -147,7 +149,7 @@ class _ChatScreenState extends State<ChatScreen> {
         title: Text(_name),
         actions: [
           IconButton(
-            icon: Icon(_contact == null ? Icons.person_add_alt_1 : Icons.info_outline),
+            icon: Icon(_contact == null ? BrandIcons.userPlus : BrandIcons.info),
             tooltip: _contact == null ? l.addContact : l.contactInfo,
             onPressed: _info,
           ),
@@ -200,7 +202,7 @@ class _ChatScreenState extends State<ChatScreen> {
                               dimension: 20,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : const Icon(Icons.send),
+                          : const Icon(BrandIcons.send),
                       tooltip: l.send,
                       onPressed: _sending ? null : _send,
                     ),
@@ -240,7 +242,7 @@ class _LineView extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             if (warning) ...[
-              Icon(Icons.warning_amber, color: theme.colorScheme.error, size: 20),
+              Icon(BrandIcons.triangleAlert, color: BrandColors.of(context).warning, size: 20),
               const SizedBox(width: 8),
             ],
             Flexible(
@@ -248,7 +250,7 @@ class _LineView extends StatelessWidget {
                 text,
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodySmall?.copyWith(
-                  color: warning ? theme.colorScheme.error : null,
+                  color: warning ? BrandColors.of(context).warning : null,
                 ),
               ),
             ),

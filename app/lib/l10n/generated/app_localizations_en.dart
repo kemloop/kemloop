@@ -129,6 +129,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get textSizePreview => 'This is how messages will look.';
 
   @override
+  String get appearance => 'Appearance';
+
+  @override
+  String get appearanceSystem => 'Automatic';
+
+  @override
+  String get appearanceLight => 'Light';
+
+  @override
+  String get appearanceDark => 'Dark';
+
+  @override
   String get about => 'About';
 
   @override

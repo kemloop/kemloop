@@ -5,6 +5,8 @@ All notable changes to this repository are documented here. The format follows [
 ## [Unreleased]
 
 ### Added
+- Brand guide (`docs/brand.md`) with the logos, icons, images and design tokens in `brand/`: colors, typography, components, icons, images, voice, how to use them and the mapping to the Flutter theme. The website plan now points to it.
+- The app takes that identity: black and orange with light blue as second accent, in a dark and a light mode (it follows the device, or the choice in Settings > Appearance), Plus Jakarta Sans and IBM Plex Mono bundled, Lucide icons, and the new launcher icon on Android (adaptive and monochrome) and Windows.
 - The website, kemloop.com (`site/`): downloads for Android and Windows, a page for contact links (`/add`) and the file that lets Android open them in the app. Plain HTML, CSS and JavaScript in English and Spanish, published on GitHub Pages by `pages.yml`.
 - App v0.3.0: the node is inside the desktop app (ADR 0012, proposed). One button turns the computer into a mailbox node, and devices on the same Wi-Fi find it without typing addresses. New tab "My node": state, connected devices and nodes, messages waiting and delivered, space used, and what to do if Windows blocks it. On phones the tab shows the node in use. The app now keeps trying to connect while it is open.
 - Finding nodes on the local network (spec/05 §8): `mailbox_node::lan`, `NodeConfig::lan` and `kemloop-mailbox --lan`. `Node::activity` tells what a node is doing in numbers.

@@ -3,8 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../brand_icons.dart';
 import '../core.dart';
 import '../l10n/generated/app_localizations.dart';
+import '../theme.dart';
 
 /// This account's QR code and contact link, and the security code to compare in person.
 class MyCodeScreen extends StatelessWidget {
@@ -45,13 +47,13 @@ class MyCodeScreen extends StatelessWidget {
             runSpacing: 12,
             children: [
               FilledButton.icon(
-                icon: const Icon(Icons.share),
+                icon: const Icon(BrandIcons.share2),
                 label: Text(l.shareLink),
                 onPressed: () =>
                     SharePlus.instance.share(ShareParams(text: l.shareText(account.contactLink))),
               ),
               OutlinedButton.icon(
-                icon: const Icon(Icons.copy),
+                icon: const Icon(BrandIcons.copy),
                 label: Text(l.copyLink),
                 onPressed: () async {
                   await Clipboard.setData(ClipboardData(text: account.contactLink));
@@ -71,7 +73,7 @@ class MyCodeScreen extends StatelessWidget {
           SelectableText(
             account.fingerprint,
             key: const Key('fingerprint'),
-            style: theme.textTheme.bodyLarge?.copyWith(fontFamily: 'monospace', height: 1.6),
+            style: theme.textTheme.bodyLarge?.copyWith(fontFamily: brandMono, height: 1.6),
           ),
         ],
       ),

@@ -14,7 +14,7 @@ Package name: **`com.kemloop.app`** (fixed forever once on Google Play). `minSdk
 - **My code**: the account's QR code and contact link (share or copy), and the security code (identity key fingerprint) to compare in person.
 - **Settings**: text size (normal, large, largest; never smaller than the phone's own setting), network, my code, version.
 
-The launcher icon (a loop and a dot on the brand teal) is a placeholder until the project has a logo.
+The look follows [docs/brand.md](../docs/brand.md): colors and text styles in `lib/theme.dart`, icons in `lib/brand_icons.dart`, fonts in `assets/fonts/`. It has a light and a dark mode: it follows the device unless the user picks one in Settings.
 
 Not yet: chatting between different networks (it needs a node reachable from the internet), a node that keeps running with the app closed, notifications while the app is closed (it reads messages only while open), group chats in the app, copies of sent messages on the account's other devices, scanning QR codes inside the app (an F-Droid-compatible scanner), keys wrapped by the Android Keystore, Money and My Roots (phases 3–4).
 
