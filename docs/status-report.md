@@ -12,7 +12,7 @@ The code for one open network that the app enters by itself is written ([ADR 001
 | A new device finds 1 and then 3 nodes knowing none; one leaves, and the next device still enters (`crates/mailbox-node/tests/entry.rs`) | Passed |
 | A node tells a stranger no IP address, and a device refuses to connect directly to an address that a peer told | Passed |
 | App tests: nothing connects before the notice, earlier accounts read it first, the node tab has no switch | Passed |
-| The first one, through the real public bridges, from GitHub (`public-bridges.yml`) | BRIDGES |
+| The first one, through the real public bridges, from GitHub (`public-bridges.yml`) | Passed (2026-12-26, in a test network of its own) |
 
 **What is missing for a network that is always available:** nodes. Today there is one, on the project lead's laptop, and while it is off nobody can send or receive. Three or more in different homes, some always on, are the next step; then bridges of the project or of volunteers.
 
