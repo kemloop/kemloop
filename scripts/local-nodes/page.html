@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<!-- Served by local-nodes.ps1 to phones on the same Wi-Fi. It fills in the node addresses. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kemloop local test</title>
+<style>
+  body { font: 18px/1.5 system-ui, sans-serif; max-width: 34rem; margin: 0 auto; padding: 1.25rem; color: #12302e; background: #f5faf9; }
+  h1 { font-size: 1.6rem; }
+  li { margin-bottom: 1.5rem; }
+  .button { display: inline-block; margin-top: .5rem; padding: .8rem 1.2rem; border: 0; border-radius: .7rem; background: #0b6e66; color: #fff; font: inherit; font-weight: 600; text-decoration: none; }
+  textarea { width: 100%; box-sizing: border-box; font: 12px/1.4 monospace; padding: .5rem; }
+</style>
+</head>
+<body>
+<h1 data-t="title">Kemloop local test</h1>
+<p data-t="intro">The nodes run on a computer on this Wi-Fi. Stay on the same Wi-Fi during the test.</p>
+<ol>
+  <li>
+    <span data-t="install">Download and install the app.</span><br>
+    <a class="button" href="https://kemloop.com" target="_blank" rel="noopener" data-t="download">Go to the download</a>
+  </li>
+  <li>
+    <span data-t="copy">Copy the node addresses.</span><br>
+    <textarea id="nodes" rows="6" readonly>{{NODES}}</textarea>
+    <button class="button" id="copy" data-t="copyButton">Copy</button>
+  </li>
+  <li data-t="paste">In Kemloop, create your account, open Settings › Network, paste them and save. It should say it is connected.</li>
+  <li data-t="chat">Do the same on the other phone. Then share your code from Settings › My code, add each other in Chats, and write.</li>
+</ol>
+<p data-t="warning">Test version, not audited: do not send anything important.</p>
+<script>
+const es = {
+  title: 'Prueba local de Kemloop',
+  intro: 'Los nodos corren en una computadora de este Wi-Fi. Sigue en el mismo Wi-Fi durante la prueba.',
+  install: 'Descarga e instala la app.',
+  download: 'Ir a la descarga',
+  copy: 'Copia las direcciones de los nodos.',
+  copyButton: 'Copiar',
+  copied: 'Copiado',
+  paste: 'En Kemloop, crea tu cuenta, abre Ajustes › Red, pégalas y guarda. Debería decir que está conectada.',
+  chat: 'Haz lo mismo en el otro teléfono. Después comparte tu código desde Ajustes › Mi código, agréguense en Chats y escriban.',
+  warning: 'Versión de prueba, sin auditar: no envíes nada importante.',
+};
+const spanish = navigator.language.startsWith('es');
+if (spanish) {
+  document.documentElement.lang = 'es';
+  for (const e of document.querySelectorAll('[data-t]')) e.textContent = es[e.dataset.t];
+}
+document.getElementById('copy').addEventListener('click', (event) => {
+  // navigator.clipboard needs HTTPS; this page is plain HTTP on the local network.
+  document.getElementById('nodes').select();
+  if (document.execCommand('copy')) event.target.textContent = spanish ? es.copied : 'Copied';
+});
+</script>
+</body>
+</html>

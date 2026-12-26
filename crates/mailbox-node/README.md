@@ -22,7 +22,7 @@ cargo run --release -p mailbox-node -- --data-dir ./node2 --listen /ip4/0.0.0.0/
     --bootstrap /ip4/127.0.0.1/udp/4100/quic-v1/p2p/12D3Koo…
 ```
 
-The node keeps its libp2p key in `<data-dir>/node.key` and its database in `<data-dir>/mailbox.redb`. Logging follows `RUST_LOG` (default `info`).
+The node keeps its libp2p key in `<data-dir>/node.key` and its database in `<data-dir>/mailbox.redb`. Logging follows `RUST_LOG` (default `info`); `RUST_LOG=mailbox_node=debug` shows every request by name and result, without contents, accounts or packet ids.
 
 ## Tests
 

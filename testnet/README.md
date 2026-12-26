@@ -4,3 +4,4 @@
 - Docker Compose for the same network, and container images: with the public testnet (phase 2).
 - Load scenarios with the Shadow simulator (phase 2).
 - Seed-node configuration for the public testnet (phase 2).
+- Mailbox nodes on a Windows computer for phones on the same Wi-Fi: `scripts/local-nodes/`. See [docs/local-test.md](../docs/local-test.md).
