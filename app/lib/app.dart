@@ -22,6 +22,7 @@ class KemloopApp extends StatefulWidget {
     this.locale,
     this.links,
     this.updates = const NoUpdates(),
+    this.now = DateTime.now,
     this.syncInterval = const Duration(seconds: 15),
   });
 
@@ -36,6 +37,9 @@ class KemloopApp extends StatefulWidget {
 
   /// Where new versions of the app come from (none in tests).
   final UpdateSource updates;
+
+  /// The clock; fixed in tests.
+  final DateTime Function() now;
 
   /// How often to read new messages while the app is on screen (null in tests).
   final Duration? syncInterval;
@@ -58,6 +62,7 @@ class _KemloopAppState extends State<KemloopApp> {
     widget.settings,
     beforeInstall: _node.stop,
     afterFailure: _node.start,
+    now: widget.now,
   );
 
   @override

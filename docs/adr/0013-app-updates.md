@@ -10,7 +10,7 @@ Two things make this delicate. The Windows installer has no certificate that Win
 
 ## Decision
 
-1. **The app looks for new versions** when it opens and every 12 hours, in the GitHub releases that the website also offers. A switch in Settings turns this off, and a button looks at once.
+1. **The app looks for new versions** when it opens, every hour, and when the user comes back to it (at most every 10 minutes), in the GitHub releases that the website also offers. A switch in Settings turns this off, and a button looks at once.
 2. **The user installs it with one button.** The app never downloads or closes by itself: a version is about 50 MB, which matters on mobile data, and closing could interrupt a message.
 3. **Each release has a signed list of its files.** `update.json` has the version and the name, size and SHA-256 of each file. `update.json.sig` is its signature (RSA PKCS#1 v1.5 with SHA-256), made by the `sign` job with the key that signs the APK. The app carries the public key and checks, in this order: the signature, that the version is newer than its own, and the SHA-256 of the downloaded file. If anything fails, it installs nothing.
 4. **Windows:** the app stops its node, runs the installer without questions and closes. The installer replaces it and opens it again.
@@ -31,5 +31,6 @@ Two things make this delicate. The Windows installer has no certificate that Win
 - If the key is lost, installed apps accept no more updates, and the next version has to be installed by hand. The final release key will also be a different one ([android-release-plan.md](../android-release-plan.md) §7).
 - Someone who can block or delay the app's connections can keep it from learning about a new version, but cannot make it install an older or changed one.
 - GitHub sees the IP address of the devices that ask, without account or version. Without an account, GitHub answers at most 60 questions an hour from one address, so many users behind one address may find out later.
+- Changed on 2026-12-26: the first version looked every 12 hours. On a computer the app stays open because of the node, and the project lead's laptop did not learn of v0.6.0 while the phone, opened later, did.
 - After an Android update the user opens Kemloop again: Android closes an app to replace it.
 - A version published by mistake is fixed by publishing a newer one.

@@ -81,6 +81,7 @@ All notable changes to this repository are documented here. The format follows [
 - Chain: `github.com/go-jose/go-jose/v4` (indirect, through the Cosmos SDK) updated from 4.1.4 to 4.1.6 for GHSA-mgcc-cww5-fp2q, GHSA-vvm8-gf78-28g4 and GHSA-4w3g-jfj2-cw2q (panics and denial of service when parsing JOSE objects); Nix `vendorHash` updated. Replaces Dependabot's PR #33, whose Nix build failed on the old hash.
 
 ### Changed
+- App v0.6.1: it looks for new versions every hour and when the user comes back to it, instead of every 12 hours, and offers them in the node tab too. A computer that stays open because of its node took too long to learn of a new version.
 - Dependencies: OpenMLS moved from release candidates to its final releases (`openmls` 0.10.0, `openmls_libcrux_crypto` 0.5.0, `openmls_traits` and `openmls_memory_storage` 0.7.0, published 2026-12-22), as ADR 0008 planned; the storage format version is unchanged (1), so saved conversation state keeps loading. `bech32` 0.12, `rand_chacha` 0.10 (test-only; the recovery vectors are byte for byte the same), `tracing` patch releases. Replaces Dependabot's #65 (which moved only part of the OpenMLS family), #66 and #67.
 - ADR 0009 (device keys) accepted by the project lead.
 - Receipts are signed with the key of the device that sends them (on a linked device, its device key).
