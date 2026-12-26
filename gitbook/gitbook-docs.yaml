@@ -1,5 +1,4 @@
 $schema: https://api.gitbook.com/gitbook-docs.yaml
-# The GitBook site has one space: this folder.
 site:
   title: Kemloop Docs
   structure:
