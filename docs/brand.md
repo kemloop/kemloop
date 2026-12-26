@@ -93,6 +93,7 @@ Flat: layers are separated by tone and thin borders, without shadows or gradient
 |---|---|
 | Main button | `accent` background, white `button` text |
 | Secondary button | `surfaceRaised` background, `borderStrong`, `text` |
+| Download button (website) | Main or secondary button with the icon of the system above its name; version and size below, in IBM Plex Mono, `textMuted` |
 | Destructive button | `surfaceRaised` background, `error` text and border; asks for confirmation |
 | Sent message | `accentContainer`, on the right, `text` |
 | Received message | `surfaceRaised`, on the left, `text` |
@@ -135,11 +136,12 @@ Flat: layers are separated by tone and thin borders, without shadows or gradient
 | File | Use |
 |---|---|
 | [`cover-kemloop`](../brand/images/cover-kemloop.png) | Preview when a link is shared, 1200 × 630 px |
+| [`github-social`](../brand/images/github-social.png) | Preview of the GitHub repository, 1280 × 640 px |
 | [`play-feature-graphic`](../brand/images/play-feature-graphic.png) | Google Play header, 1024 × 500 px |
-| [`app-icon-512`](../brand/images/app-icon-512.png) | Google Play icon, 512 × 512 px |
+| [`app-icon-512`](../brand/images/app-icon-512.png) | Google Play icon and avatar of the GitHub organization, 512 × 512 px |
 | [`background`](../brand/images/background.svg) | Background for front pages and presentations |
 
-The cover and the header also have an SVG source next to the PNG.
+The covers and the header also have an SVG source next to the PNG.
 
 - The brand graphic is the symbol, very large and cropped, in `surfaceRaised` on black. No other illustrations are needed.
 - Screenshots are real, in dark mode (add a light one when showing that mode) and with invented names and messages. Never show a real person's chat, address or code.
@@ -200,7 +202,4 @@ The app's theme is [`app/lib/theme.dart`](../app/lib/theme.dart) (Material 3): `
 
 ## 11. Current state (2026-12-26)
 
-The app follows this guide from the version after 0.3.0. The website (`site/`) already uses the dark colors, the logo and Plus Jakarta Sans. It still has to:
-
-- add the light mode;
-- show technical data in IBM Plex Mono instead of the system's monospace font.
+The app follows this guide from the version after 0.3.0. The website (`site/`) follows it, in light and dark mode according to the device.

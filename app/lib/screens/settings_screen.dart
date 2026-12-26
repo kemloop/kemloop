@@ -23,7 +23,7 @@ class SettingsScreen extends StatelessWidget {
   final Messenger messenger;
   final AccountInfo account;
 
-  static const appVersion = '0.3.0';
+  static const appVersion = '0.4.0';
 
   Future<void> _editNodes(BuildContext context) async {
     final l = AppLocalizations.of(context);

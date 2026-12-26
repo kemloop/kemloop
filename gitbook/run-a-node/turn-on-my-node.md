@@ -1,0 +1,74 @@
+---
+description: "Turn a Windows computer into a Kemloop node with one button, so that the phones and computers on your Wi-Fi can chat. Status, limits and fixes."
+---
+
+# Turn on your Kemloop node in the Windows app
+
+The Kemloop app for Windows includes a [mailbox node](mailbox-nodes.md). One button turns it on, and the phones and computers with Kemloop on the same Wi-Fi find it by themselves. There is nothing else to download and no address to copy.
+
+{% hint style="warning" %}
+The node is a test version without an independent audit. It serves your local network only.
+{% endhint %}
+
+## Turn it on
+
+{% stepper %}
+{% step %}
+### Open My node
+
+Open Kemloop on the computer and choose the **My node** tab. While the app has no network, the chat list offers the same button.
+{% endstep %}
+
+{% step %}
+### Choose Turn on my node
+
+Windows asks for permission to let other devices reach the node. Answer **Yes**. The permission covers this app and your local network, not the internet.
+{% endstep %}
+
+{% step %}
+### Check that it says On
+
+The app shows **On** and "Phones and computers with Kemloop on this Wi-Fi find it by themselves."
+{% endstep %}
+
+{% step %}
+### Add your phones
+
+Install Kemloop on each phone and connect it to the same Wi-Fi. There is nothing to set up. On the phone, the **Node** tab shows "Connected through 1 node".
+{% endstep %}
+{% endstepper %}
+
+From then on, the node starts with the app. To stop it, choose **Turn off my node**.
+
+## What the screen shows
+
+| Line | Meaning |
+|---|---|
+| Other devices connected | Phones and computers using your node now |
+| Other nodes connected | Nodes that work together with yours |
+| Encrypted messages waiting | Messages that nobody has collected yet; you cannot read them |
+| Delivered since it was turned on | Messages collected by their recipients |
+| Space used | Disk space taken by the waiting messages |
+| On since | When the node started |
+
+## What to keep in mind
+
+* **Keep Kemloop open.** The node stops when you close the app or the computer sleeps. Waiting messages stay on the disk, for up to 72 hours.
+* **It works on your Wi-Fi only.** A phone away from home gets its messages when it is back on the same Wi-Fi as the node. Two homes cannot reach each other's nodes yet.
+* **One node is enough to chat, but it has no spare.** If two computers on the same Wi-Fi turn on their nodes, the nodes join by themselves. [More nodes](mailbox-nodes.md#how-many-nodes-are-needed) tolerate failures.
+* **Others on the network can notice it.** Anyone on the same Wi-Fi can find out that a computer runs a Kemloop node, but not read its messages.
+
+## If something fails
+
+| The app says | What to do |
+|---|---|
+| "It works on this computer, but other devices cannot find it yet." | Follow the notice below that line |
+| "Windows is not letting other devices reach your node." | Choose **Allow** and answer **Yes** to Windows |
+| "Another program on this computer is using the port that phones search on." | Close other Kemloop nodes, then turn yours off and on |
+| "Could not turn on" | Check that Kemloop is not open twice, and try again |
+
+If the node is on and a phone does not find it, see [Troubleshooting](../using-the-app/troubleshooting.md). As a last resort, open **Address of the node** on the My node screen, copy the address, and paste it in **Settings › Network** on the phone.
+
+## Without Windows
+
+On Linux or macOS, [build the node from source](run-a-mailbox-node.md).

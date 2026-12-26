@@ -25,7 +25,7 @@ function pickApps(releases) {
       found[system] = {
         version: release.tag_name.slice('app-v'.length),
         url: file.browser_download_url,
-        size: Math.ceil(file.size / 1e6),
+        megabytes: file.size / 2 ** 20,
         sha256: (file.digest || '').replace(/^sha256:/, ''),
       };
     }
@@ -35,8 +35,7 @@ function pickApps(releases) {
 
 function visitorSystem() {
   if (/android/i.test(navigator.userAgent)) return 'android';
-  if (/windows/i.test(navigator.userAgent)) return 'windows';
-  return null;
+  return 'windows';
 }
 
 function renderDownloads() {
@@ -47,8 +46,7 @@ function renderDownloads() {
       byId(system).href = app.url;
       byId(`${system}-details`).textContent = strings.version
         .replace('{version}', app.version)
-        .replace('{size}', app.size)
-        .replace('{needs}', strings[`${system}_needs`]);
+        .replace('{size}', app.megabytes.toLocaleString(lang, { maximumFractionDigits: 1 }));
       byId(`${system}-sha256`).textContent = app.sha256 || '—';
     }
   }

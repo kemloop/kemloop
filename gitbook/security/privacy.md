@@ -32,6 +32,8 @@ Nodes also see the IP address of each device that connects, as any internet serv
 **Metadata is visible to nodes.** They cannot read messages, but the nodes involved can learn that one address wrote to another and when. An address is not a name, but it stays the same over time.
 {% endhint %}
 
+Anyone on the same Wi-Fi can find out that a computer runs a Kemloop node: devices look for nodes with a short question on the local network, and nodes answer it.
+
 ## On the chain
 
 The app does not use the chain yet. When it does, identities and delivery records will be public and permanent. Content will never be there. See [The chain](../how-it-works/chain.md).
@@ -43,5 +45,5 @@ A contact link has your address after the `#` sign. Browsers do not send that pa
 ## How to share less
 
 * Give your code only to people you want to hear from.
-* Run [your own node](../run-a-node/run-a-mailbox-node.md) for a closed group.
+* Use [your own node](../run-a-node/turn-on-my-node.md) for a closed group.
 * Do not post your address together with your real name.

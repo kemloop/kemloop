@@ -1,24 +1,46 @@
 ---
-description: "Connect the Kemloop app to mailbox nodes in Settings, Network. Node address format, connection messages and how to test on your own Wi-Fi."
+description: "How the Kemloop app connects: it finds nodes on your Wi-Fi by itself. How to turn one on, connection messages and how to add an address by hand."
 ---
 
 # Connect Kemloop to a network
 
-Kemloop delivers messages through **mailbox nodes**: computers that hold encrypted pieces until the other person collects them. The app needs the address of at least one.
+Kemloop delivers messages through **mailbox nodes**: computers that hold encrypted pieces until the other person collects them. The app finds the nodes on your Wi-Fi by itself, so normally there is nothing to set up.
 
 {% hint style="info" %}
-There is no public network yet, so the list is empty when you install the app. A later version will fill it in for you.
+There is no public network yet. You need a node on the same Wi-Fi, and any Windows computer with Kemloop can be one.
 {% endhint %}
 
-## Add the nodes
+## Connect
+
+1. On a Windows computer, open **My node** and choose **Turn on my node**. Full guide: [Turn on your node](../run-a-node/turn-on-my-node.md).
+2. Connect the phones to the same Wi-Fi and open Kemloop on them.
+3. On the phone, the **Node** tab shows "Connected through 1 node".
+
+The app keeps looking for a node while it is open and not connected. To search right away, choose **Search again** in the **Node** tab, or pull down the chat list.
+
+## Connection messages
+
+| The app says | What to do |
+|---|---|
+| "Turn on your node to start chatting" (Windows) | Choose **Turn on my node**, unless another computer already runs one |
+| "No node found on this Wi-Fi." or "No node found" | Turn on a node on a computer on this Wi-Fi, then search again |
+| "Connecting to the network…" or "Looking for a node…" | Wait a few seconds |
+| "Not connected. Pull down to try again." | Check that the node is on and that both devices are on the same Wi-Fi |
+| "Connected through 2 nodes" | Everything is working |
+
+## Away from your Wi-Fi
+
+The node in the app serves its own Wi-Fi only. Messages wait on it for up to 72 hours, and a phone collects them when it is back on that Wi-Fi.
+
+## Add a node by hand
+
+This is only for a node that the app does not find, such as one [built from source](../run-a-node/run-a-mailbox-node.md) without the `--lan` option, or one run by someone you know on another network.
 
 1. Open **Settings › Network**.
 2. Enter the node addresses, one per line.
-3. Save. The app connects right away.
+3. Save. The app connects right away, and keeps using the nodes it finds by itself too.
 
-Everyone who wants to chat together must use nodes of the same network.
-
-## What a node address looks like
+Everyone who wants to chat together must use nodes of the same network. An address looks like this:
 
 ```text
 /ip4/192.168.1.20/udp/4100/quic-v1/p2p/12D3Koo…
@@ -29,20 +51,6 @@ Everyone who wants to chat together must use nodes of the same network.
 | `/ip4/192.168.1.20` | The IP address of the computer that runs the node |
 | `/udp/4100/quic-v1` | The port and the transport, QUIC over UDP |
 | `/p2p/12D3Koo…` | The node's own identifier; copy it completely |
-
-## Where to get one
-
-* **From someone who runs a node.** Ask them for the complete address.
-* **From your own computer.** Follow [Run a mailbox node](../run-a-node/run-a-mailbox-node.md). Phones on the same Wi-Fi can then use it, and nothing leaves your home network.
-
-## Connection messages
-
-| The app says | What to do |
-|---|---|
-| "No network set yet" | Add at least one node address |
-| "Connecting to the network…" | Wait a few seconds |
-| "Not connected. Pull down to try again." | Check the address, that the node is running, and that both are on the same network |
-| "Connected through 2 nodes" (in Settings) | Everything is working |
 
 ## Next step
 
