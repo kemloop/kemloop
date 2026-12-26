@@ -13,7 +13,7 @@ Files: the logos and the machine-readable values are in [`brand/`](../brand/). I
 
 ## 2. Name and logo
 
-There is one name for people, on the app and on the website: **Kemloop**. kooment.com is only the address of the website; its header, titles and images say Kemloop.
+There is one name for people, on the app and on the website: **Kemloop**. The website's address will be kemloop.com; today it is still kooment.com.
 
 | File | Use |
 |---|---|
@@ -182,10 +182,10 @@ For the app's `ThemeData` (Material 3, `Brightness.dark`), set the roles by hand
 
 ## 11. Current state (2026-12-26)
 
-| Element | kooment.com | App 0.2.0 |
+| Element | Website (today at kooment.com) | App 0.2.0 |
 |---|---|---|
 | Colors | Follows the guide | Teal `#1B6E6A`: replace |
-| Name and logo | Symbol follows the guide; the name says kooment: change to kemloop | Placeholder icon: replace |
+| Name and logo | Symbol follows the guide; the name says kooment: change to kemloop, and move the site to kemloop.com | Placeholder icon: replace |
 | Icons | Lucide | Material Icons: replace with the set in section 6 |
 | Typeface | Follows the guide; technical data still shows the system's monospace font | System font: bundle both fonts |
 | Appearance | Dark | Follows the system: make it always dark |
