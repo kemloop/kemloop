@@ -2,9 +2,21 @@
 
 A dated summary of where the project stands: what is done, how it was checked, and what comes next. It complements the [changelog](../CHANGELOG.md) (what changed), the [decision log](decision-log.md) and [ADRs](adr/README.md) (why), and the [milestones](milestones.md) (the plan). Newest report first.
 
+## 2026-12-26: first real test, computer and phone on one Wi-Fi
+
+The project lead ran the test planned for the app's chats, with the published app v0.4.0: a Windows laptop with its node on, and an Android phone on the same home Wi-Fi.
+
+| Step | Result |
+|---|---|
+| The node turned on in the Windows app | On, and reachable by other devices |
+| The phone finds the node with no address typed | Yes: the phone reported "Connected through 1 node", and "My node" on the laptop showed 1 other device |
+| Messages between the two accounts | Delivered in both directions |
+
+Reported by the project lead, with screenshots of the laptop. Not tried yet: a message sent while the other device is off, the laptop sleeping and waking, more than two devices, other phones or routers, and long use.
+
 ## 2026-12-26: the node inside the app
 
-The project lead tried the Windows app and asked for the node to be offered by the app itself. App v0.3.0 does it (ADR 0012): one button, no addresses, and a "My node" section. It is checked by tests on Linux and Windows; it has not been tried yet between a computer and a phone on a real Wi-Fi. Chatting between different homes still needs a node reachable from the internet (open decision 17).
+The project lead tried the Windows app and asked for the node to be offered by the app itself. App v0.3.0 does it (ADR 0012): one button, no addresses, and a "My node" section. It is checked by tests on Linux and Windows; the first test between a computer and a phone on a real Wi-Fi is in the entry above. Chatting between different homes still needs a node reachable from the internet (open decision 17).
 
 ## 2026-12-25: development resumed
 
