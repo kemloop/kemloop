@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../brand_icons.dart';
 import '../core.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../messenger.dart';
 import '../settings.dart';
+import '../theme.dart';
 import 'my_code.dart';
 
 /// Settings: my code, text size, network, and what this app is.
@@ -21,7 +23,7 @@ class SettingsScreen extends StatelessWidget {
   final Messenger messenger;
   final AccountInfo account;
 
-  static const appVersion = '0.3.0';
+  static const appVersion = '0.4.0';
 
   Future<void> _editNodes(BuildContext context) async {
     final l = AppLocalizations.of(context);
@@ -43,7 +45,7 @@ class SettingsScreen extends StatelessWidget {
               maxLines: 5,
               autocorrect: false,
               enableSuggestions: false,
-              style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+              style: const TextStyle(fontFamily: brandMono, fontSize: 14),
               decoration: const InputDecoration(
                 border: OutlineInputBorder(),
                 hintText: '/ip4/203.0.113.7/udp/4100/quic-v1/p2p/12D3Koo…',
@@ -79,7 +81,7 @@ class SettingsScreen extends StatelessWidget {
         builder: (context, _) => ListView(
           children: [
             ListTile(
-              leading: const Icon(Icons.qr_code),
+              leading: const Icon(BrandIcons.qrCode),
               title: Text(l.myCode),
               subtitle: Text(
                 account.linkedDevice ? l.linkedDevice : account.address,
@@ -111,9 +113,27 @@ class SettingsScreen extends StatelessWidget {
               child: Text(l.textSizePreview, style: theme.textTheme.bodyLarge),
             ),
             const Divider(),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              child: Text(l.appearance, style: theme.textTheme.titleMedium),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: SegmentedButton<ThemeMode>(
+                key: const Key('appearance'),
+                segments: [
+                  ButtonSegment(value: ThemeMode.system, label: Text(l.appearanceSystem)),
+                  ButtonSegment(value: ThemeMode.light, label: Text(l.appearanceLight)),
+                  ButtonSegment(value: ThemeMode.dark, label: Text(l.appearanceDark)),
+                ],
+                selected: {settings.themeMode},
+                onSelectionChanged: (s) => settings.themeMode = s.first,
+              ),
+            ),
+            const Divider(),
             ListTile(
               key: const Key('network'),
-              leading: const Icon(Icons.hub_outlined),
+              leading: const Icon(BrandIcons.network),
               title: Text(l.network),
               subtitle: Text(switch (messenger.status) {
                 NetworkStatus.online => l.networkOnline(messenger.nodeCount),
@@ -125,7 +145,7 @@ class SettingsScreen extends StatelessWidget {
             ),
             const Divider(),
             ListTile(
-              leading: const Icon(Icons.info_outline),
+              leading: const Icon(BrandIcons.info),
               title: Text(l.about),
               subtitle: Text('${l.aboutBody}\n${l.version(appVersion, core.coreVersion)}'),
               isThreeLine: true,

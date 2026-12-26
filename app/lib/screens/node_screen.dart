@@ -4,10 +4,12 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../brand_icons.dart';
 import '../core.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../messenger.dart';
 import '../node.dart';
+import '../theme.dart';
 
 /// The state of the user's node. On a computer: turn it on or off and see what
 /// it does. On a phone: the node the phone uses.
@@ -85,17 +87,17 @@ class _NodeScreenState extends State<NodeScreen> {
     return [
       switch (node.state) {
         NodeState.off => _StateCard(
-          color: colors.outline,
+          color: BrandColors.of(context).textMuted,
           word: l.nodeOff,
           explanation: l.nodeOffBody,
         ),
         NodeState.starting => _StateCard(
-          color: colors.tertiary,
+          color: BrandColors.of(context).warning,
           word: l.nodeStarting,
           explanation: l.nodeStartingBody,
         ),
         NodeState.on => _StateCard(
-          color: reachable ? colors.primary : colors.tertiary,
+          color: reachable ? BrandColors.of(context).success : BrandColors.of(context).warning,
           word: l.nodeOn,
           explanation: reachable ? l.nodeOnBody : l.nodeOnAloneBody,
         ),
@@ -110,7 +112,7 @@ class _NodeScreenState extends State<NodeScreen> {
         FilledButton.icon(
           key: const Key('node-on'),
           onPressed: node.state == NodeState.starting ? null : node.turnOn,
-          icon: const Icon(Icons.power_settings_new),
+          icon: const Icon(BrandIcons.power),
           label: Text(l.nodeTurnOn),
         )
       else ...[
@@ -128,17 +130,17 @@ class _NodeScreenState extends State<NodeScreen> {
         if (status != null) ..._numbers(context, l, status),
         const Divider(),
         ListTile(
-          leading: const Icon(Icons.phone_android),
+          leading: const Icon(BrandIcons.smartphone),
           title: Text(l.nodeAddPhone),
           subtitle: Text(l.nodeAddPhoneBody),
         ),
         ListTile(
-          leading: const Icon(Icons.laptop_windows),
+          leading: const Icon(BrandIcons.laptop),
           title: Text(l.nodeKeepOpen),
           subtitle: Text(l.nodeKeepOpenBody),
         ),
         ListTile(
-          leading: const Icon(Icons.wifi),
+          leading: const Icon(BrandIcons.wifi),
           title: Text(l.nodeOtherNetworks),
           subtitle: Text(l.nodeOtherNetworksBody),
         ),
@@ -168,32 +170,36 @@ class _NodeScreenState extends State<NodeScreen> {
       trailing: Text(value, style: Theme.of(context).textTheme.titleMedium),
     );
     return [
-      row(Icons.devices, l.nodeDevices, number.format(s.devices), const Key('node-devices')),
-      row(Icons.hub_outlined, l.nodeOthers, number.format(s.nodes)),
-      row(Icons.schedule, l.nodeWaiting, number.format(s.waiting)),
-      row(Icons.done_all, l.nodeDelivered, number.format(s.delivered)),
-      row(Icons.save_outlined, l.nodeSpace, formatBytes(s.storedBytes, locale)),
-      row(Icons.access_time, l.nodeSince, since),
+      row(
+        BrandIcons.monitorSmartphone,
+        l.nodeDevices,
+        number.format(s.devices),
+        const Key('node-devices'),
+      ),
+      row(BrandIcons.server, l.nodeOthers, number.format(s.nodes)),
+      row(BrandIcons.clock, l.nodeWaiting, number.format(s.waiting)),
+      row(BrandIcons.checkCheck, l.nodeDelivered, number.format(s.delivered)),
+      row(BrandIcons.hardDrive, l.nodeSpace, formatBytes(s.storedBytes, locale)),
+      row(BrandIcons.calendarClock, l.nodeSince, since),
     ];
   }
 
   List<Widget> _usedNode(BuildContext context, AppLocalizations l) {
-    final colors = Theme.of(context).colorScheme;
     final messenger = widget.messenger;
     return [
       switch (messenger.status) {
         NetworkStatus.online => _StateCard(
-          color: colors.primary,
+          color: BrandColors.of(context).success,
           word: l.networkOnline(messenger.nodeCount),
           explanation: l.nodeUsedBody,
         ),
         NetworkStatus.connecting => _StateCard(
-          color: colors.tertiary,
+          color: BrandColors.of(context).warning,
           word: l.nodeSearching,
           explanation: l.nodeSearchingBody,
         ),
         NetworkStatus.noNodes || NetworkStatus.offline => _StateCard(
-          color: colors.outline,
+          color: BrandColors.of(context).textMuted,
           word: l.nodeNotFound,
           explanation: l.nodeNotFoundBody,
         ),
@@ -203,12 +209,12 @@ class _NodeScreenState extends State<NodeScreen> {
         FilledButton.icon(
           key: const Key('node-search'),
           onPressed: messenger.status == NetworkStatus.connecting ? null : messenger.reconnect,
-          icon: const Icon(Icons.search),
+          icon: const Icon(BrandIcons.search),
           label: Text(l.nodeSearchAgain),
         ),
       const SizedBox(height: 8),
       ListTile(
-        leading: const Icon(Icons.wifi),
+        leading: const Icon(BrandIcons.wifi),
         title: Text(l.nodeOtherNetworks),
         subtitle: Text(l.nodeOtherNetworksBody),
       ),
@@ -251,7 +257,10 @@ class _StateCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Icon(Icons.circle, size: 14, color: color),
+                  DecoratedBox(
+                    decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+                    child: const SizedBox.square(dimension: 14),
+                  ),
                   const SizedBox(width: 12),
                   Expanded(child: Text(word, style: theme.textTheme.headlineSmall)),
                 ],
@@ -277,7 +286,7 @@ class _Notice extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
-      color: colors.tertiaryContainer,
+      color: colors.surfaceContainerHigh,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -286,11 +295,9 @@ class _Notice extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.warning_amber, color: colors.onTertiaryContainer),
+                Icon(BrandIcons.triangleAlert, color: BrandColors.of(context).warning),
                 const SizedBox(width: 12),
-                Expanded(
-                  child: Text(text, style: TextStyle(color: colors.onTertiaryContainer)),
-                ),
+                Expanded(child: Text(text)),
               ],
             ),
             if (action != null) ...[
@@ -314,7 +321,7 @@ class _Addresses extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     return ExpansionTile(
-      leading: const Icon(Icons.tune),
+      leading: const Icon(BrandIcons.slidersHorizontal),
       title: Text(l.nodeAdvanced),
       childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       expandedCrossAxisAlignment: CrossAxisAlignment.start,
@@ -323,7 +330,7 @@ class _Addresses extends StatelessWidget {
         const SizedBox(height: 8),
         SelectableText(
           addresses.join('\n'),
-          style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+          style: const TextStyle(fontFamily: brandMono, fontSize: 14),
         ),
         const SizedBox(height: 8),
         TextButton.icon(
@@ -332,7 +339,7 @@ class _Addresses extends StatelessWidget {
             if (!context.mounted) return;
             ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.nodeCopied)));
           },
-          icon: const Icon(Icons.copy),
+          icon: const Icon(BrandIcons.copy),
           label: Text(l.nodeCopy),
         ),
       ],
