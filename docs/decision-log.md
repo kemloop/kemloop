@@ -4,6 +4,7 @@ Chronological record of project-level decisions. Newest first. Each entry states
 
 | Date | Decision | Decided by | Rationale | Details |
 |---|---|---|---|---|
+| 2026-12-26 | The brand applies to **all of Kemloop**: the app, kemloop.com, the documentation site, the GitHub repository and the page of the local test. kooment.com stays out | Project lead (all of Kemloop); maintainers (which places) | People should recognize the project wherever they meet it | [brand.md](brand.md) |
 | 2026-12-26 | The app also has a **light mode**. It follows the device by default, and Settings > Appearance fixes light or dark. This replaces "always dark" in the entry on the visual identity | Project lead (light mode); maintainers (follow the device by default) | Many people read better on a light screen | [brand.md](brand.md) §3 |
 | 2026-12-26 | The app takes the black and orange identity, with a **second accent color**: light blue `#4CC9F0` for links, contacts and what is verified. Orange stays for actions | Project lead, who compared it with violet, lime and turquoise in both modes | Light blue is opposite to orange, reads well on black (10.9:1) and is not mistaken for the state colors | [brand.md](brand.md) §3 |
 | 2026-12-26 | People see **one name, Kemloop**, in the app and on the website. The website moves from kooment.com to **kemloop.com**. This settles the open point about kemloop.com in the 2026-12-25 entry on the download buttons | Project lead | Two names confused people about what the project is called | [brand.md](brand.md) §2 |

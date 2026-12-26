@@ -5,6 +5,7 @@ All notable changes to this repository are documented here. The format follows [
 ## [Unreleased]
 
 ### Added
+- The brand on the repository itself: logo and links at the top of the README, a preview image for GitHub (`brand/images/github-social.png`), and the page of the local test in the brand colors, light and dark.
 - Brand guide (`docs/brand.md`) with the logos, icons, images and design tokens in `brand/`: colors, typography, components, icons, images, voice, how to use them and the mapping to the Flutter theme. The website plan now points to it.
 - The app takes that identity: black and orange with light blue as second accent, in a dark and a light mode (it follows the device, or the choice in Settings > Appearance), Plus Jakarta Sans and IBM Plex Mono bundled, Lucide icons, and the new launcher icon on Android (adaptive and monochrome) and Windows.
 - The website, kemloop.com (`site/`): downloads for Android and Windows, a page for contact links (`/add`) and the file that lets Android open them in the app. Plain HTML, CSS and JavaScript in English and Spanish, published on GitHub Pages by `pages.yml`.

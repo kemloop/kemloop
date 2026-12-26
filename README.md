@@ -1,4 +1,13 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/kemloop-on-dark.svg">
+    <img src="brand/kemloop-on-light.svg" alt="Kemloop" height="72">
+  </picture>
+</p>
+
 # Kemloop
+
+**[Download the app](https://kemloop.com)** · [Guides](https://kemloop.gitbook.io/kemloop-docs/) · [Discussions](https://github.com/kemloop/kemloop/discussions) · [Brand](docs/brand.md)
 
 An open, ownerless network for messages, files and payments between people, built on NIST post-quantum cryptography (ML-KEM-768, ML-DSA-65, SLH-DSA). Files travel encrypted and wait in mailboxes that expire after 72 hours; the chain stores only identities, delivery attestations and payments, never content.
 
