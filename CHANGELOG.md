@@ -5,7 +5,7 @@ All notable changes to this repository are documented here. The format follows [
 ## [Unreleased]
 
 ### Added
-- App v0.7.1: **messages show as soon as they are written** and leave through a queue, also those written without a connection (ADR 0018). The mark next to the time tells how far each one got: clock, one check (sent), two checks (delivered), two blue checks (read). One that cannot be sent says so and has a button to try again. The two last marks need the new version on both sides.
+- App: **messages show as soon as they are written** and leave through a queue, also those written without a connection (ADR 0018). The mark next to the time tells how far each one got: clock, one check (sent), two checks (delivered), two blue checks (read). One that cannot be sent says so and has a button to try again. The two last marks need the new version on both sides.
 - Sending and collecting are faster on mobile data and through a bridge: the fragments of a message travel at the same time. In a simulation with 150 ms each way, sending went from 22.5 to 3.3 seconds.
 - `KLCM` frames of kind `0x04`, acknowledgements (spec/06 §3.1). `conversations-v1.json` gains a valid header of that kind, and its "unknown kind" is now `0x05`. `client-core` gains `create_conversation`, `encrypt_message`, `encrypt_acks` and `send_frame`; the bridge replaces `start_chat` and `send_text` with `queue_text`, `send_next` and `retry_unsent`.
 - Fixed: a message to someone without receive keys left, or that no inbox accepted, was shown as sent. Messages written in the same second now arrive in order.
