@@ -5,7 +5,7 @@ Status: **draft** (2026-12-13). Summarises the original design document and late
 ## Principles
 
 - Chatting with family and friends is **free**.
-- The network has no owner; node operators earn for work they prove (storage, retention, relaying).
+- The network has no owner; node operators earn for work they prove (storage, retention).
 - The token has real use from launch; there is no public token sale.
 
 ## Sources of income
@@ -13,9 +13,9 @@ Status: **draft** (2026-12-13). Summarises the original design document and late
 | Source | Who pays | Who earns | Phase | Status |
 |---|---|---|---|---|
 | Mailbox delivery fees (small payment locked on send, released against retention proofs) | Senders | Mailbox node operators | 4 | Planned |
-| First-contact anti-spam deposits (forfeited only by spammers) | Unknown senders | Recipients / network | 3–4 | Planned |
+| First-contact anti-spam deposits (forfeited only by spammers) | Unknown senders | Nobody (burned) or the fund for nodes, never the person who blocks | 3–4 | Planned |
 | Business and bot API (scoped keys, signed webhooks) | Companies | Project / operators | 4–5 | Planned |
-| Business nodes (dedicated capacity, service levels) | Companies | Operators | After 5 | Planned |
+| Business accounts, secure zones and business nodes (own or hosted), with support and integrations | Companies | Project / operators | 6 | Planned |
 | **Encrypted vault**: long-term, end-to-end encrypted storage of a user's files on network nodes; mixed model decided: small files download automatically for free; large-file automatic download, vault backup and retention beyond 72 h are paid (PRP-0001 §8) | Users who want backup or space off the phone | Vault node operators (and plan operators) | 4 (prototype), 5 (paid launch) | **Proposed**, [PRP-0001](proposals/PRP-0001-encrypted-vault.md) |
 | **Mini node**: extra encrypted copies of vault files kept on users' phones while charging on Wi-Fi. A share of what vault customers pay, in the token; cents to a few dollars per phone and year with today's assumptions | Vault customers | Users who lend space | 4 (prototype), 5 | **Proposed**, [PRP-0002](proposals/PRP-0002-mini-node.md) |
 

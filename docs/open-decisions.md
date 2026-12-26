@@ -22,3 +22,6 @@
 | 18 | Mini nodes on phones: rewards as vault space first, or as money from the start | 4 | **Decided 2026-12-26: money from the start**, once real payments exist ([PRP-0002](proposals/PRP-0002-mini-node.md) §5) |
 | 19 | Where the first public test chain runs without paying for servers | 2 | One validator on a computer of the project, with its summary published in a branch of the repository ([ADR 0015](adr/0015-network-explorer.md)) |
 | 20 | Where node rewards come from before there are paying customers | 4 | **Decided 2026-12-26: a fixed reserve of 15% of all tokens**, set aside at the start, released little by little and never refilled with new tokens ([PRP-0004](proposals/PRP-0004-adaptive-rewards.md) §5) |
+| 21 | How to mark an assistant that acts in the name of a person | 3 | Mark it as a bot |
+| 22 | How the network decides changes: votes by tokens (what the chain has today), by nodes, or both; majority and delay | 5 | Decide before genesis. With votes by tokens alone, those who hold more decide more |
+| 23 | Business zones: own node from the start, or hosted by default with the option to move | 6 | Hosted by default: simpler for organizations without technical staff |

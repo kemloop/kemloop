@@ -22,7 +22,7 @@ Package name: `com.kemloop.app` **[O]**. It cannot change after the first Play r
 
 | Requirement | Detail | Status |
 |---|---|---|
-| Google Play developer account | **Organization** account recommended (needs a D-U-N-S number for the legal entity). Personal accounts created after Nov 13, 2023 must run a closed test with **at least 12 testers opted in for 14 continuous days** before production **[V]** | To do |
+| Google Play developer account | **Organization** account recommended (needs a D-U-N-S number for the legal entity). Personal accounts created after Nov 13, 2023 must run a closed test with **at least 12 testers opted in for 14 continuous days** before production **[V]** | Done (organization account, verified 2026-12-19) |
 | Android developer verification | From **Sept 30, 2026**, certified devices in Brazil, Indonesia, Singapore and Thailand only install apps registered by verified developers, including APKs from outside Play; global expansion in 2027 **[V]**. Verify identity and register `com.kemloop.app` in Play Console / Android Developer Console so the direct APK keeps installing | To do |
 | Target API level | New apps and updates must target **Android 16 (API 36)** since Aug 31, 2026 **[V]** | Set `targetSdk = 36` |
 | Financial features declaration | Kemloop includes a wallet: complete "Financial features" in App content. Declare it as a **non-custodial software wallet** (keys only on the user's device) **[V]**. Exchanges require licenses in many jurisdictions; Kemloop does not offer an in-app exchange | To do |

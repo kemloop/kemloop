@@ -21,4 +21,4 @@ The original encryption tool encrypts files with ML-KEM-768 + AES-256-GCM, with 
 ## Consequences
 - 1111 bytes of overhead per envelope (1088 KEM ciphertext + 7 prefix + 16 tag).
 - Single-shot: the whole plaintext is in memory, max 2^36 − 32 bytes. Large files need the reserved chunked suite `0x0002`.
-- Compatibility with files produced by the original tool is still to be checked once its source is available **[A]**.
+- Files produced by the original tool are not supported: there are none that have to be opened (decision log, 2026-12-26).

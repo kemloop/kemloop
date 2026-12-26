@@ -11,13 +11,13 @@ Figures marked **[A]** are reference estimates and must be confirmed with real q
 
 ## 1. What the first version (v0.1) is
 
-v0.1 is the end of **phases 1 and 2** of the [plan](../PLAN.md): a **public testnet** where a closed group of families can chat and send files with post-quantum encryption, **without a token of real value**. The chain runs on test tokens and only records identities and attestations.
+v0.1 is the end of **phases 1 and 2** of the [plan](../PLAN.md): an **open network** where a closed group of families can chat and send files with post-quantum encryption, **without a token of real value**. The chain runs on test tokens and only records identities and attestations.
 
 It includes:
 
-- A test chain with 4 validators and ML-DSA-65 keys.
-- 3 to 5 seed mailbox nodes.
-- An Android app (then iOS and desktop) with 1:1 and group chat, QR invitations and basic recovery.
+- A test chain with ML-DSA-65 keys, at first with one validator.
+- Three or more mailbox nodes in different homes, some always on.
+- An app for Android and Windows (iOS and others later) with 1:1 and group chat, QR invitations and basic recovery.
 - A CLI to operate nodes and run tests.
 - Specification v0.1 with test vectors.
 
@@ -27,26 +27,24 @@ It does not include: payments with real value, deposit-based anti-spam, Roots, b
 
 ## 2. Resources to deploy v0.1
 
-### 2.0 Lean launch first (chosen path)
+### 2.0 No rented servers (chosen path)
 
-The project launches small and cheap, measures real use, and scales only when usage justifies it. Target: **under USD 100 per month** for the first testnet **[A]**.
+The network starts on computers that people already have, measures real use, and rents servers only if that use justifies it (project lead, 2026-12-25). This replaces the first plan of 2–3 low-cost servers.
 
-| Item | Lean launch | Grows into (§2.1) |
+| Item | Now | If use justifies it (§2.1) |
 |---|---|---|
-| Servers | 2–3 low-cost virtual or dedicated servers (for example Hetzner or Contabo class), in at least two locations | Separate validators, sentries, mailbox nodes, RPC and monitoring |
-| Validators and mailbox nodes | Co-located: each server runs one `kemloopd` validator and one `kemloop-mailbox` node | Dedicated machines per role |
-| Validator count | 3 at the start, 4 as soon as a fourth server or a volunteer validator is available (CometBFT keeps producing blocks with one validator down only from 4 validators on) | 4+ with sentries |
-| Monitoring | Prometheus and Grafana on one of the same servers | Dedicated monitoring host |
-| Explorer, faucet, status page | Static or lightweight services on the same servers, or free tiers | Dedicated hosts |
-| Extra capacity | Volunteer mailbox nodes from the community; free tiers and startup credits from cloud providers | Paid capacity sized from measured use |
-| Apps | **Android only** at first: APK on GitHub Releases, F-Droid, Google Play (USD 25 one-time) | iOS (USD 99/year) and desktop when there are users asking for them |
-| External audits | Not before the testnet; planned before mainnet and funded with grants (for example NLnet, the Open Technology Fund, or the Interchain Foundation) | Full audits with public reports before real funds |
+| Mailbox nodes | The Windows app of volunteers, with one button ([ADR 0012](adr/0012-node-in-the-app.md), [ADR 0016](adr/0016-open-network.md)). Goal: three or more in different homes, some always on | Dedicated mailbox nodes |
+| Connection between homes | Public bridges of the iroh project, free and without guarantee ([ADR 0014](adr/0014-chat-between-homes.md)) | Bridges of the project or of volunteers (open decision 17) |
+| Test chain | One validator on a computer of the project (open decision 19) | Four or more validators of different people |
+| Explorer and website | Static pages on GitHub Pages ([ADR 0015](adr/0015-network-explorer.md)) | The same |
+| Apps | Android and Windows, from kemloop.com; then Google Play (USD 25, paid once) and F-Droid | iOS (USD 99/year), macOS and Linux |
+| External audits | Not before the trial with a closed group; planned before mainnet and funded with grants (for example NLnet, the Open Technology Fund, or the Interchain Foundation) | Full audits with public reports before real funds |
 
-Estimated monthly cost: 2–3 servers at USD 10–20 each, plus backups (USD 0–5) and domains (already paid yearly): about **USD 30–60 per month** **[A]**. The full layout in §2.1 is the target once the network has real users; the infrastructure-as-code in `infra/` is written so that moving a role to its own machine is a configuration change.
+Monthly cost: none, apart from the domains, which are paid yearly.
 
-Trade-offs accepted for the testnet: a server failure takes down a validator and a mailbox node at once. With 3 mailbox nodes, packets survive one node down (spec/05 code parameters); with 3 validators the chain pauses until the server is back (nothing is lost; attestations wait), which is why a fourth validator comes first. Validators are not behind sentries, and capacity is small. None of this holds real value, and the gate of phase 2 measures whether it is enough.
+Trade-offs accepted for the trial: the network works only while someone's node is on, and today there is one. With three, messages survive one of them leaving (spec/05 §2). The bridges belong to one company, which sees IP addresses. A chain with one validator is not decentralized, and stops when its computer is off. None of this holds real value, and the gate of phase 2 measures whether it is enough.
 
-### 2.1 Infrastructure (full layout, after the lean launch)
+### 2.1 Infrastructure (full layout, only if use justifies it)
 
 The full catalog of nodes and services, DNS names and security rules is in [infrastructure.md](infrastructure.md). Summary:
 
@@ -111,25 +109,25 @@ Additional services:
 
 ## 3. What is missing for a complete, scalable and secure network
 
-Current state of the repository: **plan, decisions and structure**. There is no working code yet, except the existing encryption tool, which still has to be brought in.
+The state of each phase is in [milestones.md](milestones.md). The encryption, the packets, the mailbox node, the client core, the first two chain modules and the app for Android and Windows work as test versions, without an audit.
 
 ### 3.1 Functionality
 
 | Missing | Why it matters | Priority |
 |---|---|---|
-| Implement every component in the plan (`pq-crypto`, `packet`, `mailbox-node`, `client-core`, `chain/x/*`, app) | Only the structure exists today | Critical |
-| Bring in and review the existing encryption tool | It is the base of `pq-crypto` | Critical |
+| Nodes that are always on, in several homes | Today there is one node; while it is off nobody can send or receive | Critical |
+| Recovery, linked devices and groups in the app | They exist only in the command line; whoever loses the phone loses the account | Critical |
 | **Push notifications** | Android and iOS do not let an app listen to the network in the background. Without push, messages only arrive when the app is opened. iOS requires APNs (Apple's service); Android can use UnifiedPush (open) or FCM. The wake-up signal must reveal neither content nor sender | Critical |
-| Phones behind NAT | Most phones cannot accept incoming connections. Use libp2p relays, AutoNAT and DCUtR | High |
+| Own bridges for devices behind NAT | They connect through the public bridges of the iroh project, which have no guarantee (ADR 0014, open decision 17) | High |
 | Rust light client for the chain with ML-DSA | The phone must verify the chain without trusting a server. The Rust CometBFT libraries may not support ML-DSA signatures yet: may require custom work | High |
 | Signing Cosmos ML-DSA transactions from Rust | The client signs in Rust and the chain is in Go: formats must match exactly | High |
-| Post-quantum MLS suites in OpenMLS | Still an IETF draft; pin a version and test interoperability | High |
+| Final post-quantum MLS suites | In use with a draft code point (ADR 0008); change it when IANA assigns the final one | High |
 | Large files, photos and video | Fragmentation, resumable transfers and compression on the client | Medium |
 | Backup and phone migration | Encrypted history backup with a recovery passphrase | Medium |
 | Deposit-based anti-spam, Roots, credentials | Phase 3 | Medium (after v0.1) |
 | Payments, node incentives and economics | Phase 4, requires simulations | Medium (after v0.1) |
 | Liquidity, bridges and exchanges | Phase 5 and later; IBC does not yet support ML-DSA consensus keys | Low at first |
-| Business and bot API | After mainnet | Low at first |
+| Business and bot API, business accounts | A first API in phase 4; accounts for organizations in phase 6 | Low at first |
 
 ### 3.2 Scalability
 
@@ -148,7 +146,7 @@ Current state of the repository: **plan, decisions and structure**. There is no 
 | Missing | Detail |
 |---|---|
 | Complete threat model | A draft is in [threat-model.md](threat-model.md); it must be detailed per component |
-| Formal models | Tamarin/ProVerif for the protocol and Quint for the mailbox (phase 1) |
+| Formal models | Send and collect (Tamarin) and the mailbox (Quint) are done; conversations, entry to the network and payments are not modelled |
 | External audits | Cryptography, mailbox node, chain modules and app, with public reports, before handling real funds. Typical industry budget: tens to hundreds of thousands of USD **[A]** |
 | Constant-time review | Rust PQ libraries have no independent audit; review for timing leaks |
 | Continuous fuzzing | `cargo-fuzz` in CI and an application to OSS-Fuzz |
@@ -156,7 +154,7 @@ Current state of the repository: **plan, decisions and structure**. There is no 
 | Validator key management | Common remote-signing tools (tmkms, Horcrux) may not support ML-DSA yet: verify or build. Sentry architecture against denial-of-service attacks |
 | Release-key ceremony | Offline SLH-DSA key generation, 3-of-5 split, rotation and revocation plan |
 | Supply chain | Reproducible builds, SBOM, pinned dependencies, `cargo-deny`, `govulncheck`, OpenSSF Scorecard |
-| Metadata privacy | The network sees who sends to whom; plan in [PRP-0003](proposals/PRP-0003-metadata-privacy.md), accepted, not built yet |
+| Metadata privacy | The network sees who sends to whom; plan in [PRP-0003](proposals/PRP-0003-metadata-privacy.md), accepted; step 1 (bridge only) is built |
 | Incident response | Published procedure, contacts, drills |
 
 ### 3.4 Organization
@@ -172,8 +170,7 @@ Current state of the repository: **plan, decisions and structure**. There is no 
 
 | Missing | Detail |
 |---|---|
-| Code of conduct | Add `CODE_OF_CONDUCT.md` (e.g. Contributor Covenant) |
-| Discussion channel | Enable GitHub Discussions; optionally a chat room on the network itself once it exists |
+| Discussion channel | GitHub Discussions is on; optionally a chat room on the network itself |
 | Contributor onboarding | `good first issue` labels, contributor guide per component |
 | Public roadmap | GitHub Projects board built from [milestones.md](milestones.md) |
 
@@ -183,6 +180,6 @@ Current state of the repository: **plan, decisions and structure**. There is no 
 
 | Stage | Key resources | Reference cost **[A]** |
 |---|---|---|
-| v0.1, lean launch (testnet, chat without a token, Android only) | 2–3 low-cost servers, volunteer nodes, Google Play account | ~USD 30–60/month **[A]** (target under USD 100) |
+| v0.1, without rented servers (chat without a token, Android and Windows) | Volunteers' nodes, public bridges, Google Play account | No monthly cost |
 | v0.1, full layout (after measured growth) | ~15 servers, both app stores, 5–7 people | Infrastructure ~USD 400–900/month + team |
 | Mainnet with payments | All of the above + audits, bug bounty, economic advice, legal entity | Audits: the largest one-time cost |
