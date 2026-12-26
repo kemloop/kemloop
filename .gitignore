@@ -10,3 +10,6 @@ result-*
 
 # Keys, stored fragments and logs of scripts/local-nodes
 /scripts/local-nodes/data/
+
+# Chain summary of a local test (chain/scripts/scan.py)
+/site/scan-data.json
