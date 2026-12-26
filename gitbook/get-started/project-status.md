@@ -31,6 +31,7 @@ Some of it has only been tried on a few devices. [Help test it](../project/help-
 
 | Feature | State |
 |---|---|
+| Messages that show at once, with marks for sent, delivered and read, and faster sending on mobile data | The code [is being reviewed](https://github.com/kemloop/kemloop/pull/111). It is in no published version |
 | Test payments and rewards for nodes in the app, with coins without any value | The code [is being reviewed](https://github.com/kemloop/kemloop/pull/97). It is in no published version |
 | Chain for identities and delivery records | Prototype. It runs on a developer's computer only, and the app does not use it |
 

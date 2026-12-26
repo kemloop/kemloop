@@ -3,7 +3,7 @@
 
 use std::time::Duration;
 
-use client_core::{Account, AccountError, ChatEvent, MailboxClient};
+use client_core::{message_id, Account, AccountError, AckStatus, ChatEvent, MailboxClient};
 use mailbox_node::{Node, NodeConfig};
 
 async fn client(boot: &[libp2p::Multiaddr], min: usize) -> MailboxClient {
@@ -74,10 +74,10 @@ async fn chat_by_address() {
         e => panic!("expected a join, got {e:?}"),
     }
 
-    assert_eq!(
-        alice.send_message(&c, &id, b"hi Bob", now).await.unwrap(),
-        1
-    );
+    let frame = alice.encrypt_message(&id, b"hi Bob").unwrap();
+    assert!(alice.frame_is_current(&id, &frame).unwrap());
+    assert_eq!(alice.send_frame(&c, &id, &frame, now).await.unwrap(), 1);
+    let hi = message_id(&frame);
     let run = bob.sync(&c, now).await.unwrap();
     assert_eq!(
         run.events,
@@ -85,6 +85,24 @@ async fn chat_by_address() {
             conversation: id.clone(),
             from: alice.address(),
             body: b"hi Bob".to_vec(),
+            id: hi,
+        }]
+    );
+    // Sending the same frame again shows nothing twice.
+    alice.send_frame(&c, &id, &frame, now + 1).await.unwrap();
+    let run = bob.sync(&c, now).await.unwrap();
+    assert_eq!((run.events.len(), run.ignored), (0, 1));
+
+    // Bob tells Alice that he read it.
+    let acks = vec![(hi, AckStatus::Read)];
+    let frame = bob.encrypt_acks(&id, &acks).unwrap();
+    bob.send_frame(&c, &id, &frame, now).await.unwrap();
+    assert_eq!(
+        alice.sync(&c, now).await.unwrap().events,
+        vec![ChatEvent::Acks {
+            conversation: id.clone(),
+            from: bob.address(),
+            acks,
         }]
     );
 

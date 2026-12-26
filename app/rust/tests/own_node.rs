@@ -4,8 +4,11 @@
 
 use kemloop_bridge::api::account::create_account;
 use kemloop_bridge::api::activity::{clear_activity, list_activity, open_activity, ActivityKind};
-use kemloop_bridge::api::chats::{chat_lines, send_text, set_network, start_chat, sync_chats};
+use kemloop_bridge::api::chats::{chat_lines, queue_text, set_network, sync_chats, SendStep};
 use kemloop_bridge::api::node::{find_nodes, node_status, start_node, stop_node};
+
+mod sending;
+use sending::{deliver, write};
 
 fn path(dir: &tempfile::TempDir) -> String {
     dir.path().to_string_lossy().into_owned()
@@ -39,8 +42,7 @@ fn chat_through_the_node_in_the_app() {
 
     sync_chats(a.clone()).unwrap();
     sync_chats(b.clone()).unwrap();
-    let id = start_chat(a.clone(), bob.address.clone()).unwrap();
-    send_text(a.clone(), id.clone(), "hello".into()).unwrap();
+    let id = write(&a, &bob.address, "hello");
     let status = node_status().unwrap().unwrap();
     assert!(status.waiting >= 1 && status.stored_bytes > 0);
 
@@ -65,7 +67,8 @@ fn chat_through_the_node_in_the_app() {
     assert_eq!(status.waiting, 0, "collected messages are deleted");
     assert!(status.delivered >= 1);
     stop_node().unwrap();
-    assert!(send_text(a, id, "lost".into()).is_err());
+    queue_text(a.clone(), bob.address.clone(), Some(id), "later".into()).unwrap();
+    assert_eq!(deliver(&a), SendStep::Waiting);
 
     // The log tells the story, oldest last, and nothing about who or what.
     let events: Vec<_> = list_activity().into_iter().rev().collect();
