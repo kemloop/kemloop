@@ -11,7 +11,7 @@
 ## Using the app
 
 * [Create your account](using-the-app/create-account.md)
-* [Connect to a network](using-the-app/connect-to-a-network.md)
+* [The global network](using-the-app/connect-to-a-network.md)
 * [Add and manage contacts](using-the-app/contacts.md)
 * [Send and receive messages](using-the-app/messages.md)
 * [Check who you are talking to](using-the-app/verify-a-contact.md)

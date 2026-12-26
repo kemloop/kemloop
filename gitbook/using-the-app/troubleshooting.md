@@ -6,7 +6,7 @@ description: "Fix common Kemloop problems: the app is not connected, a contact c
 
 ## See what failed
 
-From version 0.5.0, the app keeps a list of what it did. Open the **My node** tab (**Node** on a phone), choose **See all** next to **Recent activity**, and turn on **Only problems**. Each problem shows its time and a technical detail. See [Recent activity](../run-a-node/turn-on-my-node.md#see-recent-activity).
+From version 0.5.0, the app keeps a list of what it did. Open the **My node** tab (**Network** on a phone), choose **See all** next to **Recent activity**, and turn on **Only problems**. Each problem shows its time and a technical detail. See [Recent activity](../run-a-node/turn-on-my-node.md#see-recent-activity).
 
 ## The app is not connected
 
@@ -31,6 +31,10 @@ If it worked before, all their keys may have been used while they were offline. 
 * A node must be on. If the only one that had the message is off, the message waits until it is back.
 * Messages are deleted after 72 hours without being collected.
 * Set the date and time of both devices to automatic. Nodes refuse messages from a device whose clock is wrong.
+
+## My node is off after an update
+
+Open **My node** and choose **Turn on my node**. From version 0.6.1, the app keeps trying for 30 seconds if the node cannot start at first.
 
 ## Android will not install the app
 

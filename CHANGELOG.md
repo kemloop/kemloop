@@ -5,6 +5,7 @@ All notable changes to this repository are documented here. The format follows [
 ## [Unreleased]
 
 ### Added
+- The public documentation describes app 0.7.0: current version and file names, when the app looks for new versions, and what to do if the node is off after an update.
 - App v0.7.0: **the app enters the global network by itself** (ADR 0016, spec/05 §10): a new phone finds nodes from any internet connection, without a Wi-Fi in common, a link with nodes or an address, and goes on to another node when one leaves. The text above "Create my account" says who sees what; accounts from earlier versions read it before connecting. The node tab shows the network: how many nodes answer and which ones the device uses. On phones the tab is now called "Network". The switch "Chat outside this Wi-Fi" is gone; "Global network" in Settings turns it off.
 - Website: a network explorer, `/scan`, in English and Spanish (ADR 0015). It shows payments, blocks and failures of the chain, with a search by wallet or transaction, and the downloads and bug reports of the app. Until the chain is public, it says so instead of showing data. `chain/scripts/scan.py` writes the summary that it reads.
 - `mailbox-node`: module `entry`, `Bridges::network`, `Client::survey`, and the options `--public`, `--network` and `--max-gb`. Nodes now limit disk space, connections and requests, and delete expired keys and unused certificates every hour. The bridge gained `network_nodes`.
