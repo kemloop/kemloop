@@ -71,6 +71,7 @@ Request-response over libp2p streams. Each message is one frame `length u32 ‖ 
 | TakePrekeys | `0x07` | `account(20) ‖ kind u8` | Prekeys or Error (§7.2) |
 | Notify | `0x08` | `var(KLRC receipt)` | Ok or Error (§7.3) |
 | Inbox | `0x09` | `var(KLDC certificate or empty) ‖ var(KLIQ query)` | Inbox or Error (§7.3) |
+| Meet | `0x0A` | `list(peer_id)` | Ok (§9) |
 
 | Response | Tag | Body |
 |---|---|---|
@@ -153,8 +154,25 @@ answer = "KLLR" ‖ 0x01 ‖ nonce(16) ‖ quic_port u16 ‖ peer_id (libp2p mul
 
 The reference client repeats the query every 400 ms, for at most 1.5 seconds, and stops 0.5 seconds after the first answer. A node also searches every 30 seconds and joins the nodes it finds. Only one node per computer can hold the port; the others are reached through it.
 
+## 9. Nodes outside the local network
+
+A node in one home reaches a node in another through a public **bridge**, without opening a port on either router (ADR 0014). This part is optional: a node or client uses it only when its user allowed it.
+
+- **Transport.** [iroh](https://github.com/n0-computer/iroh) 1.x connections, with the ALPN `/kemloop/outside/1` and the TLS rules of §6 (X25519MLKEM768 first). Each libp2p stream is one bidirectional QUIC stream of the connection. The iroh key is the node's libp2p Ed25519 key, so the two identities are the same.
+- **Address.** `/p2p/<peer id>`, with no IP address or port.
+- **Directory.** A node publishes, signed with its key, the URL of the bridge it is connected to as a [pkarr](https://github.com/pubky/pkarr) record at the directory service. It does not publish its IP addresses. A client publishes nothing.
+- **Once connected**, the two ends exchange their IP addresses through the encrypted connection and try to connect directly. If they cannot, the traffic stays on the bridge.
+
+**Contact link.** `https://kemloop.com/add#<address>[&n=<peer id>[,<peer id>]]` names up to two nodes that the account uses. A reader ignores parts it does not know and peer ids that are not Ed25519. Everything after `#` stays out of the request that a browser sends to the website.
+
+**Meet.** Different homes start as separate networks, whose directory nodes (§7.1) differ. A client connected to nodes of several homes sends each of them `Meet` with the peer ids (libp2p multihash bytes) of the others, at most 8. A node that allows outside connections connects to those it does not know; others answer Ok and do nothing. `Meet` is a hint: a false peer id costs one failed connection. A node remembers the last 32 outside nodes it has met and tries again every 2 minutes those that are not connected.
+
+**Nodes that are off.** The reference client waits at most 6 seconds for an outside node, starts working 2.5 seconds after the first node answers, and leaves alone for 5 minutes a node that did not.
+
 ## Open points
 
+- **[O]** Who runs the bridges when the network is public (open decision 17).
+- **[O]** Whoever knows a node's peer id can connect to it and use it. Limits per peer come with the anti-spam work (phase 4).
 - **[O]** Requiring X25519MLKEM768 (refusing classical-only peers) needs a hook in `libp2p-quic`; today it is preferred, not enforced.
 - **[O]** Challenge frequency, deadlines, and what a failed challenge costs (phase 4, `x/mailbox`).
 - **[O]** Who challenges: the sender's client, other nodes chosen at random, or both.

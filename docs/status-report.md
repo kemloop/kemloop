@@ -2,6 +2,18 @@
 
 A dated summary of where the project stands: what is done, how it was checked, and what comes next. It complements the [changelog](../CHANGELOG.md) (what changed), the [decision log](decision-log.md) and [ADRs](adr/README.md) (why), and the [milestones](milestones.md) (the plan). Newest report first.
 
+## 2026-12-26: chat between different homes, ready to try
+
+The code for chats between homes without servers of the project is written ([ADR 0014](adr/0014-chat-between-homes.md), proposed).
+
+| Check | Result |
+|---|---|
+| Two people in separate networks that reach only a bridge, Ben with nothing but Ana's link | Connected in 2.3 s; messages arrived both ways |
+| The same on one computer, with a local bridge (`app/rust/tests/outside.rs`, in CI) | Passed |
+| App tests: asks once, nothing goes out without permission, the link names the node | Passed |
+
+Not checked yet: two real homes, phones on mobile data, and the direct connection between two routers (the tests above keep the traffic on the bridge).
+
 ## 2026-12-26: first real test, computer and phone on one Wi-Fi
 
 The project lead ran the test planned for the app's chats, with the published app v0.4.0: a Windows laptop with its node on, and an Android phone on the same home Wi-Fi.

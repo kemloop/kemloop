@@ -24,7 +24,7 @@ The first people to install the Windows app met "No network set yet. Add a node 
 ## Consequences
 
 - From installing the app to chatting on one Wi-Fi takes one button and one Windows permission.
-- **Only on the same local network.** Two homes cannot reach each other's nodes: routers refuse incoming connections. That needs at least one node reachable from the internet, to carry messages or to introduce the two sides (relay and hole punching), or a router that opens a port by itself (UPnP), which many providers prevent **[A]**. See open decision 17.
+- **Only on the same local network.** Two homes cannot reach each other's nodes: routers refuse incoming connections. That needs at least one node reachable from the internet, to carry messages or to introduce the two sides (relay and hole punching), or a router that opens a port by itself (UPnP), which many providers prevent **[A]**. See open decision 17, and [ADR 0014](0014-chat-between-homes.md), which proposes how.
 - The node stops with the app or when the computer sleeps. Stored messages stay on disk until they expire.
 - An answer on the local network is not authenticated, like any address in the network. A false node can refuse to deliver, but not read or forge messages.
 - Anyone on the same Wi-Fi can learn that a computer runs a Kemloop node.

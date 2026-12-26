@@ -44,6 +44,12 @@ fn case(packets: &Value, envelope_len: u64) -> &Value {
         .unwrap()
 }
 
+/// The libp2p peer id of the Ed25519 public key `[key; 32]` (a byte pattern, not
+/// a real key): the identity multihash of the key's protobuf encoding.
+fn node_id(key: u8) -> Vec<u8> {
+    [&[0x00, 0x24, 0x08, 0x01, 0x12, 0x20][..], &[key; 32]].concat()
+}
+
 /// The test envelope of packet-v1.json: BLAKE3 XOF of "kemloop test vector" || seed.
 fn envelope(len: usize, seed: u8) -> Vec<u8> {
     let mut v = vec![0u8; len];
@@ -169,6 +175,12 @@ fn generate(packets: &Value) -> Value {
             Request::Inbox {
                 certificate: certificate.clone(),
                 query,
+            },
+        ),
+        (
+            "Meet",
+            Request::Meet {
+                nodes: vec![node_id(1), node_id(2)],
             },
         ),
     ];

@@ -160,6 +160,11 @@ def check_messages(msgs, packets, directory):
                 assert tag == 0x08 and body.var() == receipt
             elif name == "Inbox":
                 assert tag == 0x09 and body.var() == cert and body.var() == kliq
+            elif name == "Meet":
+                # A libp2p peer id of an Ed25519 key: identity multihash of its protobuf.
+                nodes = lists(body)
+                assert tag == 0x0A and len(nodes) == 2
+                assert all(len(n) == 38 and n[:6] == bytes.fromhex("002408011220") for n in nodes)
             else:
                 raise AssertionError(name)
         else:
@@ -183,7 +188,7 @@ def check_messages(msgs, packets, directory):
             else:
                 raise AssertionError(name)
         body.end()
-    assert len(seen) == 16, "one frame of each of the 16 message types"
+    assert len(seen) == 17, "one frame of each of the 17 message types"
 
 
 def main(path, packets_path, directory_path):

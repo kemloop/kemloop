@@ -17,3 +17,4 @@ Each important technical decision has a file `NNNN-title.md` with: context, deci
 | [0011](0011-automatic-delivery.md) | Automatic delivery with directory nodes, one-time keys and an inbox | Accepted |
 | [0012](0012-node-in-the-app.md) | The node runs inside the desktop app and is found on the local network | Accepted |
 | [0013](0013-app-updates.md) | The app updates itself from signed releases | Proposed |
+| [0014](0014-chat-between-homes.md) | Homes reach each other through public bridges (iroh) | Proposed |
