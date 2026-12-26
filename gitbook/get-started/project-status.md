@@ -4,7 +4,7 @@ description: "What works in Kemloop today and what is still planned: app feature
 
 # Kemloop project status
 
-Last updated: 26 December 2026. Current app version: **0.2.0 (test version)**.
+Last updated: 26 December 2026. Current app version: **0.4.0 (test version)**.
 
 {% hint style="warning" %}
 No part of Kemloop has been independently audited. Do not use it to protect real secrets or real money.
@@ -15,12 +15,15 @@ No part of Kemloop has been independently audited. Do not use it to protect real
 | Feature | Status |
 |---|---|
 | App for Android 8.0 or later and Windows 10 or later | Available as a test version |
-| One-to-one encrypted text chats in the app | Available, with nodes you or someone you know runs |
-| Mailbox nodes | Available, from source or as a test package for Windows |
+| One-to-one encrypted text chats in the app | Available, on a Wi-Fi with a node |
+| Running a node from inside the app | Available on Windows, for the devices on the same Wi-Fi |
+| Finding nodes on the same Wi-Fi without typing addresses | Available |
+| Light and dark mode in the app | Available |
+| Separate mailbox nodes | Available, run from source |
 | Command line: file encryption, file delivery, group chats, linked devices, recovery | Available, run from source |
 | Chain for identities and delivery records | Prototype, local network only |
+| Chatting between different networks, such as two homes | Planned |
 | Public test network | Planned |
-| Running a node from inside the app | Planned |
 | Notifications while the app is closed | Planned |
 | Group chats, linked devices and recovery in the app | Planned |
 | Photos and files in the app | Planned |
@@ -31,7 +34,7 @@ No part of Kemloop has been independently audited. Do not use it to protect real
 
 ## What this means for you
 
-* **The app cannot reach anyone right after installation.** No public network exists yet, so you enter the address of at least one node. See [Connect to a network](../using-the-app/connect-to-a-network.md).
+* **You need a node on your Wi-Fi.** No public network exists yet. One button in the Windows app [turns your computer into a node](../run-a-node/turn-on-my-node.md), and the phones on that Wi-Fi find it by themselves.
 * **You can lose your account.** The app has no backup yet. See [Protect your account](../using-the-app/protect-your-account.md).
 * **Things will change.** Formats and features may change before the first stable release.
 

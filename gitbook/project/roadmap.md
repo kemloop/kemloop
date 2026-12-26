@@ -22,11 +22,11 @@ Done:
 * Encrypted conversations for two people and groups, linked devices and account recovery, in the core and the command line.
 * Automatic delivery to people who are offline.
 * App for Android and Windows with one-to-one chats.
+* A node inside the Windows app, found by the devices on the same Wi-Fi.
 
 Next:
 
 * A trial with real devices on nodes run at home.
-* Running a node from inside the app.
 * A public test network.
 * Notifications, and linked devices and recovery in the app.
 * Google Play and F-Droid.
