@@ -67,7 +67,7 @@ Size **[V]**: with 100 validators and 6-second blocks, ML-DSA signatures add up 
 | Reproducible builds | **Nix** (flakes); Go with `-trimpath`; optionally **StageX** | MIT | `flake.nix` | |
 | Dependency security | `cargo-deny`, `cargo-audit`, `govulncheck`, **OpenSSF Scorecard** | Apache/MIT | | |
 | Observability | **Prometheus** + **Grafana** (CometBFT already exports metrics) | Apache/AGPL | Dashboards | |
-| Block explorer | **Ping.pub explorer** | GPL-3.0 | Adapt to ML-DSA | **[A]** may need changes |
+| Block explorer | **Own page, `kemloop.com/scan`** | Apache-2.0 | Static page and one script | Replaces the plan of adapting Ping.pub ([ADR 0015](docs/adr/0015-network-explorer.md)) |
 | Anchoring on another chain | **OpenTimestamps** (Bitcoin) | LGPL-3.0 | Publish a state digest every N blocks | |
 | Metadata privacy | **iroh** without direct connections, **ohttp** (Oblivious HTTP, X-Wing); Tor as a function the user turns on | MIT/Apache-2.0 (iroh, ohttp) | Sealed receipts, changing inboxes, requests in two hops | Accepted into the plan, [PRP-0003](docs/proposals/PRP-0003-metadata-privacy.md) |
 | Documentation | **GitBook** (hosted service, synced from `gitbook/`) | Content: Apache-2.0 | Guides and project overview; the specification stays in `spec/` | |

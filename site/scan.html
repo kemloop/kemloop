@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta name="description" content="Payments, blocks and failures of the Kemloop chain, and how the app is doing.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Kemloop">
+  <meta property="og:title" content="Kemloop network explorer">
+  <meta property="og:description" content="Payments, blocks and failures of the Kemloop chain, and how the app is doing.">
+  <meta property="og:url" content="https://kemloop.com/scan">
+  <meta property="og:image" content="https://kemloop.com/cover.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <title>Kemloop network explorer</title>
+  <link rel="canonical" href="https://kemloop.com/scan">
+  <link rel="icon" href="symbol.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+  <script src="scan.js" defer></script>
+</head>
+<body>
+  <header class="bar">
+    <a href="./"><picture><source srcset="logo-light.svg" media="(prefers-color-scheme: light)"><img src="logo.svg" alt="Kemloop" width="130" height="28"></picture></a>
+    <div class="langs" role="group" aria-label="Language / Idioma">
+      <button type="button" data-lang="es" lang="es" aria-label="Español" aria-pressed="false">ES</button>
+      <button type="button" data-lang="en" lang="en" aria-label="English" aria-pressed="true">EN</button>
+    </div>
+  </header>
+
+  <main class="scan">
+    <h1><span data-i18n="scan_title">The network,</span> <em data-i18n="scan_title_accent">in the open.</em></h1>
+    <p class="lead" data-i18n="scan_lead">Payments, blocks and failures of the Kemloop chain, and how the app is doing.</p>
+
+    <section>
+      <h2 data-i18n="scan_chain">Chain</h2>
+      <div class="card" id="chain-none">
+        <h3 class="icon later" data-i18n="scan_none_title">The chain is not public yet</h3>
+        <p data-i18n="scan_none">It runs only in our own tests, so there are no transactions to show. They will appear here when it opens.</p>
+      </div>
+      <p class="icon failed" id="chain-error" role="status" hidden></p>
+      <div id="chain" hidden>
+        <p class="icon" id="chain-state" role="status"></p>
+        <dl class="stats">
+          <div><dt data-i18n="scan_total">Transactions</dt><dd id="total"></dd></div>
+          <div><dt data-i18n="scan_failed">Failed</dt><dd id="failed"></dd></div>
+          <div><dt data-i18n="scan_height">Blocks</dt><dd id="height"></dd></div>
+          <div><dt data-i18n="scan_validators">Validators</dt><dd id="validators"></dd></div>
+        </dl>
+        <p class="muted" id="counted"></p>
+        <label class="icon find"><span data-i18n="scan_search">Search by wallet or transaction</span> <input id="search" type="search" autocomplete="off" spellcheck="false" maxlength="100"></label>
+        <h3 data-i18n="scan_transactions">Latest transactions</h3>
+        <ul class="rows" id="transactions"></ul>
+        <p class="muted" id="more" role="status"></p>
+        <p class="muted" data-i18n="scan_public">Payments are public: the wallets, the amount and the time. The IP address and the location of a person are never here. TKEM are test coins without value.</p>
+        <div class="halves">
+          <div>
+            <h3 data-i18n="scan_failures">Why they fail</h3>
+            <ul class="rows" id="failures"></ul>
+          </div>
+          <div>
+            <h3 data-i18n="scan_blocks">Latest blocks</h3>
+            <ul class="rows" id="blocks"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 data-i18n="scan_app">App</h2>
+      <dl class="stats">
+        <div><dt data-i18n="scan_downloads">Downloads</dt><dd id="downloads">—</dd></div>
+        <div><dt data-i18n="scan_open">Open reports</dt><dd id="open">—</dd></div>
+        <div><dt data-i18n="scan_solved">Solved reports</dt><dd id="solved">—</dd></div>
+      </dl>
+      <p class="muted" id="app-error" role="status"></p>
+      <p class="muted" data-i18n="scan_reports">The app never sends errors by itself. If something fails, copy the recent activity from My node and report it. You need a GitHub account, and the report is public.</p>
+      <p><a class="button report" href="https://github.com/kemloop/kemloop/issues/new?template=bug.md" data-i18n="scan_report">Report a problem</a></p>
+    </section>
+  </main>
+
+  <footer>
+    <nav>
+      <a href="./" data-i18n="scan_home">Download Kemloop</a>
+      <a href="https://github.com/kemloop/kemloop" data-i18n="source">Source code</a>
+    </nav>
+    <p data-i18n="scan_privacy">This page has no cookies and no analytics. It asks GitHub for the downloads and the reports. Downloads include updates.</p>
+  </footer>
+</body>
+</html>
