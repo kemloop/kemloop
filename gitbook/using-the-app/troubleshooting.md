@@ -42,6 +42,18 @@ This needs version 0.6.0 or later on both sides.
 * "That is not a Kemloop link or code." on an older version means that it does not know the new links. Update it.
 * The public bridge may be unavailable for a while. Messages on one Wi-Fi keep working.
 
+## My phone does not find my node away from home
+
+1. Update Kemloop to version 0.6.1 or later on the phone and the computer.
+2. Check that the computer is awake, with Kemloop open and its node on.
+3. Turn on **Settings › Chat outside this Wi-Fi** on both.
+4. If the phone has never been connected to the node at home, connect it once on your Wi-Fi. See [Use your own node away from home](connect-to-a-network.md#use-your-own-node-away-from-home).
+5. Leave the app open for a moment. It keeps trying by itself.
+
+## My node is off after an update
+
+Open **My node** and choose **Turn on my node**. From version 0.6.1, the app keeps trying for 30 seconds if the node cannot start at first.
+
 ## Android will not install the app
 
 * **"App not installed" over an older version:** the versions were signed with different keys. You must uninstall the old one, which **deletes its account**.

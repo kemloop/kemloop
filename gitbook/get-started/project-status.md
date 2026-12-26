@@ -4,7 +4,7 @@ description: "What works in Kemloop today and what is still planned: app feature
 
 # Kemloop project status
 
-Last updated: 26 December 2026. Current app version: **0.6.0 (test version)**.
+Last updated: 26 December 2026. Current app version: **0.6.1 (test version)**.
 
 {% hint style="warning" %}
 No part of Kemloop has been independently audited. Do not use it to protect real secrets or real money.
