@@ -74,13 +74,15 @@ What stays open: with very few nodes, one operator can hold most of the capacity
 
 ### 5. Before there are customers
 
-The reward has to come from somewhere, and there are only three places **[O]** (open decision 20, the project lead decides):
+**Decided by the project lead on 2026-12-26: a fixed reserve (B).** Its size is still open **[O]** (open decision 20). The three options were:
 
 | Source | For | Against |
 |---|---|---|
 | **A. Only customers** | Nobody's tokens lose value | No reward at all until people pay for the vault or the business services |
-| **B. A fixed reserve set aside at the start**, for example 5% of all tokens (recommended by the maintainers) | Rewards from day one; the amount is known, public and never grows | It is part of the distribution: those tokens go to nodes and to nobody else. They are worth only what someone pays for them |
+| **B. A fixed reserve set aside at the start**, for example 5% of all tokens (chosen) | Rewards from day one; the amount is known, public and never grows | It is part of the distribution: those tokens go to nodes and to nobody else. They are worth only what someone pays for them |
 | **C. New tokens every year**, for example 5% | Rewards for ever, whatever customers pay | Everyone else's share shrinks: after five years at 5%, 100 tokens weigh what 78 did. The cost never ends, and it invites fake work |
+
+**The reserve starts the network; it does not pay for it for ever.** Even if it always released the maximum, about 69% would be left after one year, 16% after five and 3% after ten. By then customers have to pay the nodes. If they do not, rewards fall to almost nothing and many computers leave. As in Bitcoin, the total is known and what is released shrinks over time, while the income from users has to take its place. Unlike Bitcoin, no tokens are created for it, and the reserve releases only what the rule needs.
 
 In B and C the reward is paid in tokens. **They turn into money only if somebody wants to buy them**, and that depends on real use, not on the rule.
 
@@ -117,7 +119,7 @@ Nothing exists yet that has to migrate. It needs `x/mailbox` and `x/storage`. Th
 
 ## Open questions
 
-- **[O]** Where rewards come from before there are customers (open decision 20).
+- **[O]** The size of the reserve (open decision 20). Its source is decided: a fixed reserve (§5).
 - **[O]** Proving a node's work without revealing which node it was (§7).
 - **[O]** How to measure the need for bridges and free messages, so that nobody can fake it cheaply.
 - **[O]** When there are "enough independent operators" for the reserve to add to the vault's reward.
