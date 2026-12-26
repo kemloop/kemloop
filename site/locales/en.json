@@ -14,7 +14,7 @@
   "install_android": "Android 8.0 or later: open the downloaded file. If your phone asks, allow your browser to install apps.",
   "install_windows": "Windows 10 or later: open the downloaded file. The test version is not signed yet, so Windows warns you: choose \"More info\" and then \"Run anyway\".",
   "network_title": "What do I need to send messages?",
-  "network": "There is no public network yet. On a Windows computer, open My node in the app and press Turn on my node (version 0.3.0 or later). Phones on the same Wi-Fi find it by themselves.",
+  "network": "Only the app and internet. It joins the network by itself when you create your account. Messages travel through computers of people who use Kemloop. There are still very few, so sometimes none may be on. To add yours, open Network in the Windows app and press Turn on my node.",
   "verify_title": "How do I check my download?",
   "verify": "The SHA-256 code of your file must be the same as the one here:",
   "source": "Source code",
