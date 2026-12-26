@@ -372,13 +372,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'The node stops when you close the app or the computer sleeps. Waiting messages are kept, for up to 72 hours.';
 
   @override
-  String get nodeOtherNetworks => 'Only on this Wi-Fi for now';
-
-  @override
-  String get nodeOtherNetworksBody =>
-      'Away from it, messages wait until the device is back on the same Wi-Fi as the node.';
-
-  @override
   String get nodeAdvanced => 'Address of the node';
 
   @override
@@ -556,4 +549,36 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get updateAutoBody =>
       'Asks GitHub, where the versions are published. It does not send your account or messages.';
+
+  @override
+  String get outsideTitle => 'Chat outside this Wi-Fi too?';
+
+  @override
+  String get outsideBody =>
+      'Kemloop will use a public bridge to connect you with people in other homes. Your internet address (IP) will be visible to the people you chat with, to other Kemloop nodes and to the bridge. None of them but your contact can read your messages.';
+
+  @override
+  String get outsideAllow => 'Turn on';
+
+  @override
+  String get outsideNotNow => 'Not now';
+
+  @override
+  String get outsideSwitch => 'Chat outside this Wi-Fi';
+
+  @override
+  String get outsideOff =>
+      'Off: Kemloop only works on this Wi-Fi. If you turn it on, your internet address (IP) will be visible to your contacts, to other nodes and to the public bridge.';
+
+  @override
+  String get outsideOn =>
+      'On. Send your code to people in other homes so that they can write to you.';
+
+  @override
+  String get outsideWaiting =>
+      'Connecting to the public bridge… Without internet, your node keeps working on this Wi-Fi.';
+
+  @override
+  String get myCodeLocal =>
+      'This code only works for people on your Wi-Fi. For someone in another home, turn on the chat outside this Wi-Fi and connect to a node; then share your code again.';
 }

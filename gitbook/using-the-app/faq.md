@@ -56,7 +56,7 @@ On your own Wi-Fi, yes, once the app is installed and a Windows computer has [it
 
 ### Can I chat with someone in another house?
 
-Not with the node in the app: it serves its own Wi-Fi only. Chatting between networks needs a public network, which is [planned](../project/roadmap.md).
+Yes, from version 0.6.0, if both of you allow it and one of the homes has a computer with its node on. See [Chat with people in other homes](connect-to-a-network.md#chat-with-people-in-other-homes).
 
 ### Is it a blockchain messenger?
 

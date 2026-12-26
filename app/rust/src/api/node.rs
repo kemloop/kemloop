@@ -12,6 +12,7 @@ use crate::api::contacts::{CoreError, ErrorCode};
 use crate::contacts::now;
 use crate::firewall;
 use crate::journal::{self, ActivityKind};
+use crate::outside::bridges;
 use crate::runtime::RUNTIME;
 
 /// The UDP port the node prefers; any free one if it is taken.
@@ -43,6 +44,9 @@ pub struct NodeStatus {
     pub since: u64,
     /// Whether devices on this network find it by themselves.
     pub discoverable: bool,
+    /// Whether it can be reached from outside this network now. Nothing if the
+    /// user has not allowed it; false while no bridge answers.
+    pub outside: Option<bool>,
     /// Its addresses on the computer's networks, to type in by hand elsewhere.
     /// Empty when the computer is on no network.
     pub addresses: Vec<String>,
@@ -76,12 +80,13 @@ fn log_event(e: NodeEvent) {
 }
 
 /// Starts this computer's node, which keeps its data in `dir`. Does nothing if
-/// it is already running.
-pub fn start_node(dir: String) -> Result<(), CoreError> {
-    start(&dir).inspect_err(|e| journal::record(ActivityKind::NodeFailed, &e.detail))
+/// it is already running. With `outside`, people in other homes can reach it
+/// through a public bridge, which shows the bridge and them its IP address.
+pub fn start_node(dir: String, outside: bool) -> Result<(), CoreError> {
+    start(&dir, outside).inspect_err(|e| journal::record(ActivityKind::NodeFailed, &e.detail))
 }
 
-fn start(dir: &str) -> Result<(), CoreError> {
+fn start(dir: &str, outside: bool) -> Result<(), CoreError> {
     let mut slot = running()?;
     if slot.is_some() {
         return Ok(());
@@ -94,6 +99,7 @@ fn start(dir: &str) -> Result<(), CoreError> {
         let mut cfg = NodeConfig::new(dir.to_path_buf(), vec![listen], Vec::new());
         cfg.keypair = load_or_create_key(dir).map_err(node_error)?;
         cfg.lan = Some(lan::LAN_PORT);
+        cfg.outside = outside.then(bridges);
         cfg.events = Some(Arc::new(log_event));
         RUNTIME.block_on(Node::start(cfg)).map_err(node_error)
     };
@@ -137,6 +143,7 @@ pub fn node_status() -> Result<Option<NodeStatus>, CoreError> {
         delivered: live.delivered as u32,
         since: r.since,
         discoverable: r.node.discoverable(),
+        outside: r.node.outside(),
         addresses: lan::local_addresses()
             .into_iter()
             .map(|ip| format!("/ip4/{ip}{}", r.rest))

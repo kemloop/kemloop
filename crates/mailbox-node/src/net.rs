@@ -6,11 +6,14 @@
 
 use std::time::Duration;
 
+use libp2p::allow_block_list::{self, BlockedPeers};
+use libp2p::core::transport::OptionalTransport;
 use libp2p::multiaddr::Protocol;
 use libp2p::request_response::{self, ProtocolSupport};
 use libp2p::swarm::NetworkBehaviour;
 use libp2p::{identify, identity, kad, ping, Multiaddr, PeerId, StreamProtocol, Swarm};
 
+use crate::outside::{self, OutsideTransport};
 use crate::protocol::{Codec, PROTOCOL};
 
 /// Kademlia protocol id of the Kemloop network (keeps it apart from other DHTs).
@@ -31,15 +34,28 @@ pub(crate) struct Behaviour {
     pub mailbox: request_response::Behaviour<Codec>,
     pub identify: identify::Behaviour,
     pub ping: ping::Behaviour,
+    /// Peers not to dial for a while.
+    pub resting: allow_block_list::Behaviour<BlockedPeers>,
 }
 
-pub(crate) fn build_swarm(keypair: identity::Keypair, role: Role) -> Swarm<Behaviour> {
+/// Builds the swarm. With `outside`, it also reaches nodes beyond the local network.
+pub(crate) fn build_swarm(
+    keypair: identity::Keypair,
+    role: Role,
+    outside: Option<iroh::Endpoint>,
+) -> Swarm<Behaviour> {
+    let outside = match outside {
+        Some(e) => OptionalTransport::some(OutsideTransport::new(e, keypair.public().to_peer_id())),
+        None => OptionalTransport::none(),
+    };
     libp2p::SwarmBuilder::with_existing_identity(keypair)
         .with_tokio()
         .with_quic_config(|mut c| {
             c.handshake_timeout = Duration::from_secs(3);
             c
         })
+        .with_other_transport(|_| outside)
+        .expect("the transport is already built")
         .with_behaviour(|key| {
             let id = key.public().to_peer_id();
             let mut kad_config = kad::Config::new(KAD_PROTOCOL);
@@ -67,6 +83,7 @@ pub(crate) fn build_swarm(keypair: identity::Keypair, role: Role) -> Swarm<Behav
                     key.public(),
                 )),
                 ping: ping::Behaviour::default(),
+                resting: Default::default(),
             }
         })
         .expect("behaviour construction is infallible")
@@ -90,6 +107,13 @@ pub(crate) fn is_loopback(addr: &Multiaddr) -> bool {
         Some(Protocol::Ip6(ip)) => ip.is_loopback(),
         _ => false,
     }
+}
+
+/// Whether a peer announces an address outside the local network.
+pub(crate) fn is_outside(peer: PeerId, info: &identify::Info) -> bool {
+    info.listen_addrs
+        .iter()
+        .any(|a| outside::peer_of(a) == Some(peer))
 }
 
 /// Whether a peer announces, through identify, that it is a node.
@@ -120,8 +144,8 @@ pub(crate) fn learn(
 pub(crate) fn bootstrap(swarm: &mut Swarm<Behaviour>, addrs: &[Multiaddr]) -> usize {
     let mut n = 0;
     for addr in addrs {
-        if let Some((peer, a)) = split_peer(addr) {
-            swarm.behaviour_mut().kad.add_address(&peer, a);
+        if let Some((peer, _)) = split_peer(addr) {
+            swarm.behaviour_mut().kad.add_address(&peer, addr.clone());
             if swarm.dial(addr.clone()).is_ok() {
                 n += 1;
             }

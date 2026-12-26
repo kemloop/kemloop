@@ -4,7 +4,7 @@ description: "What works in Kemloop today and what is still planned: app feature
 
 # Kemloop project status
 
-Last updated: 26 December 2026. Current app version: **0.4.0 (test version)**.
+Last updated: 26 December 2026. Current app version: **0.6.0 (test version)**.
 
 {% hint style="warning" %}
 No part of Kemloop has been independently audited. Do not use it to protect real secrets or real money.
@@ -19,10 +19,11 @@ No part of Kemloop has been independently audited. Do not use it to protect real
 | Running a node from inside the app | Available on Windows, for the devices on the same Wi-Fi |
 | Finding nodes on the same Wi-Fi without typing addresses | Available |
 | Light and dark mode in the app | Available |
+| New versions offered and installed inside the app | Available |
 | Separate mailbox nodes | Available, run from source |
 | Command line: file encryption, file delivery, group chats, linked devices, recovery | Available, run from source |
 | Chain for identities and delivery records | Prototype, local network only |
-| Chatting between different networks, such as two homes | Planned |
+| Chatting between different homes | Available, through public bridges, if one home has a node |
 | Public test network | Planned |
 | Notifications while the app is closed | Planned |
 | Group chats, linked devices and recovery in the app | Planned |
@@ -34,7 +35,7 @@ No part of Kemloop has been independently audited. Do not use it to protect real
 
 ## What this means for you
 
-* **You need a node on your Wi-Fi.** No public network exists yet. One button in the Windows app [turns your computer into a node](../run-a-node/turn-on-my-node.md), and the phones on that Wi-Fi find it by themselves.
+* **You need a node.** No public network exists yet. One button in the Windows app [turns your computer into a node](../run-a-node/turn-on-my-node.md), and the phones on that Wi-Fi find it by themselves.
 * **You can lose your account.** The app has no backup yet. See [Protect your account](../using-the-app/protect-your-account.md).
 * **Things will change.** Formats and features may change before the first stable release.
 

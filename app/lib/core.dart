@@ -94,6 +94,7 @@ class NodeStatus {
     required this.delivered,
     required this.since,
     required this.discoverable,
+    this.outside,
     required this.addresses,
   });
 
@@ -113,6 +114,9 @@ class NodeStatus {
 
   /// Whether devices on this network find the node by themselves.
   final bool discoverable;
+
+  /// Whether people in other homes can reach it now; null if that is off.
+  final bool? outside;
 
   /// To type in by hand on another device.
   final List<String> addresses;
@@ -194,6 +198,10 @@ abstract class Core {
   bool get hasAccount;
   Future<AccountInfo> createAccount();
   Future<AccountInfo> loadAccount();
+
+  /// The link that adds this account as a contact. With [outside], it also
+  /// tells people in other homes where to leave their messages.
+  Future<String> contactLink({bool outside = false});
   Future<List<Contact>> contacts();
   Future<Contact> addContact(String name, String link);
   Future<Contact> renameContact(String address, String name);
@@ -201,7 +209,8 @@ abstract class Core {
   String get coreVersion;
 
   /// Connects to the mailbox network through [nodes]; returns how many nodes answered.
-  Future<int> connect(List<String> nodes);
+  /// With [outside], also through the nodes of other homes that it knows.
+  Future<int> connect(List<String> nodes, {bool outside = false});
 
   /// Reads new messages from the network.
   Future<SyncResult> sync();
@@ -215,7 +224,9 @@ abstract class Core {
 
   /// Whether this device can be a node: computers can, phones only use nodes.
   bool get canRunNode;
-  Future<void> startNode();
+
+  /// With [outside], people in other homes can reach the node.
+  Future<void> startNode({bool outside = false});
   Future<void> stopNode();
 
   /// Null while the node is off.
@@ -286,6 +297,10 @@ class FfiCore implements Core {
       _guard(() async => _info(await account.loadAccount(dir: dir)));
 
   @override
+  Future<String> contactLink({bool outside = false}) =>
+      _guard(() => account.contactLink(dir: dir, outside: outside));
+
+  @override
   Future<List<Contact>> contacts() =>
       _guard(() async => (await rc.listContacts(dir: dir)).map(_contact).toList());
 
@@ -321,7 +336,8 @@ class FfiCore implements Core {
   );
 
   @override
-  Future<int> connect(List<String> nodes) => _guard(() => rchat.setNetwork(nodes: nodes));
+  Future<int> connect(List<String> nodes, {bool outside = false}) =>
+      _guard(() => rchat.setNetwork(dir: dir, nodes: nodes, outside: outside));
 
   @override
   Future<SyncResult> sync() => _guard(() async {
@@ -363,7 +379,8 @@ class FfiCore implements Core {
   bool get canRunNode => Platform.isWindows || Platform.isLinux || Platform.isMacOS;
 
   @override
-  Future<void> startNode() => _guard(() => rn.startNode(dir: nodeDir));
+  Future<void> startNode({bool outside = false}) =>
+      _guard(() => rn.startNode(dir: nodeDir, outside: outside));
 
   @override
   Future<void> stopNode() => _guard(rn.stopNode);
@@ -380,6 +397,7 @@ class FfiCore implements Core {
       delivered: s.delivered,
       since: DateTime.fromMillisecondsSinceEpoch(s.since.toInt() * 1000),
       discoverable: s.discoverable,
+      outside: s.outside,
       addresses: s.addresses,
     );
   });

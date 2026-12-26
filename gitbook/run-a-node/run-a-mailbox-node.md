@@ -83,6 +83,9 @@ With three or more nodes, one can stop without losing messages, as long as each 
 | `--listen` | Address to listen on; can be repeated | `/ip4/0.0.0.0/udp/4100/quic-v1` |
 | `--bootstrap` | Address of a node to join; can be repeated | none |
 | `--lan` | Let devices on the same local network find this node, and join other nodes there | off |
+| `--outside` | Let nodes and devices in other homes reach this node through a public bridge. They and the bridge see your IP address | off |
+| `--relay` | Bridge to use instead of the public ones; can be repeated | public bridges of iroh |
+| `--directory` | Service where nodes publish which bridge they use | the one of iroh |
 | `--stats` | Print what the stopped node's store holds, and exit | |
 
 Set the environment variable `RUST_LOG` to `debug` to see more detail.

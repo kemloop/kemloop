@@ -1,6 +1,6 @@
 //! A running mailbox node.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
@@ -16,11 +16,18 @@ use tokio::task::JoinHandle;
 use crate::lan;
 use crate::mailbox::{system_clock, Clock, Limits, Mailbox};
 use crate::net::{self, BehaviourEvent, Role};
+use crate::outside::{self, Bridges};
 use crate::protocol::{ErrorCode, Request, Response};
 use crate::store::StoreError;
 
 /// How often a node looks for other nodes on its local network.
 const LAN_EVERY: Duration = Duration::from_secs(30);
+/// How often a node tries again to reach the nodes it knows in other homes.
+const OUTSIDE_EVERY: Duration = Duration::from_secs(120);
+/// How many nodes of other homes a node remembers.
+const MAX_KNOWN: usize = 32;
+/// How many nodes one `Meet` request may name.
+const MAX_MEET: usize = 8;
 
 /// Node errors.
 #[derive(Debug, thiserror::Error)]
@@ -31,6 +38,9 @@ pub enum NodeError {
     /// A listen address could not be used.
     #[error("cannot listen on {0}: {1}")]
     Listen(Multiaddr, String),
+    /// The connection to other homes could not start.
+    #[error("cannot reach outside the local network: {0}")]
+    Outside(String),
 }
 
 /// How to run a node.
@@ -52,6 +62,9 @@ pub struct NodeConfig {
     /// UDP port on which to answer devices of the local network that look for a
     /// node ([`lan::LAN_PORT`]), and to look for other nodes there. `None` to do neither.
     pub lan: Option<u16>,
+    /// Let devices and nodes outside the local network reach this node through
+    /// these bridges, and join nodes in other homes. `None` to stay local.
+    pub outside: Option<Bridges>,
     /// Called with what happens in the node, from its own task: it must be quick.
     pub events: Option<EventSink>,
 }
@@ -68,6 +81,7 @@ impl NodeConfig {
             clock: system_clock(),
             sweep_every: Duration::from_secs(60),
             lan: None,
+            outside: None,
             events: None,
         }
     }
@@ -91,6 +105,36 @@ pub fn load_or_create_key(dir: &Path) -> std::io::Result<identity::Keypair> {
     std::fs::create_dir_all(dir)?;
     std::fs::write(&path, bytes)?;
     Ok(key)
+}
+
+/// The nodes of other homes met so far, oldest first, in `<dir>/nodes.txt`: after
+/// a restart the node finds its network again without anyone introducing it.
+struct Known {
+    path: PathBuf,
+    peers: Vec<PeerId>,
+}
+
+impl Known {
+    fn load(dir: &Path) -> Self {
+        let path = dir.join("nodes.txt");
+        let text = std::fs::read_to_string(&path).unwrap_or_default();
+        let peers = text.lines().filter_map(|l| l.parse().ok()).collect();
+        Self { path, peers }
+    }
+
+    fn add(&mut self, peer: PeerId) {
+        if self.peers.contains(&peer) {
+            return;
+        }
+        self.peers.push(peer);
+        if self.peers.len() > MAX_KNOWN {
+            self.peers.remove(0);
+        }
+        let text: String = self.peers.iter().map(|p| format!("{p}\n")).collect();
+        if let Err(e) = std::fs::write(&self.path, text) {
+            tracing::warn!(%e, "the list of known nodes was not saved");
+        }
+    }
 }
 
 /// Something that happened in a node, for an activity log. It names no accounts,
@@ -158,6 +202,7 @@ pub struct Node {
     mailbox: Arc<Mailbox>,
     live: Arc<Mutex<Live>>,
     discoverable: bool,
+    outside: Option<iroh::Endpoint>,
     stop: Option<oneshot::Sender<()>>,
     task: Option<JoinHandle<()>>,
 }
@@ -172,7 +217,15 @@ impl Node {
             cfg.clock,
         )?);
         let peer_id = cfg.keypair.public().to_peer_id();
-        let mut swarm = net::build_swarm(cfg.keypair, Role::Node);
+        let outside = match &cfg.outside {
+            Some(bridges) => Some(
+                outside::bind(&cfg.keypair, bridges, true)
+                    .await
+                    .map_err(|e| NodeError::Outside(e.to_string()))?,
+            ),
+            None => None,
+        };
+        let mut swarm = net::build_swarm(cfg.keypair, Role::Node, outside.clone());
         for a in &cfg.listen {
             swarm
                 .listen_on(a.clone())
@@ -185,7 +238,15 @@ impl Node {
                 addresses.push(address.with(Protocol::P2p(peer_id)));
             }
         }
+        if outside.is_some() {
+            let addr = outside::address(peer_id);
+            swarm
+                .listen_on(addr.clone())
+                .map_err(|e| NodeError::Listen(addr, e.to_string()))?;
+        }
         net::bootstrap(&mut swarm, &cfg.bootstrap);
+        let is_outside = outside.is_some();
+        let mut known = Known::load(&cfg.data_dir);
 
         let port = addresses.iter().find_map(|a| {
             a.iter().find_map(|p| match p {
@@ -233,6 +294,9 @@ impl Node {
                 }
             };
             let mut sweep = tokio::time::interval(sweep_every);
+            let mut again = tokio::time::interval(OUTSIDE_EVERY);
+            // Nodes that answered since the start: Kademlia keeps track of them.
+            let mut met: HashSet<PeerId> = HashSet::new();
             loop {
                 tokio::select! {
                     _ = &mut stopped => break,
@@ -253,6 +317,15 @@ impl Node {
                             .collect();
                         net::bootstrap(&mut swarm, &new);
                     }
+                    _ = again.tick(), if is_outside => {
+                        let missing: Vec<Multiaddr> = known
+                            .peers
+                            .iter()
+                            .filter(|p| !met.contains(p))
+                            .map(|p| outside::address(*p))
+                            .collect();
+                        net::bootstrap(&mut swarm, &missing);
+                    }
                     ev = swarm.select_next_some() => match ev {
                         SwarmEvent::Behaviour(BehaviourEvent::Mailbox(
                             request_response::Event::Message {
@@ -262,6 +335,16 @@ impl Node {
                             },
                         )) => {
                             let kind = request.name();
+                            if let (Request::Meet { nodes }, true) = (&request, is_outside) {
+                                let new: Vec<Multiaddr> = nodes
+                                    .iter()
+                                    .take(MAX_MEET)
+                                    .filter_map(|b| PeerId::from_bytes(b).ok())
+                                    .filter(|p| *p != peer_id && !met.contains(p))
+                                    .map(outside::address)
+                                    .collect();
+                                net::bootstrap(&mut swarm, &new);
+                            }
                             let done = match request {
                                 Request::Collected { .. } => Some(NodeEvent::PacketDelivered),
                                 Request::Notify { .. } => Some(NodeEvent::PacketStored),
@@ -308,6 +391,13 @@ impl Node {
                                 });
                             }
                             net::learn(&mut swarm, peer_id, &info, seen.same_computer);
+                            if is_outside
+                                && net::is_node(&info)
+                                && net::is_outside(peer_id, &info)
+                            {
+                                met.insert(peer_id);
+                                known.add(peer_id);
+                            }
                         }
                         SwarmEvent::ConnectionEstablished { peer_id, endpoint, .. } => {
                             tracing::debug!(%peer_id, "connected");
@@ -336,6 +426,7 @@ impl Node {
             mailbox,
             live,
             discoverable,
+            outside,
             stop: Some(stop),
             task: Some(task),
         })
@@ -359,6 +450,12 @@ impl Node {
     /// Whether devices on the local network can find this node ([`NodeConfig::lan`]).
     pub fn discoverable(&self) -> bool {
         self.discoverable
+    }
+
+    /// Whether others can reach this node from outside the local network now:
+    /// `None` if that is turned off, `Some(false)` while no bridge answers.
+    pub fn outside(&self) -> Option<bool> {
+        self.outside.as_ref().map(outside::connected)
     }
 
     /// What the node is doing now.

@@ -19,6 +19,9 @@ libp2p.workspace = true
 tokio.workspace = true
 futures.workspace = true
 getrandom.workspace = true
+iroh.workspace = true
+rustls.workspace = true
+url.workspace = true
 if-addrs.workspace = true
 redb.workspace = true
 serde.workspace = true
@@ -30,6 +33,7 @@ clap = { version = "4.5", features = ["derive"] }
 hex.workspace = true
 
 [dev-dependencies]
+iroh-relay = { version = "1.7", default-features = false, features = ["server", "tls-aws-lc-rs"] }
 blake3.workspace = true
 libp2p.workspace = true
 serde_json.workspace = true

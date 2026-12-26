@@ -13,6 +13,7 @@ import '../update.dart';
 import 'add_contact.dart';
 import 'chat.dart';
 import 'my_code.dart';
+import 'outside.dart';
 import 'update_card.dart';
 
 /// One row of the list: a contact, a chat, or both.
@@ -127,11 +128,18 @@ class ChatsScreenState extends State<ChatsScreen> {
       SnackBar(content: Text(AppLocalizations.of(context).contactAdded(contact.name))),
     );
     _reload();
+    widget.messenger.contactAdded();
   }
 
-  void _myCode() =>
-      Navigator.of(context)
-          .push(MaterialPageRoute(builder: (_) => MyCodeScreen(account: widget.account)));
+  void _myCode() => Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (_) => MyCodeScreen(
+        core: widget.core,
+        settings: widget.messenger.settings,
+        account: widget.account,
+      ),
+    ),
+  );
 
   Future<void> _open(_Row r) async {
     await Navigator.of(context).push(
@@ -189,6 +197,17 @@ class ChatsScreenState extends State<ChatsScreen> {
                     messenger: widget.messenger,
                     node: widget.node,
                     onOpenNode: widget.onOpenNode,
+                  ),
+                  ListenableBuilder(
+                    listenable: Listenable.merge([widget.messenger.settings, widget.node]),
+                    builder: (context, _) {
+                      // One question at a time: the node of a computer comes first.
+                      final node = !widget.node.available || widget.node.state == NodeState.on;
+                      final ask = node && widget.messenger.settings.outside == null;
+                      return ask
+                          ? OutsideCard(settings: widget.messenger.settings)
+                          : const SizedBox.shrink();
+                    },
                   ),
                 ],
               ),

@@ -7,7 +7,7 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `new`, `own_address`, `storage`
+// These functions are ignored because they are not marked as `pub`: `new`, `own_address`, `parse_link`, `storage`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`
 
 /// Reads the address from a contact link (`https://kemloop.com/add#kem1…`)
@@ -15,7 +15,8 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 String parseContactLink({required String link}) =>
     RustLib.instance.api.crateApiContactsParseContactLink(link: link);
 
-/// Adds a contact from a link or address, with the name given on this phone.
+/// Adds a contact from a link or address, with the name given on this phone. The
+/// link of someone already added only updates where to leave their messages.
 Future<Contact> addContact({
   required String dir,
   required String name,

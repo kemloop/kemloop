@@ -10,7 +10,7 @@ This guide takes two people, or two devices, from nothing to a working chat.
 
 * Two devices with Android 8.0 or later, or Windows 10 or later.
 * A **Windows computer** to run the node that carries the messages. It can be one of the two devices.
-* All of them on the **same Wi-Fi**. There is no public network yet. Avoid guest networks, which often keep devices apart.
+* All of them on the **same Wi-Fi**. Avoid guest networks, which often keep devices apart. If the other person lives somewhere else, see [Chat between homes](../using-the-app/connect-to-a-network.md#chat-with-people-in-other-homes).
 
 ## Steps
 

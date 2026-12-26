@@ -11,6 +11,11 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 // These functions are ignored because they are not marked as `pub`: `grouped`, `info`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `eq`, `fmt`
 
+/// This account's contact link. With `outside`, it also names the nodes where
+/// people in other homes can leave messages for it.
+Future<String> contactLink({required String dir, required bool outside}) =>
+    RustLib.instance.api.crateApiAccountContactLink(dir: dir, outside: outside);
+
 /// Whether `dir` holds an account (identity key or linked device).
 bool hasAccount({required String dir}) =>
     RustLib.instance.api.crateApiAccountHasAccount(dir: dir);

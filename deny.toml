@@ -18,6 +18,11 @@ allow = [
     "CC0-1.0",
     "MPL-2.0",
     "OpenSSL",
+    # 2026-12-26, both through iroh (ADR 0014). Unlicense: public domain, on
+    # three small crates used only when building for the browser.
+    # CDLA-Permissive-2.0: the list of root certificates from Mozilla, data only.
+    "Unlicense",
+    "CDLA-Permissive-2.0",
 ]
 unused-allowed-license = "allow"
 

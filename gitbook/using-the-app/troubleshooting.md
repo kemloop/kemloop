@@ -23,10 +23,20 @@ If it worked before, all their keys may have been used while they were offline. 
 ## My messages do not arrive
 
 * The other person must open the app: it does not receive messages while closed.
-* Both of you must use nodes of the same network. With the node in the app, that means the same Wi-Fi.
+* Both of you must use nodes of the same network. On the same Wi-Fi this happens by itself. Between homes, see the next section.
 * The computer with the node must be awake, with Kemloop open.
 * Messages are deleted after 72 hours without being collected.
 * Set the date and time of both devices to automatic. Nodes refuse messages from a device whose clock is wrong.
+
+## I cannot chat with someone in another home
+
+This needs version 0.6.0 or later on both sides.
+
+* Both of you must turn on **Settings › Chat outside this Wi-Fi**.
+* A computer in at least one of the homes must have its node on and be awake, with Kemloop open.
+* The link must come from a home with a node. If **My code** says that the code only works on your Wi-Fi, connect to the node first and share the link again. You can add the same contact again: the app updates it.
+* "That is not a Kemloop link or code." on an older version means that it does not know the new links. Update it.
+* The public bridge may be unavailable for a while. Messages on one Wi-Fi keep working.
 
 ## Android will not install the app
 

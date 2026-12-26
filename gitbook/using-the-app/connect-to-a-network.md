@@ -7,7 +7,7 @@ description: "How the Kemloop app connects: it finds nodes on your Wi-Fi by itse
 Kemloop delivers messages through **mailbox nodes**: computers that hold encrypted pieces until the other person collects them. The app finds the nodes on your Wi-Fi by itself, so normally there is nothing to set up.
 
 {% hint style="info" %}
-There is no public network yet. You need a node on the same Wi-Fi, and any Windows computer with Kemloop can be one.
+There is no public network yet. You need a node on the same Wi-Fi or in the home of a contact, and any Windows computer with Kemloop can be one.
 {% endhint %}
 
 ## Connect
@@ -28,9 +28,21 @@ The app keeps looking for a node while it is open and not connected. To search r
 | "Not connected. Pull down to try again." | Check that the node is on and that both devices are on the same Wi-Fi |
 | "Connected through 2 nodes" | Everything is working |
 
-## Away from your Wi-Fi
+## Chat with people in other homes
 
-The node in the app serves its own Wi-Fi only. Messages wait on it for up to 72 hours, and a phone collects them when it is back on that Wi-Fi.
+From version 0.6.0, Kemloop can also work outside your Wi-Fi. No router settings, open ports or typed addresses are needed.
+
+1. In each home, choose **Turn on** when the app asks "Chat outside this Wi-Fi too?". You can change it later in **Settings › Chat outside this Wi-Fi**.
+2. In at least one of the homes, a Windows computer has [its node on](../run-a-node/turn-on-my-node.md).
+3. The person in the home with the node sends their link from **My code**, and the other one [adds it](contacts.md).
+
+Your own phone also reaches your node when you are away from home.
+
+{% hint style="warning" %}
+**Your IP address becomes visible** to your contacts, to other Kemloop nodes and to the public bridge that connects the homes. An IP address shows your internet provider and your approximate area. None of them but your contact can read your messages.
+{% endhint %}
+
+The bridges are run by n0.computer, the company behind the open-source project [iroh](https://www.iroh.computer). They are free, meant for tests, and come without a guarantee. If they stop, chats between homes wait until they return, and chats on one Wi-Fi continue. While this is off, a phone away from home collects its messages when it is back.
 
 ## Add a node by hand
 

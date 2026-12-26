@@ -22,15 +22,15 @@ fn chat_through_the_node_in_the_app() {
     open_activity(log.to_string_lossy().into_owned());
     assert_eq!(find_nodes(), Vec::<String>::new());
     assert_eq!(node_status().unwrap(), None);
-    start_node(node.clone()).unwrap();
-    start_node(node.clone()).unwrap(); // already on: nothing happens
+    start_node(node.clone(), false).unwrap();
+    start_node(node.clone(), false).unwrap(); // already on: nothing happens
     let status = node_status().unwrap().unwrap();
     assert_eq!((status.waiting, status.delivered), (0, 0));
 
     let found = find_nodes();
     assert_eq!(found.len(), 1, "{found:?}");
     let began = std::time::Instant::now();
-    assert_eq!(set_network(found.clone()).unwrap(), 1);
+    assert_eq!(set_network(a.clone(), found.clone(), false).unwrap(), 1);
     assert!(
         began.elapsed().as_secs() < 6,
         "a lone node must not make the user wait: {:?}",
@@ -48,12 +48,12 @@ fn chat_through_the_node_in_the_app() {
     // same node, and it still has the message.
     stop_node().unwrap();
     assert_eq!(node_status().unwrap(), None);
-    start_node(node).unwrap();
+    start_node(node, false).unwrap();
     let again = find_nodes();
     assert_eq!(again.len(), 1);
     let id_of = |a: &str| a.rsplit('/').next().map(str::to_owned);
     assert_eq!(id_of(&again[0]), id_of(&found[0]));
-    set_network(again).unwrap();
+    set_network(a.clone(), again, false).unwrap();
 
     assert_eq!(sync_chats(b.clone()).unwrap().new_messages, 1);
     assert_eq!(
