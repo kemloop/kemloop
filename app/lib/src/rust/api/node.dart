@@ -8,13 +8,14 @@ import 'contacts.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `log_event`, `node_error`, `running`, `start`
+// These functions are ignored because they are not marked as `pub`: `log_event`, `node_error`, `own_peer_id`, `running`, `start`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Running`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `eq`, `fmt`
 
 /// Starts this computer's node, which keeps its data in `dir`. Does nothing if
-/// it is already running. With `outside`, people in other homes can reach it
-/// through a public bridge, which shows the bridge and them its IP address.
+/// it is already running. With `outside`, it joins the global network: anyone can
+/// find it and leave encrypted messages on it, through a public bridge, which is
+/// the only one that sees its IP address.
 Future<void> startNode({required String dir, required bool outside}) =>
     RustLib.instance.api.crateApiNodeStartNode(dir: dir, outside: outside);
 

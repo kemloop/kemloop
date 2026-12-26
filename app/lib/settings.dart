@@ -63,6 +63,9 @@ class AppSettings extends ChangeNotifier {
   static const _themeModeKey = 'theme_mode';
   static const _nodesKey = 'network_nodes';
   static const _nodeOnKey = 'node_on';
+  static const _globalKey = 'global_network';
+
+  /// Up to 0.6.1: chatting outside the Wi-Fi, among people who knew each other.
   static const _outsideKey = 'outside';
   static const _findUpdatesKey = 'find_updates';
 
@@ -87,17 +90,18 @@ class AppSettings extends ChangeNotifier {
 
   set nodeOn(bool value) => _prefs.setString(_nodeOnKey, '$value');
 
-  /// Whether to chat with people outside this Wi-Fi, which shows them and a
-  /// public bridge the IP address. Null until the user answers.
-  bool? get outside => switch (_prefs.getString(_outsideKey)) {
+  /// Whether to use the global network, whose public bridge sees the IP address.
+  /// Null until the user has read about it. Who refused the smaller step of
+  /// earlier versions is not asked again.
+  bool? get global => switch (_prefs.getString(_globalKey)) {
     'true' => true,
     'false' => false,
-    _ => null,
+    _ => _prefs.getString(_outsideKey) == 'false' ? false : null,
   };
 
-  set outside(bool? value) {
-    if (value == null || value == outside) return;
-    _prefs.setString(_outsideKey, '$value');
+  set global(bool? value) {
+    if (value == null || value == global) return;
+    _prefs.setString(_globalKey, '$value');
     notifyListeners();
   }
 

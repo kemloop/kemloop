@@ -1,56 +1,46 @@
 ---
-description: "How the Kemloop app connects: it finds nodes on your Wi-Fi by itself. How to turn one on, connection messages and how to add an address by hand."
+description: "The Kemloop app enters the global network by itself, from any internet connection. Who sees your IP address, connection messages, and how to turn it off."
 ---
 
-# Connect Kemloop to a network
+# The global network
 
-Kemloop delivers messages through **mailbox nodes**: computers that hold encrypted pieces until the other person collects them. The app finds the nodes on your Wi-Fi by itself, so normally there is nothing to set up.
+Kemloop delivers messages through **mailbox nodes**: computers that hold encrypted pieces until the other person collects them. From version 0.7.0, the app finds the nodes of the global network by itself, from any internet connection. There is nothing to set up.
 
 {% hint style="info" %}
-There is no public network yet. You need a node on the same Wi-Fi or in the home of a contact, and any Windows computer with Kemloop can be one.
+The nodes run on computers of people who use Kemloop. The network is new and small: when no node is on, messages wait. [Turning on yours](../run-a-node/turn-on-my-node.md) helps everyone.
 {% endhint %}
 
-## Connect
+## See the network
 
-1. On a Windows computer, open **My node** and choose **Turn on my node**. Full guide: [Turn on your node](../run-a-node/turn-on-my-node.md).
-2. Connect the phones to the same Wi-Fi and open Kemloop on them.
-3. On the phone, the **Node** tab shows "Connected through 1 node".
-
-The app keeps looking for a node while it is open and not connected. To search right away, choose **Search again** in the **Node** tab, or pull down the chat list.
+The **Network** tab (**My node** on a computer) shows how many nodes answer now and which ones your device uses. It does not show where they are.
 
 ## Connection messages
 
 | The app says | What to do |
 |---|---|
-| "Turn on your node to start chatting" (Windows) | Choose **Turn on my node**, unless another computer already runs one |
-| "No node found on this Wi-Fi." or "No node found" | Turn on a node on a computer on this Wi-Fi, then search again |
 | "Connecting to the network…" or "Looking for a node…" | Wait a few seconds |
-| "Not connected. Pull down to try again." | Check that the node is on and that both devices are on the same Wi-Fi |
+| "No node of the network is answering" or "No node found" | Check your internet connection. If it works, no node is on: turn one on, or wait |
+| "Turn on your node to strengthen the network" (Windows) | No other node answers. Choose **Turn on my node** |
+| "Not connected. Pull down to try again." | Check your internet connection |
 | "Connected through 2 nodes" | Everything is working |
 
-## Chat with people in other homes
+## Who sees what
 
-From version 0.6.0, Kemloop can also work outside your Wi-Fi. No router settings, open ports or typed addresses are needed.
+| Who | Sees | Does not see |
+|---|---|---|
+| Your contacts | Your messages to them | Your IP address |
+| Nodes | Which Kemloop address writes to which, and when | Your messages, your IP address |
+| The public bridge | Your IP address, and when and how much data passes | Your messages, your Kemloop address |
 
-1. In each home, choose **Turn on** when the app asks "Chat outside this Wi-Fi too?". You can change it later in **Settings › Chat outside this Wi-Fi**.
-2. In at least one of the homes, a Windows computer has [its node on](../run-a-node/turn-on-my-node.md).
-3. The person in the home with the node sends their link from **My code**, and the other one [adds it](contacts.md).
+All connections outside your own network pass through a **public bridge**. Bridges are run by n0.computer, the company behind the open-source project [iroh](https://www.iroh.computer). They are free, meant for tests, and come without a guarantee. If they stop, the global network stops until they return; devices on the same Wi-Fi as a node keep working.
 
-### Use your own node away from home
+## Turn it off
 
-Your phone can also reach your node over mobile data or another Wi-Fi. Turn on **Chat outside this Wi-Fi** on both the computer and the phone, and connect the phone once to your home Wi-Fi while the node is on, so that it learns which node is yours. The computer must stay awake, with Kemloop open.
-
-Install version 0.6.1 or later on both. It finds the node more reliably on slow mobile networks.
-
-{% hint style="warning" %}
-**Your IP address becomes visible** to your contacts, to other Kemloop nodes and to the public bridge that connects the homes. An IP address shows your internet provider and your approximate area. None of them but your contact can read your messages.
-{% endhint %}
-
-The bridges are run by n0.computer, the company behind the open-source project [iroh](https://www.iroh.computer). They are free, meant for tests, and come without a guarantee. If they stop, chats between homes wait until they return, and chats on one Wi-Fi continue. While this is off, a phone away from home collects its messages when it is back.
+In **Settings**, turn off **Global network**. Kemloop then only works with nodes on your own network, and shows your IP address to nobody outside it. If your account is from an earlier version, the app explains the global network and asks you before connecting.
 
 ## Add a node by hand
 
-This is only for a node that the app does not find, such as one [built from source](../run-a-node/run-a-mailbox-node.md) without the `--lan` option, or one run by someone you know on another network.
+This is only for a node that the app does not find, such as one [built from source](../run-a-node/run-a-mailbox-node.md) without the `--lan` option on your own network, or one with a public address run by someone you know.
 
 1. Open **Settings › Network**.
 2. Enter the node addresses, one per line.

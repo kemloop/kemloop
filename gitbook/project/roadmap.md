@@ -26,12 +26,13 @@ Done:
 * A first test on real devices: an Android phone found the node of a Windows laptop by itself, and messages arrived both ways.
 * Chats between different homes, through public bridges.
 * A first test away from home: a phone on mobile data chatted through the node of a laptop at home.
+* A global network that the app enters by itself (version 0.7.0).
 
 Next:
 
 * A test between two real homes.
 * A longer trial with more people on nodes run at home.
-* A public test network.
+* Nodes and bridges that are always on.
 * Notifications, and linked devices and recovery in the app.
 * Google Play and F-Droid.
 
