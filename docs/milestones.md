@@ -73,6 +73,7 @@ Progress and what is open are summarised in [status-report.md](status-report.md)
 - [ ] Business and bot API v0
 - [ ] Encrypted vault prototype on testnet (proposed, PRP-0001; compare with existing storage networks first)
 - [ ] Mini node prototype with test rewards, after the vault prototype (proposed, [PRP-0002](proposals/PRP-0002-mini-node.md))
+- [ ] Rewards that follow the need for capacity, with test tokens (proposed, [PRP-0004](proposals/PRP-0004-adaptive-rewards.md))
 - [ ] **Gate:** profitable nodes in simulation
 
 ## Phase 5 — Audit and mainnet
