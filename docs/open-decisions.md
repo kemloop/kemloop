@@ -7,7 +7,7 @@
 | 3 | ~~Hash~~ | 0 | **Decided 2026-12-13: SHA3-256 in the protocol, BLAKE3 for fragments** (ADR 0005) |
 | 4 | Anti-spam deposit amounts and the stable reference unit | 3 | Set through simulation |
 | 5 | Counting blocks without revealing who blocked whom | 3 | Research on-device counting or commitments |
-| 6 | Payment privacy vs traceability | 4 | Until 2026-12-26: public payments at first. **Proposed** in [PRP-0003](proposals/PRP-0003-metadata-privacy.md) §5: private from outsiders, and the owner can show a payment to whom they choose. Decided again before mainnet |
+| 6 | Payment privacy vs traceability | 4 | **Decided 2026-12-26: public payments** (wallets, amount and time), never the IP address or place of who pays or is paid. Rules in [PRP-0003](proposals/PRP-0003-metadata-privacy.md) §5 |
 | 7 | Issuance schedule, development fund, seed nodes | 4 | Simulation + economic advice |
 | 8 | Initial number of validators | 4 | 21–50, because of ML-DSA signature size |
 | 9 | Legal entity | 5 | Non-profit foundation or association |

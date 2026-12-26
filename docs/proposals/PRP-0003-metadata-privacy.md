@@ -7,7 +7,7 @@
 
 ## Summary
 
-Kemloop already hides **what** people say. This proposal hides, as far as is practical, **who** writes to or pays whom, and **from where**. It has four steps for the network and a separate track for payments:
+Kemloop already hides **what** people say. This proposal hides, as far as is practical, **who** writes to or pays whom, and **from where**. It has four steps for the network and rules for payments, whose wallets and amounts are public but not the place of anyone (§5):
 
 1. **Bridge only.** Devices never connect directly to contacts or to other people's nodes.
 2. **Sealed delivery.** Nodes stop seeing the sender and the recipient of a message.
@@ -82,30 +82,49 @@ Small random delays and queries at regular times also belong to this mode. They 
 
 ### 5. Payments
 
-The network and the chain are two different problems. **The chain holds no IP address or place**, but whatever it holds is public and permanent.
+**Decided by the project lead on 2026-12-26 (open decision 6): payments are public, and the place of a person is not.** Anyone can see which wallet paid which, when and how much. Nobody should learn the IP address or the place of who pays or who is paid, not even someone who sends money only to find out.
 
-| Question | Answer |
-|---|---|
-| Where is the payer? | Solved by steps 1 and 3, if the wallet uses no other path |
-| Who paid whom, how much and when? | Only the design of the chain can hide it |
+The chain holds no IP address or place. The risk is in what the devices do around a payment.
 
 **Rules from the first prototype (phase 4):**
 
-1. The wallet sends transactions **and asks for balances** only through the private path. If it is not available, the wallet says so and waits; it never falls back to a direct connection.
-2. The app asks for no location permission and adds no place, device or network data to a payment.
-3. **The chain never holds one record per message.** The present plan locks a payment for each message (`x/mailbox`) and a deposit for each first contact (`x/antispam`), which would publish for ever who writes to whom. Instead, people buy delivery in bulk and spend it with **blind tokens**, in the way of Privacy Pass ([RFC 9576](https://www.rfc-editor.org/rfc/rfc9576.html)). A post-quantum token scheme is an open question **[O]**.
+1. The wallet sends transactions **and asks for balances** only through the private path, step 1 at least and step 3 when it exists. If it is not available, the wallet says so and waits; it never falls back to a direct connection.
+2. The app asks for no location permission and adds no place, device or network data to a payment. A note written by the user is public, and the app says so.
+3. **The chain never holds one record per message.** The present plan locks a payment for each message (`x/mailbox`) and a deposit for each first contact (`x/antispam`), which would publish for ever who writes to whom. Public payments do not change this. Instead, people buy delivery in bulk and spend it with **blind tokens**, in the way of Privacy Pass ([RFC 9576](https://www.rfc-editor.org/rfc/rfc9576.html)). A post-quantum token scheme is an open question **[O]**.
 
-**Payments between people**, options for open decision 6:
+#### Money sent to find out where someone is
 
-| Option | Outsiders see | Post-quantum today | Cost |
-|---|---|---|---|
-| A. Public | Accounts, amount, time | Yes | None |
-| B. New address for each payment, sent through the chat | Amount, time, and links when the money is spent together | Yes, with the keys we already use | More on-chain data: each ML-DSA-65 key is 1952 bytes |
-| C. Private pool with zero-knowledge proofs | That a payment happened, and when | **Not in production anywhere we found** | Large, needs specialists and its own audit |
+A payment needs nothing from the person who receives it: the chain changes the balance, and their device takes no part. The payer learns something only if that device then reacts in a way the payer can see.
 
-Private pools in use today rely on elliptic curves, in Zcash's case also for the encryption of the notes. A ledger is recorded for ever, so a future quantum computer could reveal old payments. Zcash's own post-quantum project, Epoch, aims at production-ready cryptography at the end of 2027 **[V]** 2026-12-26 ([report](https://www.kucoin.com/blog/shielded-labs-epoch-zcash-quantum-resistant-privacy-pool)).
+| What could give the person away | Rule |
+|---|---|
+| The wallet asks for its balance at a node of the attacker | That node sees a wallet, but not the IP address (step 1). With step 3 it does not learn which connection asked either |
+| The wallet asks right after the payment, which shows that the person is online | It asks at its own regular times, for the balance as a whole. An incoming payment never triggers a query |
+| An automatic answer, such as "received", or money returned or moved by itself | The app never answers, returns or moves money by itself. "Paid" on the payer's screen comes from the chain, not from the other device |
+| A notification through an outside service | The notice is made on the device after its own query. If a push service is ever used, it carries no wallet, amount or sender |
+| A note with a link or an image, which reports the IP address when it is opened | Notes are plain text: no links to tap, no previews, nothing downloaded. Notes from strangers are hidden until the user asks to see them |
+| The payment request names the person's own node, and with it the region of its bridge (spec/05 §9) | A payment code holds the wallet address and, if wanted, an amount. Never a node, a chat address or a name |
 
-**Recommendation:** private from outsiders, with **the owner able to show** a payment or a period to whom they choose. Test tokens start with B. C is adopted from an existing audited implementation, not written here. Before mainnet the project lead decides again, with what exists then.
+**What remains:** when the person later spends the money, the time is public. Over months, the hours of the payments can suggest a time zone. Until step 4, the bridge sees the IP address of everyone who uses it, but not their wallet.
+
+**Gate:** a test in which the payer controls the node that the receiver asks, sends payments with every kind of note, and learns neither an IP address nor whether the receiver is online.
+
+#### The wallet is not the chat account
+
+Today the Kemloop identity **is** the chain account, with the same key and address ([spec/01](../../spec/01-identities-and-addresses.md) §2). With public payments, every contact, and anyone who sees a contact code, could read a person's balance and history. No payments exist yet, so this can change without a migration:
+
+- **The wallet has its own key**, made separately and kept in the same backup. Nothing public links it to the chat address.
+- **The contact code never holds the wallet address**, and the payment code never holds the chat address.
+- **Paying a contact:** the app asks for the wallet address inside the encrypted chat, and the other person **accepts once for each contact**. The app says what it means: "This person will be able to see the balance and the payments of this wallet." Without that yes, nothing is sent, and the payer sees only that there is no answer yet.
+- **More than one wallet.** A person can make another one for sales or for strangers. Moving money between their own wallets links them in public, and the app says so.
+- **Fees.** Registering a chat identity (`x/identity`) must not be paid from the wallet, because that would link the two for ever. Who pays instead is open **[O]**.
+
+The person who is paid by a contact still shows that wallet to the contact, and the contact can tell others. Public payments make this unavoidable.
+
+#### Alternatives considered for payments
+
+- **A new address for each payment.** Hides who is paid, until the money is spent together. Possible later as an option: more than one wallet already allows a part of it.
+- **Private pool with zero-knowledge proofs.** Would hide wallets and amounts. We found none in production that is post-quantum. Zcash's project for one, Epoch, aims at production-ready cryptography at the end of 2027 **[V]** 2026-12-26 ([report](https://www.kucoin.com/blog/shielded-labs-epoch-zcash-quantum-resistant-privacy-pool)). The maintainers had recommended this as the goal; the project lead chose public payments.
 
 ## Order and gates
 
@@ -115,16 +134,17 @@ Private pools in use today rely on elliptic curves, in Zcash's case also for the
 | 2. Sealed delivery | 2, before the network is offered to the general public | No | Node stores contain no address of a sender or recipient after the first contact; formal model extended to metadata |
 | 3. Two hops | 2 to 3 | No, volunteers' computers | Several independent operators; delay and data measured on phones |
 | 4. Maximum privacy mode | 3 | No | Works on Android without leaks outside Tor |
-| 5. Payments | 4 | — | Rules 1 to 3 in the first prototype; decision 6 before mainnet |
+| 5. Payments | 4 | — | Rules 1 to 3, the test of a hostile payer, and a wallet key apart from the chat account |
 
 Bridges of the project or of volunteers (open decision 17) run beside these steps. A home computer rarely accepts incoming connections, so most volunteers can be P or N but not a bridge.
 
 ## Compatibility and migration
 
-Step 1 changes no format. Step 2 needs a new receipt suite, a new inbox and collection by secret, in spec/03, 04 and 05. Step 3 adds one request that carries another. Limits against abuse must not depend only on the IP address or the peer id, because many people arrive through one P.
+Step 1 changes no format. Step 2 needs a new receipt suite, a new inbox and collection by secret, in spec/03, 04 and 05. Step 3 adds one request that carries another. The separate wallet key changes spec/01 §2 before any payment exists. Limits against abuse must not depend only on the IP address or the peer id, because many people arrive through one P.
 
 ## Security: what stays visible
 
+- **Payments:** wallets, amounts and times, for ever (§5).
 - **The bridge sees the IP address** and that the device uses Kemloop, except in step 4. The internet provider sees it as well.
 - **The contact knows who writes to them**, and can tell others.
 - **Collusion.** The bridge, P and N together can rebuild the path. So can one operator that runs many nodes. Bonds and reputation (phases 3 and 4) make this more expensive, not impossible.
@@ -146,7 +166,7 @@ Step 1 changes no format. Step 2 needs a new receipt suite, a new inbox and coll
 
 ## Open questions
 
-- **[O]** Payment privacy (open decision 6), project lead.
+- **[O]** Who pays the fee for registering a chat identity.
 - **[O]** Abuse limits when nodes do not know the sender, and a post-quantum blind token.
 - **[O]** How often inboxes change, and how devices of one account share them.
 - **[O]** How P nodes are found without trusting one directory, and whether they are rewarded. Paying by traffic invites people to send traffic to themselves.
