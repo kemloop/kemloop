@@ -32,5 +32,5 @@ With the node inside the app, people chat on one Wi-Fi (ADR 0012). Two homes can
 - **If the bridges stop or limit the traffic**, chats between homes stop or slow down until they return or the app uses others. Chats on one Wi-Fi do not depend on them. Messages wait on the nodes for 72 hours.
 - Versions up to 0.5.0 do not accept a link with nodes in it. Both people need the new version.
 - A home computer sleeps. Nodes that do not answer are left alone for five minutes, so that they do not slow down each message, but with few homes a message can still miss the nodes that the other person reads.
-- The dependency is large (about 100 more crates **[A]**) and must follow iroh's stable versions, the only ones the public bridges support. A scheduled test (`public-bridges.yml`) warns when they stop accepting ours.
+- The dependency is large (126 more crates in `Cargo.lock`) and must follow iroh's stable versions, the only ones the public bridges support. A scheduled test (`public-bridges.yml`) warns when they stop accepting ours.
 - Before a public launch the project needs its own bridges (open decision 17).

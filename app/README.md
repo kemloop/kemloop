@@ -30,8 +30,8 @@ Not yet: a node that keeps running with the app closed, notifications while the 
 | `lib/core.dart` | `Core`: what the screens need from Rust; `FfiCore` calls the bridge |
 | `lib/messenger.dart` | `Messenger`: connects to the network and reads new messages while the app is on screen |
 | `lib/node.dart` | `NodeController`: turns this computer's node on and off |
-| `lib/activity.dart`, `lib/screens/activity_screen.dart` | The activity log on screen; it is kept by `rust/src/journal.rs` |
 | `lib/update.dart` | `UpdateController`: finds, downloads and installs new versions; `Updates.kt` does the Android part |
+| `lib/activity.dart`, `lib/screens/activity_screen.dart` | The activity log on screen; it is kept by `rust/src/journal.rs` |
 | `lib/screens/` | One file per screen |
 | `lib/l10n/` | Strings (`app_en.arb`, `app_es.arb`); `generated/` is produced by `flutter gen-l10n` |
 | `lib/links.dart` | Contact links handed over by `MainActivity.kt` |

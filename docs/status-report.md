@@ -14,6 +14,10 @@ The code for chats between homes without servers of the project is written ([ADR
 
 Not checked yet: two real homes, phones on mobile data, and the direct connection between two routers (the tests above keep the traffic on the bridge).
 
+## 2026-12-26: updates inside the app
+
+The project lead asked how people find out about a new version. Until now they did not. App v0.5.0 tells them and installs it with one button (ADR 0013). It is checked by widget and Rust tests, and by CI, which updates the installed Windows app while it is open. Still to be seen: an update from a published release, and the Android installation on a real phone. Both need v0.5.0 installed and a later version published.
+
 ## 2026-12-26: first real test, computer and phone on one Wi-Fi
 
 The project lead ran the test planned for the app's chats, with the published app v0.4.0: a Windows laptop with its node on, and an Android phone on the same home Wi-Fi.
@@ -25,9 +29,6 @@ The project lead ran the test planned for the app's chats, with the published ap
 | Messages between the two accounts | Delivered in both directions |
 
 Reported by the project lead, with screenshots of the laptop. Not tried yet: a message sent while the other device is off, the laptop sleeping and waking, more than two devices, other phones or routers, and long use.
-## 2026-12-26: updates inside the app
-
-The project lead asked how people find out about a new version. Until now they did not. App v0.5.0 tells them and installs it with one button (ADR 0013, proposed). It is checked by widget and Rust tests, and by CI, which updates the installed Windows app while it is open. Still to be seen: an update from a published release, and the Android installation on a real phone. Both need v0.5.0 installed and a later version published.
 
 ## 2026-12-26: the node inside the app
 
