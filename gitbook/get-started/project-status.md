@@ -1,5 +1,5 @@
 ---
-description: "What works in Kemloop today and what is still planned: app features, nodes, chain, payments and security audits."
+description: "What works in Kemloop today, what is built but not released, and what is planned: app, nodes, global network, chain, payments and audits."
 ---
 
 # Kemloop project status
@@ -10,29 +10,43 @@ Last updated: 26 December 2026. Current app version: **0.7.0 (test version)**.
 No part of Kemloop has been independently audited. Do not use it to protect real secrets or real money.
 {% endhint %}
 
-## What works, and what does not yet
+## Works today
 
-| Feature | Status |
+You can use all of this in version 0.7.0.
+
+| Feature | Notes |
 |---|---|
-| App for Android 8.0 or later and Windows 10 or later | Available as a test version |
-| One-to-one encrypted text chats in the app | Available, from any internet connection while a node is on (from version 0.7.0) |
-| Running a node from inside the app | Available on Windows |
-| Finding nodes on the same Wi-Fi without typing addresses | Available |
-| Light and dark mode in the app | Available |
-| A list of recent activity and failures in the app | Available |
-| New versions offered and installed inside the app | Available |
-| Separate mailbox nodes | Available, run from source |
-| Command line: file encryption, file delivery, group chats, linked devices, recovery | Available, run from source |
-| Chain for identities and delivery records | Prototype, local network only |
-| Global network that the app enters by itself | Available from version 0.7.0, with nodes of volunteers and without guarantee |
-| Nodes and bridges that are always on | Planned |
-| Notifications while the app is closed | Planned |
-| Group chats, linked devices and recovery in the app | Planned |
-| Photos and files in the app | Planned |
-| Vouches between people and anti-spam | Planned |
-| Payments | Planned, nothing to buy or use today |
-| iPhone app | Planned, after the Android launch |
-| Independent security audits | Planned, before any network with real money |
+| App for Android 8.0 or later and Windows 10 or later | Test version, with light and dark mode |
+| One-to-one encrypted text chats | From any internet connection, while a node is on |
+| Global network that the app enters by itself | Runs on volunteers' computers, without guarantee |
+| Your own node with one button | In the Windows app. Devices on the same Wi-Fi find it without typing addresses |
+| New versions offered and installed inside the app | From version 0.5.0 |
+| Recent activity and failures | On your device only |
+| Command line: file encryption, file delivery, group chats, linked devices, recovery | Run from source |
+| Separate mailbox node | Run from source |
+
+Some of it has only been tried on a few devices. [Help test it](../project/help-test.md).
+
+## Built, not released yet
+
+| Feature | State |
+|---|---|
+| Test payments and rewards for nodes in the app, with coins without any value | The code [is being reviewed](https://github.com/kemloop/kemloop/pull/97). It is in no published version |
+| Chain for identities and delivery records | Prototype. It runs on a developer's computer only, and the app does not use it |
+
+## Planned
+
+| Feature | When |
+|---|---|
+| Nodes and bridges that are always on | Next |
+| Notifications while the app is closed | Next |
+| Recovery, linked devices, group chats, photos and files in the app | Next |
+| Nodes do not see who writes to whom | Before the network is offered to the general public |
+| Vouches between people and anti-spam | Phase 3 |
+| Payments with real value | After external audits. Nothing to buy or use today |
+| iPhone app | After the Android launch |
+
+The [roadmap](../project/roadmap.md) explains the phases.
 
 ## What this means for you
 
@@ -42,4 +56,4 @@ No part of Kemloop has been independently audited. Do not use it to protect real
 
 ## Follow the progress
 
-The [roadmap](../project/roadmap.md) lists the phases. In the repository, the [changelog](https://github.com/kemloop/kemloop/blob/main/CHANGELOG.md) records each change and the [status report](https://github.com/kemloop/kemloop/blob/main/docs/status-report.md) gives a dated summary.
+In the repository, the [milestones](https://github.com/kemloop/kemloop/blob/main/docs/milestones.md) list every task, the [changelog](https://github.com/kemloop/kemloop/blob/main/CHANGELOG.md) records each change and the [status report](https://github.com/kemloop/kemloop/blob/main/docs/status-report.md) gives a dated summary.
