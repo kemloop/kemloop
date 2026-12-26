@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#000000">
+  <meta property="og:site_name" content="Kemloop">
+  <meta property="og:title" content="Add me on Kemloop">
+  <meta property="og:image" content="https://kemloop.com/cover.png">
+  <title>Kemloop</title>
+  <link rel="icon" href="symbol.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <!-- Contact links (https://kemloop.com/add#kem1…). A phone with the app opens
+       them there. The address is after the #, so it is never sent to a server. -->
+  <header class="bar">
+    <a href="./"><img src="logo.svg" alt="Kemloop" width="130" height="28"></a>
+    <div class="langs" role="group" aria-label="Language / Idioma">
+      <button type="button" data-lang="es" lang="es" aria-pressed="false">Español</button>
+      <button type="button" data-lang="en" lang="en" aria-pressed="true">English</button>
+    </div>
+  </header>
+
+  <main class="add">
+    <h1 data-i18n="add_title">Someone wants to chat with you</h1>
+    <p class="lead" data-i18n="add_lead">This link is a Kemloop contact. To add it, copy it and paste it in the app, in Add contact.</p>
+    <button type="button" class="button main" id="copy" data-i18n="add_copy">Copy the link</button>
+    <p id="copied" class="muted" role="status"></p>
+    <p><span data-i18n="add_no_app">Don't have the app yet?</span> <a href="./" data-i18n="add_download">Download it first</a></p>
+  </main>
+</body>
+</html>
