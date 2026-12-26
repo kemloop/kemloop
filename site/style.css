@@ -37,7 +37,7 @@ p { margin: 0; }
 .bar img { display: block; }
 .langs { white-space: nowrap; }
 .langs button {
-  min-height: 48px; padding: 0 .4rem; border: 0; background: none;
+  min-width: 48px; min-height: 48px; padding: 0; border: 0; background: none;
   color: var(--muted); font: inherit; font-weight: 600; cursor: pointer;
 }
 .langs [aria-pressed="true"] { color: var(--accent-text); }
