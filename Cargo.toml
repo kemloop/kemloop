@@ -75,7 +75,7 @@ futures = "0.3"
 # Fragment store (spec/05 §3): pure Rust, crash-safe, no C++ toolchain needed.
 redb = "5"
 # The computer's networks, to find nodes on them (spec/05 §8).
-if-addrs = "0.15"
+if-addrs = "0.16"
 # Reaching nodes behind home routers (spec/05 §9, ADR 0014). Without `portmapper`, which
 # would open ports on the router; aws-lc-rs is the provider with X25519MLKEM768.
 iroh = { version = "1.7", default-features = false, features = ["tls-aws-lc-rs"] }
