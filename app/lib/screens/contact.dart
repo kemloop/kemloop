@@ -4,8 +4,10 @@ import '../brand_icons.dart';
 import '../core.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../theme.dart';
+import 'block.dart';
 
-/// One contact: name, address, rename and remove. Pops with `true` when removed.
+/// One contact: name, address, rename, remove and block. Pops with `true` when
+/// they are no longer in the list.
 class ContactScreen extends StatefulWidget {
   const ContactScreen({super.key, required this.core, required this.contact});
 
@@ -67,6 +69,11 @@ class _ContactScreenState extends State<ContactScreen> {
     if (mounted) Navigator.of(context).pop(true);
   }
 
+  Future<void> _block() async {
+    final blocked = await blockPerson(context, widget.core, _contact.address, _contact.name);
+    if (blocked && mounted) Navigator.of(context).pop(true);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
@@ -94,6 +101,16 @@ class _ContactScreenState extends State<ContactScreen> {
             _contact.address,
             style: theme.textTheme.bodyMedium?.copyWith(fontFamily: brandMono),
             textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 32),
+          Center(
+            child: TextButton.icon(
+              key: const Key('block'),
+              style: TextButton.styleFrom(foregroundColor: BrandColors.of(context).error),
+              onPressed: _block,
+              icon: const Icon(BrandIcons.ban),
+              label: Text(l.block),
+            ),
           ),
         ],
       ),

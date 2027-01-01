@@ -34,6 +34,8 @@ Use test messages only. Kemloop has not been independently audited.
 | 10. Rewards for a node | Pending |
 | 11. The marks of a message | Pending |
 | 12. Recover an account on another device | Pending |
+| 13. Scan, pay from a chat and name a wallet | Pending |
+| 14. Block someone | Pending |
 
 ## The tests
 
@@ -169,6 +171,19 @@ Every device needs version 0.9.0. Use a test account, and two people or devices 
 **Expected:** the scanner asks for the camera only the first time and fills in the wallet. The button in the chat opens the payment ready for the amount. The name shows in the payments and in **Send**.
 
 **So far:** passes in the automatic tests, without a real camera. It needs the version after 0.8.2.
+
+### 14. Block someone
+
+The person who blocks needs version 0.9.0. Use two devices that have already written to each other.
+
+1. On the first device, [block the other person](../using-the-app/contacts.md#block-someone).
+2. From the second one, write two messages and wait a minute with Kemloop open on both.
+3. On the first device, unblock them in **Settings › Blocked people**.
+4. Write in both directions.
+
+**Expected:** while blocked, nothing shows on the first device, and the two messages stay at one check on the second. After unblocking, the chat is back without those two messages, and new ones arrive both ways.
+
+**So far:** passes in the automatic tests.
 
 ## Tell us the result
 

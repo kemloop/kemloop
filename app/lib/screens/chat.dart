@@ -7,6 +7,7 @@ import '../messenger.dart';
 import '../theme.dart';
 import '../wallet.dart' show WalletController;
 import 'add_contact.dart';
+import 'block.dart';
 import 'chats.dart';
 import 'contact.dart';
 import 'pay.dart';
@@ -178,13 +179,13 @@ class _ChatScreenState extends State<ChatScreen> {
       if (added != null && mounted) setState(() => _contact = added);
       return;
     }
-    final removed = await Navigator.of(context).push<bool>(
+    final gone = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => ContactScreen(core: widget.core, contact: contact),
       ),
     );
     if (!mounted) return;
-    if (removed == true) {
+    if (gone == true) {
       Navigator.of(context).pop();
       return;
     }
@@ -192,6 +193,12 @@ class _ChatScreenState extends State<ChatScreen> {
         .where((c) => c.address == widget.address)
         .firstOrNull;
     if (mounted) setState(() => _contact = updated);
+  }
+
+  Future<void> _block() async {
+    if (await blockPerson(context, widget.core, widget.address, _name) && mounted) {
+      Navigator.of(context).pop();
+    }
   }
 
   @override
@@ -211,6 +218,7 @@ class _ChatScreenState extends State<ChatScreen> {
       body: Column(
         children: [
           NetworkBanner(messenger: widget.messenger),
+          if (_contact == null) StrangerBar(onBlock: _block, onAdd: _info),
           Expanded(
             child: _lines.isEmpty
                 ? Center(

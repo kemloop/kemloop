@@ -8,6 +8,7 @@ abstract final class BrandIcons {
   static const arrowLeft = IconData(0xe048, fontFamily: 'Lucide', matchTextDirection: true);
   static const arrowLeftRight = IconData(0xe24a, fontFamily: 'Lucide');
   static const arrowUpRight = IconData(0xe04d, fontFamily: 'Lucide');
+  static const ban = IconData(0xe051, fontFamily: 'Lucide');
   static const boxes = IconData(0xe2d0, fontFamily: 'Lucide');
   static const calendarClock = IconData(0xe304, fontFamily: 'Lucide');
   static const check = IconData(0xe06c, fontFamily: 'Lucide');
