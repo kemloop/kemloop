@@ -8,6 +8,12 @@ Written, not released ([ADR 0019](adr/0019-message-notifications.md)). The check
 
 Not checked yet: real phones, where some makers end apps in the background; how much battery the fast notifications use; and how the notification looks on Windows.
 
+## 2027-01-01: making a wallet failed in 0.8.0 and 0.8.1
+
+The project lead tried to make the first wallet on an Android phone and the app said "Something went wrong". It fails on every new installation, on Android and Windows: wallets are saved in a folder of their own, and nothing made that folder. The automatic tests gave the code a folder that already existed, so they passed.
+
+App v0.8.2 makes the folder. The tests now start without it, as the app does, and failed before the fix. Until someone updates, payments and rewards cannot be tried. Not checked yet: v0.8.2 on a real device.
+
 ## 2026-12-26: payments and rewards to try out in the app
 
 Written for app v0.8.0 ([ADR 0017](adr/0017-test-chain-in-the-app.md)), with test coins that have no value and a chain kept by one computer.

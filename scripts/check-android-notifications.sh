@@ -21,7 +21,7 @@ finish() {
     echo "--- the log of the phone"; adb logcat -d -t 300 | grep -iE "kemloop|AndroidRuntime" || true
     echo "--- the activity log of the app"; adb shell run-as $APP cat files/activity.log || true
   fi
-  kill "$NODE_PID" 2> /dev/null || true
+  kill "${NODE_PID:-}" 2> /dev/null || true
   rm -rf "$WORK"
   exit "$status"
 }
@@ -35,7 +35,7 @@ notices() { adb shell dumpsys notification --noredact | grep "android.title=" ||
 # Waits up to $2 seconds for a notification that says $1.
 expect() {
   local start=$SECONDS
-  while ! notices | grep -qF "$1"; do
+  while [[ $(notices) != *"$1"* ]]; do
     [ $((SECONDS - start)) -lt "$2" ] || { notices; fail "no notification '$1' in $2 s"; }
     sleep 2
   done
@@ -77,7 +77,7 @@ expect "You have a new message" 90
 echo "--- every few minutes"
 mode instant
 sleep 5
-adb shell dumpsys activity services $APP | grep -q "isForeground=true" || fail "the service is not running"
+[[ $(adb shell dumpsys activity services $APP) == *"isForeground=true"* ]] || fail "the service is not running"
 send "secret two"
 expect "You have 2 new messages" 240
 if [ -n "$SHOT" ]; then
@@ -94,5 +94,5 @@ adb shell dumpsys deviceidle force-idle
 send "secret three"
 expect "You have 3 new messages" 300
 
-if adb shell dumpsys notification --noredact | grep -q "secret"; then fail "the notification shows the message"; fi
+if [[ $(adb shell dumpsys notification --noredact) == *secret* ]]; then fail "the notification shows the message"; fi
 echo "ANDROID NOTIFICATIONS CHECK: PASSED"

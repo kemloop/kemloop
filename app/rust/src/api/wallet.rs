@@ -96,8 +96,10 @@ pub struct NodeRewards {
     pub counted: bool,
 }
 
+/// The user sees that the device failed, and the recent activity says why.
 impl From<WalletError> for CoreError {
     fn from(e: WalletError) -> Self {
+        journal::record(ActivityKind::AppError, e.to_string());
         Self::storage(e)
     }
 }

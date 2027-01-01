@@ -23,7 +23,7 @@ String walletError(AppLocalizations l, CoreFailure failure) => switch (failure) 
   CoreFailure.invalidWallet => l.walletInvalid,
   CoreFailure.refused => l.walletRefused,
   CoreFailure.unconfirmed => l.walletUnconfirmed,
-  _ => l.errorGeneric,
+  _ => l.walletStorage,
 };
 
 /// The wallets of test coins: what the one in use has, paying and being paid,

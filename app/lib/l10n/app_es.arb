@@ -217,6 +217,7 @@
   "walletUseNewChain": "Usar la cadena nueva",
   "walletRefused": "La cadena de prueba no lo aceptó. La computadora que guarda la cadena tiene el detalle en su lista de errores.",
   "walletUnconfirmed": "Se envió, pero la cadena no lo confirmó. Mira tus pagos en un minuto antes de volver a enviarlo.",
+  "walletStorage": "No se pudieron leer o guardar las billeteras en este dispositivo. Actividad reciente dice por qué.",
   "rewardsTitle": "Recompensas (prueba)",
   "rewardsBody": "Los nodos ganan monedas de prueba por estar encendidos. Cuando la red necesita más capacidad, cada nodo gana más; cuando sobra, menos.",
   "rewardsPrice": "Cada nodo, cada {minutes} minutos",
