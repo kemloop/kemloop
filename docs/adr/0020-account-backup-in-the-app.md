@@ -1,6 +1,6 @@
 # ADR 0020: One file with a password brings the account to another device
 
-Status: **proposed** (2027-01-01, maintainers). The number 0019 belongs to the work on notifications (#101).
+Status: **accepted** (2027-01-01, project lead). The number 0019 belongs to the work on notifications (#101).
 
 ## Context
 
