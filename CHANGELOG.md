@@ -5,6 +5,8 @@ All notable changes to this repository are documented here. The format follows [
 ## [Unreleased]
 
 ### Added
+- After app 0.9.0: **a message whose nodes are off no longer holds back the ones after it** (ADR 0025). The device sets it aside and looks for it again until it expires.
+- After app 0.9.0: **a message that nobody confirmed in 72 hours shows a warning and can be sent again** (ADR 0025). If what starts a chat expired, it goes out again with the next message. The bridge gained `send_again` and `LineState::Expired`.
 - Fixed: **messages were lost if the app closed while it was reading them** (ADR 0022). They now stay on the device until they are stored in the chat, and come back, once, when the app opens again.
 - Fixed: **a contact who was off could receive only about 10 messages per node**, and only 3 new people could start a chat with them (ADR 0022). Nodes now give out a reusable last-resort key when the one-time keys run out. It needs the new version on both sides and on the node. The app no longer says that someone "has not opened Kemloop yet" when it cannot know.
 - Protocol (spec/05 §7.2): `KLPR` kinds `0x03` and `0x04`. `directory-v1.json` gains a last-resort key, and its "unknown kind" case now uses 5. `Account::receive` and `Account::received` in `client-core` replace `sync_in_background`.

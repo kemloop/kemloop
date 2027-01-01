@@ -30,6 +30,6 @@ Two causes for the wait. A message travels in 16 fragments, and the client looke
 - With a simulated delay of 150 ms each way and one node, sending a message went from 22.5 to 3.3 seconds, and collecting one from 9.3 to 3.3. The message itself shows at once in every case.
 - **More traffic**: each batch of received messages costs one or two packets back, and each uses one of the sender's one-time keys. Nodes see those packets like any other: they learn that the other account is active, as they already do when it reads its inbox.
 - **Contacts learn when a message was read.** There is no switch to turn that off yet.
-- A message that was sent may still expire after 72 hours without being collected. It stays at one check.
+- A message that was sent may still expire after 72 hours without being collected. It stays at one check. (Since [ADR 0025](0025-late-and-expired-messages.md), it shows a warning and can be sent again.)
 - A sent frame stays in `history.json` until it leaves, next to the text it carries.
 - With several devices, one of them is enough for "delivered" or "read". Groups will need a state per member.
