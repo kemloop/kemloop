@@ -58,7 +58,13 @@ XML
   adb shell am broadcast --include-stopped-packages -n $APP/.WakeReceiver > /dev/null
 }
 
-adb root > /dev/null; sleep 3; adb wait-for-device
+# A phone that has just started may drop its connection, also while it changes to root.
+for try in {1..20}; do
+  [[ $(timeout 10 adb shell id -u 2> /dev/null) != 0 ]] || break
+  [ "$try" -lt 20 ] || fail "no root access to the phone"
+  timeout 10 adb root > /dev/null 2>&1 || true
+  sleep 3
+done
 adb install -r "$APK" > /dev/null
 adb shell pm grant $APP android.permission.POST_NOTIFICATIONS
 # What the user accepts when turning notifications on.
