@@ -1,6 +1,6 @@
 # ADR 0028: Nodes deliver a message without knowing whose it is
 
-Status: **proposed** (2027-01-01). The project lead asked for issue #108, step 2 of [PRP-0003](../proposals/PRP-0003-metadata-privacy.md); the design is the maintainers'.
+Status: **accepted** (2027-01-01). The project lead asked for issue #108, step 2 of [PRP-0003](../proposals/PRP-0003-metadata-privacy.md), and approved the change; the design is the maintainers'.
 
 ## Context
 
