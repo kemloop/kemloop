@@ -8,6 +8,7 @@ import '../l10n/generated/app_localizations.dart';
 import '../links.dart';
 import '../messenger.dart';
 import '../node.dart';
+import '../notifications.dart';
 import '../settings.dart';
 import '../test_chain.dart';
 import '../update.dart';
@@ -28,6 +29,7 @@ class HomeScreen extends StatefulWidget {
     required this.messenger,
     required this.node,
     required this.updates,
+    required this.notices,
     required this.wallet,
     required this.chain,
     required this.account,
@@ -39,6 +41,7 @@ class HomeScreen extends StatefulWidget {
   final Messenger messenger;
   final NodeController node;
   final UpdateController updates;
+  final NotificationController notices;
   final WalletController wallet;
   final TestChainController chain;
   final AccountInfo account;
@@ -127,6 +130,7 @@ class _HomeScreenState extends State<HomeScreen> {
             messenger: widget.messenger,
             node: widget.node,
             updates: widget.updates,
+            notices: widget.notices,
             onOpenNode: () => setState(() => _tab = 2),
             account: widget.account,
           ),
@@ -149,6 +153,7 @@ class _HomeScreenState extends State<HomeScreen> {
             settings: widget.settings,
             messenger: widget.messenger,
             updates: widget.updates,
+            notices: widget.notices,
             account: widget.account,
           ),
         ],

@@ -15,11 +15,13 @@ class MainActivity : FlutterActivity() {
     private var channel: MethodChannel? = null
     private var initialLink: String? = null
     private var updates: Updates? = null
+    private var notifications: Notifications? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         initialLink = kemloopLink(intent)
         updates = Updates(this, flutterEngine.dartExecutor.binaryMessenger)
+        notifications = Notifications(this, flutterEngine.dartExecutor.binaryMessenger)
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "kemloop/links").apply {
             setMethodCallHandler { call, result ->
                 if (call.method == "initialLink") {
@@ -35,7 +37,25 @@ class MainActivity : FlutterActivity() {
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         updates?.close()
         updates = null
+        notifications?.close()
+        notifications = null
         super.cleanUpFlutterEngine(flutterEngine)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        Background.appOpen = true
+        Notices.clearMessages(this)
+    }
+
+    override fun onStop() {
+        Background.appOpen = false
+        super.onStop()
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        notifications?.answered(requestCode, grantResults)
     }
 
     override fun onNewIntent(intent: Intent) {

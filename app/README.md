@@ -17,12 +17,13 @@ Package name: **`com.kemloop.app`** (fixed forever once on Google Play). `minSdk
 - **Network**: the app enters the global network by itself and also uses the nodes on its Wi-Fi and those set in Settings › Network (one multiaddress per line, normally none). It tries again every 15 seconds while it is not connected. Once connected it reads new messages when it opens, every 15 seconds while it is on screen (every 5 with a chat open), and when the list is pulled down. Coming online publishes the phone's one-time keys and key packages (spec/05 §7).
 - **Who sees what**: the welcome screen says that the public bridge sees the IP address and that nodes see which account writes to which; accounts from earlier versions read it in a card before connecting. Settings › Global network turns it off. The node tab draws the nodes that answer, without places. A node that is on serves the whole network ([ADR 0016](../docs/adr/0016-open-network.md)). Links from "My code" name up to two nodes ([ADR 0014](../docs/adr/0014-chat-between-homes.md)).
 - **My code**: the account's QR code and contact link (share or copy), and the security code (identity key fingerprint) to compare in person.
+- **Notifications**: the app asks once whether to tell about new messages while it is not on screen. On Android a service looks about every 2 minutes, with a fixed icon, or a job every 15 minutes or more; on Windows, closing the window leaves the app next to the clock. They say how many messages there are, never who wrote or what ([ADR 0019](../docs/adr/0019-message-notifications.md)).
 - **Updates**: when there is a new version, a card above the chats and in the node tab offers it with one button. The app looks when it opens, every hour, and when the user comes back to it; Settings has a button to look now and a switch to stop the automatic check ([ADR 0013](../docs/adr/0013-app-updates.md)).
 - **Settings**: text size (normal, large, largest; never smaller than the phone's own setting), network, my code, version.
 
 The look follows [docs/brand.md](../docs/brand.md): colors and text styles in `lib/theme.dart`, icons in `lib/brand_icons.dart`, fonts in `assets/fonts/`. It has a light and a dark mode: it follows the device unless the user picks one in Settings.
 
-Not yet: a node that keeps running with the app closed, notifications while the app is closed (it reads messages only while open), group chats in the app, copies of sent messages on the account's other devices, scanning QR codes inside the app (an F-Droid-compatible scanner), keys wrapped by the Android Keystore, wallet backup, money with value and My Roots (phases 3–4).
+Not yet: starting with Windows, group chats in the app, copies of sent messages on the account's other devices, scanning QR codes inside the app (an F-Droid-compatible scanner), keys wrapped by the Android Keystore, wallet backup, money with value and My Roots (phases 3–4).
 
 ## Layout
 
@@ -33,6 +34,7 @@ Not yet: a node that keeps running with the app closed, notifications while the 
 | `lib/core.dart` | `Core`: what the screens need from Rust; `FfiCore` calls the bridge |
 | `lib/messenger.dart` | `Messenger`: connects to the network and reads new messages while the app is on screen |
 | `lib/node.dart` | `NodeController`: turns this computer's node on and off |
+| `lib/notifications.dart` | `NotificationController`: the user's choice and the notifications. `Background.kt` and `Notifications.kt` do the Android part; `windows/runner/tray.cpp` the Windows one |
 | `lib/wallet.dart`, `lib/test_chain.dart` | `WalletController` and `TestChainController`: wallets and rewards, and the chain this computer keeps |
 | `lib/update.dart` | `UpdateController`: finds, downloads and installs new versions; `Updates.kt` does the Android part |
 | `lib/activity.dart`, `lib/screens/activity_screen.dart` | The activity log on screen; it is kept by `rust/src/journal.rs` |
@@ -54,6 +56,7 @@ cd app
 flutter pub get
 flutter analyze
 flutter test                       # widget tests, no phone needed
+scripts/check-android-notifications.sh APK PHONE_PEER   # on an emulator, from the repository root
 cargo test -p kemloop_bridge       # the bridge's Rust tests (from the repository root)
 
 go build -C ../chain -o /tmp/kemloopd ./cmd/kemloopd

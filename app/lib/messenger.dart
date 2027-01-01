@@ -32,6 +32,9 @@ class Messenger extends ChangeNotifier with WidgetsBindingObserver {
   NetworkStatus _status = NetworkStatus.connecting;
   NetworkStatus get status => _status;
 
+  /// Called when new messages arrived, for notifications.
+  void Function()? onArrived;
+
   /// How many nodes answered when the app connected.
   int _nodeCount = 0;
   int get nodeCount => _nodeCount;
@@ -195,6 +198,7 @@ class Messenger extends ChangeNotifier with WidgetsBindingObserver {
     try {
       final r = await core.sync();
       if (r.changed.isNotEmpty) changed();
+      if (r.newMessages > 0) onArrived?.call();
       return r.newMessages;
     } on CoreException catch (e) {
       if (e.failure == CoreFailure.network || e.failure == CoreFailure.noNetwork) {

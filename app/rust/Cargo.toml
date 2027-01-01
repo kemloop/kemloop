@@ -23,6 +23,10 @@ hex.workspace = true
 ring.workspace = true
 tokio.workspace = true
 
+# So that Android can ask for new messages without opening the app (ADR 0019).
+[target.'cfg(target_os = "android")'.dependencies]
+jni = { version = "0.21.1", default-features = false }
+
 [dev-dependencies]
 iroh-relay = { version = "1.7", default-features = false, features = ["server", "tls-aws-lc-rs"] }
 tempfile.workspace = true

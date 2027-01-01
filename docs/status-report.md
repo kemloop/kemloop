@@ -2,6 +2,12 @@
 
 A dated summary of where the project stands: what is done, how it was checked, and what comes next. It complements the [changelog](../CHANGELOG.md) (what changed), the [decision log](decision-log.md) and [ADRs](adr/README.md) (why), and the [milestones](milestones.md) (the plan). Newest report first.
 
+## 2027-01-01: notifications with the app closed
+
+Written, not released ([ADR 0019](adr/0019-message-notifications.md)). The checks are listed there; they run in CI, on an Android 14 emulator and on Windows.
+
+Not checked yet: real phones, where some makers end apps in the background; how much battery the fast notifications use; and how the notification looks on Windows.
+
 ## 2026-12-26: payments and rewards to try out in the app
 
 Written for app v0.8.0 ([ADR 0017](adr/0017-test-chain-in-the-app.md)), with test coins that have no value and a chain kept by one computer.

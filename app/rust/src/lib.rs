@@ -8,6 +8,7 @@
 //! this crate only adapts it to what a screen needs.
 
 pub mod api;
+pub mod background;
 mod contacts;
 mod firewall;
 #[allow(clippy::all, missing_docs, unused_qualifications)]

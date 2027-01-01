@@ -2759,6 +2759,7 @@ dependencies = [
  "flutter_rust_bridge",
  "hex",
  "iroh-relay",
+ "jni 0.21.1",
  "mailbox-node",
  "payments",
  "pq-crypto",

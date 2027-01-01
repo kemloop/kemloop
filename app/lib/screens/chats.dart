@@ -9,11 +9,13 @@ import '../invite.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../messenger.dart';
 import '../node.dart';
+import '../notifications.dart';
 import '../theme.dart';
 import '../update.dart';
 import 'add_contact.dart';
 import 'chat.dart';
 import 'global.dart';
+import 'notices.dart';
 import 'my_code.dart';
 import 'update_card.dart';
 
@@ -35,6 +37,7 @@ class ChatsScreen extends StatefulWidget {
     required this.messenger,
     required this.node,
     required this.updates,
+    required this.notices,
     required this.onOpenNode,
     required this.account,
   });
@@ -43,6 +46,7 @@ class ChatsScreen extends StatefulWidget {
   final Messenger messenger;
   final NodeController node;
   final UpdateController updates;
+  final NotificationController notices;
 
   /// Shows the node tab.
   final VoidCallback onOpenNode;
@@ -207,10 +211,16 @@ class ChatsScreenState extends State<ChatsScreen> {
                     // One question at a time.
                     builder: (context, _) => widget.messenger.settings.global == null
                         ? GlobalCard(settings: widget.messenger.settings)
-                        : NetworkBanner(
-                            messenger: widget.messenger,
-                            node: widget.node,
-                            onOpenNode: widget.onOpenNode,
+                        : Column(
+                            children: [
+                              NetworkBanner(
+                                messenger: widget.messenger,
+                                node: widget.node,
+                                onOpenNode: widget.onOpenNode,
+                              ),
+                              if (widget.notices.available && widget.notices.mode == null)
+                                NoticesCard(notices: widget.notices),
+                            ],
                           ),
                   ),
                 ],

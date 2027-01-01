@@ -65,7 +65,7 @@ The network runs on computers of volunteers, without rented servers (decision lo
    - [ ] Test between two homes and with two phones (#41)
    - [ ] Who runs the bridges for a public launch (#109, [open decision 17](open-decisions.md))
 2. What the app still lacks for a family
-   - [ ] Notifications while the app is closed (#101)
+   - [ ] Notifications while the app is closed (#101): built ([ADR 0019](adr/0019-message-notifications.md)), not tried on real devices yet
    - [ ] Account recovery and linked devices in the app (#102; they exist only in the command line)
    - [ ] Photos and files in the app (#103; the command line already sends files), without the place stored inside photos
    - [ ] Group chats in the app (#104; they exist only in the command line). Whoever is invited accepts before receiving messages

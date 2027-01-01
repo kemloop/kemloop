@@ -264,5 +264,22 @@
   "activityRewardFailed": "No se pudo contar el nodo para su recompensa",
   "chainOn": "Encendida",
   "chainOff": "Apagada",
-  "chainStarting": "Arrancando…"
+  "chainStarting": "Arrancando…",
+  "notices": "Avisos de mensajes",
+  "noticesTitle": "Entérate cuando llega un mensaje",
+  "noticesBodyPhone": "Kemloop puede avisarte de los mensajes nuevos aunque esté cerrada, sin Google ni otra empresa de por medio. Para eso sigue funcionando: verás un ícono pequeño fijo y gasta algo de batería. Android te pedirá permiso.",
+  "noticesBodyComputer": "Kemloop puede avisarte de los mensajes nuevos mientras haces otra cosa. Al cerrar su ventana quedará junto al reloj y tu nodo seguirá funcionando. Para cerrarla del todo, haz clic derecho en su ícono.",
+  "noticesTurnOn": "Activar",
+  "noticesOff": "Apagados: solo ves los mensajes nuevos al abrir Kemloop.",
+  "noticesOnPhone": "Activados. Nunca dicen quién escribió ni qué.",
+  "noticesOnComputer": "Activados. Nunca dicen quién escribió ni qué. Al cerrar la ventana, Kemloop queda junto al reloj.",
+  "noticesFast": "Avisos rápidos",
+  "noticesFastOn": "Kemloop revisa cada 2 minutos, más o menos. Muestra un ícono fijo y gasta algo más de batería.",
+  "noticesFastOff": "Sin ícono fijo y con menos batería, pero pueden tardar 15 minutos, u horas si no usas el teléfono.",
+  "noticesBlocked": "Tu teléfono no está mostrando los avisos de Kemloop.",
+  "noticesLimited": "Tu teléfono limita a Kemloop para ahorrar batería, así que los avisos pueden tardar mientras duerme.",
+  "noticesAllow": "Permitir",
+  "newMessages": "{count, plural, =1{Tienes un mensaje nuevo} other{Tienes {count} mensajes nuevos}}",
+  "trayOpen": "Abrir Kemloop",
+  "trayQuit": "Cerrar Kemloop"
 }

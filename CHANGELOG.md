@@ -5,6 +5,9 @@ All notable changes to this repository are documented here. The format follows [
 ## [Unreleased]
 
 ### Added
+- **Notifications of new messages with the app closed**, on Android and Windows, without Google or any other push service (ADR 0019). They say how many messages there are, never who wrote or what. The app asks once; Settings turns them off and, on Android, chooses between fast ones (about every 2 minutes, with a fixed icon) and lighter ones (every 15 minutes or more).
+- On Windows, with notifications on, closing the window leaves Kemloop next to the clock with its node working, and starting it again shows the same window instead of a second copy.
+- `scripts/check-android-notifications.sh`, which CI runs on an Android emulator, and its helper `app/rust/examples/phone_peer.rs`.
 - App v0.8.1: **invite friends from the app**: a button at the top of Chats, in the empty list and in Settings shares an invitation through WhatsApp or any other app. On Windows it is also copied, ready to paste.
 - The website's page for contact links (`/add`), which the invitations open, now has the downloads and the steps to add who sent it.
 - The public documentation for app 0.8.0: results of the tests of 0.7.0, a test of the marks of a message, and what to do if a message is not sent.

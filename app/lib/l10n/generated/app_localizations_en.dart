@@ -951,4 +951,71 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chainStarting => 'Starting…';
+
+  @override
+  String get notices => 'Message notifications';
+
+  @override
+  String get noticesTitle => 'Know when a message arrives';
+
+  @override
+  String get noticesBodyPhone =>
+      'Kemloop can tell you about new messages while it is closed, without Google or any other company in between. To do that it stays running: you will see a small fixed icon, and it uses some battery. Android will ask for your permission.';
+
+  @override
+  String get noticesBodyComputer =>
+      'Kemloop can tell you about new messages while you do other things. When you close its window it will stay next to the clock, and your node will keep working. To close it completely, right-click its icon.';
+
+  @override
+  String get noticesTurnOn => 'Turn on';
+
+  @override
+  String get noticesOff =>
+      'Off: you only see new messages when you open Kemloop.';
+
+  @override
+  String get noticesOnPhone => 'On. They never say who wrote or what.';
+
+  @override
+  String get noticesOnComputer =>
+      'On. They never say who wrote or what. When you close the window, Kemloop stays next to the clock.';
+
+  @override
+  String get noticesFast => 'Fast notifications';
+
+  @override
+  String get noticesFastOn =>
+      'Kemloop looks about every 2 minutes. It shows a fixed icon and uses some more battery.';
+
+  @override
+  String get noticesFastOff =>
+      'Without the fixed icon and with less battery, but they can be 15 minutes late, or hours if the phone is not being used.';
+
+  @override
+  String get noticesBlocked =>
+      'Your phone is not showing Kemloop\'s notifications.';
+
+  @override
+  String get noticesLimited =>
+      'Your phone limits Kemloop to save battery, so notifications can be late while it sleeps.';
+
+  @override
+  String get noticesAllow => 'Allow';
+
+  @override
+  String newMessages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'You have $count new messages',
+      one: 'You have a new message',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get trayOpen => 'Open Kemloop';
+
+  @override
+  String get trayQuit => 'Quit Kemloop';
 }
