@@ -133,7 +133,16 @@ fn pay_through_the_node_that_keeps_the_chain() {
     }
     assert_eq!(code, ErrorCode::OtherChain);
     use_new_chain(d.clone()).unwrap();
-    assert_eq!(wallet_view(d).unwrap().balance, 0);
+    // A chain that has just started may not read its first block yet.
+    let mut view = wallet_view(d.clone());
+    for _ in 0..40 {
+        if !matches!(&view, Err(e) if e.code == ErrorCode::NoChain) {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(300));
+        view = wallet_view(d.clone());
+    }
+    assert_eq!(view.unwrap().balance, 0);
     test_chain::set_wanted_nodes(9).unwrap();
     let status = test_chain::test_chain_status().unwrap().unwrap();
     assert!(status.height > 0 && status.wanted == 9);
