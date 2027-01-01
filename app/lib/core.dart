@@ -92,12 +92,26 @@ enum ChatFileKind { photo, file, voice }
 class ChatFile {
   const ChatFile({
     required this.kind,
+    this.name = '',
+    this.size = 0,
+    this.width = 0,
+    this.height = 0,
     this.duration = Duration.zero,
     this.levels = const [],
     this.path,
   });
 
   final ChatFileKind kind;
+
+  /// The name of a file, safe to show; empty for the rest.
+  final String name;
+
+  /// Its bytes.
+  final int size;
+
+  /// Of a photo, in pixels.
+  final int width;
+  final int height;
 
   /// Of a voice note: how long it is, and its volume along the way.
   final Duration duration;
@@ -703,6 +717,21 @@ class FfiCore implements Core {
   @override
   String get coreVersion => account.coreVersion();
 
+  static ChatFile _file(rchat.ChatFile f) => ChatFile(
+    kind: switch (f.kind) {
+      rchat.FileKind.photo => ChatFileKind.photo,
+      rchat.FileKind.file => ChatFileKind.file,
+      rchat.FileKind.voice => ChatFileKind.voice,
+    },
+    name: f.name,
+    size: f.size.toInt(),
+    width: f.width,
+    height: f.height,
+    duration: Duration(milliseconds: f.durationMs),
+    levels: f.levels,
+    path: f.path.isEmpty ? null : f.path,
+  );
+
   static ChatLine _line(rchat.ChatLine l) => ChatLine(
     seq: l.seq.toInt(),
     kind: switch (l.kind) {
@@ -717,6 +746,7 @@ class FfiCore implements Core {
     from: l.from,
     outgoing: l.outgoing,
     text: l.text,
+    file: l.file == null ? null : _file(l.file!),
     at: _time(l.at),
     state: switch (l.state) {
       null => null,
@@ -759,7 +789,16 @@ class FfiCore implements Core {
     Uint8List bytes,
     Duration duration,
     Uint8List levels,
-  ) => throw UnimplementedError();
+  ) => _guard(
+    () => rchat.queueVoice(
+      dir: dir,
+      address: address,
+      conversation: chat,
+      data: bytes,
+      durationMs: duration.inMilliseconds,
+      levels: levels,
+    ),
+  );
 
   @override
   Future<SendStep> sendNext() => _guard(
