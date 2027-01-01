@@ -149,6 +149,12 @@ abstract class AppLocalizations {
   /// **'No contacts yet'**
   String get chatsEmptyTitle;
 
+  /// No description provided for @moreOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'More options'**
+  String get moreOptions;
+
   /// No description provided for @chatsEmptyBody.
   ///
   /// In en, this message translates to:
@@ -268,12 +274,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add me on Kemloop: {link}'**
   String shareText(String link);
-
-  /// No description provided for @invite.
-  ///
-  /// In en, this message translates to:
-  /// **'Invite'**
-  String get invite;
 
   /// No description provided for @inviteFriends.
   ///

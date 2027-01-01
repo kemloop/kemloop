@@ -9,6 +9,7 @@
   "tabChats": "Chats",
   "tabSettings": "Settings",
   "chatsEmptyTitle": "No contacts yet",
+  "moreOptions": "More options",
   "chatsEmptyBody": "Invite someone to chat with you, or add them with their Kemloop link or code.",
   "addContact": "Add contact",
   "myCode": "My code",
@@ -50,7 +51,6 @@
       }
     }
   },
-  "invite": "Invite",
   "inviteFriends": "Invite friends",
   "inviteHelp": "They get a link to download the app and add you",
   "inviteText": "Let's chat on Kemloop, a private chat that needs no phone number. Download the app and add me: {link}",

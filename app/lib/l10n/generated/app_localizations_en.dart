@@ -39,6 +39,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatsEmptyTitle => 'No contacts yet';
 
   @override
+  String get moreOptions => 'More options';
+
+  @override
   String get chatsEmptyBody =>
       'Invite someone to chat with you, or add them with their Kemloop link or code.';
 
@@ -105,9 +108,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String shareText(String link) {
     return 'Add me on Kemloop: $link';
   }
-
-  @override
-  String get invite => 'Invite';
 
   @override
   String get inviteFriends => 'Invite friends';
