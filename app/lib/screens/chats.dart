@@ -11,6 +11,7 @@ import '../messenger.dart';
 import '../node.dart';
 import '../notifications.dart';
 import '../theme.dart';
+import 'chat_file.dart';
 import '../update.dart';
 import '../wallet.dart' show WalletController;
 import 'add_contact.dart';
@@ -172,7 +173,9 @@ class ChatsScreenState extends State<ChatsScreen> {
     if (last == null) return l.noMessagesYet;
     return switch (last.kind) {
       ChatLineKind.text when last.deleted => l.messageDeleted,
-      ChatLineKind.text => last.outgoing ? l.youSaid(last.text) : last.text,
+      ChatLineKind.text => switch (last.file == null ? last.text : fileSummary(l, last.file!)) {
+        final text => last.outgoing ? l.youSaid(text) : text,
+      },
       ChatLineKind.devicesChanged || ChatLineKind.renewed => l.noticeDevicesShort,
       ChatLineKind.removedMe => l.noticeRemovedMe,
       _ => l.noticeStarted,

@@ -158,6 +158,7 @@ class FakeCore implements Core {
     bool outgoing,
     String text, {
     LineState? state,
+    ChatFile? file,
   }) => ChatLine(
     seq: (_lines[chat]?.length ?? 0) + 1,
     kind: kind,
@@ -166,20 +167,21 @@ class FakeCore implements Core {
     text: text,
     at: DateTime(2026, 12, 19, 10, _lines[chat]?.length ?? 0),
     state: state,
+    file: file,
     canChange: outgoing && kind == ChatLineKind.text,
   );
 
   /// Someone else says [text], in [chat] or in a new one; delivered by the next sync.
-  String receiveFrom(String address, String text, {String? chat}) {
+  String receiveFrom(String address, String text, {String? chat, ChatFile? file}) {
     if (chat != null) {
-      incoming.add((chat, _line(chat, ChatLineKind.text, address, false, text)));
+      incoming.add((chat, _line(chat, ChatLineKind.text, address, false, text, file: file)));
       return chat;
     }
     chat = 'chat${_next++}';
     _members[chat] = [address];
     _lines[chat] = [];
     incoming.add((chat, _line(chat, ChatLineKind.started, '', false, '')));
-    incoming.add((chat, _line(chat, ChatLineKind.text, address, false, text)));
+    incoming.add((chat, _line(chat, ChatLineKind.text, address, false, text, file: file)));
     return chat;
   }
 
@@ -233,6 +235,7 @@ class FakeCore implements Core {
     text: l.text,
     at: l.at,
     state: state ?? l.state,
+    file: l.file,
     edited: l.edited,
     deleted: l.deleted,
     canChange: l.canChange,
@@ -250,7 +253,49 @@ class FakeCore implements Core {
   }
 
   @override
-  Future<String> queueText(String address, String? chat, String text) async {
+  Future<String> queueText(String address, String? chat, String text) async =>
+      _queue(address, chat, text.trim());
+
+  /// The photos that were sent, as the core gets them.
+  final List<({Uint8List pixels, int width, int height})> photos = [];
+
+  /// What is shown for each of them.
+  String photoPath = '';
+
+  @override
+  Future<String> queuePhoto(
+    String address,
+    String? chat,
+    Uint8List pixels, {
+    required int width,
+    required int height,
+  }) async {
+    photos.add((pixels: pixels, width: width, height: height));
+    final kind = ChatFileKind.photo;
+    final file = ChatFile(kind: kind, path: photoPath, width: width, height: height);
+    return _queue(address, chat, '', file: file);
+  }
+
+  @override
+  Future<String> queueFile(String address, String? chat, String name, Uint8List bytes) async {
+    final file = ChatFile(kind: ChatFileKind.file, path: '', name: name, size: bytes.length);
+    return _queue(address, chat, '', file: file);
+  }
+
+  @override
+  Future<String> queueVoice(
+    String address,
+    String? chat,
+    Uint8List bytes,
+    Duration duration,
+    Uint8List levels,
+  ) async {
+    final kind = ChatFileKind.voice;
+    final file = ChatFile(kind: kind, path: '', duration: duration, levels: levels);
+    return _queue(address, chat, '', file: file);
+  }
+
+  String _queue(String address, String? chat, String text, {ChatFile? file}) {
     var id =
         chat ??
         _members.entries
@@ -267,7 +312,8 @@ class FakeCore implements Core {
       ChatLineKind.text,
       me.address,
       true,
-      text.trim(),
+      text,
+      file: file,
       state: LineState.queued,
     );
     _lines[id]!.add(line);

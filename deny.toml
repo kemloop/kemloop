@@ -25,6 +25,11 @@ allow = [
     "CDLA-Permissive-2.0",
 ]
 unused-allowed-license = "allow"
+exceptions = [
+    # 2027-01-01, ADR 0026: the encoder of photos has parts of the Independent
+    # JPEG Group's code. Permissive; the app credits them on its license page.
+    { allow = ["IJG"], crate = "jpeg-encoder" },
+]
 
 [advisories]
 yanked = "deny"

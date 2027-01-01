@@ -36,9 +36,11 @@ class MessageMenu extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            item(context, MessageAction.copy, BrandIcons.copy, l.messageCopy),
+            if (line.file == null)
+              item(context, MessageAction.copy, BrandIcons.copy, l.messageCopy),
             if (line.canChange) ...[
-              item(context, MessageAction.edit, BrandIcons.pencil, l.messageEdit),
+              if (line.file == null)
+                item(context, MessageAction.edit, BrandIcons.pencil, l.messageEdit),
               item(context, MessageAction.delete, BrandIcons.trash2, l.messageDelete),
             ],
           ],
@@ -54,7 +56,8 @@ class MessageMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (line.deleted) return child;
+    // Of a file, only the user's own have something to do: delete them.
+    if (line.deleted || (line.file != null && !line.canChange)) return child;
     return GestureDetector(
       onLongPress: () => _open(context),
       onSecondaryTap: () => _open(context),

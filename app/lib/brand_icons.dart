@@ -20,8 +20,10 @@ abstract final class BrandIcons {
   static const coins = IconData(0xe097, fontFamily: 'Lucide');
   static const copy = IconData(0xe09e, fontFamily: 'Lucide');
   static const download = IconData(0xe0b2, fontFamily: 'Lucide');
+  static const file = IconData(0xe0c0, fontFamily: 'Lucide');
   static const gift = IconData(0xe0e1, fontFamily: 'Lucide');
   static const hardDrive = IconData(0xe0ed, fontFamily: 'Lucide');
+  static const image = IconData(0xe0f6, fontFamily: 'Lucide');
   static const info = IconData(0xe0f9, fontFamily: 'Lucide');
   static const keyRound = IconData(0xe4a3, fontFamily: 'Lucide');
   static const laptop = IconData(0xe1cd, fontFamily: 'Lucide');

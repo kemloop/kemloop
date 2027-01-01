@@ -843,8 +843,7 @@ class FfiCore implements Core {
 
   @override
   Future<String> queueFile(String address, String? chat, String name, Uint8List bytes) => _guard(
-    () =>
-        rchat.queueFile(dir: dir, address: address, conversation: chat, name: name, data: bytes),
+    () => rchat.queueFile(dir: dir, address: address, conversation: chat, name: name, data: bytes),
   );
 
   @override
