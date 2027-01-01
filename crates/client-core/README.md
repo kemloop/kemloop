@@ -13,6 +13,7 @@ Today (phase 1):
 | Conversations by address (spec/06 §4): publish MLS key packages, start a conversation with contacts' key packages, send messages to every member's devices, apply welcomes and messages from the inbox | `Account::publish_key_packages`, `start_conversation`, `send_message`, `sync` (module `messenger`) |
 | Reading without losing anything if the app stops: packets wait in `incoming/` until the app says that it stored their messages (ADR 0022) | `Account::receive`, `Account::received` |
 | Packets that no node has now: set aside in `missing/` and looked for again until they expire (ADR 0025) | `InboxRun::missing`, `SyncRun::missing` |
+| Photos without metadata, files and voice messages (spec/06 §3.3, ADR 0026) | `SharedFile`, `Account::encrypt_file`, `ChatEvent::File` |
 | Edit or delete a message already sent (spec/06 §3.2, ADR 0027) | `Account::encrypt_change`, `ChatEvent::Changed` |
 | Last-resort keys, renewed every 7 days, for a device that is off for long (ADR 0022) | module `last_resort` |
 

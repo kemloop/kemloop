@@ -5,6 +5,9 @@ All notable changes to this repository are documented here. The format follows [
 ## [Unreleased]
 
 ### Added
+- After app 0.9.0: **photos and files in chats** (#103, ADR 0026), of up to 10 MB. The button next to the text chooses one and shows it before it is sent. Photos are drawn again from their pixels, so they leave without the place, the date or the phone that took them. Other files go as they are; the app warns about videos. A photo from someone who is not a contact is not opened until the user touches it. It needs the new version on both sides.
+- Protocol (spec/06 §3.3): `KLCM` frames of kind `0x05`, photos, files and voice messages (`KLFL`). `conversations-v1.json` gains a valid header of that kind. `client-core` gains `SharedFile`, `encrypt_file` and `ChatEvent::File`; the bridge, `queue_photo`, `queue_file` and `queue_voice`. New dependency: `jpeg-encoder`, credited on the app's license page.
+- Sending something large no longer stops the app from receiving messages meanwhile.
 - After app 0.9.0: **own messages can be edited and deleted, also for the other person** (#106, ADR 0027). A long press on a message, or a right click, opens a menu: copy, edit, delete. Both sides see "Edited" or "Message deleted", and the marks tell whether the change arrived. Before deleting, the app says that copies already made cannot be removed. It needs the new version on both sides.
 - Protocol (spec/06 §3.2): `KLCM` frames of kind `0x06`, changes of a message (`KLED`). `conversations-v1.json` gains a valid header of that kind, and its "unknown kind" is now `0x07`. `client-core` gains `Change`, `encrypt_change` and `ChatEvent::Changed`; the bridge, `edit_message` and `delete_message`.
 - After app 0.9.0: **a message whose nodes are off no longer holds back the ones after it** (ADR 0025). The device sets it aside and looks for it again until it expires.

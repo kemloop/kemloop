@@ -107,7 +107,7 @@ pub enum FrameKind {
     /// Acknowledgements: which messages arrived or were read (spec/06 §3.1).
     /// Versions that do not know this kind refuse the frame and show nothing.
     Ack = 4,
-    /// A photo, file or voice message (spec/06 §3.2).
+    /// A photo, file or voice message (spec/06 §3.3).
     File = 5,
     /// Its author edits or deletes a message sent before (spec/06 §3.2).
     /// Versions that do not know this kind go on showing it as it was.

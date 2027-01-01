@@ -122,6 +122,8 @@ Flat: layers are separated by tone and thin borders, without shadows or gradient
 | Several people | `users` | Remove contact | `user-minus` |
 | Edit | `pencil` | Connecting | `refresh-cw` |
 | Network | `network` | Phone | `smartphone` |
+| Photo | `image` | File | `file` |
+| Close | `x` | | |
 | Computer | `laptop` | Connected devices | `monitor-smartphone` |
 | Space used | `hard-drive` | On since | `calendar-clock` |
 | Advanced options | `sliders-horizontal` | Wallet | `wallet` |

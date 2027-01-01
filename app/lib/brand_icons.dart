@@ -55,4 +55,5 @@ abstract final class BrandIcons {
   static const wallet = IconData(0xe204, fontFamily: 'Lucide');
   static const wifi = IconData(0xe1ae, fontFamily: 'Lucide');
   static const wifiOff = IconData(0xe1af, fontFamily: 'Lucide');
+  static const x = IconData(0xe1b2, fontFamily: 'Lucide');
 }

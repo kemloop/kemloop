@@ -1,4 +1,4 @@
-//! Photos, files and voice messages in a conversation (spec/06 §3.2, `KLFL`).
+//! Photos, files and voice messages in a conversation (spec/06 §3.3, `KLFL`).
 //!
 //! What can hide where a photo was taken is not left to the caller: a photo with
 //! anything besides the image cannot be encoded, and is refused when it arrives.
