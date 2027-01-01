@@ -787,6 +787,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'It was sent, but the chain has not confirmed it. Look at your payments in a minute before sending it again.';
 
   @override
+  String get walletStorage =>
+      'The wallets could not be read or saved on this device. Recent activity says why.';
+
+  @override
   String get rewardsTitle => 'Rewards (test)';
 
   @override

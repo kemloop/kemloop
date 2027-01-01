@@ -2,6 +2,12 @@
 
 A dated summary of where the project stands: what is done, how it was checked, and what comes next. It complements the [changelog](../CHANGELOG.md) (what changed), the [decision log](decision-log.md) and [ADRs](adr/README.md) (why), and the [milestones](milestones.md) (the plan). Newest report first.
 
+## 2027-01-01: making a wallet failed in 0.8.0 and 0.8.1
+
+The project lead tried to make the first wallet on an Android phone and the app said "Something went wrong". It fails on every new installation, on Android and Windows: wallets are saved in a folder of their own, and nothing made that folder. The automatic tests gave the code a folder that already existed, so they passed.
+
+App v0.8.2 makes the folder. The tests now start without it, as the app does, and failed before the fix. Until someone updates, payments and rewards cannot be tried. Not checked yet: v0.8.2 on a real device.
+
 ## 2026-12-26: payments and rewards to try out in the app
 
 Written for app v0.8.0 ([ADR 0017](adr/0017-test-chain-in-the-app.md)), with test coins that have no value and a chain kept by one computer.
