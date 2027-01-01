@@ -45,11 +45,11 @@ def parse_prekey(b):
     expires = int.from_bytes(b[head - 8:head], "big")
     n = int.from_bytes(b[head:head + 4], "big")
     payload = b[head + 4:head + 4 + n]
-    if len(b) != head + 4 + n + SIG_LEN or kind not in (1, 2):
+    if len(b) != head + 4 + n + SIG_LEN or kind not in (1, 2, 3, 4):
         return None
     if expires <= created or not 0 < n <= MAX_PAYLOAD:
         return None
-    if kind == 1 and (n != KLPK_LEN or payload[:7] != KLPK):
+    if kind in (1, 3) and (n != KLPK_LEN or payload[:7] != KLPK):
         return None
     return dict(kind=kind, account=account, device=device, created=created,
                 expires=expires, payload=payload)

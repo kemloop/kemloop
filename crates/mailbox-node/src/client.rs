@@ -782,7 +782,9 @@ impl Client {
                 other => return Err(ClientError::Network(format!("{other:?}"))),
             };
             let ours = |bytes: &Vec<u8>| {
-                SignedPrekey::from_bytes(bytes).is_ok_and(|k| k.prekey.device_key == *device)
+                // Not a last resort, which stays until a newer one takes its place.
+                SignedPrekey::from_bytes(bytes)
+                    .is_ok_and(|k| k.prekey.device_key == *device && k.prekey.kind == kind)
             };
             if !list.iter().any(|(_, key)| ours(key)) {
                 return Ok(());
@@ -792,7 +794,8 @@ impl Client {
     }
 
     /// Takes one key of `kind` for each device of `account`, from the first of
-    /// its directory nodes that has any. Keys that do not verify, or whose
+    /// its directory nodes that has them. If none has, some devices get their
+    /// last-resort key, which others may be using too. Keys that do not verify, or whose
     /// device does not speak for the account, are dropped. Empty if the nodes
     /// answered that there are none; an error if no node answered.
     pub async fn take_prekeys(
@@ -803,6 +806,8 @@ impl Client {
     ) -> Result<Vec<TakenKey>, ClientError> {
         let mut failed = None;
         let mut answered = false;
+        // The best answer so far, and how many last-resort keys are in it.
+        let mut best: Option<(usize, Vec<TakenKey>)> = None;
         for peer in self.directory_nodes(account).await? {
             let req = Request::TakePrekeys {
                 account: *account.as_bytes(),
@@ -832,7 +837,7 @@ impl Client {
                 };
                 let p = &key.prekey;
                 if p.account != *account
-                    || p.kind != kind
+                    || (p.kind != kind && Some(p.kind) != kind.last_resort())
                     || p.expires_at <= now
                     || !device_authorized(account, &p.device_key, certificate.as_ref())
                 {
@@ -840,9 +845,19 @@ impl Client {
                 }
                 out.push(TakenKey { certificate, key });
             }
-            if !out.is_empty() {
+            if out.is_empty() {
+                continue;
+            }
+            let reused = out.iter().filter(|t| t.key.prekey.kind != kind).count();
+            if reused == 0 {
                 return Ok(out);
             }
+            if best.as_ref().is_none_or(|(least, _)| reused < *least) {
+                best = Some((reused, out));
+            }
+        }
+        if let Some((_, keys)) = best {
+            return Ok(keys);
         }
         match failed {
             Some(e) if !answered => Err(e),

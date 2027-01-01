@@ -180,7 +180,7 @@
     }
   },
   "noticeDevicesShort": "Devices changed: check it was them",
-  "errorUnreachable": "{name} has not opened Kemloop yet, so the message cannot be delivered. Try again later.",
+  "errorUnreachable": "{name} cannot receive messages right now. They may not have opened Kemloop yet, or not for a month. Try again later.",
   "@errorUnreachable": {
     "placeholders": {
       "name": {

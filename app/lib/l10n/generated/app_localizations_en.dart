@@ -293,7 +293,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String errorUnreachable(String name) {
-    return '$name has not opened Kemloop yet, so the message cannot be delivered. Try again later.';
+    return '$name cannot receive messages right now. They may not have opened Kemloop yet, or not for a month. Try again later.';
   }
 
   @override

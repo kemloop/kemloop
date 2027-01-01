@@ -37,7 +37,16 @@ The app reads new messages:
 * every 15 seconds while it is on screen, and every 5 with a chat open,
 * when you pull down the chat list.
 
-There are no notifications while the app is closed, so open it from time to time.
+While the app is closed, it tells you only if you turn on notifications.
+
+If the app closes while it is reading, the messages appear when you open it again (from version 0.9.0).
+
+## Notifications
+
+Needs version 0.9.0 or later. Touch **Turn on** in the card above your chats, or in **Settings › Message notifications**. They say how many messages you have, never who wrote or what, and no other company takes part.
+
+* **On Android**, Kemloop looks about every 2 minutes, shows a small fixed icon and uses some battery. To avoid the icon, turn off **Fast notifications**: they can then be 15 minutes late, or hours if the phone is not being used. Some phones close apps in the background; if yours does, allow Kemloop in its battery settings.
+* **On Windows**, closing the window leaves Kemloop next to the clock, with your node working. To close it completely, right-click its icon and choose **Quit Kemloop**. After you restart the computer, open Kemloop once.
 
 ## What the notices mean
 

@@ -79,7 +79,7 @@
   "noticeRemovedMe": "Ya no estás en este chat.",
   "noticeDevicesChanged": "{name} vinculó o quitó un dispositivo. Si no lo esperabas, confírmalo con {name} en persona.",
   "noticeDevicesShort": "Cambiaron sus dispositivos: confirma que fue esa persona",
-  "errorUnreachable": "{name} todavía no abrió Kemloop, así que el mensaje no se puede entregar. Prueba más tarde.",
+  "errorUnreachable": "{name} no puede recibir mensajes por ahora. Quizás todavía no abrió Kemloop, o hace un mes que no lo abre. Prueba más tarde.",
   "notSent": "No enviado",
   "stateQueued": "Esperando para enviarse",
   "stateSent": "Enviado",

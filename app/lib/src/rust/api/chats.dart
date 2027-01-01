@@ -8,7 +8,7 @@ import 'contacts.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `apply_acks`, `change`, `chat_with`, `chat`, `client`, `connect`, `conversation_id`, `device_list`, `give_up`, `known`, `line`, `log`, `map`, `network_error`, `next_job`, `note_device_changes`, `others`, `owed`, `peer_id`, `people`, `remember_home`, `requeue`, `rest`, `run`, `start_again`, `start`, `sync_as`, `sync_in_background`, `sync`, `thread_mut`, `unhex`, `welcome`, `with_blocked`
+// These functions are ignored because they are not marked as `pub`: `apply_acks`, `change`, `chat_with`, `chat`, `client`, `connect`, `conversation_id`, `device_list`, `give_up`, `known`, `line`, `log`, `map`, `network_error`, `next_job`, `note_device_changes`, `others`, `owed`, `peer_id`, `people`, `remember_home`, `requeue`, `rest`, `run`, `start_again`, `start`, `store`, `sync_as`, `sync_in_background`, `sync`, `thread_mut`, `unhex`, `welcome`, `with_blocked`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Job`, `Network`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `cmp`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `partial_cmp`
 

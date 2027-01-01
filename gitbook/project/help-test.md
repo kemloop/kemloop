@@ -4,7 +4,7 @@ description: "Help test Kemloop on real phones and computers: tests still pendin
 
 # Help test Kemloop
 
-Automatic tests run on every change, but they do not replace real phones, routers and people. This page lists what still has to be tried with the published app, **0.8.2**, and the last known result.
+Automatic tests run on every change, but they do not replace real phones, routers and people. This page lists what still has to be tried with the published app, **0.9.0**, and the last known result.
 
 Last updated: 26 December 2026.
 
@@ -36,6 +36,7 @@ Use test messages only. Kemloop has not been independently audited.
 | 12. Recover an account on another device | Pending |
 | 13. Scan, pay from a chat and name a wallet | Pending |
 | 14. Block someone | Pending |
+| 15. Notifications with the app closed | Pending |
 
 ## The tests
 
@@ -63,12 +64,12 @@ Use test messages only. Kemloop has not been independently audited.
 ### 3. Message to a device that is off
 
 1. Close Kemloop on the second device, or turn the device off.
-2. Send it a message, and keep the node on.
+2. Send it more than ten messages, and keep the node on.
 3. After ten minutes or more, open Kemloop on the second device.
 
-**Expected:** the message arrives when the app opens. This works for up to 72 hours.
+**Expected:** all the messages arrive, in order, when the app opens. This works for up to 72 hours. For more than about nine, both devices and the node need version 0.9.0, and the second device must have been open once with it.
 
-**So far:** not tried on real devices.
+**So far:** passes in the automatic tests. Not tried on real devices.
 
 ### 4. The computer sleeps and wakes
 
@@ -170,7 +171,7 @@ Every device needs version 0.9.0. Use a test account, and two people or devices 
 
 **Expected:** the scanner asks for the camera only the first time and fills in the wallet. The button in the chat opens the payment ready for the amount. The name shows in the payments and in **Send**.
 
-**So far:** passes in the automatic tests, without a real camera. It needs the version after 0.8.2.
+**So far:** passes in the automatic tests, without a real camera. It needs version 0.9.0.
 
 ### 14. Block someone
 
@@ -184,6 +185,19 @@ The person who blocks needs version 0.9.0. Use two devices that have already wri
 **Expected:** while blocked, nothing shows on the first device, and the two messages stay at one check on the second. After unblocking, the chat is back without those two messages, and new ones arrive both ways.
 
 **So far:** passes in the automatic tests.
+
+### 15. Notifications with the app closed
+
+Needs version 0.9.0.
+
+1. On a phone, [turn on notifications](../using-the-app/messages.md#notifications) and close Kemloop.
+2. Write to it from another device, and wait five minutes.
+3. Leave the phone unused for an hour, and write again.
+4. Do the same on a Windows computer, closing only the window.
+
+**Expected:** each time a notification says that there are new messages, without who wrote them. Tell us the phone's model, how long it took, and how much battery Kemloop used in a day.
+
+**So far:** passes on an Android 14 emulator and in the automatic tests on Windows.
 
 ## Tell us the result
 

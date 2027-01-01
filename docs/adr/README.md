@@ -25,3 +25,4 @@ Each important technical decision has a file `NNNN-title.md` with: context, deci
 | [0019](0019-message-notifications.md) | The device itself looks for new messages, without a push service | Accepted |
 | [0020](0020-account-backup-in-the-app.md) | One file with a password brings the account to another device | Accepted |
 | [0021](0021-blocking-people.md) | Blocking happens on the user's device, and nobody is told | Accepted |
+| [0022](0022-no-message-lost-on-the-device.md) | Messages are stored before they are forgotten, and last-resort keys | Accepted |

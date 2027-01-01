@@ -25,6 +25,7 @@ This page describes how the software works. It is not a legal privacy policy.
 | Encrypted pieces of messages and files | Only the recipient can decrypt them | Collected, or 72 hours |
 | Receipts: sender address, recipient address, time and size | The nodes that hold the packet or the inbox | 72 hours at most |
 | Your one-time **public** keys | Anyone who wants to write to you | Used, or up to 60 days |
+| Two **public** keys that stand in when those run out | Anyone who wants to write to you | Up to 30 days |
 
 A node on your own Wi-Fi also sees the IP address of your device there. From version 0.7.0, other nodes do not see your IP address.
 

@@ -220,7 +220,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('message')), 'Hi');
     await tester.tap(find.byKey(const Key('send')));
     await tester.pumpAndSettle();
-    expect(find.textContaining('has not opened Kemloop yet'), findsOneWidget);
+    expect(find.textContaining('cannot receive messages right now'), findsOneWidget);
     expect(find.text('Hi'), findsOneWidget, reason: 'the message stays, to send it later');
     expect(find.text('Try again'), findsOneWidget);
   });

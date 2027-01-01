@@ -296,7 +296,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String errorUnreachable(String name) {
-    return '$name todavía no abrió Kemloop, así que el mensaje no se puede entregar. Prueba más tarde.';
+    return '$name no puede recibir mensajes por ahora. Quizás todavía no abrió Kemloop, o hace un mes que no lo abre. Prueba más tarde.';
   }
 
   @override
