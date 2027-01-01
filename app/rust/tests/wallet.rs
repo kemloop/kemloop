@@ -5,6 +5,7 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
+use kemloop_bridge::api::activity::{list_activity, ActivityKind};
 use kemloop_bridge::api::chats::set_network;
 use kemloop_bridge::api::contacts::ErrorCode;
 use kemloop_bridge::api::node::{start_node, stop_node};
@@ -17,6 +18,24 @@ use mailbox_node::{Node, NodeConfig};
 use payments::host::Host;
 
 const COIN: u64 = payments::UNITS;
+
+/// The app gives folders that do not exist yet, and the chain may be far away.
+#[test]
+fn the_first_wallet_of_a_new_installation() {
+    let root = tempfile::tempdir().unwrap();
+    let d = root.path().join("wallets").to_string_lossy().into_owned();
+    assert!(list_wallets(d.clone()).unwrap().is_empty());
+    create_wallet(d.clone()).unwrap();
+    assert!(list_wallets(d).unwrap()[0].current);
+
+    // A failure says why in the recent activity.
+    let file = root.path().join("file");
+    std::fs::write(&file, "").unwrap();
+    let inside = file.join("wallets").to_string_lossy().into_owned();
+    assert_eq!(create_wallet(inside).unwrap_err().code, ErrorCode::Storage);
+    let logged = list_activity();
+    assert!(logged.iter().any(|a| a.kind == ActivityKind::AppError));
+}
 
 #[test]
 fn pay_through_the_node_that_keeps_the_chain() {
