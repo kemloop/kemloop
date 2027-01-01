@@ -4,6 +4,7 @@ use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
+use crate::recovered::Recovered;
 use mailbox_node::client::{params_for, ClientError, Placement};
 use mailbox_node::Client;
 use packet::{fragment, Attestation, AttestationKind, Receipt, SignedReceipt};
@@ -64,7 +65,7 @@ pub(crate) fn io_err(path: &Path) -> impl FnOnce(io::Error) -> AccountError + '_
 }
 
 /// Writes a new file readable only by its owner (on Unix); never overwrites.
-fn write_secret(path: &Path, data: &[u8]) -> Result<()> {
+pub(crate) fn write_secret(path: &Path, data: &[u8]) -> Result<()> {
     let mut opts = OpenOptions::new();
     opts.write(true).create_new(true);
     #[cfg(unix)]
@@ -102,7 +103,10 @@ pub struct Collected {
 /// ```text
 /// <dir>/identity.klik            ML-DSA-65 identity secret key (KLIK)
 /// <dir>/receive/<fp>.klsk        ML-KEM-768 receive secret keys, one per fingerprint
+/// <dir>/last/                    last-resort keys (see `last_resort.rs`)
+/// <dir>/incoming/                packets that the app has not saved yet (see `incoming.rs`)
 /// <dir>/attestations/<id>.klat   collected attestations, kept for the chain
+/// <dir>/recovered                for a while after a recovery (see [`Account::restore`])
 /// ```
 ///
 /// or on a linked device (ADR 0009), which holds its own key and a certificate
@@ -143,12 +147,17 @@ impl Account {
     /// Restores an account in `dir` (created if needed) from an identity key
     /// recovered from another device, a backup or shares (spec/09). Refuses a
     /// directory that already holds an identity or a device key.
+    ///
+    /// The device that had the key before may have left one-time keys on the
+    /// nodes that nobody can use any more. The next checks of the inbox take
+    /// them away, before contacts write to them.
     pub fn restore(dir: &Path, identity: IdentityKey) -> Result<Self> {
         if dir.join("identity.klik").exists() || dir.join("device.klik").exists() {
             return Err(AccountError::Exists(dir.to_path_buf()));
         }
         fs::create_dir_all(dir.join("receive")).map_err(io_err(dir))?;
         fs::create_dir_all(dir.join("attestations")).map_err(io_err(dir))?;
+        Recovered::start(dir)?;
         write_secret(&dir.join("identity.klik"), &identity.to_bytes())?;
         Ok(Self {
             dir: dir.to_path_buf(),
@@ -268,7 +277,19 @@ impl Account {
 
     /// Whether the secret part of receive key `fingerprint` is still held.
     pub fn holds_receive_key(&self, fingerprint: &[u8; 32]) -> bool {
-        self.receive_key_path(fingerprint).exists()
+        self.receive_key_path(fingerprint).exists() || self.last_receive_key(fingerprint).is_some()
+    }
+
+    fn attestation_path(&self, packet_id: &[u8; 32]) -> PathBuf {
+        self.dir
+            .join("attestations")
+            .join(format!("{}.klat", hex::encode(packet_id)))
+    }
+
+    /// Whether this device already collected a packet. A last-resort key stays
+    /// after that, so holding the key does not tell.
+    pub(crate) fn has_collected(&self, packet_id: &[u8; 32]) -> bool {
+        self.attestation_path(packet_id).exists()
     }
 
     fn receive_key_path(&self, fingerprint: &[u8; 32]) -> PathBuf {
@@ -312,20 +333,39 @@ impl Account {
         receipt: &SignedReceipt,
         now: u64,
     ) -> Result<Collected> {
+        self.collect_and(client, receipt, now, |_| Ok(())).await
+    }
+
+    /// [`Account::collect`], calling `save` with the data before anything that
+    /// is needed to read it again is deleted.
+    pub(crate) async fn collect_and(
+        &self,
+        client: &Client,
+        receipt: &SignedReceipt,
+        now: u64,
+        save: impl FnOnce(&[u8]) -> Result<()>,
+    ) -> Result<Collected> {
         receipt.verify()?;
         let r = &receipt.receipt;
         if r.recipient != self.address() {
             return Err(AccountError::NotForMe(r.recipient));
         }
         let key_path = self.receive_key_path(&r.receive_key);
-        let sk_bytes = fs::read(&key_path)
-            .map_err(|_| AccountError::UnknownReceiveKey(hex::encode(r.receive_key)))?;
-        let sk = SecretKey::from_bytes(&sk_bytes)?;
+        let sk = match fs::read(&key_path) {
+            Ok(bytes) => SecretKey::from_bytes(&bytes)?,
+            Err(_) => self
+                .last_receive_key(&r.receive_key)
+                .ok_or_else(|| AccountError::UnknownReceiveKey(hex::encode(r.receive_key)))?,
+        };
 
         let (env, holders) = client.fetch(receipt).await?;
         let data = envelope::open(&sk, &env, b"")?;
-        // Forward secrecy: the receive key is used once.
-        fs::remove_file(&key_path).map_err(io_err(&key_path))?;
+        save(&data)?;
+        // Forward secrecy: the receive key is used once. A last-resort key is
+        // not here, and stays.
+        if key_path.exists() {
+            fs::remove_file(&key_path).map_err(io_err(&key_path))?;
+        }
 
         let attestation = Attestation::sign(
             &self.identity,
@@ -334,10 +374,7 @@ impl Account {
             receipt.digest(),
             now,
         )?;
-        let path = self
-            .dir
-            .join("attestations")
-            .join(format!("{}.klat", hex::encode(r.packet_id)));
+        let path = self.attestation_path(&r.packet_id);
         fs::write(&path, attestation.to_bytes()).map_err(io_err(&path))?;
         let nodes_confirmed = client.confirm(&attestation, holders).await;
         Ok(Collected {

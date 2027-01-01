@@ -1,6 +1,6 @@
 # recovery
 
-Account recovery, layers 1 and 2 ([spec/09](../../spec/09-recovery.md), [ADR 0010](../../docs/adr/0010-recovery-layers-1-and-2.md), accepted). From the command line: `kemloop recovery` ([cli README](../cli/README.md#recovery-phase-2)). Layer 3 (guardians on chain) comes in phase 3.
+Account recovery, layers 1 and 2 ([spec/09](../../spec/09-recovery.md), [ADR 0010](../../docs/adr/0010-recovery-layers-1-and-2.md), accepted; [ADR 0020](../../docs/adr/0020-account-backup-in-the-app.md), proposed). From the command line: `kemloop recovery` ([cli README](../cli/README.md#recovery-phase-2)). Layer 3 (guardians on chain) comes in phase 3.
 
 ```rust
 // Layer 1: hand the identity key to another own device (its one-time receive key).
@@ -10,6 +10,11 @@ let identity = recovery::transfer::open(&device_secret_key, &sealed)?;
 // Layer 2: a passphrase backup (123 bytes), safe to store anywhere with a strong passphrase.
 let file = recovery::backup::seal(&identity, passphrase, recovery::backup::Cost::DEFAULT)?;
 let identity = recovery::backup::open(&file, passphrase)?;
+
+// Layer 2: the whole account for the app: identity, contacts, chats and wallets.
+let mut contents = recovery::account::Contents::new(&identity, now);
+let file = recovery::account::seal(&contents, password)?;
+let identity = recovery::account::open(&file, password)?.identity()?;
 
 // Layer 2: 3-of-5 shares (61 bytes each) for trusted people or places.
 let shares = recovery::shares::split(&identity, 3, 5)?;

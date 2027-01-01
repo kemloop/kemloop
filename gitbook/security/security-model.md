@@ -26,8 +26,8 @@ This page says what Kemloop aims to protect, how, and where it falls short today
 * **A device with malware.** Whoever controls your device sees what you see.
 * **An unlocked or lost device.** The app does not yet encrypt keys and history with the system's key store.
 * **A false address.** If you add the wrong person, encryption works, but with the wrong person.
-* **A lost account.** The app has [no recovery yet](../using-the-app/protect-your-account.md).
-* **Large-scale abuse.** Limits against spam and against someone using up an account's one-time keys are still to come.
+* **A lost account without a backup.** From version 0.9.0 the app can [make one](../using-the-app/protect-your-account.md). Without it, nobody can recover your account.
+* **Large-scale abuse.** Limits against spam and against someone using up an account's one-time keys are still to come. From version 0.9.0, people can still write to an account that has none left, with a key that is used more than once: the content stays encrypted, with a little less protection if the device is stolen later.
 
 ## How the project checks its work
 

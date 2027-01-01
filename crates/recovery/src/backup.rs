@@ -35,7 +35,9 @@ pub const MAGIC: [u8; 4] = *b"KLBK";
 /// Suite: Argon2id (RFC 9106) + AES-256-GCM.
 pub const SUITE: u16 = 0x0501;
 /// Header length (everything before the ciphertext).
-pub const HEADER_LEN: usize = 7 + 20 + 12 + 16 + 12;
+pub const HEADER_LEN: usize = 7 + 20 + PARAMETERS_LEN;
+/// Cost, salt and nonce.
+const PARAMETERS_LEN: usize = 12 + 16 + 12;
 /// Total length of a backup.
 pub const LEN: usize = HEADER_LEN + 32 + 16;
 
@@ -89,8 +91,11 @@ fn derive(passphrase: &[u8], salt: &[u8], cost: Cost) -> Result<Zeroizing<[u8; 3
     Ok(key)
 }
 
-pub(crate) fn seal_with(
-    identity: &IdentityKey,
+/// `head ‖ cost ‖ salt ‖ nonce ‖ AES-256-GCM(Argon2id(passphrase), plain)`, with
+/// everything before the ciphertext authenticated.
+pub(crate) fn encrypt(
+    head: &[u8],
+    plain: &[u8],
     passphrase: &[u8],
     cost: Cost,
     salt: [u8; 16],
@@ -99,9 +104,8 @@ pub(crate) fn seal_with(
     if !cost.openable() {
         return Err(Error::BadParameters);
     }
-    let mut out = Vec::with_capacity(LEN);
-    out.extend_from_slice(&prefix(MAGIC, SUITE));
-    out.extend_from_slice(identity.verifying_key().address().as_bytes());
+    let mut out = Vec::with_capacity(head.len() + PARAMETERS_LEN + plain.len() + 16);
+    out.extend_from_slice(head);
     out.extend_from_slice(&cost.m_kib.to_be_bytes());
     out.extend_from_slice(&cost.t.to_be_bytes());
     out.extend_from_slice(&cost.p.to_be_bytes());
@@ -112,13 +116,52 @@ pub(crate) fn seal_with(
         .encrypt(
             &self::nonce(&nonce)?,
             Payload {
-                msg: identity.seed(),
+                msg: plain,
                 aad: &out,
             },
         )
         .map_err(|_| Error::Decryption)?;
     out.extend_from_slice(&ct);
     Ok(out)
+}
+
+/// Opens what [`encrypt`] made, whose `head` has `head_len` bytes.
+pub(crate) fn decrypt(
+    sealed: &[u8],
+    head_len: usize,
+    passphrase: &[u8],
+) -> Result<Zeroizing<Vec<u8>>> {
+    if sealed.len() < head_len + PARAMETERS_LEN + 16 {
+        return Err(Error::BadLength);
+    }
+    let (aad, ct) = sealed.split_at(head_len + PARAMETERS_LEN);
+    let fields = &aad[head_len..];
+    let word = |i: usize| u32::from_be_bytes(fields[4 * i..4 * i + 4].try_into().unwrap());
+    let cost = Cost {
+        m_kib: word(0),
+        t: word(1),
+        p: word(2),
+    };
+    if !cost.openable() {
+        return Err(Error::BadParameters);
+    }
+    let key = derive(passphrase, &fields[12..28], cost)?;
+    let plain = cipher(&key)?
+        .decrypt(&nonce(&fields[28..])?, Payload { msg: ct, aad })
+        .map_err(|_| Error::Decryption)?;
+    Ok(Zeroizing::new(plain))
+}
+
+pub(crate) fn seal_with(
+    identity: &IdentityKey,
+    passphrase: &[u8],
+    cost: Cost,
+    salt: [u8; 16],
+    nonce: [u8; 12],
+) -> Result<Vec<u8>> {
+    let mut head = prefix(MAGIC, SUITE).to_vec();
+    head.extend_from_slice(identity.verifying_key().address().as_bytes());
+    encrypt(&head, identity.seed(), passphrase, cost, salt, nonce)
 }
 
 /// Encrypts the identity key under `passphrase` with `cost` (at least
@@ -142,29 +185,7 @@ pub fn address(backup: &[u8]) -> Result<Address> {
 /// Opens a backup with `passphrase`.
 pub fn open(backup: &[u8], passphrase: &[u8]) -> Result<IdentityKey> {
     let account = address(backup)?;
-    let word = |i: usize| u32::from_be_bytes(backup[27 + 4 * i..31 + 4 * i].try_into().unwrap());
-    let cost = Cost {
-        m_kib: word(0),
-        t: word(1),
-        p: word(2),
-    };
-    if !cost.openable() {
-        return Err(Error::BadParameters);
-    }
-    let salt = &backup[39..55];
-    let nonce_bytes = &backup[55..67];
-    let key = derive(passphrase, salt, cost)?;
-    let seed = Zeroizing::new(
-        cipher(&key)?
-            .decrypt(
-                &self::nonce(nonce_bytes)?,
-                Payload {
-                    msg: &backup[HEADER_LEN..],
-                    aad: &backup[..HEADER_LEN],
-                },
-            )
-            .map_err(|_| Error::Decryption)?,
-    );
+    let seed = decrypt(backup, 27, passphrase)?;
     let seed: [u8; 32] = seed.as_slice().try_into().map_err(|_| Error::Decryption)?;
     let identity = IdentityKey::from_seed(&seed);
     if identity.verifying_key().address() != account {

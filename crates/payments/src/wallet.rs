@@ -1,6 +1,7 @@
 //! Wallets kept on this device. Each has a random key of its own: nothing links
 //! it to the chat account or to the other wallets, until coins move between them.
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::io::{self, Write};
 use std::path::Path;
@@ -9,6 +10,8 @@ use pq_crypto::{Address, IdentityKey};
 use serde::{Deserialize, Serialize};
 
 const FILE: &str = "wallets.json";
+/// The longest name of someone else's wallet, in characters.
+pub const MAX_NAME: usize = 40;
 
 /// Errors of the wallet file.
 #[derive(Debug, thiserror::Error)]
@@ -45,6 +48,10 @@ struct File {
     /// The number of the one that collects the rewards of this computer's node.
     #[serde(default)]
     rewards: Option<u32>,
+    /// The names the user gave to other people's wallets, by address. They never
+    /// leave the device, except in the user's own backup.
+    #[serde(default)]
+    names: BTreeMap<String, String>,
 }
 
 /// A wallet of this device.
@@ -160,6 +167,66 @@ impl<'a> Wallets<'a> {
         Err(WalletError::Unknown)
     }
 
+    /// The number and the seed of each wallet, for a backup.
+    pub fn seeds(&self) -> Result<Vec<(u32, String)>, WalletError> {
+        self.file
+            .wallets
+            .iter()
+            .map(|w| w.key().map(|_| (w.number, w.seed.clone())))
+            .collect()
+    }
+
+    /// Adds the wallets of a backup, and uses its wallet `current` if there were
+    /// none here. One that is already here stays as it is; one whose number is
+    /// taken gets the next one.
+    pub fn restore(
+        &mut self,
+        wallets: &[(u32, String)],
+        current: u32,
+        chain: Option<&str>,
+    ) -> Result<(), WalletError> {
+        let first = self.file.wallets.is_empty();
+        for (number, seed) in wallets {
+            let mut w = Stored {
+                number: *number,
+                seed: seed.clone(),
+            };
+            w.key()?;
+            if self.file.wallets.iter().any(|o| o.seed == w.seed) {
+                continue;
+            }
+            if self.file.wallets.iter().any(|o| o.number == w.number) {
+                let last = self.file.wallets.iter().map(|o| o.number).max();
+                w.number = last.unwrap_or(0).saturating_add(1);
+            }
+            self.file.wallets.push(w);
+        }
+        if first {
+            self.file.chain = chain.map(str::to_owned);
+            self.file.current = match self.file.wallets.iter().any(|w| w.number == current) {
+                true => current,
+                false => self.file.wallets.first().map_or(0, |w| w.number),
+            };
+        }
+        self.save()
+    }
+
+    /// The names the user gave to other people's wallets, by address.
+    pub fn names(&self) -> &BTreeMap<String, String> {
+        &self.file.names
+    }
+
+    /// Names someone else's wallet on this device; an empty name takes it away.
+    pub fn set_name(&mut self, address: &Address, name: &str) -> Result<(), WalletError> {
+        let name: String = name.trim().chars().take(MAX_NAME).collect();
+        if name.is_empty() {
+            self.file.names.remove(&address.to_string());
+        } else {
+            self.file.names.insert(address.to_string(), name);
+        }
+        self.save()
+    }
+
     /// The chain these wallets are used on, if any yet.
     pub fn chain(&self) -> Option<&str> {
         self.file.chain.as_deref()
@@ -200,12 +267,43 @@ mod tests {
         assert_eq!(again.chain(), Some("c"));
         let key = again.key(&list[1].address).unwrap();
         assert_eq!(key.verifying_key().address(), list[1].address);
+
+        let mut named = Wallets::open(&dir).unwrap();
+        named.set_name(&list[0].address, " Ana ").unwrap();
+        named.set_name(&list[1].address, &"ñ".repeat(50)).unwrap();
+        let names = Wallets::open(&dir).unwrap().names().clone();
+        assert_eq!(names[&list[0].address.to_string()], "Ana");
+        let long = &names[&list[1].address.to_string()];
+        assert_eq!(long.chars().count(), MAX_NAME);
+        named.set_name(&list[1].address, " ").unwrap();
+        assert_eq!(Wallets::open(&dir).unwrap().names().len(), 1);
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
             let mode = fs::metadata(dir.join(FILE)).unwrap().permissions();
             assert_eq!(mode.mode() & 0o777, 0o600);
         }
+        // A backup brings them to another device, as many times as it is opened.
+        let other = dir.with_file_name("other");
+        let mut moved = Wallets::open(&other).unwrap();
+        for _ in 0..2 {
+            let seeds = again.seeds().unwrap();
+            moved.restore(&seeds, 1, again.chain()).unwrap();
+        }
+        let there = moved.list().unwrap();
+        assert_eq!(there.len(), 2);
+        assert_eq!(there[1].address, list[1].address);
+        assert!(there[0].current && moved.chain() == Some("c"));
+        // Next to a wallet made there, whose number is the same.
+        let third = dir.with_file_name("third");
+        let mut w = Wallets::open(&third).unwrap();
+        w.create().unwrap();
+        w.restore(&again.seeds().unwrap(), 2, None).unwrap();
+        let numbers: Vec<_> = w.list().unwrap().iter().map(|w| w.number).collect();
+        assert_eq!(numbers, [1, 2, 3]);
+        assert!(w.list().unwrap()[0].current);
+        assert!(w.restore(&[(1, "no".into())], 1, None).is_err());
+
         fs::write(dir.join(FILE), "{}x").unwrap();
         assert!(matches!(Wallets::open(&dir), Err(WalletError::Damaged)));
     }

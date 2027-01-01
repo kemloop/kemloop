@@ -8,6 +8,8 @@ abstract final class BrandIcons {
   static const arrowLeft = IconData(0xe048, fontFamily: 'Lucide', matchTextDirection: true);
   static const arrowLeftRight = IconData(0xe24a, fontFamily: 'Lucide');
   static const arrowUpRight = IconData(0xe04d, fontFamily: 'Lucide');
+  static const ban = IconData(0xe051, fontFamily: 'Lucide');
+  static const bell = IconData(0xe059, fontFamily: 'Lucide');
   static const boxes = IconData(0xe2d0, fontFamily: 'Lucide');
   static const calendarClock = IconData(0xe304, fontFamily: 'Lucide');
   static const check = IconData(0xe06c, fontFamily: 'Lucide');
@@ -33,6 +35,7 @@ abstract final class BrandIcons {
   static const power = IconData(0xe140, fontFamily: 'Lucide');
   static const qrCode = IconData(0xe1df, fontFamily: 'Lucide');
   static const refreshCw = IconData(0xe145, fontFamily: 'Lucide');
+  static const scanQrCode = IconData(0xe5f6, fontFamily: 'Lucide');
   static const search = IconData(0xe151, fontFamily: 'Lucide');
   static const send = IconData(0xe152, fontFamily: 'Lucide');
   static const server = IconData(0xe153, fontFamily: 'Lucide');

@@ -9,6 +9,7 @@ import 'activity.dart';
 import 'app.dart';
 import 'core.dart';
 import 'links.dart';
+import 'notifications.dart';
 import 'settings.dart';
 import 'src/rust/api/activity.dart' as rust;
 import 'src/rust/frb_generated.dart';
@@ -34,6 +35,7 @@ Future<void> main() async {
       settings: AppSettings(SharedPreferenceStore(prefs)),
       links: IncomingLinks(),
       updates: DeviceUpdates(),
+      notifications: DeviceNotifications(dir.path),
     ),
   );
 }

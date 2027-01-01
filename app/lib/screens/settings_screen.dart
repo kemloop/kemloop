@@ -1,15 +1,20 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../backup.dart';
 import '../brand_icons.dart';
 import '../core.dart';
 import '../invite.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../messenger.dart';
+import '../notifications.dart';
 import '../settings.dart';
 import '../theme.dart';
 import '../update.dart';
+import 'backup_screen.dart';
+import 'block.dart';
 import 'global.dart';
 import 'my_code.dart';
+import 'notices.dart';
 import 'update_card.dart';
 
 /// Settings: my code, invitations, text size, network, and what this app is.
@@ -20,14 +25,18 @@ class SettingsScreen extends StatelessWidget {
     required this.settings,
     required this.messenger,
     required this.updates,
+    required this.notices,
     required this.account,
+    required this.files,
   });
 
   final Core core;
   final AppSettings settings;
   final Messenger messenger;
   final UpdateController updates;
+  final NotificationController notices;
   final AccountInfo account;
+  final BackupFiles files;
 
   Future<void> _editNodes(BuildContext context) async {
     final l = AppLocalizations.of(context);
@@ -104,7 +113,19 @@ class SettingsScreen extends StatelessWidget {
               subtitle: Text(l.inviteHelp),
               onTap: () => inviteFriends(context, account),
             ),
+            BackupTile(core: core, files: files),
+            ListTile(
+              key: const Key('blocked'),
+              leading: const Icon(BrandIcons.ban),
+              title: Text(l.blockedPeople),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => BlockedScreen(core: core, messenger: messenger),
+                ),
+              ),
+            ),
             const Divider(),
+            if (notices.available) ...[NoticesSettings(notices: notices), const Divider()],
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
               child: Text(l.textSize, style: theme.textTheme.titleMedium),

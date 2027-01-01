@@ -8,7 +8,7 @@ import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `new`, `own_address`, `parse_link`, `storage`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`
 
 /// Reads the address from a contact link (`https://kemloop.com/add#kem1…`)
 /// or a bare address, as scanned or pasted.
@@ -17,6 +17,7 @@ String parseContactLink({required String link}) =>
 
 /// Adds a contact from a link or address, with the name given on this phone. The
 /// link of someone already added only updates where to leave their messages.
+/// Someone blocked has to be unblocked first.
 Future<Contact> addContact({
   required String dir,
   required String name,
@@ -27,7 +28,7 @@ Future<Contact> addContact({
   link: link,
 );
 
-/// The contacts, sorted by name.
+/// The contacts, sorted by name, without those blocked.
 Future<List<Contact>> listContacts({required String dir}) =>
     RustLib.instance.api.crateApiContactsListContacts(dir: dir);
 
@@ -48,6 +49,47 @@ Future<void> removeContact({required String dir, required String address}) =>
       dir: dir,
       address: address,
     );
+
+/// Blocks an account, in the contacts or not (ADR 0021): what it writes from now
+/// on is discarded, and nothing is sent to it. It is not told.
+Future<void> blockPerson({required String dir, required String address}) =>
+    RustLib.instance.api.crateApiContactsBlockPerson(
+      dir: dir,
+      address: address,
+    );
+
+/// Lets an account write again. What it wrote while blocked does not come back.
+Future<void> unblockPerson({required String dir, required String address}) =>
+    RustLib.instance.api.crateApiContactsUnblockPerson(
+      dir: dir,
+      address: address,
+    );
+
+/// The people blocked, the last one first.
+Future<List<BlockedPerson>> listBlocked({required String dir}) =>
+    RustLib.instance.api.crateApiContactsListBlocked(dir: dir);
+
+/// Someone the user blocked.
+class BlockedPerson {
+  /// Their account address.
+  final String address;
+
+  /// The name they have in the contacts, if they are there.
+  final String? name;
+
+  const BlockedPerson({required this.address, this.name});
+
+  @override
+  int get hashCode => address.hashCode ^ name.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is BlockedPerson &&
+          runtimeType == other.runtimeType &&
+          address == other.address &&
+          name == other.name;
+}
 
 /// A contact as the app shows it.
 class Contact {
@@ -118,6 +160,9 @@ enum ErrorCode {
   /// The contact is already in the list.
   alreadyAdded,
 
+  /// The user blocked this person.
+  blocked,
+
   /// A contact needs a name.
   emptyName,
 
@@ -162,6 +207,15 @@ enum ErrorCode {
 
   /// The test chain refused the operation.
   refused,
+
+  /// The password does not open the backup, or the file was changed.
+  wrongPassword,
+
+  /// The password for a new backup has too few characters.
+  shortPassword,
+
+  /// The file is not a backup of an account, or comes from a later version.
+  notABackup,
 
   /// Reading or writing the phone's storage failed, or another core error.
   storage,

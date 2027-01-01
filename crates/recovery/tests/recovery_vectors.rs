@@ -3,7 +3,7 @@
 //! Everything is deterministic: identity keys from the seeds of
 //! `identity-v1.json`, fixed salts and nonces for backups, a seeded ChaCha20
 //! stream for the share coefficients, and fixed ML-KEM randomness for the
-//! transfer. The backups and shares are also checked from the spec alone by
+//! transfer. The backups, account backups and shares are also checked from the spec alone by
 //! `spec/test-vectors/tools/check_recovery.py` (Argon2id and AES-256-GCM from
 //! the `cryptography` package, GF(2^8) interpolation written from the spec).
 //!
@@ -13,7 +13,7 @@
 use pq_crypto::{hazmat as pq_hazmat, IdentityKey, SecretKey};
 use rand_chacha::rand_core::{Rng, SeedableRng};
 use recovery::backup::{self, Cost};
-use recovery::{hazmat, shares, transfer};
+use recovery::{account, hazmat, shares, transfer};
 use serde_json::{json, Value};
 
 const PATH: &str = concat!(
@@ -75,8 +75,30 @@ fn generate() -> Value {
     )
     .unwrap();
 
+    // The password has a decomposed accent and spaces around it, which do not count.
+    let password = " contrasen\u{303}a larga ";
+    let mut contents = account::Contents::new(&alice, 1_798_000_000);
+    contents.contacts.push(account::Contact {
+        name: "Bob \u{1f600}".into(),
+        address: bob.verifying_key().address().to_string(),
+        added_at: 1_797_000_000,
+        nodes: vec!["12D3KooWEyoppNCUx8Yx66oV9fJnriXwCcXwDDUA2kj6vnc6iDEp".into()],
+    });
+    contents.chats = vec![bob.verifying_key().address().to_string()];
+    contents.wallets = Some(account::Wallets {
+        names: Default::default(),
+        current: 1,
+        chain: Some("kemloop-test".into()),
+        keys: vec![account::WalletKey {
+            number: 1,
+            seed: hex::encode([0xc4; 32]),
+        }],
+    });
+    let sealed_account =
+        hazmat::account_seal_with(&contents, password, COSTS[1], [0x44; 16], [0x55; 12]).unwrap();
+
     json!({
-        "description": "Kemloop recovery v1 (spec/09-recovery.md). backups: KLBK = \"KLBK\" || 0x01 || 0x0501 || address (20) || m_kib, t, p (u32 big endian) || salt (16) || nonce (12) || AES-256-GCM(Argon2id(passphrase, salt, m_kib, t, p, 32 bytes, version 0x13), nonce, identity seed (32), aad = all preceding bytes). shares: KLSH = \"KLSH\" || 0x01 || 0x0502 || address (20) || k || x || y (32), Shamir over GF(2^8) with x^8+x^4+x^3+x+1; any k rebuild the seed. transfer: an envelope (spec/02) of the KLIK encoding with associated data \"kemloop/identity-transfer/v1\" and fixed ML-KEM randomness. Costs here are small to keep the vectors fast; real backups use at least 19 MiB and 2 passes.",
+        "description": "Kemloop recovery v1 (spec/09-recovery.md). backups: KLBK = \"KLBK\" || 0x01 || 0x0501 || address (20) || m_kib, t, p (u32 big endian) || salt (16) || nonce (12) || AES-256-GCM(Argon2id(passphrase, salt, m_kib, t, p, 32 bytes, version 0x13), nonce, identity seed (32), aad = all preceding bytes). shares: KLSH = \"KLSH\" || 0x01 || 0x0502 || address (20) || k || x || y (32), Shamir over GF(2^8) with x^8+x^4+x^3+x+1; any k rebuild the seed. account: KLBA = \"KLBA\" || 0x01 || 0x0503 || m_kib, t, p || salt || nonce || AES-256-GCM as in a backup, of: length (u32) || contents (JSON) || zeros up to a multiple of 4096; the password is trimmed and in Unicode NFC. transfer: an envelope (spec/02) of the KLIK encoding with associated data \"kemloop/identity-transfer/v1\" and fixed ML-KEM randomness. Costs here are small to keep the vectors fast; real backups use at least 19 MiB and 2 passes.",
         "generator": "crates/recovery/tests/recovery_vectors.rs",
         "backups": backups,
         "shares": {
@@ -84,6 +106,12 @@ fn generate() -> Value {
             "address_hex": hex::encode(bob.verifying_key().address().as_bytes()),
             "threshold": 3,
             "klsh": shares_json,
+        },
+        "account": {
+            "password": password,
+            "m_kib": COSTS[1].m_kib, "t": COSTS[1].t, "p": COSTS[1].p,
+            "contents": contents,
+            "klba": hex::encode(sealed_account),
         },
         "transfer": {
             "receive_key_seed": hex::encode([0xd7; 64]),
@@ -130,6 +158,9 @@ fn recovery_vectors() {
         hex::encode(shares::combine(&all[1..4]).unwrap().seed()),
         s["identity_seed"]
     );
+    let a = &stored["account"];
+    let opened = account::open(&unhex(&a["klba"]), a["password"].as_str().unwrap()).unwrap();
+    assert_eq!(serde_json::to_value(&opened).unwrap(), a["contents"]);
     let t = &stored["transfer"];
     let key = SecretKey::from_seed(&unhex(&t["receive_key_seed"]).try_into().unwrap());
     let id = transfer::open(&key, &unhex(&t["klpe"])).unwrap();

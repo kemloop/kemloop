@@ -3,6 +3,7 @@
 
 use pq_crypto::IdentityKey;
 
+use crate::account::Contents;
 use crate::backup::Cost;
 use crate::shares::Share;
 use crate::Result;
@@ -29,4 +30,15 @@ pub fn split_with_random(
     fill: impl FnMut(&mut [u8]),
 ) -> Result<Vec<Share>> {
     crate::shares::split_with(identity, threshold, count, fill)
+}
+
+/// [`crate::account::seal`] with explicit cost, salt and nonce.
+pub fn account_seal_with(
+    contents: &Contents,
+    password: &str,
+    cost: Cost,
+    salt: [u8; 16],
+    nonce: [u8; 12],
+) -> Result<Vec<u8>> {
+    crate::account::seal_with(contents, password, cost, salt, nonce)
 }

@@ -31,6 +31,8 @@ static CHAIN_NODE: Mutex<Option<PeerId>> = Mutex::new(None);
 /// A wallet's address as a link. A contact's link starts differently, so that
 /// nobody pays a chat account, which has no wallet.
 const LINK_PREFIX: &str = "https://kemloop.com/pay#";
+/// How every address starts.
+const ADDRESS_START: &str = "kem1";
 /// How long to look for a node that keeps the chain.
 const FIND_WAIT: Duration = Duration::from_secs(8);
 
@@ -47,6 +49,15 @@ pub struct WalletInfo {
     pub current: bool,
     /// It collects the rewards of this computer's node.
     pub rewards: bool,
+}
+
+/// The name the user gave to someone else's wallet.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct WalletName {
+    /// The wallet's address.
+    pub address: String,
+    /// The name.
+    pub name: String,
 }
 
 /// What a wallet has on the chain.
@@ -215,6 +226,47 @@ fn parse(address: &str) -> Result<Address, CoreError> {
         .unwrap_or(address)
         .parse()
         .map_err(|_| ErrorCode::InvalidWallet.into())
+}
+
+/// The addresses in a text, such as a message or a QR code, each one once. The
+/// checksum has to be right. A contact's link holds a chat account, which has no
+/// wallet, so it does not count.
+#[flutter_rust_bridge::frb(sync)]
+pub fn wallets_in(text: String) -> Vec<String> {
+    let mut found = Vec::new();
+    for (start, _) in text.match_indices(ADDRESS_START) {
+        let before = &text[..start];
+        let alone = !before.ends_with(|c: char| c.is_alphanumeric() || "#=/&".contains(c));
+        let rest = &text[start..];
+        let end = rest.find(|c: char| !c.is_alphanumeric());
+        let address = &rest[..end.unwrap_or(rest.len())];
+        if (alone || before.ends_with(LINK_PREFIX))
+            && address.parse::<Address>().is_ok()
+            && !found.iter().any(|f| f == address)
+        {
+            found.push(address.to_owned());
+        }
+    }
+    found
+}
+
+/// The names the user gave to other people's wallets.
+pub fn wallet_names(dir: String) -> Result<Vec<WalletName>, CoreError> {
+    let wallets = Wallets::open(Path::new(&dir))?;
+    let names = wallets.names().iter();
+    Ok(names
+        .map(|(address, name)| WalletName {
+            address: address.clone(),
+            name: name.clone(),
+        })
+        .collect())
+}
+
+/// Names someone else's wallet, only on this device; an empty name takes it away.
+pub fn name_wallet(dir: String, address: String, name: String) -> Result<(), CoreError> {
+    let address = parse(&address)?;
+    let _busy = BUSY.lock().map_err(CoreError::storage)?;
+    Ok(Wallets::open(Path::new(&dir))?.set_name(&address, &name)?)
 }
 
 /// The address of the wallet in use.
@@ -398,4 +450,30 @@ pub fn node_rewards(dir: String) -> Result<NodeRewards, CoreError> {
         earned: r.earned,
         counted: r.reported,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn finds_wallets_in_a_text() {
+        let a = Address([1; 20]).to_string();
+        let b = Address([2; 20]).to_string();
+        let found = |text: &str| wallets_in(text.to_owned());
+        assert_eq!(found(&a), [a.as_str()]);
+        assert_eq!(found(&format!("Págame a {a}, ¡gracias!")), [a.as_str()]);
+        assert_eq!(found(&format!("{a}\n{b} {a}")), [a.as_str(), b.as_str()]);
+        assert_eq!(found(&format!("{LINK_PREFIX}{a}")), [a.as_str()]);
+        for no in [
+            format!("https://kemloop.com/add#{a}"),
+            format!("x{a}"),
+            format!("{a}q"),
+            a.replacen('q', "p", 1),
+            "kem1 kem1ñ".into(),
+            String::new(),
+        ] {
+            assert!(found(&no).is_empty(), "{no}");
+        }
+    }
 }

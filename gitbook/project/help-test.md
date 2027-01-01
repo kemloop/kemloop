@@ -4,7 +4,7 @@ description: "Help test Kemloop on real phones and computers: tests still pendin
 
 # Help test Kemloop
 
-Automatic tests run on every change, but they do not replace real phones, routers and people. This page lists what still has to be tried with the published app, **0.8.2**, and the last known result.
+Automatic tests run on every change, but they do not replace real phones, routers and people. This page lists what still has to be tried with the published app, **0.9.0**, and the last known result.
 
 Last updated: 26 December 2026.
 
@@ -33,6 +33,10 @@ Use test messages only. Kemloop has not been independently audited.
 | 9. Pay from a phone | Pending |
 | 10. Rewards for a node | Pending |
 | 11. The marks of a message | Pending |
+| 12. Recover an account on another device | Pending |
+| 13. Scan, pay from a chat and name a wallet | Pending |
+| 14. Block someone | Pending |
+| 15. Notifications with the app closed | Pending |
 
 ## The tests
 
@@ -60,12 +64,12 @@ Use test messages only. Kemloop has not been independently audited.
 ### 3. Message to a device that is off
 
 1. Close Kemloop on the second device, or turn the device off.
-2. Send it a message, and keep the node on.
+2. Send it more than ten messages, and keep the node on.
 3. After ten minutes or more, open Kemloop on the second device.
 
-**Expected:** the message arrives when the app opens. This works for up to 72 hours.
+**Expected:** all the messages arrive, in order, when the app opens. This works for up to 72 hours. For more than about nine, both devices and the node need version 0.9.0, and the second device must have been open once with it.
 
-**So far:** not tried on real devices.
+**So far:** passes in the automatic tests. Not tried on real devices.
 
 ### 4. The computer sleeps and wakes
 
@@ -121,7 +125,7 @@ Use Kemloop with another person for a few days and note what fails, when, and on
 
 **Expected:** each payment arrives in a few seconds, and the balances are the same after opening the app again.
 
-**So far:** passes in the automatic tests, on Windows too. Not tried on a phone.
+**So far:** payments work on a Windows computer with 0.8.2. Closing and opening the app again, and a phone on mobile data, are not confirmed.
 
 ### 10. Rewards for a node
 
@@ -146,6 +150,55 @@ Both devices need version 0.8.0.
 
 **So far:** passes in the automatic tests.
 
+### 12. Recover an account on another device
+
+Every device needs version 0.9.0. Use a test account, and two people or devices that have already written to each other.
+
+1. On the first device, [make a backup](../using-the-app/protect-your-account.md#make-a-backup) and save it outside it. Then close Kemloop there and do not open it again.
+2. From the contact's device, write two messages.
+3. On a third device, or after deleting the app's data on the first one, [recover the account](../using-the-app/protect-your-account.md#recover-your-account).
+4. Wait a minute with Kemloop open on both sides, and write in both directions.
+
+**Expected:** the contacts are there, the two messages arrive, and the contact sees the notice of a new device in the same chat, not in a second one. If there was a test wallet, it has its coins when the test chain is on.
+
+**So far:** passes in the automatic tests.
+
+### 13. Scan, pay from a chat and name a wallet
+
+1. On an Android phone, open **Wallet › Send** and touch the button next to **Wallet to pay**. Scan the code that another device shows in **Receive**.
+2. Send the address of a wallet in a chat. On the other device, choose **Send TKEM** below the message and pay.
+3. Tap that payment and give the wallet a name.
+
+**Expected:** the scanner asks for the camera only the first time and fills in the wallet. The button in the chat opens the payment ready for the amount. The name shows in the payments and in **Send**.
+
+**So far:** passes in the automatic tests, without a real camera. It needs version 0.9.0.
+
+### 14. Block someone
+
+The person who blocks needs version 0.9.0. Use two devices that have already written to each other.
+
+1. On the first device, [block the other person](../using-the-app/contacts.md#block-someone).
+2. From the second one, write two messages and wait a minute with Kemloop open on both.
+3. On the first device, unblock them in **Settings › Blocked people**.
+4. Write in both directions.
+
+**Expected:** while blocked, nothing shows on the first device, and the two messages stay at one check on the second. After unblocking, the chat is back without those two messages, and new ones arrive both ways.
+
+**So far:** passes in the automatic tests.
+
+### 15. Notifications with the app closed
+
+Needs version 0.9.0.
+
+1. On a phone, [turn on notifications](../using-the-app/messages.md#notifications) and close Kemloop.
+2. Write to it from another device, and wait five minutes.
+3. Leave the phone unused for an hour, and write again.
+4. Do the same on a Windows computer, closing only the window.
+
+**Expected:** each time a notification says that there are new messages, without who wrote them. Tell us the phone's model, how long it took, and how much battery Kemloop used in a day.
+
+**So far:** passes on an Android 14 emulator and in the automatic tests on Windows.
+
 ## Tell us the result
 
 Success is useful too. Write in [GitHub Discussions](https://github.com/kemloop/kemloop/discussions), or [open an issue](https://github.com/kemloop/kemloop/issues/new/choose) if something fails, with:
@@ -165,5 +218,6 @@ Leave out addresses, keys, IP addresses and private messages: these pages are pu
 | The node turns off, on and reconnects on Windows | 0.6.1 | Passed |
 | A phone on mobile data and a computer at home write to each other through the global network | 0.7.0 | Passed. Messages from the phone were slow to leave; 0.8.0 sends them faster |
 | Make a wallet on a phone | 0.8.1 | **Failed**: wallets could not be saved. 0.8.2 corrects it |
+| Get test coins, pay and be paid on a Windows computer | 0.8.2 | Passed |
 
 The [status report](https://github.com/kemloop/kemloop/blob/main/docs/status-report.md) has the details.

@@ -2,12 +2,14 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../backup.dart';
 import '../brand_icons.dart';
 import '../core.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../links.dart';
 import '../messenger.dart';
 import '../node.dart';
+import '../notifications.dart';
 import '../settings.dart';
 import '../test_chain.dart';
 import '../update.dart';
@@ -28,9 +30,11 @@ class HomeScreen extends StatefulWidget {
     required this.messenger,
     required this.node,
     required this.updates,
+    required this.notices,
     required this.wallet,
     required this.chain,
     required this.account,
+    required this.files,
     this.links,
   });
 
@@ -39,9 +43,11 @@ class HomeScreen extends StatefulWidget {
   final Messenger messenger;
   final NodeController node;
   final UpdateController updates;
+  final NotificationController notices;
   final WalletController wallet;
   final TestChainController chain;
   final AccountInfo account;
+  final BackupFiles files;
   final IncomingLinks? links;
 
   @override
@@ -125,8 +131,10 @@ class _HomeScreenState extends State<HomeScreen> {
             key: _chatsKey,
             core: widget.core,
             messenger: widget.messenger,
+            wallet: widget.wallet,
             node: widget.node,
             updates: widget.updates,
+            notices: widget.notices,
             onOpenNode: () => setState(() => _tab = 2),
             account: widget.account,
           ),
@@ -149,7 +157,9 @@ class _HomeScreenState extends State<HomeScreen> {
             settings: widget.settings,
             messenger: widget.messenger,
             updates: widget.updates,
+            notices: widget.notices,
             account: widget.account,
+            files: widget.files,
           ),
         ],
       ),

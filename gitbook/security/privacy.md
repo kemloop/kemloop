@@ -25,6 +25,7 @@ This page describes how the software works. It is not a legal privacy policy.
 | Encrypted pieces of messages and files | Only the recipient can decrypt them | Collected, or 72 hours |
 | Receipts: sender address, recipient address, time and size | The nodes that hold the packet or the inbox | 72 hours at most |
 | Your one-time **public** keys | Anyone who wants to write to you | Used, or up to 60 days |
+| Two **public** keys that stand in when those run out | Anyone who wants to write to you | Up to 30 days |
 
 A node on your own Wi-Fi also sees the IP address of your device there. From version 0.7.0, other nodes do not see your IP address.
 
@@ -46,7 +47,9 @@ You can turn this off in **Settings › Global network**.
 
 The app does not put your chat account, messages or delivery records on a chain.
 
-From version 0.8.2 you can [try payments](../using-the-app/test-payments.md) on a test chain. **Payments are public**: anyone who can use that chain can see which wallet paid which, when and how much. They have no names, IP addresses or places. A wallet has its own key, unrelated to your chat account. Moving coins between your own wallets relates them, and a wallet that collects rewards belongs to someone with a node.
+From version 0.8.2 you can [try payments](../using-the-app/test-payments.md) on a test chain. **Payments are public**: anyone who can use that chain can see which wallet paid which, when and how much. They have no names, IP addresses or places. A wallet has its own key, unrelated to your chat account. Moving coins between your own wallets relates them, and a wallet that collects rewards belongs to someone with a node. The names you give to other people's wallets stay on your device and in your account backup.
+
+On Android, the app asks for the camera only when you open the scanner to pay. Codes are read on the phone, and no picture is kept or sent.
 
 When identities and delivery records reach the chain, they will be public and permanent. Content will never be there. See [The chain](../how-it-works/chain.md).
 

@@ -129,6 +129,8 @@ Flat: layers are separated by tone and thin borders, without shadows or gradient
 | Paid | `arrow-up-right` | Received | `arrow-down-left` |
 | Test coins from the chain | `gift` | Test chain | `boxes` |
 | Less | `minus` | Change wallet | `arrow-left-right` |
+| Scan a code | `scan-qr-code` | Block | `ban` |
+| Notifications | `bell` | | |
 
 - Size: 24 px; 20 px next to text; 32 px on an empty screen. The touch target stays at 48 px.
 - Color: `text`, or `textMuted` when inactive. `accent` only for the active item, `info` for verified. State colors only for states.

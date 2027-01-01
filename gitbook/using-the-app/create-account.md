@@ -18,7 +18,7 @@ Accounts are created only in the app or with the [command-line tool](../command-
 
 ## Nobody can reset it
 
-No company holds a copy of your key, so nobody can restore it for you. The app has no backup yet, so read [Protect your account](protect-your-account.md) before relying on it.
+No company holds a copy of your key, so nobody can restore it for you. Make a [backup](protect-your-account.md#make-a-backup), and read [Protect your account](protect-your-account.md) before relying on it.
 
 ## One account per device, for now
 

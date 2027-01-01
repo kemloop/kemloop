@@ -2,6 +2,37 @@
 
 A dated summary of where the project stands: what is done, how it was checked, and what comes next. It complements the [changelog](../CHANGELOG.md) (what changed), the [decision log](decision-log.md) and [ADRs](adr/README.md) (why), and the [milestones](milestones.md) (the plan). Newest report first.
 
+## 2027-01-01: two ways to lose messages, fixed
+
+A review of the project found that messages were lost if the app closed while reading them, and that a contact who was off could receive only 9 messages in a network with one node. Both were reproduced with tests, and corrected for app 0.9.0 ([ADR 0022](adr/0022-no-message-lost-on-the-device.md)).
+
+| Check | Result |
+|---|---|
+| The app stops after reading and before storing, twice, and another message arrives: everything comes back in order, once (`crates/client-core/tests/offline.rs`) | Passed |
+| The app stops after storing and before the core notes it: nothing shows twice, and the chat goes on (`app/rust/tests/chat.rs`) | Passed |
+| One node, a device that is off: 6 chats and 15 messages arrive when it returns (`offline.rs`) | Passed |
+
+Not checked yet: real phones, and a network that mixes versions.
+
+## 2027-01-01: notifications with the app closed
+
+Written, not released ([ADR 0019](adr/0019-message-notifications.md)). The checks are listed there; they run in CI, on an Android 14 emulator and on Windows.
+
+Not checked yet: real phones, where some makers end apps in the background; how much battery the fast notifications use; and how the notification looks on Windows.
+
+## 2027-01-01: first real payments, and what they asked for
+
+The project lead tried payments with app v0.8.2, on a Windows computer: 100 test coins arrived, a payment of 1 TKEM came in, one of 5 TKEM went out, and the balance was 96 TKEM. So making a wallet works again on a real device. Not known: on which device the other wallet was, and whether node rewards were tried.
+
+From that test came four changes for the next version, v0.9.0: only the address when sharing a wallet, a scanner when paying, a button to pay a wallet that arrives in a message, and names for other people's wallets.
+
+| Check | Result |
+|---|---|
+| Names are saved, removed and travel in the backup; addresses are found in a text, and contact links are left out (`cargo test`) | Passed |
+| A wallet pays another through the node that keeps the chain (`app/rust/tests/wallet.rs`, real chain) | Passed |
+| App tests: only the address is copied; the button in a message opens the payment, and does not show for accounts or for own messages; a chat account cannot be paid; a code that is not of a wallet is refused | Passed |
+| The scanner with a real camera | **Not checked**: it needs a phone |
+
 ## 2027-01-01: making a wallet failed in 0.8.0 and 0.8.1
 
 The project lead tried to make the first wallet on an Android phone and the app said "Something went wrong". It fails on every new installation, on Android and Windows: wallets are saved in a folder of their own, and nothing made that folder. The automatic tests gave the code a folder that already existed, so they passed.

@@ -5,6 +5,7 @@
 
 import 'api/account.dart';
 import 'api/activity.dart';
+import 'api/backup.dart';
 import 'api/chats.dart';
 import 'api/contacts.dart';
 import 'api/node.dart';
@@ -42,7 +43,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ActivityKind dco_decode_activity_kind(dynamic raw);
 
   @protected
+  BackupState dco_decode_backup_state(dynamic raw);
+
+  @protected
+  BlockedPerson dco_decode_blocked_person(dynamic raw);
+
+  @protected
   bool dco_decode_bool(dynamic raw);
+
+  @protected
+  BackupState dco_decode_box_autoadd_backup_state(dynamic raw);
 
   @protected
   bool dco_decode_box_autoadd_bool(dynamic raw);
@@ -96,6 +106,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ActivityEntry> dco_decode_list_activity_entry(dynamic raw);
 
   @protected
+  List<BlockedPerson> dco_decode_list_blocked_person(dynamic raw);
+
+  @protected
   List<ChatLine> dco_decode_list_chat_line(dynamic raw);
 
   @protected
@@ -120,6 +133,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<WalletInfo> dco_decode_list_wallet_info(dynamic raw);
 
   @protected
+  List<WalletName> dco_decode_list_wallet_name(dynamic raw);
+
+  @protected
   List<WalletPayment> dco_decode_list_wallet_payment(dynamic raw);
 
   @protected
@@ -133,6 +149,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   String? dco_decode_opt_String(dynamic raw);
+
+  @protected
+  BackupState? dco_decode_opt_box_autoadd_backup_state(dynamic raw);
 
   @protected
   bool? dco_decode_opt_box_autoadd_bool(dynamic raw);
@@ -189,6 +208,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   WalletInfo dco_decode_wallet_info(dynamic raw);
 
   @protected
+  WalletName dco_decode_wallet_name(dynamic raw);
+
+  @protected
   WalletPayment dco_decode_wallet_payment(dynamic raw);
 
   @protected
@@ -207,7 +229,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ActivityKind sse_decode_activity_kind(SseDeserializer deserializer);
 
   @protected
+  BackupState sse_decode_backup_state(SseDeserializer deserializer);
+
+  @protected
+  BlockedPerson sse_decode_blocked_person(SseDeserializer deserializer);
+
+  @protected
   bool sse_decode_bool(SseDeserializer deserializer);
+
+  @protected
+  BackupState sse_decode_box_autoadd_backup_state(SseDeserializer deserializer);
 
   @protected
   bool sse_decode_box_autoadd_bool(SseDeserializer deserializer);
@@ -265,6 +296,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<BlockedPerson> sse_decode_list_blocked_person(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<ChatLine> sse_decode_list_chat_line(SseDeserializer deserializer);
 
   @protected
@@ -291,6 +327,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<WalletInfo> sse_decode_list_wallet_info(SseDeserializer deserializer);
 
   @protected
+  List<WalletName> sse_decode_list_wallet_name(SseDeserializer deserializer);
+
+  @protected
   List<WalletPayment> sse_decode_list_wallet_payment(
     SseDeserializer deserializer,
   );
@@ -306,6 +345,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   String? sse_decode_opt_String(SseDeserializer deserializer);
+
+  @protected
+  BackupState? sse_decode_opt_box_autoadd_backup_state(
+    SseDeserializer deserializer,
+  );
 
   @protected
   bool? sse_decode_opt_box_autoadd_bool(SseDeserializer deserializer);
@@ -370,6 +414,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   WalletInfo sse_decode_wallet_info(SseDeserializer deserializer);
 
   @protected
+  WalletName sse_decode_wallet_name(SseDeserializer deserializer);
+
+  @protected
   WalletPayment sse_decode_wallet_payment(SseDeserializer deserializer);
 
   @protected
@@ -388,7 +435,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_activity_kind(ActivityKind self, SseSerializer serializer);
 
   @protected
+  void sse_encode_backup_state(BackupState self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_blocked_person(BlockedPerson self, SseSerializer serializer);
+
+  @protected
   void sse_encode_bool(bool self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_backup_state(
+    BackupState self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_box_autoadd_bool(bool self, SseSerializer serializer);
@@ -460,6 +519,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_blocked_person(
+    List<BlockedPerson> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_chat_line(List<ChatLine> self, SseSerializer serializer);
 
   @protected
@@ -499,6 +564,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_wallet_name(
+    List<WalletName> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_wallet_payment(
     List<WalletPayment> self,
     SseSerializer serializer,
@@ -515,6 +586,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_backup_state(
+    BackupState? self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_opt_box_autoadd_bool(bool? self, SseSerializer serializer);
@@ -593,6 +670,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_wallet_info(WalletInfo self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_wallet_name(WalletName self, SseSerializer serializer);
 
   @protected
   void sse_encode_wallet_payment(WalletPayment self, SseSerializer serializer);

@@ -2,10 +2,12 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'backup.dart';
 import 'core.dart';
 import 'links.dart';
 import 'messenger.dart';
 import 'node.dart';
+import 'notifications.dart';
 import 'l10n/generated/app_localizations.dart';
 import 'screens/home.dart';
 import 'screens/welcome.dart';
@@ -24,6 +26,8 @@ class KemloopApp extends StatefulWidget {
     this.locale,
     this.links,
     this.updates = const NoUpdates(),
+    this.notifications = const NoNotifications(),
+    this.files = const DeviceBackupFiles(),
     this.now = DateTime.now,
     this.syncInterval = const Duration(seconds: 15),
   });
@@ -39,6 +43,12 @@ class KemloopApp extends StatefulWidget {
 
   /// Where new versions of the app come from (none in tests).
   final UpdateSource updates;
+
+  /// How the device shows notifications (none in tests).
+  final NotificationSystem notifications;
+
+  /// Where backups of the account are saved (memory in tests).
+  final BackupFiles files;
 
   /// The clock; fixed in tests.
   final DateTime Function() now;
@@ -58,6 +68,14 @@ class _KemloopAppState extends State<KemloopApp> {
     interval: widget.syncInterval,
   );
   late final NodeController _node = NodeController(widget.core, widget.settings);
+
+  late final NotificationController _notices = NotificationController(
+    widget.notifications,
+    widget.core,
+    widget.settings,
+    _messenger,
+    locale: widget.locale,
+  );
 
   late final TestChainController _chain = TestChainController(widget.core, widget.settings);
   late final WalletController _wallet = WalletController(
@@ -84,10 +102,12 @@ class _KemloopAppState extends State<KemloopApp> {
     super.initState();
     _account = _load();
     _updates.start();
+    _notices.start();
   }
 
   @override
   void dispose() {
+    _notices.dispose();
     _messenger.dispose();
     _node.dispose();
     _updates.dispose();
@@ -147,16 +167,23 @@ class _KemloopAppState extends State<KemloopApp> {
             }
             final info = snap.data;
             return info == null
-                ? WelcomeScreen(core: widget.core, settings: widget.settings, onCreated: _created)
+                ? WelcomeScreen(
+                    core: widget.core,
+                    settings: widget.settings,
+                    files: widget.files,
+                    onCreated: _created,
+                  )
                 : HomeScreen(
                     core: widget.core,
                     settings: widget.settings,
                     messenger: _messenger,
                     node: _node,
                     updates: _updates,
+                    notices: _notices,
                     wallet: _wallet,
                     chain: _chain,
                     account: info,
+                    files: widget.files,
                     links: widget.links,
                   );
           },

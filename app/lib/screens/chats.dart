@@ -9,11 +9,14 @@ import '../invite.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../messenger.dart';
 import '../node.dart';
+import '../notifications.dart';
 import '../theme.dart';
 import '../update.dart';
+import '../wallet.dart' show WalletController;
 import 'add_contact.dart';
 import 'chat.dart';
 import 'global.dart';
+import 'notices.dart';
 import 'my_code.dart';
 import 'update_card.dart';
 
@@ -33,16 +36,20 @@ class ChatsScreen extends StatefulWidget {
     super.key,
     required this.core,
     required this.messenger,
+    required this.wallet,
     required this.node,
     required this.updates,
+    required this.notices,
     required this.onOpenNode,
     required this.account,
   });
 
   final Core core;
   final Messenger messenger;
+  final WalletController wallet;
   final NodeController node;
   final UpdateController updates;
+  final NotificationController notices;
 
   /// Shows the node tab.
   final VoidCallback onOpenNode;
@@ -80,7 +87,7 @@ class ChatsScreenState extends State<ChatsScreen> {
 
   Future<List<_Row>> _load() async {
     final contacts = await widget.core.contacts();
-    final chats = await widget.core.chats();
+    final chats = (await widget.core.chats()).where((c) => !c.blocked).toList();
     final rows = <_Row>[];
     final used = <String>{};
     // One-to-one chats, matched to contacts by address.
@@ -150,6 +157,7 @@ class ChatsScreenState extends State<ChatsScreen> {
         builder: (_) => ChatScreen(
           core: widget.core,
           messenger: widget.messenger,
+          wallet: widget.wallet,
           address: r.address,
           contact: r.contact,
           chatId: r.chat?.id,
@@ -164,7 +172,7 @@ class ChatsScreenState extends State<ChatsScreen> {
     if (last == null) return l.noMessagesYet;
     return switch (last.kind) {
       ChatLineKind.text => last.outgoing ? l.youSaid(last.text) : last.text,
-      ChatLineKind.devicesChanged => l.noticeDevicesShort,
+      ChatLineKind.devicesChanged || ChatLineKind.renewed => l.noticeDevicesShort,
       ChatLineKind.removedMe => l.noticeRemovedMe,
       _ => l.noticeStarted,
     };
@@ -207,10 +215,16 @@ class ChatsScreenState extends State<ChatsScreen> {
                     // One question at a time.
                     builder: (context, _) => widget.messenger.settings.global == null
                         ? GlobalCard(settings: widget.messenger.settings)
-                        : NetworkBanner(
-                            messenger: widget.messenger,
-                            node: widget.node,
-                            onOpenNode: widget.onOpenNode,
+                        : Column(
+                            children: [
+                              NetworkBanner(
+                                messenger: widget.messenger,
+                                node: widget.node,
+                                onOpenNode: widget.onOpenNode,
+                              ),
+                              if (widget.notices.available && widget.notices.mode == null)
+                                NoticesCard(notices: widget.notices),
+                            ],
                           ),
                   ),
                 ],

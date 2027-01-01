@@ -18,11 +18,13 @@ From version 0.5.0, the app keeps a list of what it did. Open the **My node** ta
 
 If you typed an address by hand, it must be complete, end in `/p2p/12D3Koo…` and be on its own line. A router can give a computer a new IP address after a restart, and then the address changes. For a node built from source, the computer's firewall must allow its UDP port.
 
-## "… has not opened Kemloop yet"
+## "… cannot receive messages right now"
 
 The other person's app leaves keys on the nodes the first time it connects, and you need one to write to them. Ask them to open Kemloop, wait until it is connected, and try again.
 
-If it worked before, all their keys may have been used while they were offline. Opening the app publishes new ones.
+If it worked before, they may not have opened Kemloop for a month. With a version earlier than 0.9.0, on their device, on yours or on the node, it also happens after some ten messages while they are offline. Opening the app publishes new keys.
+
+Before version 0.9.0 this message said "… has not opened Kemloop yet".
 
 ## A message says that it was not sent
 

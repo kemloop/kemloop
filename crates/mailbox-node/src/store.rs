@@ -47,6 +47,10 @@ fn device_prefix(account: &[u8; 20], device: &Digest32) -> [u8; 52] {
     k
 }
 
+fn is_last_resort(kind: u8) -> bool {
+    packet::PrekeyKind::from_u8(kind).is_ok_and(|k| k.last_resort().is_none())
+}
+
 fn prekey_key(account: &[u8; 20], device: &Digest32, kind: u8, id: &Digest32) -> [u8; 85] {
     let mut k = [0u8; 85];
     k[..52].copy_from_slice(&device_prefix(account, device));
@@ -352,7 +356,8 @@ impl Store {
 
     /// Stores one-time keys of a device, its certificate (if linked), and drops
     /// expired keys of that device. `keys` are `(kind, id, expires_at, KLPR)`.
-    /// Keeps at most `max_per_kind` keys per kind; returns how many were stored.
+    /// Keeps at most `max_per_kind` keys per kind, and of a last-resort kind only
+    /// the one that expires last; returns how many were stored.
     pub fn put_prekeys(
         &self,
         account: &[u8; 20],
@@ -385,6 +390,21 @@ impl Store {
             for (kind, id, expires_at, bytes) in keys {
                 let lo = prekey_key(account, device, *kind, &[0; 32]);
                 let hi = prekey_key(account, device, *kind, &[0xff; 32]);
+                if is_last_resort(*kind) {
+                    let mut newer = false;
+                    t.retain_in(lo.as_slice()..=hi.as_slice(), |_, v| {
+                        let until = u64::from_be_bytes(v[..8].try_into().expect("8 bytes"));
+                        let keep = until > *expires_at;
+                        newer |= keep;
+                        if !keep {
+                            change.directory_bytes -= v.len() as i64;
+                        }
+                        keep
+                    })?;
+                    if newer {
+                        continue;
+                    }
+                }
                 let held = t.range(lo.as_slice()..=hi.as_slice())?.count();
                 if held >= max_per_kind {
                     continue;
@@ -405,7 +425,15 @@ impl Store {
     }
 
     /// Removes and returns one unexpired key of `kind` from each device of `account`.
-    pub fn take_prekeys(&self, account: &[u8; 20], kind: u8, now: u64) -> Result<Vec<Taken>> {
+    /// For a device with none left, returns its key of kind `last`, which stays.
+    /// `last` must be greater than `kind`.
+    pub fn take_prekeys(
+        &self,
+        account: &[u8; 20],
+        kind: u8,
+        last: u8,
+        now: u64,
+    ) -> Result<Vec<Taken>> {
         let tx = self.db.begin_write()?;
         let mut out = Vec::new();
         let mut change = Change::default();
@@ -417,6 +445,7 @@ impl Store {
             let mut hi = [0xffu8; 85];
             hi[..20].copy_from_slice(account);
             // Walk the account's keys in order: device by device, kind by kind.
+            // A device's last resort comes after its keys of `kind`.
             let mut chosen: Vec<(Vec<u8>, Vec<u8>, Digest32)> = Vec::new();
             let mut expired = Vec::new();
             let mut last_device: Option<Digest32> = None;
@@ -424,7 +453,7 @@ impl Store {
                 let (k, v) = item?;
                 let (k, v) = (k.value(), v.value());
                 let device: Digest32 = k[20..52].try_into().expect("32 bytes");
-                if k[52] != kind || last_device == Some(device) {
+                if (k[52] != kind && k[52] != last) || last_device == Some(device) {
                     continue;
                 }
                 if u64::from_be_bytes(v[..8].try_into().expect("8 bytes")) <= now {
@@ -433,14 +462,16 @@ impl Store {
                     continue;
                 }
                 last_device = Some(device);
-                change.directory_bytes -= v.len() as i64;
                 chosen.push((k.to_vec(), v[8..].to_vec(), device));
             }
             for k in expired {
                 t.remove(k.as_slice())?;
             }
             for (k, bytes, device) in chosen {
-                t.remove(k.as_slice())?;
+                if k[52] == kind {
+                    change.directory_bytes -= 8 + bytes.len() as i64;
+                    t.remove(k.as_slice())?;
+                }
                 let cert = certs
                     .get(device_prefix(account, &device).as_slice())?
                     .map(|c| c.value().to_vec())

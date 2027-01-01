@@ -7,22 +7,22 @@
 //! [`Account::send_to`]; [`Account::sync`] reads the inbox and applies what
 //! arrived, in order.
 //!
-//! Known limits of this first version:
-//! * frames are not sent to this account's own other devices, so a linked
-//!   device only sees conversations it was added to;
-//! * a packet is collected (and its receive key deleted) before its frame is
-//!   applied; if the app stops in between, that frame is lost.
+//! Known limit of this first version: frames are not sent to this account's own
+//! other devices, so a linked device only sees conversations it was added to.
 
 use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
+use std::path::PathBuf;
 
 use conversations::{Event, Frame, FrameKind, Participant};
 use mailbox_node::Client;
-use packet::PrekeyKind;
+use packet::{Digest32, PrekeyKind};
 use pq_crypto::Address;
 
 use crate::account::{io_err, Account, AccountError, Result};
 use crate::ack::{self, message_id, AckStatus, MessageId};
+use crate::delivery::InboxRun;
+use crate::incoming::{self, Kept};
 
 /// Where the conversation state is kept, next to the identity key.
 pub const CONVERSATION_STATE: &str = "conversations.klcs";
@@ -87,6 +87,36 @@ pub struct SyncRun {
     pub ignored: usize,
     /// Receipts left for the next run because the network failed.
     pub pending: usize,
+}
+
+/// What [`Account::receive`] brought, to store before [`Account::received`].
+pub struct Received {
+    /// What happened, oldest first, each with the id of the packet that brought it.
+    pub events: Vec<(Digest32, ChatEvent)>,
+    /// As in [`SyncRun`].
+    pub ignored: usize,
+    /// As in [`SyncRun`].
+    pub pending: usize,
+    files: Vec<PathBuf>,
+    /// The conversations after the events, not saved yet.
+    me: Participant,
+    inbox: InboxRun,
+}
+
+impl Received {
+    /// [`Account::conversation_devices`] after the events.
+    pub fn conversation_devices(&self, conversation: &[u8]) -> Result<Vec<(Address, [u8; 32])>> {
+        devices_of(&self.me, conversation)
+    }
+}
+
+fn devices_of(me: &Participant, conversation: &[u8]) -> Result<Vec<(Address, [u8; 32])>> {
+    Ok(me
+        .conversation(conversation)?
+        .devices()
+        .into_iter()
+        .map(|d| (d.account, d.fingerprint))
+        .collect())
 }
 
 impl Account {
@@ -254,22 +284,52 @@ impl Account {
 
     /// Reads the inbox, applies every conversation frame that arrived (welcomes
     /// and messages), and tops up receive keys and key packages that run low.
+    ///
+    /// The events exist only in what this returns. An app that stores them uses
+    /// [`Self::receive`] and [`Self::received`], which survive being stopped.
     pub async fn sync(&self, client: &Client, now: u64) -> Result<SyncRun> {
-        let inbox = self.check_inbox(client, now).await?;
-        let me = self.participant()?;
-        let mut run = SyncRun {
-            pending: inbox.pending,
-            ..SyncRun::default()
+        let mut r = Box::pin(self.receive(client, now, false)).await?;
+        let run = SyncRun {
+            events: r.events.drain(..).map(|(_, e)| e).collect(),
+            ignored: r.ignored,
+            pending: r.pending,
         };
+        Box::pin(self.received(client, r, now)).await?;
+        Ok(run)
+    }
+
+    /// The first half of [`Self::sync`]: what arrived, without noting that it
+    /// did. Until [`Self::received`] is called, the next call brings the same
+    /// events again, with the same ids, also if the app was closed meanwhile.
+    /// Do nothing else with the conversations in between.
+    ///
+    /// With `background`, nobody is using this device: it publishes keys only if
+    /// they were already low a minute before, and never once a message came for
+    /// another device that has this account.
+    pub async fn receive(&self, client: &Client, now: u64, background: bool) -> Result<Received> {
+        // Boxed, like the other large futures here: signatures need much stack, and
+        // the threads of a phone have little.
+        let inbox = Box::pin(self.read_inbox(client, now, background, true)).await;
+        let kept = incoming::kept(self.dir())?;
+        let inbox = match inbox {
+            // What was collected before the failure is shown now.
+            Err(AccountError::Network(_)) if !kept.is_empty() => InboxRun {
+                key_packages_left: KEY_PACKAGES_LOW,
+                ..InboxRun::default()
+            },
+            other => other?,
+        };
+        let me = self.participant()?;
+        let mut events = Vec::new();
         // The inbox orders by the sender's time in seconds, so the first message
         // of a conversation can come before its welcome. What cannot be applied
         // yet is tried again as long as something else in this run was.
-        let mut left: Vec<&[u8]> = inbox.collected.iter().map(|p| p.data.as_slice()).collect();
+        let mut left: Vec<&Kept> = kept.iter().collect();
         loop {
             let before = left.len();
-            left.retain(|data| match apply(&me, data) {
+            left.retain(|k| match apply(&me, &k.data) {
                 Some(event) => {
-                    run.events.push(event);
+                    events.push((k.id, event));
                     false
                 }
                 None => true,
@@ -278,27 +338,39 @@ impl Account {
                 break;
             }
         }
-        run.ignored = left.len();
-        self.save_participant(&me)?;
-        if inbox.key_packages_left < KEY_PACKAGES_LOW {
-            // The messages above are already collected and deleted from the
-            // nodes: a failure here must not lose them. The next sync tries again.
-            let _ = self.publish_key_packages(client, now).await;
+        Ok(Received {
+            events,
+            ignored: left.len(),
+            pending: inbox.pending,
+            files: kept.into_iter().map(|k| k.path).collect(),
+            me,
+            inbox,
+        })
+    }
+
+    /// The second half of [`Self::sync`]: the app has stored the events of `r`.
+    pub async fn received(&self, client: &Client, r: Received, now: u64) -> Result<()> {
+        if !r.files.is_empty() {
+            self.save_participant(&r.me)?;
+            incoming::forget(&r.files)?;
         }
-        Ok(run)
+        // What arrived is safe: a failure here is not one of the whole run. The
+        // next one tries again.
+        if r.inbox.may_publish {
+            if r.inbox.key_packages_left < KEY_PACKAGES_LOW {
+                let _ = Box::pin(self.publish_key_packages(client, now)).await;
+            }
+            let nodes = &r.inbox.without_last_keys;
+            let _ = Box::pin(self.publish_last_keys(client, nodes, now)).await;
+        }
+        Ok(())
     }
 
     /// The devices in a conversation: each one's account and key fingerprint.
     /// A change in this list for a contact means they linked or unlinked a
     /// device; the app tells the user, so they can check it was them.
     pub fn conversation_devices(&self, conversation: &[u8]) -> Result<Vec<(Address, [u8; 32])>> {
-        let me = self.participant()?;
-        Ok(me
-            .conversation(conversation)?
-            .devices()
-            .into_iter()
-            .map(|d| (d.account, d.fingerprint))
-            .collect())
+        devices_of(&self.participant()?, conversation)
     }
 
     /// The conversations this device is in, with their members.

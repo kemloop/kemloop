@@ -103,6 +103,29 @@
     }
   },
   "notAContact": "Not in your contacts",
+  "block": "Block",
+  "unblock": "Unblock",
+  "blockQuestion": "Block {name}?",
+  "@blockQuestion": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "blockExplanation": "You will stop getting their messages, and this chat leaves your list. They are not told. What they write while blocked is lost, even if you unblock them later.",
+  "blockDone": "{name} is blocked. You can undo it in Settings.",
+  "@blockDone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "blockedPeople": "Blocked people",
+  "blockedNone": "You have not blocked anyone.",
+  "blockedHelp": "Their messages do not reach you, and they are not told. If you unblock someone, the chat comes back with what you already had.",
+  "errorBlocked": "You blocked this person. To chat with them, unblock them first in Settings › Blocked people.",
   "unreadCount": "{count, plural, =1{1 unread message} other{{count} unread messages}}",
   "@unreadCount": {
     "placeholders": {
@@ -157,7 +180,7 @@
     }
   },
   "noticeDevicesShort": "Devices changed: check it was them",
-  "errorUnreachable": "{name} has not opened Kemloop yet, so the message cannot be delivered. Try again later.",
+  "errorUnreachable": "{name} cannot receive messages right now. They may not have opened Kemloop yet, or not for a month. Try again later.",
   "@errorUnreachable": {
     "placeholders": {
       "name": {
@@ -300,7 +323,7 @@
   "globalSwitch": "Global network",
   "globalOn": "On: you can write to anyone, from any internet connection. The public bridge sees your internet address (IP).",
   "globalOff": "Off: Kemloop only works with devices on your same network, and your internet address (IP) is not shown to anyone.",
-  "welcomeNetwork": "When you create your account, Kemloop connects by itself to its global network. A public bridge, run by another company, sees your internet address (IP); nodes and other people do not. The nodes cannot read your messages, but they can see which account writes to which. You can turn this off in Settings.",
+  "welcomeNetwork": "When you create or recover your account, Kemloop connects by itself to its global network. A public bridge, run by another company, sees your internet address (IP); nodes and other people do not. The nodes cannot read your messages, but they can see which account writes to which. You can turn this off in Settings.",
   "mapTitle": "The global network",
   "mapCount": "{count, plural, =1{1 node on now} other{{count} nodes on now}}",
   "mapLooking": "Looking at the network…",
@@ -345,15 +368,7 @@
   "walletSending": "Sending…",
   "walletSent": "Payment made",
   "walletReceive": "Receive",
-  "walletReceiveBody": "Show this code or share the link to be paid with test coins.",
-  "walletShareText": "Pay my Kemloop wallet with test coins: {link}",
-  "@walletShareText": {
-    "placeholders": {
-      "link": {
-        "type": "String"
-      }
-    }
-  },
+  "walletReceiveBody": "Show this code or share the address to be paid with test coins.",
   "walletGift": "Get 100 test coins",
   "walletGiftDone": "The test coins arrived",
   "walletGiftReceived": "Test coins",
@@ -378,7 +393,7 @@
   "walletFailed": "not made",
   "walletPublic": "Payments are public: which wallet paid which, when and how much. They never say whose the wallets are or where people are.",
   "walletOwnLinked": "Moving coins between your own wallets is public too: anyone can see that they are related.",
-  "walletPayTo": "Link or address of the wallet",
+  "walletPayTo": "Wallet to pay",
   "walletAmount": "Amount",
   "walletAmountError": "Write an amount, for example {example}.",
   "@walletAmountError": {
@@ -388,7 +403,7 @@
       }
     }
   },
-  "walletInvalid": "That is not the link of another wallet.",
+  "walletInvalid": "That is not the address of another wallet.",
   "walletNotEnough": "This wallet does not have enough coins.",
   "walletNoChain": "The test chain does not answer. It works while the computer that keeps it is on, with Kemloop open and its node on. Your wallets and coins are safe.",
   "walletOtherChain": "A different test chain answers. You can use your wallets on it; what they had on the earlier one stays there.",
@@ -396,6 +411,25 @@
   "walletRefused": "The test chain did not accept it. The computer that keeps the chain has the details in its list of errors.",
   "walletUnconfirmed": "It was sent, but the chain has not confirmed it. Look at your payments in a minute before sending it again.",
   "walletStorage": "The wallets could not be read or saved on this device. Recent activity says why.",
+  "walletShare": "Share",
+  "walletCopy": "Copy address",
+  "walletCopied": "Address copied",
+  "walletNameTitle": "Name this wallet",
+  "walletNameHelp": "Only you see it, on this device. Leave it empty to remove it.",
+  "walletPayFromChat": "Send TKEM",
+  "walletPayFromChatTo": "Send TKEM to {wallet}",
+  "@walletPayFromChatTo": {
+    "placeholders": {
+      "wallet": {
+        "type": "String"
+      }
+    }
+  },
+  "scanTitle": "Scan a code",
+  "scanWalletBody": "Point the camera at the code of the wallet to pay.",
+  "scanNotWallet": "That code is not of a wallet.",
+  "scanNoCamera": "The camera could not start.",
+  "scanNoPermission": "Kemloop needs permission to use the camera. You can give it in the phone's settings, or paste the address instead.",
   "rewardsTitle": "Rewards (test)",
   "rewardsBody": "Nodes earn test coins for being on. When the network needs more capacity, each node earns more; when there is plenty, less.",
   "rewardsPrice": "Each node, every {minutes} minutes",
@@ -481,5 +515,84 @@
   "activityRewardFailed": "The node could not be counted for its reward",
   "chainOn": "On",
   "chainOff": "Off",
-  "chainStarting": "Starting…"
+  "chainStarting": "Starting…",
+  "notices": "Message notifications",
+  "noticesTitle": "Know when a message arrives",
+  "noticesBodyPhone": "Kemloop can tell you about new messages while it is closed, without Google or any other company in between. To do that it stays running: you will see a small fixed icon, and it uses some battery. Android will ask for your permission.",
+  "noticesBodyComputer": "Kemloop can tell you about new messages while you do other things. When you close its window it will stay next to the clock, and your node will keep working. To close it completely, right-click its icon.",
+  "noticesTurnOn": "Turn on",
+  "noticesOff": "Off: you only see new messages when you open Kemloop.",
+  "noticesOnPhone": "On. They never say who wrote or what.",
+  "noticesOnComputer": "On. They never say who wrote or what. When you close the window, Kemloop stays next to the clock.",
+  "noticesFast": "Fast notifications",
+  "noticesFastOn": "Kemloop looks about every 2 minutes. It shows a fixed icon and uses some more battery.",
+  "noticesFastOff": "Without the fixed icon and with less battery, but they can be 15 minutes late, or hours if the phone is not being used.",
+  "noticesBlocked": "Your phone is not showing Kemloop's notifications.",
+  "noticesLimited": "Your phone limits Kemloop to save battery, so notifications can be late while it sleeps.",
+  "noticesAllow": "Allow",
+  "newMessages": "{count, plural, =1{You have a new message} other{You have {count} new messages}}",
+  "@newMessages": {"placeholders": {"count": {"type": "int"}}},
+  "trayOpen": "Open Kemloop",
+  "trayQuit": "Quit Kemloop",
+  "haveAccount": "I already have an account",
+  "backupTitle": "Account backup",
+  "backupHelp": "To go on with your account on another device",
+  "backupNone": "You have no backup: if you lose this device, you lose the account",
+  "backupLast": "Last one: {date}",
+  "@backupLast": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "backupOutdated": "Last one: {date}. It lacks your latest contacts or wallets",
+  "@backupOutdated": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "backupBody": "Save a file with your account and your contacts, locked with a password. If you lose or change this device, you open it on the new one and go on with the same account.",
+  "backupNoMessages": "Messages are not in it: they stay only on this device.",
+  "backupPassword": "Backup password",
+  "backupPasswordAgain": "Write it again",
+  "copy": "Copy",
+  "backupSuggest": "Suggest one",
+  "backupPasswordCopied": "Password copied",
+  "backupPasswordDifferent": "The two passwords are different.",
+  "backupPasswordShort": "Use at least 12 characters. Several words together work well.",
+  "backupWallets": "{count, plural, =1{Include my wallet} other{Include my {count} wallets}}",
+  "@backupWallets": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "backupWalletsHelp": "Without it, they cannot be recovered. Nobody can see which ones are yours without the password.",
+  "backupWarning": "Keep the password somewhere safe, apart from the file. Nobody can recover it for you, not even Kemloop. Whoever has the file and the password can use your account.",
+  "backupSave": "Save the backup",
+  "backupMaking": "Preparing it…",
+  "backupSaved": "Backup saved. Keep a copy outside this device.",
+  "backupNotSaved": "It could not be saved there. Try another folder.",
+  "restoreTitle": "Recover my account",
+  "restoreBody": "Choose the backup file you saved and write its password.",
+  "restorePick": "Choose the file",
+  "restoreNotRead": "That file could not be read.",
+  "restoreNotABackup": "That file is not a Kemloop backup, or it was made by a newer version of the app.",
+  "restoreWrongPassword": "The password is not the one of this backup.",
+  "restoreOneDevice": "Use the account on one device at a time. If you still have the old one, stop using Kemloop there: messages will arrive only here.",
+  "restoring": "Recovering…",
+  "noticeRenewed": "{name} now uses their account on a new device. If you did not expect this, check with {name} in person.",
+  "@noticeRenewed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "show": "Show",
+  "hide": "Hide"
 }

@@ -443,6 +443,60 @@ abstract class AppLocalizations {
   /// **'Not in your contacts'**
   String get notAContact;
 
+  /// No description provided for @block.
+  ///
+  /// In en, this message translates to:
+  /// **'Block'**
+  String get block;
+
+  /// No description provided for @unblock.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock'**
+  String get unblock;
+
+  /// No description provided for @blockQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Block {name}?'**
+  String blockQuestion(String name);
+
+  /// No description provided for @blockExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'You will stop getting their messages, and this chat leaves your list. They are not told. What they write while blocked is lost, even if you unblock them later.'**
+  String get blockExplanation;
+
+  /// No description provided for @blockDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is blocked. You can undo it in Settings.'**
+  String blockDone(String name);
+
+  /// No description provided for @blockedPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked people'**
+  String get blockedPeople;
+
+  /// No description provided for @blockedNone.
+  ///
+  /// In en, this message translates to:
+  /// **'You have not blocked anyone.'**
+  String get blockedNone;
+
+  /// No description provided for @blockedHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Their messages do not reach you, and they are not told. If you unblock someone, the chat comes back with what you already had.'**
+  String get blockedHelp;
+
+  /// No description provided for @errorBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'You blocked this person. To chat with them, unblock them first in Settings › Blocked people.'**
+  String get errorBlocked;
+
   /// No description provided for @unreadCount.
   ///
   /// In en, this message translates to:
@@ -518,7 +572,7 @@ abstract class AppLocalizations {
   /// No description provided for @errorUnreachable.
   ///
   /// In en, this message translates to:
-  /// **'{name} has not opened Kemloop yet, so the message cannot be delivered. Try again later.'**
+  /// **'{name} cannot receive messages right now. They may not have opened Kemloop yet, or not for a month. Try again later.'**
   String errorUnreachable(String name);
 
   /// No description provided for @notSent.
@@ -1124,7 +1178,7 @@ abstract class AppLocalizations {
   /// No description provided for @welcomeNetwork.
   ///
   /// In en, this message translates to:
-  /// **'When you create your account, Kemloop connects by itself to its global network. A public bridge, run by another company, sees your internet address (IP); nodes and other people do not. The nodes cannot read your messages, but they can see which account writes to which. You can turn this off in Settings.'**
+  /// **'When you create or recover your account, Kemloop connects by itself to its global network. A public bridge, run by another company, sees your internet address (IP); nodes and other people do not. The nodes cannot read your messages, but they can see which account writes to which. You can turn this off in Settings.'**
   String get welcomeNetwork;
 
   /// No description provided for @mapTitle.
@@ -1268,14 +1322,8 @@ abstract class AppLocalizations {
   /// No description provided for @walletReceiveBody.
   ///
   /// In en, this message translates to:
-  /// **'Show this code or share the link to be paid with test coins.'**
+  /// **'Show this code or share the address to be paid with test coins.'**
   String get walletReceiveBody;
-
-  /// No description provided for @walletShareText.
-  ///
-  /// In en, this message translates to:
-  /// **'Pay my Kemloop wallet with test coins: {link}'**
-  String walletShareText(String link);
 
   /// No description provided for @walletGift.
   ///
@@ -1340,7 +1388,7 @@ abstract class AppLocalizations {
   /// No description provided for @walletPayTo.
   ///
   /// In en, this message translates to:
-  /// **'Link or address of the wallet'**
+  /// **'Wallet to pay'**
   String get walletPayTo;
 
   /// No description provided for @walletAmount.
@@ -1358,7 +1406,7 @@ abstract class AppLocalizations {
   /// No description provided for @walletInvalid.
   ///
   /// In en, this message translates to:
-  /// **'That is not the link of another wallet.'**
+  /// **'That is not the address of another wallet.'**
   String get walletInvalid;
 
   /// No description provided for @walletNotEnough.
@@ -1402,6 +1450,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The wallets could not be read or saved on this device. Recent activity says why.'**
   String get walletStorage;
+
+  /// No description provided for @walletShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get walletShare;
+
+  /// No description provided for @walletCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy address'**
+  String get walletCopy;
+
+  /// No description provided for @walletCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Address copied'**
+  String get walletCopied;
+
+  /// No description provided for @walletNameTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Name this wallet'**
+  String get walletNameTitle;
+
+  /// No description provided for @walletNameHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Only you see it, on this device. Leave it empty to remove it.'**
+  String get walletNameHelp;
+
+  /// No description provided for @walletPayFromChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Send TKEM'**
+  String get walletPayFromChat;
+
+  /// No description provided for @walletPayFromChatTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Send TKEM to {wallet}'**
+  String walletPayFromChatTo(String wallet);
+
+  /// No description provided for @scanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan a code'**
+  String get scanTitle;
+
+  /// No description provided for @scanWalletBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Point the camera at the code of the wallet to pay.'**
+  String get scanWalletBody;
+
+  /// No description provided for @scanNotWallet.
+  ///
+  /// In en, this message translates to:
+  /// **'That code is not of a wallet.'**
+  String get scanNotWallet;
+
+  /// No description provided for @scanNoCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'The camera could not start.'**
+  String get scanNoCamera;
+
+  /// No description provided for @scanNoPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'Kemloop needs permission to use the camera. You can give it in the phone\'s settings, or paste the address instead.'**
+  String get scanNoPermission;
 
   /// No description provided for @rewardsTitle.
   ///
@@ -1690,6 +1810,306 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Starting…'**
   String get chainStarting;
+
+  /// No description provided for @notices.
+  ///
+  /// In en, this message translates to:
+  /// **'Message notifications'**
+  String get notices;
+
+  /// No description provided for @noticesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Know when a message arrives'**
+  String get noticesTitle;
+
+  /// No description provided for @noticesBodyPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Kemloop can tell you about new messages while it is closed, without Google or any other company in between. To do that it stays running: you will see a small fixed icon, and it uses some battery. Android will ask for your permission.'**
+  String get noticesBodyPhone;
+
+  /// No description provided for @noticesBodyComputer.
+  ///
+  /// In en, this message translates to:
+  /// **'Kemloop can tell you about new messages while you do other things. When you close its window it will stay next to the clock, and your node will keep working. To close it completely, right-click its icon.'**
+  String get noticesBodyComputer;
+
+  /// No description provided for @noticesTurnOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get noticesTurnOn;
+
+  /// No description provided for @noticesOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off: you only see new messages when you open Kemloop.'**
+  String get noticesOff;
+
+  /// No description provided for @noticesOnPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'On. They never say who wrote or what.'**
+  String get noticesOnPhone;
+
+  /// No description provided for @noticesOnComputer.
+  ///
+  /// In en, this message translates to:
+  /// **'On. They never say who wrote or what. When you close the window, Kemloop stays next to the clock.'**
+  String get noticesOnComputer;
+
+  /// No description provided for @noticesFast.
+  ///
+  /// In en, this message translates to:
+  /// **'Fast notifications'**
+  String get noticesFast;
+
+  /// No description provided for @noticesFastOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Kemloop looks about every 2 minutes. It shows a fixed icon and uses some more battery.'**
+  String get noticesFastOn;
+
+  /// No description provided for @noticesFastOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Without the fixed icon and with less battery, but they can be 15 minutes late, or hours if the phone is not being used.'**
+  String get noticesFastOff;
+
+  /// No description provided for @noticesBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Your phone is not showing Kemloop\'s notifications.'**
+  String get noticesBlocked;
+
+  /// No description provided for @noticesLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Your phone limits Kemloop to save battery, so notifications can be late while it sleeps.'**
+  String get noticesLimited;
+
+  /// No description provided for @noticesAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get noticesAllow;
+
+  /// No description provided for @newMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{You have a new message} other{You have {count} new messages}}'**
+  String newMessages(int count);
+
+  /// No description provided for @trayOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Kemloop'**
+  String get trayOpen;
+
+  /// No description provided for @trayQuit.
+  ///
+  /// In en, this message translates to:
+  /// **'Quit Kemloop'**
+  String get trayQuit;
+
+  /// No description provided for @haveAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'I already have an account'**
+  String get haveAccount;
+
+  /// No description provided for @backupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Account backup'**
+  String get backupTitle;
+
+  /// No description provided for @backupHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'To go on with your account on another device'**
+  String get backupHelp;
+
+  /// No description provided for @backupNone.
+  ///
+  /// In en, this message translates to:
+  /// **'You have no backup: if you lose this device, you lose the account'**
+  String get backupNone;
+
+  /// No description provided for @backupLast.
+  ///
+  /// In en, this message translates to:
+  /// **'Last one: {date}'**
+  String backupLast(String date);
+
+  /// No description provided for @backupOutdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Last one: {date}. It lacks your latest contacts or wallets'**
+  String backupOutdated(String date);
+
+  /// No description provided for @backupBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a file with your account and your contacts, locked with a password. If you lose or change this device, you open it on the new one and go on with the same account.'**
+  String get backupBody;
+
+  /// No description provided for @backupNoMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages are not in it: they stay only on this device.'**
+  String get backupNoMessages;
+
+  /// No description provided for @backupPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup password'**
+  String get backupPassword;
+
+  /// No description provided for @backupPasswordAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Write it again'**
+  String get backupPasswordAgain;
+
+  /// No description provided for @copy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get copy;
+
+  /// No description provided for @backupSuggest.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggest one'**
+  String get backupSuggest;
+
+  /// No description provided for @backupPasswordCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Password copied'**
+  String get backupPasswordCopied;
+
+  /// No description provided for @backupPasswordDifferent.
+  ///
+  /// In en, this message translates to:
+  /// **'The two passwords are different.'**
+  String get backupPasswordDifferent;
+
+  /// No description provided for @backupPasswordShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Use at least 12 characters. Several words together work well.'**
+  String get backupPasswordShort;
+
+  /// No description provided for @backupWallets.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Include my wallet} other{Include my {count} wallets}}'**
+  String backupWallets(int count);
+
+  /// No description provided for @backupWalletsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Without it, they cannot be recovered. Nobody can see which ones are yours without the password.'**
+  String get backupWalletsHelp;
+
+  /// No description provided for @backupWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the password somewhere safe, apart from the file. Nobody can recover it for you, not even Kemloop. Whoever has the file and the password can use your account.'**
+  String get backupWarning;
+
+  /// No description provided for @backupSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save the backup'**
+  String get backupSave;
+
+  /// No description provided for @backupMaking.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing it…'**
+  String get backupMaking;
+
+  /// No description provided for @backupSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup saved. Keep a copy outside this device.'**
+  String get backupSaved;
+
+  /// No description provided for @backupNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'It could not be saved there. Try another folder.'**
+  String get backupNotSaved;
+
+  /// No description provided for @restoreTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recover my account'**
+  String get restoreTitle;
+
+  /// No description provided for @restoreBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the backup file you saved and write its password.'**
+  String get restoreBody;
+
+  /// No description provided for @restorePick.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the file'**
+  String get restorePick;
+
+  /// No description provided for @restoreNotRead.
+  ///
+  /// In en, this message translates to:
+  /// **'That file could not be read.'**
+  String get restoreNotRead;
+
+  /// No description provided for @restoreNotABackup.
+  ///
+  /// In en, this message translates to:
+  /// **'That file is not a Kemloop backup, or it was made by a newer version of the app.'**
+  String get restoreNotABackup;
+
+  /// No description provided for @restoreWrongPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'The password is not the one of this backup.'**
+  String get restoreWrongPassword;
+
+  /// No description provided for @restoreOneDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the account on one device at a time. If you still have the old one, stop using Kemloop there: messages will arrive only here.'**
+  String get restoreOneDevice;
+
+  /// No description provided for @restoring.
+  ///
+  /// In en, this message translates to:
+  /// **'Recovering…'**
+  String get restoring;
+
+  /// No description provided for @noticeRenewed.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} now uses their account on a new device. If you did not expect this, check with {name} in person.'**
+  String noticeRenewed(String name);
+
+  /// No description provided for @show.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get show;
+
+  /// No description provided for @hide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide'**
+  String get hide;
 }
 
 class _AppLocalizationsDelegate

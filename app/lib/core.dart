@@ -2,9 +2,11 @@
 // the Rust library through flutter_rust_bridge, and tests use a fake.
 
 import 'dart:io' show Platform;
+import 'dart:typed_data';
 
 import 'src/rust/api/account.dart' as account;
 import 'src/rust/api/activity.dart' as ract;
+import 'src/rust/api/backup.dart' as rb;
 import 'src/rust/api/chats.dart' as rchat;
 import 'src/rust/api/contacts.dart' as rc;
 import 'src/rust/api/node.dart' as rn;
@@ -35,8 +37,16 @@ class Contact {
   final String address;
 }
 
+/// Someone the user blocked; the name is only there if they are a contact.
+class BlockedPerson {
+  const BlockedPerson({required this.address, this.name});
+
+  final String address;
+  final String? name;
+}
+
 /// What a chat line is.
-enum ChatLineKind { text, started, added, removed, removedMe, devicesChanged }
+enum ChatLineKind { text, started, added, removed, removedMe, devicesChanged, renewed }
 
 /// How far a sent message got. The Rust core explains each one.
 enum LineState { queued, failed, unreachable, sent, delivered, read }
@@ -80,6 +90,7 @@ class ChatSummary {
     required this.last,
     required this.unread,
     required this.active,
+    this.blocked = false,
   });
 
   final String id;
@@ -89,6 +100,9 @@ class ChatSummary {
   final ChatLine? last;
   final int unread;
   final bool active;
+
+  /// It is with someone the user blocked: the list does not show it.
+  final bool blocked;
 }
 
 /// What a sync brought.
@@ -335,11 +349,22 @@ class ChainStatus {
   final List<ChainError> errors;
 }
 
+/// The last backup of the account that the user saved.
+class BackupState {
+  const BackupState({required this.at, required this.outdated});
+
+  final DateTime at;
+
+  /// There are contacts or wallets that it does not have.
+  final bool outdated;
+}
+
 /// Why a core call failed. Screens turn each value into their own message.
 enum CoreFailure {
   invalidContact,
   ownAddress,
   alreadyAdded,
+  blocked,
   emptyName,
   noNetwork,
   network,
@@ -362,6 +387,11 @@ enum CoreFailure {
 
   /// It was sent, but nobody said whether it arrived.
   unconfirmed,
+  wrongPassword,
+  shortPassword,
+
+  /// The file is not a backup of an account, or is from a later version.
+  notABackup,
   other,
 }
 
@@ -381,6 +411,18 @@ abstract class Core {
   Future<AccountInfo> createAccount();
   Future<AccountInfo> loadAccount();
 
+  /// The file that brings this account to another device, with the contacts and,
+  /// with [wallets], the keys of the wallets. Call [backupSaved] once it is saved.
+  Future<Uint8List> makeBackup(String password, {required bool wallets});
+  Future<void> backupSaved({required bool wallets});
+
+  /// Null if the user never saved one.
+  Future<BackupState?> backupState();
+  Future<String> suggestPassword();
+
+  /// Puts the account of a backup on this device, which has none.
+  Future<AccountInfo> restoreAccount(Uint8List backup, String password);
+
   /// The link that adds this account as a contact. With [outside], it also
   /// tells people in other homes where to leave their messages.
   Future<String> contactLink({bool outside = false});
@@ -388,6 +430,11 @@ abstract class Core {
   Future<Contact> addContact(String name, String link);
   Future<Contact> renameContact(String address, String name);
   Future<void> removeContact(String address);
+
+  /// Discards what [address] writes from now on. They are not told.
+  Future<void> block(String address);
+  Future<void> unblock(String address);
+  Future<List<BlockedPerson>> blocked();
   String get coreVersion;
 
   /// Connects to the mailbox network through [nodes]; returns how many nodes answered.
@@ -433,6 +480,16 @@ abstract class Core {
 
   /// The wallets of this device, oldest first.
   Future<List<Wallet>> wallets();
+
+  /// The addresses in a text, each one once; a contact's link has none.
+  List<String> walletsIn(String text);
+
+  /// The names the user gave to other people's wallets, by address. They stay
+  /// on this device.
+  Future<Map<String, String>> walletNames();
+
+  /// An empty name takes it away.
+  Future<void> nameWallet(String address, String name);
 
   /// Makes a wallet and starts using it.
   Future<void> createWallet();
@@ -511,6 +568,7 @@ class FfiCore implements Core {
         rc.ErrorCode.invalidContact => CoreFailure.invalidContact,
         rc.ErrorCode.ownAddress => CoreFailure.ownAddress,
         rc.ErrorCode.alreadyAdded => CoreFailure.alreadyAdded,
+        rc.ErrorCode.blocked => CoreFailure.blocked,
         rc.ErrorCode.emptyName => CoreFailure.emptyName,
         rc.ErrorCode.noNetwork => CoreFailure.noNetwork,
         rc.ErrorCode.network => CoreFailure.network,
@@ -525,6 +583,9 @@ class FfiCore implements Core {
         rc.ErrorCode.invalidWallet => CoreFailure.invalidWallet,
         rc.ErrorCode.refused => CoreFailure.refused,
         rc.ErrorCode.unconfirmed => CoreFailure.unconfirmed,
+        rc.ErrorCode.wrongPassword => CoreFailure.wrongPassword,
+        rc.ErrorCode.shortPassword => CoreFailure.shortPassword,
+        rc.ErrorCode.notABackup => CoreFailure.notABackup,
         _ => CoreFailure.other,
       };
       throw CoreException(failure, '${e.code.name}: ${e.detail}');
@@ -541,6 +602,31 @@ class FfiCore implements Core {
   @override
   Future<AccountInfo> loadAccount() =>
       _guard(() async => _info(await account.loadAccount(dir: dir)));
+
+  @override
+  Future<Uint8List> makeBackup(String password, {required bool wallets}) => _guard(
+    () => rb.makeBackup(dir: dir, walletDir: walletDir, password: password, withWallets: wallets),
+  );
+
+  @override
+  Future<void> backupSaved({required bool wallets}) =>
+      _guard(() => rb.backupSaved(dir: dir, walletDir: walletDir, withWallets: wallets));
+
+  @override
+  Future<BackupState?> backupState() => _guard(() async {
+    final s = await rb.backupState(dir: dir, walletDir: walletDir);
+    return s == null ? null : BackupState(at: _time(s.at), outdated: s.outdated);
+  });
+
+  @override
+  Future<String> suggestPassword() => _guard(rb.suggestPassword);
+
+  @override
+  Future<AccountInfo> restoreAccount(Uint8List backup, String password) => _guard(
+    () async => _info(
+      await rb.restoreAccount(dir: dir, walletDir: walletDir, backup: backup, password: password),
+    ),
+  );
 
   @override
   Future<String> contactLink({bool outside = false}) =>
@@ -563,6 +649,21 @@ class FfiCore implements Core {
       _guard(() => rc.removeContact(dir: dir, address: address));
 
   @override
+  Future<void> block(String address) => _guard(() => rc.blockPerson(dir: dir, address: address));
+
+  @override
+  Future<void> unblock(String address) =>
+      _guard(() => rc.unblockPerson(dir: dir, address: address));
+
+  @override
+  Future<List<BlockedPerson>> blocked() => _guard(
+    () async => [
+      for (final p in await rc.listBlocked(dir: dir))
+        BlockedPerson(address: p.address, name: p.name),
+    ],
+  );
+
+  @override
   String get coreVersion => account.coreVersion();
 
   static ChatLine _line(rchat.ChatLine l) => ChatLine(
@@ -574,6 +675,7 @@ class FfiCore implements Core {
       rchat.LineKind.removed => ChatLineKind.removed,
       rchat.LineKind.removedMe => ChatLineKind.removedMe,
       rchat.LineKind.devicesChanged => ChatLineKind.devicesChanged,
+      rchat.LineKind.renewed => ChatLineKind.renewed,
     },
     from: l.from,
     outgoing: l.outgoing,
@@ -638,6 +740,7 @@ class FfiCore implements Core {
           last: c.last == null ? null : _line(c.last!),
           unread: c.unread,
           active: c.active,
+          blocked: c.blocked,
         ),
     ];
   });
@@ -698,6 +801,17 @@ class FfiCore implements Core {
         ),
     ],
   );
+
+  @override
+  List<String> walletsIn(String text) => rw.walletsIn(text: text);
+
+  @override
+  Future<Map<String, String>> walletNames() =>
+      _guard(() async => {for (final n in await rw.walletNames(dir: walletDir)) n.address: n.name});
+
+  @override
+  Future<void> nameWallet(String address, String name) =>
+      _guard(() => rw.nameWallet(dir: walletDir, address: address, name: name));
 
   @override
   Future<void> createWallet() => _guard(() => rw.createWallet(dir: walletDir));

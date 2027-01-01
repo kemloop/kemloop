@@ -1,3 +1,7 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:kemloop/backup.dart';
 import 'package:kemloop/core.dart';
 
 /// An in-memory [Core] for widget tests: same rules as the Rust core, no FFI.
@@ -36,13 +40,59 @@ class FakeCore implements Core {
   @override
   Future<AccountInfo> loadAccount() async => _account!;
 
+  // Backups. A backup is its password and what it holds, in clear.
+  BackupState? saved;
+
+  @override
+  Future<Uint8List> makeBackup(String password, {required bool wallets}) async {
+    if (password.trim().length < 12) throw const CoreException(CoreFailure.shortPassword);
+    final names = {for (final c in _contacts) c.address: c.name};
+    final content = {
+      'password': password.trim(),
+      'contacts': names,
+      'wallets': wallets ? _balances.length : 0,
+    };
+    return utf8.encode(jsonEncode(content));
+  }
+
+  @override
+  Future<void> backupSaved({required bool wallets}) async =>
+      saved = BackupState(at: DateTime(2027, 1, 1), outdated: false);
+
+  @override
+  Future<BackupState?> backupState() async => saved;
+
+  @override
+  Future<String> suggestPassword() async => 'abcd-efgh-jkmn-pqrs-tuvw';
+
+  @override
+  Future<AccountInfo> restoreAccount(Uint8List backup, String password) async {
+    final Map<String, dynamic> content;
+    try {
+      content = jsonDecode(utf8.decode(backup)) as Map<String, dynamic>;
+    } on FormatException {
+      throw const CoreException(CoreFailure.notABackup);
+    }
+    if (content['password'] != password.trim()) {
+      throw const CoreException(CoreFailure.wrongPassword);
+    }
+    (content['contacts'] as Map<String, dynamic>).forEach(
+      (address, name) => _contacts.add(Contact(name: name as String, address: address)),
+    );
+    for (var n = 0; n < (content['wallets'] as int); n++) {
+      await createWallet();
+    }
+    return _account = me;
+  }
+
   @override
   Future<String> contactLink({bool outside = false}) async =>
       outside && nodeRunning ? '${me.contactLink}&n=own' : me.contactLink;
 
   @override
   Future<List<Contact>> contacts() async =>
-      [..._contacts]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+      _contacts.where((c) => !blockedOnes.contains(c.address)).toList()
+        ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
 
   @override
   Future<Contact> addContact(String name, String link) async {
@@ -50,6 +100,7 @@ class FakeCore implements Core {
     if (a == null) throw const CoreException(CoreFailure.invalidContact);
     if (a == me.address) throw const CoreException(CoreFailure.ownAddress);
     if (name.trim().isEmpty) throw const CoreException(CoreFailure.emptyName);
+    if (blockedOnes.contains(a)) throw const CoreException(CoreFailure.blocked);
     if (_contacts.any((c) => c.address == a)) throw const CoreException(CoreFailure.alreadyAdded);
     final c = Contact(name: name.trim(), address: a);
     _contacts.add(c);
@@ -66,6 +117,20 @@ class FakeCore implements Core {
   @override
   Future<void> removeContact(String address) async =>
       _contacts.removeWhere((c) => c.address == address);
+
+  final List<String> blockedOnes = [];
+
+  @override
+  Future<void> block(String address) async => blockedOnes.insert(0, address);
+
+  @override
+  Future<void> unblock(String address) async => blockedOnes.remove(address);
+
+  @override
+  Future<List<BlockedPerson>> blocked() async => [
+    for (final a in blockedOnes)
+      BlockedPerson(address: a, name: _contacts.where((c) => c.address == a).firstOrNull?.name),
+  ];
 
   @override
   String get coreVersion => '0.0.1';
@@ -103,15 +168,23 @@ class FakeCore implements Core {
     state: state,
   );
 
-  /// Someone else starts a chat with this phone and says [text]; delivered by the next sync.
-  String receiveFrom(String address, String text) {
-    final chat = 'chat${_next++}';
+  /// Someone else says [text], in [chat] or in a new one; delivered by the next sync.
+  String receiveFrom(String address, String text, {String? chat}) {
+    if (chat != null) {
+      incoming.add((chat, _line(chat, ChatLineKind.text, address, false, text)));
+      return chat;
+    }
+    chat = 'chat${_next++}';
     _members[chat] = [address];
     _lines[chat] = [];
     incoming.add((chat, _line(chat, ChatLineKind.started, '', false, '')));
     incoming.add((chat, _line(chat, ChatLineKind.text, address, false, text)));
     return chat;
   }
+
+  /// The notice that [address] goes on with [chat] from a new device.
+  void renew(String chat, String address) =>
+      _lines[chat]!.add(_line(chat, ChatLineKind.renewed, address, false, ''));
 
   @override
   Future<int> connect(List<String> nodes, {bool outside = false}) async {
@@ -139,6 +212,7 @@ class FakeCore implements Core {
     final changed = <String>{};
     var texts = 0;
     for (final (chat, line) in incoming) {
+      if (blockedOnes.contains(line.from)) continue;
       _lines[chat]!.add(line);
       changed.add(chat);
       if (line.kind == ChatLineKind.text) texts++;
@@ -248,6 +322,7 @@ class FakeCore implements Core {
               )
               .length,
           active: true,
+          blocked: blockedOnes.contains(e.value.first),
         ),
   ];
 
@@ -363,6 +438,26 @@ class FakeCore implements Core {
       ),
   ];
 
+  final Map<String, String> _walletNames = {};
+
+  @override
+  List<String> walletsIn(String text) => {
+    for (final m in RegExp(r'(?<![\w#])kem1\w{37}\b|(?<=/pay#)kem1\w{37}\b').allMatches(text))
+      m[0]!,
+  }.toList();
+
+  @override
+  Future<Map<String, String>> walletNames() async => {..._walletNames};
+
+  @override
+  Future<void> nameWallet(String address, String name) async {
+    if (name.trim().isEmpty) {
+      _walletNames.remove(address);
+    } else {
+      _walletNames[address] = name.trim();
+    }
+  }
+
   @override
   Future<void> createWallet() async {
     if (walletsBroken) throw const CoreException(CoreFailure.other, 'storage');
@@ -453,4 +548,26 @@ class FakeCore implements Core {
 
   @override
   Future<void> clearActivity() async => log = [];
+}
+
+/// [BackupFiles] in memory: what was saved is what opens next.
+class FakeBackupFiles implements BackupFiles {
+  String? name;
+  Uint8List? bytes;
+
+  /// The user closes the dialog, or the device cannot write there.
+  bool cancels = false;
+  bool fails = false;
+
+  @override
+  Future<bool> save(String name, Uint8List bytes) async {
+    if (fails) throw Exception('no space');
+    if (cancels) return false;
+    this.name = name;
+    this.bytes = bytes;
+    return true;
+  }
+
+  @override
+  Future<PickedBackup?> open() async => cancels ? null : PickedBackup(name!, bytes!);
 }

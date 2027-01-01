@@ -1,8 +1,39 @@
 #include "flutter_window.h"
 
+#include <flutter/standard_method_codec.h>
+
 #include <optional>
+#include <string>
+#include <variant>
 
 #include "flutter/generated_plugin_registrant.h"
+#include "instance.h"
+
+namespace {
+
+// The text |key| of a call's arguments, or an empty one.
+std::wstring Text(const flutter::EncodableValue* arguments, const char* key) {
+  const auto* map = std::get_if<flutter::EncodableMap>(arguments);
+  if (!map) {
+    return L"";
+  }
+  const auto found = map->find(flutter::EncodableValue(key));
+  if (found == map->end()) {
+    return L"";
+  }
+  const auto* text = std::get_if<std::string>(&found->second);
+  if (!text || text->empty()) {
+    return L"";
+  }
+  const int length = MultiByteToWideChar(
+      CP_UTF8, 0, text->data(), static_cast<int>(text->size()), nullptr, 0);
+  std::wstring wide(length, L'\0');
+  MultiByteToWideChar(CP_UTF8, 0, text->data(), static_cast<int>(text->size()),
+                      wide.data(), length);
+  return wide;
+}
+
+}  // namespace
 
 FlutterWindow::FlutterWindow(const flutter::DartProject& project)
     : project_(project) {}
@@ -25,6 +56,14 @@ bool FlutterWindow::OnCreate() {
     return false;
   }
   RegisterPlugins(flutter_controller_->engine());
+  notifications_ =
+      std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
+          flutter_controller_->engine()->messenger(), "kemloop/notifications",
+          &flutter::StandardMethodCodec::GetInstance());
+  notifications_->SetMethodCallHandler(
+      [this](const auto& call, auto result) {
+        HandleNotifications(call, std::move(result));
+      });
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
@@ -39,7 +78,34 @@ bool FlutterWindow::OnCreate() {
   return true;
 }
 
+void FlutterWindow::HandleNotifications(
+    const flutter::MethodCall<flutter::EncodableValue>& call,
+    std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result) {
+  if (call.method_name() == "configure") {
+    if (Text(call.arguments(), "mode") == L"off") {
+      tray_.Remove();
+    } else {
+      tray_.Add(GetHandle(), Text(call.arguments(), "open"),
+                Text(call.arguments(), "quit"));
+    }
+    result->Success();
+  } else if (call.method_name() == "show") {
+    tray_.Notify(Text(call.arguments(), "text"));
+    result->Success();
+  } else {
+    result->NotImplemented();
+  }
+}
+
+void FlutterWindow::BringBack() {
+  HWND window = GetHandle();
+  ShowWindow(window, IsIconic(window) ? SW_RESTORE : SW_SHOW);
+  SetForegroundWindow(window);
+}
+
 void FlutterWindow::OnDestroy() {
+  tray_.Remove();
+  notifications_ = nullptr;
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }
@@ -51,6 +117,46 @@ LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
+  static const UINT explorer_started =
+      RegisterWindowMessage(L"TaskbarCreated");
+  if (message == explorer_started) {
+    if (tray_.added()) {
+      tray_.AddAgain();
+    }
+    return 0;
+  }
+  if (message == ShowMessage()) {
+    BringBack();
+    return kShown;
+  }
+  switch (message) {
+    case WM_CLOSE:
+      // The app goes on next to the clock. Flutter does not hear about it.
+      if (tray_.added()) {
+        ShowWindow(hwnd, SW_HIDE);
+        return 0;
+      }
+      break;
+    case WM_ENDSESSION:
+      // Windows is closing, or the installer of a new version asks for it.
+      if (wparam) {
+        DestroyWindow(hwnd);
+      }
+      return 0;
+    case Tray::kMessage:
+      switch (tray_.Handle(wparam, lparam)) {
+        case Tray::Action::kOpen:
+          BringBack();
+          break;
+        case Tray::Action::kQuit:
+          DestroyWindow(hwnd);
+          break;
+        case Tray::Action::kNone:
+          break;
+      }
+      return 0;
+  }
+
   // Give Flutter, including plugins, an opportunity to handle window messages.
   if (flutter_controller_) {
     std::optional<LRESULT> result =

@@ -36,17 +36,42 @@ pub enum PrekeyKind {
     ReceiveKey = 0x01,
     /// An MLS key package (a `KLCM` frame of kind 1), to add the device to one conversation.
     KeyPackage = 0x02,
+    /// A receive key that nodes give out again and again once the device has no
+    /// [`PrekeyKind::ReceiveKey`] left (ADR 0022).
+    LastReceiveKey = 0x03,
+    /// The same for [`PrekeyKind::KeyPackage`]; the key package carries the MLS
+    /// `last_resort` extension.
+    LastKeyPackage = 0x04,
 }
 
 impl PrekeyKind {
     /// Every kind, in wire order.
-    pub const ALL: [Self; 2] = [Self::ReceiveKey, Self::KeyPackage];
+    pub const ALL: [Self; 4] = [
+        Self::ReceiveKey,
+        Self::KeyPackage,
+        Self::LastReceiveKey,
+        Self::LastKeyPackage,
+    ];
+    /// The kinds that are given out once. Only these can be asked for.
+    pub const ONE_TIME: [Self; 2] = [Self::ReceiveKey, Self::KeyPackage];
+
+    /// The kind that nodes give out when a device has none of this one left.
+    /// `None` if this already is a last resort.
+    pub fn last_resort(self) -> Option<Self> {
+        match self {
+            Self::ReceiveKey => Some(Self::LastReceiveKey),
+            Self::KeyPackage => Some(Self::LastKeyPackage),
+            Self::LastReceiveKey | Self::LastKeyPackage => None,
+        }
+    }
 
     /// Parses the wire value.
     pub fn from_u8(v: u8) -> Result<Self, Error> {
         match v {
             0x01 => Ok(Self::ReceiveKey),
             0x02 => Ok(Self::KeyPackage),
+            0x03 => Ok(Self::LastReceiveKey),
+            0x04 => Ok(Self::LastKeyPackage),
             _ => Err(Error::Malformed),
         }
     }
@@ -132,7 +157,7 @@ impl SignedPrekey {
         {
             return Err(Error::Malformed);
         }
-        if p.kind == PrekeyKind::ReceiveKey {
+        if matches!(p.kind, PrekeyKind::ReceiveKey | PrekeyKind::LastReceiveKey) {
             PublicKey::from_bytes(&p.payload)?;
         }
         p.device_key

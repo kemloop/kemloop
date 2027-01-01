@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../backup.dart';
 import '../core.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../settings.dart';
 import '../theme.dart';
+import 'restore_screen.dart';
 
 /// First start: explains Kemloop in one paragraph and creates the account.
 class WelcomeScreen extends StatefulWidget {
@@ -11,11 +13,13 @@ class WelcomeScreen extends StatefulWidget {
     super.key,
     required this.core,
     required this.settings,
+    required this.files,
     required this.onCreated,
   });
 
   final Core core;
   final AppSettings settings;
+  final BackupFiles files;
   final ValueChanged<AccountInfo> onCreated;
 
   @override
@@ -44,6 +48,17 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
         });
       }
     }
+  }
+
+  Future<void> _restore() async {
+    final account = await Navigator.of(context).push<AccountInfo>(
+      MaterialPageRoute(
+        builder: (_) => RestoreScreen(core: widget.core, files: widget.files),
+      ),
+    );
+    if (account == null) return;
+    widget.settings.global = true;
+    widget.onCreated(account);
   }
 
   @override
@@ -92,6 +107,15 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     child: Text(_busy ? l.creatingAccount : l.createAccount),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                OutlinedButton(
+                  key: const Key('have-account'),
+                  onPressed: _busy ? null : _restore,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Text(l.haveAccount),
                   ),
                 ),
               ],

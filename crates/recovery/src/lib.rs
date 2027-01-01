@@ -11,6 +11,9 @@
 //! * **Layer 2, a passphrase backup** ([`backup`], `KLBK`): the identity seed
 //!   encrypted with AES-256-GCM under a key derived from a passphrase with
 //!   Argon2id (RFC 9106), to keep anywhere.
+//! * **Layer 2, a backup of the whole account** ([`account`], `KLBA`): the same
+//!   encryption over the identity seed, the contacts and, if the user wants, the
+//!   wallets. It is what the app makes and restores.
 //! * **Layer 2, threshold shares** ([`shares`], `KLSH`): the identity seed split
 //!   into `n` shares so that any `k` of them rebuild it (Shamir's secret sharing
 //!   over GF(2^8), constant time, without lookup tables), to give to people or places
@@ -24,6 +27,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod account;
 pub mod backup;
 mod gf256;
 pub mod hazmat;
@@ -48,6 +52,9 @@ pub enum Error {
     /// The passphrase is wrong or the backup was changed.
     #[error("wrong passphrase, or the backup was changed")]
     Decryption,
+    /// The password of a new account backup has too few characters.
+    #[error("the password needs at least {} characters", account::MIN_PASSWORD)]
+    ShortPassword,
     /// Shares are inconsistent: different accounts or thresholds, repeated or
     /// invalid indices.
     #[error("these shares do not belong together: {0}")]

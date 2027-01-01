@@ -55,7 +55,7 @@ Open the contact, write a message and send it. While the other app is open, the 
 {% endstepper %}
 
 {% hint style="info" %}
-**"… has not opened Kemloop yet"** means that the other device has not been connected to the network yet. Open the app there once, wait until it is connected, and send again.
+**"… cannot receive messages right now"** usually means that the other device has not been connected to the network yet. Open the app there once, wait until it is connected, and send again.
 {% endhint %}
 
 ## Next steps

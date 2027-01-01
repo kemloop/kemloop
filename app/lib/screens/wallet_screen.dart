@@ -89,6 +89,15 @@ class _WalletScreenState extends State<WalletScreen> {
     }
   }
 
+  /// Asks for the name of someone else's wallet.
+  Future<void> _name(String address) async {
+    final name = await showDialog<String>(
+      context: context,
+      builder: (_) => _NameDialog(address: address, name: widget.wallet.names[address] ?? ''),
+    );
+    if (name != null) await _do(() => widget.wallet.name(address, name));
+  }
+
   Future<void> _change() async {
     final picked = await showModalBottomSheet<int>(
       context: context,
@@ -219,7 +228,8 @@ class _WalletScreenState extends State<WalletScreen> {
             padding: const EdgeInsets.symmetric(vertical: 12),
             child: Text(l.walletNoPayments),
           ),
-        for (final p in funds.payments) _PaymentTile(payment: p, wallets: widget.wallet.wallets),
+        for (final p in funds.payments)
+          _PaymentTile(payment: p, wallet: widget.wallet, onName: () => _name(p.other)),
         const SizedBox(height: 16),
       ],
       Text(l.walletPublic, style: theme.textTheme.bodySmall),
@@ -331,10 +341,11 @@ class _WalletList extends StatelessWidget {
 }
 
 class _PaymentTile extends StatelessWidget {
-  const _PaymentTile({required this.payment, required this.wallets});
+  const _PaymentTile({required this.payment, required this.wallet, required this.onName});
 
   final Payment payment;
-  final List<Wallet> wallets;
+  final WalletController wallet;
+  final VoidCallback onName;
 
   @override
   Widget build(BuildContext context) {
@@ -342,12 +353,18 @@ class _PaymentTile extends StatelessWidget {
     final p = payment;
     final colors = BrandColors.of(context);
     final locale = Localizations.localeOf(context).toString();
-    final own = wallets.where((w) => w.address == p.other).firstOrNull;
-    final other = own == null ? shortAddress(p.other) : l.walletName(own.number);
+    final own = wallet.wallets.where((w) => w.address == p.other).firstOrNull;
+    final name = own == null && !p.gift ? wallet.names[p.other] : null;
+    final other = own == null ? name ?? shortAddress(p.other) : l.walletName(own.number);
     final amount = l.coins(formatCoins(p.amount, locale));
-    final when = DateFormat.MMMd(locale).add_Hm().format(p.at);
+    final details = [
+      if (name != null) shortAddress(p.other),
+      DateFormat.MMMd(locale).add_Hm().format(p.at),
+      if (!p.ok) l.walletFailed,
+    ];
     return ListTile(
       contentPadding: EdgeInsets.zero,
+      onTap: own == null && !p.gift ? onName : null,
       leading: Icon(
         !p.ok
             ? BrandIcons.circleX
@@ -365,7 +382,7 @@ class _PaymentTile extends StatelessWidget {
             ? l.walletFrom(other)
             : l.walletTo(other),
       ),
-      subtitle: Text(p.ok ? when : '$when · ${l.walletFailed}'),
+      subtitle: Text(details.join(' · ')),
       trailing: Text(
         p.incoming ? '+$amount' : '−$amount',
         style: Theme.of(context).textTheme.titleSmall?.copyWith(
@@ -377,7 +394,65 @@ class _PaymentTile extends StatelessWidget {
   }
 }
 
-/// The wallet's address, for others to pay it.
+/// Names someone else's wallet. Gives back the name, or null if cancelled.
+class _NameDialog extends StatefulWidget {
+  const _NameDialog({required this.address, required this.name});
+
+  final String address;
+  final String name;
+
+  @override
+  State<_NameDialog> createState() => _NameDialogState();
+}
+
+class _NameDialogState extends State<_NameDialog> {
+  late final _name = TextEditingController(text: widget.name);
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  void _save() => Navigator.of(context).pop(_name.text);
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return AlertDialog(
+      title: Text(l.walletNameTitle),
+      scrollable: true,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SelectableText(widget.address, style: const TextStyle(fontFamily: brandMono)),
+          const SizedBox(height: 16),
+          TextField(
+            key: const Key('wallet-name'),
+            controller: _name,
+            autofocus: true,
+            maxLength: 40,
+            textCapitalization: TextCapitalization.words,
+            decoration: InputDecoration(
+              labelText: l.contactNameLabel,
+              helperText: l.walletNameHelp,
+              helperMaxLines: 3,
+            ),
+            onSubmitted: (_) => _save(),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l.cancel)),
+        FilledButton(key: const Key('wallet-name-save'), onPressed: _save, child: Text(l.save)),
+      ],
+    );
+  }
+}
+
+/// The wallet's address, for others to pay it. The code is the address as a
+/// link, so that a phone's own camera opens the app; people see only the address.
 class ReceiveScreen extends StatelessWidget {
   const ReceiveScreen({super.key, required this.wallet});
 
@@ -429,19 +504,18 @@ class ReceiveScreen extends StatelessWidget {
             children: [
               FilledButton.icon(
                 icon: const Icon(BrandIcons.share2),
-                label: Text(l.shareLink),
-                onPressed: () =>
-                    SharePlus.instance.share(ShareParams(text: l.walletShareText(wallet.link))),
+                label: Text(l.walletShare),
+                onPressed: () => SharePlus.instance.share(ShareParams(text: wallet.address)),
               ),
               OutlinedButton.icon(
                 key: const Key('wallet-copy'),
                 icon: const Icon(BrandIcons.copy),
-                label: Text(l.copyLink),
+                label: Text(l.walletCopy),
                 onPressed: () async {
-                  await Clipboard.setData(ClipboardData(text: wallet.link));
+                  await Clipboard.setData(ClipboardData(text: wallet.address));
                   if (context.mounted) {
                     ScaffoldMessenger.of(context)
-                        .showSnackBar(SnackBar(content: Text(l.linkCopied)));
+                        .showSnackBar(SnackBar(content: Text(l.walletCopied)));
                   }
                 },
               ),

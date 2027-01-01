@@ -12,7 +12,7 @@ import 'settings.dart';
 import 'src/rust/api/update.dart' as rust;
 
 /// This version of the app: the same as `version` in pubspec.yaml (a test checks it).
-const appVersion = '0.8.2';
+const appVersion = '0.9.0';
 
 /// A newer version that can be installed on this device.
 class AppUpdate {

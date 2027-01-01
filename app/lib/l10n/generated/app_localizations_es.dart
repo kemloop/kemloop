@@ -205,6 +205,40 @@ class AppLocalizationsEs extends AppLocalizations {
   String get notAContact => 'No está en tus contactos';
 
   @override
+  String get block => 'Bloquear';
+
+  @override
+  String get unblock => 'Desbloquear';
+
+  @override
+  String blockQuestion(String name) {
+    return '¿Bloquear a $name?';
+  }
+
+  @override
+  String get blockExplanation =>
+      'Dejarás de recibir sus mensajes y este chat saldrá de tu lista. No se le avisa. Lo que escriba mientras esté bloqueado se pierde, aunque después lo desbloquees.';
+
+  @override
+  String blockDone(String name) {
+    return 'Bloqueaste a $name. Puedes deshacerlo en Ajustes.';
+  }
+
+  @override
+  String get blockedPeople => 'Personas bloqueadas';
+
+  @override
+  String get blockedNone => 'No bloqueaste a nadie.';
+
+  @override
+  String get blockedHelp =>
+      'Sus mensajes no te llegan y no se les avisa. Si desbloqueas a alguien, el chat vuelve con lo que ya tenías.';
+
+  @override
+  String get errorBlocked =>
+      'Bloqueaste a esta persona. Para chatear, desbloquéala primero en Ajustes › Personas bloqueadas.';
+
+  @override
   String unreadCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -262,7 +296,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String errorUnreachable(String name) {
-    return '$name todavía no abrió Kemloop, así que el mensaje no se puede entregar. Prueba más tarde.';
+    return '$name no puede recibir mensajes por ahora. Quizás todavía no abrió Kemloop, o hace un mes que no lo abre. Prueba más tarde.';
   }
 
   @override
@@ -622,7 +656,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get welcomeNetwork =>
-      'Al crear tu cuenta, Kemloop se conecta solo a su red global. Un puente público, de otra empresa, ve tu dirección de internet (IP); los nodos y las demás personas no. Los nodos no pueden leer tus mensajes, pero sí ver qué cuenta le escribe a cuál. Puedes apagarlo en Ajustes.';
+      'Al crear o recuperar tu cuenta, Kemloop se conecta solo a su red global. Un puente público, de otra empresa, ve tu dirección de internet (IP); los nodos y las demás personas no. Los nodos no pueden leer tus mensajes, pero sí ver qué cuenta le escribe a cuál. Puedes apagarlo en Ajustes.';
 
   @override
   String get mapTitle => 'La red global';
@@ -712,12 +746,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get walletReceiveBody =>
-      'Muestra este código o comparte el enlace para que te paguen con monedas de prueba.';
-
-  @override
-  String walletShareText(String link) {
-    return 'Paga a mi billetera de Kemloop con monedas de prueba: $link';
-  }
+      'Muestra este código o comparte la dirección para que te paguen con monedas de prueba.';
 
   @override
   String get walletGift => 'Pedir 100 monedas de prueba';
@@ -756,7 +785,7 @@ class AppLocalizationsEs extends AppLocalizations {
       'Pasar monedas entre tus propias billeteras también es público: cualquiera puede ver que están relacionadas.';
 
   @override
-  String get walletPayTo => 'Enlace o dirección de la billetera';
+  String get walletPayTo => 'Billetera de destino';
 
   @override
   String get walletAmount => 'Monto';
@@ -767,7 +796,7 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get walletInvalid => 'Ese no es el enlace de otra billetera.';
+  String get walletInvalid => 'Esa no es la dirección de otra billetera.';
 
   @override
   String get walletNotEnough => 'Esta billetera no tiene suficientes monedas.';
@@ -794,6 +823,47 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get walletStorage =>
       'No se pudieron leer o guardar las billeteras en este dispositivo. Actividad reciente dice por qué.';
+
+  @override
+  String get walletShare => 'Compartir';
+
+  @override
+  String get walletCopy => 'Copiar dirección';
+
+  @override
+  String get walletCopied => 'Dirección copiada';
+
+  @override
+  String get walletNameTitle => 'Ponle nombre a esta billetera';
+
+  @override
+  String get walletNameHelp =>
+      'Solo lo ves tú, en este dispositivo. Déjalo vacío para quitarlo.';
+
+  @override
+  String get walletPayFromChat => 'Enviar TKEM';
+
+  @override
+  String walletPayFromChatTo(String wallet) {
+    return 'Enviar TKEM a $wallet';
+  }
+
+  @override
+  String get scanTitle => 'Escanear un código';
+
+  @override
+  String get scanWalletBody =>
+      'Apunta la cámara al código de la billetera que vas a pagar.';
+
+  @override
+  String get scanNotWallet => 'Ese código no es de una billetera.';
+
+  @override
+  String get scanNoCamera => 'No se pudo encender la cámara.';
+
+  @override
+  String get scanNoPermission =>
+      'Kemloop necesita permiso para usar la cámara. Puedes darlo en los ajustes del teléfono, o pegar la dirección.';
 
   @override
   String get rewardsTitle => 'Recompensas (prueba)';
@@ -960,4 +1030,195 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get chainStarting => 'Arrancando…';
+
+  @override
+  String get notices => 'Avisos de mensajes';
+
+  @override
+  String get noticesTitle => 'Entérate cuando llega un mensaje';
+
+  @override
+  String get noticesBodyPhone =>
+      'Kemloop puede avisarte de los mensajes nuevos aunque esté cerrada, sin Google ni otra empresa de por medio. Para eso sigue funcionando: verás un ícono pequeño fijo y gasta algo de batería. Android te pedirá permiso.';
+
+  @override
+  String get noticesBodyComputer =>
+      'Kemloop puede avisarte de los mensajes nuevos mientras haces otra cosa. Al cerrar su ventana quedará junto al reloj y tu nodo seguirá funcionando. Para cerrarla del todo, haz clic derecho en su ícono.';
+
+  @override
+  String get noticesTurnOn => 'Activar';
+
+  @override
+  String get noticesOff =>
+      'Apagados: solo ves los mensajes nuevos al abrir Kemloop.';
+
+  @override
+  String get noticesOnPhone => 'Activados. Nunca dicen quién escribió ni qué.';
+
+  @override
+  String get noticesOnComputer =>
+      'Activados. Nunca dicen quién escribió ni qué. Al cerrar la ventana, Kemloop queda junto al reloj.';
+
+  @override
+  String get noticesFast => 'Avisos rápidos';
+
+  @override
+  String get noticesFastOn =>
+      'Kemloop revisa cada 2 minutos, más o menos. Muestra un ícono fijo y gasta algo más de batería.';
+
+  @override
+  String get noticesFastOff =>
+      'Sin ícono fijo y con menos batería, pero pueden tardar 15 minutos, u horas si no usas el teléfono.';
+
+  @override
+  String get noticesBlocked =>
+      'Tu teléfono no está mostrando los avisos de Kemloop.';
+
+  @override
+  String get noticesLimited =>
+      'Tu teléfono limita a Kemloop para ahorrar batería, así que los avisos pueden tardar mientras duerme.';
+
+  @override
+  String get noticesAllow => 'Permitir';
+
+  @override
+  String newMessages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Tienes $count mensajes nuevos',
+      one: 'Tienes un mensaje nuevo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get trayOpen => 'Abrir Kemloop';
+
+  @override
+  String get trayQuit => 'Cerrar Kemloop';
+
+  @override
+  String get haveAccount => 'Ya tengo una cuenta';
+
+  @override
+  String get backupTitle => 'Copia de tu cuenta';
+
+  @override
+  String get backupHelp => 'Para seguir con tu cuenta en otro dispositivo';
+
+  @override
+  String get backupNone =>
+      'No tienes ninguna copia: si pierdes este dispositivo, pierdes la cuenta';
+
+  @override
+  String backupLast(String date) {
+    return 'Última copia: $date';
+  }
+
+  @override
+  String backupOutdated(String date) {
+    return 'Última copia: $date. Le faltan tus últimos contactos o billeteras';
+  }
+
+  @override
+  String get backupBody =>
+      'Guarda un archivo con tu cuenta y tus contactos, protegido con una contraseña. Si pierdes o cambias este dispositivo, lo abres en el nuevo y sigues con la misma cuenta.';
+
+  @override
+  String get backupNoMessages =>
+      'Los mensajes no van en la copia: quedan solo en este dispositivo.';
+
+  @override
+  String get backupPassword => 'Contraseña de la copia';
+
+  @override
+  String get backupPasswordAgain => 'Escríbela otra vez';
+
+  @override
+  String get copy => 'Copiar';
+
+  @override
+  String get backupSuggest => 'Sugerir una';
+
+  @override
+  String get backupPasswordCopied => 'Contraseña copiada';
+
+  @override
+  String get backupPasswordDifferent => 'Las dos contraseñas son distintas.';
+
+  @override
+  String get backupPasswordShort =>
+      'Usa al menos 12 caracteres. Varias palabras juntas sirven.';
+
+  @override
+  String backupWallets(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Incluir mis $count billeteras',
+      one: 'Incluir mi billetera',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get backupWalletsHelp =>
+      'Si no las incluyes, no se pueden recuperar. Sin la contraseña, nadie puede ver cuáles son tuyas.';
+
+  @override
+  String get backupWarning =>
+      'Guarda la contraseña en un lugar seguro, separada del archivo. Nadie puede recuperarla por ti, tampoco Kemloop. Quien tenga el archivo y la contraseña puede usar tu cuenta.';
+
+  @override
+  String get backupSave => 'Guardar la copia';
+
+  @override
+  String get backupMaking => 'Preparándola…';
+
+  @override
+  String get backupSaved =>
+      'Copia guardada. Ten una fuera de este dispositivo.';
+
+  @override
+  String get backupNotSaved =>
+      'No se pudo guardar ahí. Prueba en otra carpeta.';
+
+  @override
+  String get restoreTitle => 'Recuperar mi cuenta';
+
+  @override
+  String get restoreBody =>
+      'Elige el archivo de la copia que guardaste y escribe su contraseña.';
+
+  @override
+  String get restorePick => 'Elegir el archivo';
+
+  @override
+  String get restoreNotRead => 'No se pudo leer ese archivo.';
+
+  @override
+  String get restoreNotABackup =>
+      'Ese archivo no es una copia de Kemloop, o es de una versión más nueva de la app.';
+
+  @override
+  String get restoreWrongPassword => 'Esa no es la contraseña de esta copia.';
+
+  @override
+  String get restoreOneDevice =>
+      'Usa la cuenta en un solo dispositivo a la vez. Si todavía tienes el anterior, deja de usar Kemloop ahí: los mensajes llegarán solo a este.';
+
+  @override
+  String get restoring => 'Recuperando…';
+
+  @override
+  String noticeRenewed(String name) {
+    return '$name ahora usa su cuenta en un dispositivo nuevo. Si no lo esperabas, confírmalo con $name en persona.';
+  }
+
+  @override
+  String get show => 'Mostrar';
+
+  @override
+  String get hide => 'Ocultar';
 }
