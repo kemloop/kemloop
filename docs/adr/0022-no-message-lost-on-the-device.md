@@ -1,6 +1,6 @@
 # ADR 0022: Messages are stored before they are forgotten, and last-resort keys
 
-Status: **proposed** (2027-01-01). The project lead asked to fix both problems in app 0.9.0; the design is the maintainers'.
+Status: **accepted** (2027-01-01). The project lead asked to fix both problems in app 0.9.0 and approved the change; the design is the maintainers'.
 
 ## Context
 

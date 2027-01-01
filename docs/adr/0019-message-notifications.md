@@ -1,6 +1,6 @@
 # ADR 0019: The device itself looks for new messages, without a push service
 
-Status: **proposed** (2027-01-01). How often the phone looks by default was chosen by the maintainers and waits for the project lead's approval with the pull request.
+Status: **accepted** (2027-01-01). The maintainers proposed the design, and the project lead chose the fast way as the default on Android.
 
 ## Context
 
