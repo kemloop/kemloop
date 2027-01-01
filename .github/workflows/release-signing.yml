@@ -50,6 +50,9 @@ jobs:
           sudo udevadm trigger --name-match=kvm
           sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
           image="system-images;android-${{ matrix.api }};${{ matrix.api >= 32 && 'google_apis' || 'default' }};x86_64"
+          # avdmanager and the emulator look for devices in different folders by default.
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          mkdir "$ANDROID_AVD_HOME"
           # These tools do not run on every Java.
           export JAVA_HOME="$JAVA_HOME_17_X64"
           (yes || true) | "$sdk/sdkmanager" --licenses > /dev/null
@@ -57,6 +60,7 @@ jobs:
           echo no | "$sdk/avdmanager" create avd -n test -k "$image"
           nohup "$ANDROID_HOME/emulator/emulator" -avd test -no-window -no-audio -no-boot-anim -no-snapshot \
             -gpu swiftshader_indirect > emulator.log 2>&1 &
+          sleep 5; kill -0 $! || { cat emulator.log; exit 1; }
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           timeout 300 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell \
             'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { cat emulator.log; exit 1; }
