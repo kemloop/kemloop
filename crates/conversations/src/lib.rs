@@ -109,6 +109,9 @@ pub enum FrameKind {
     Ack = 4,
     /// A photo, file or voice message (spec/06 §3.2).
     File = 5,
+    /// Its author edits or deletes a message sent before (spec/06 §3.2).
+    /// Versions that do not know this kind go on showing it as it was.
+    Change = 6,
 }
 
 /// A conversation frame: `"KLCM" ‖ 0x01 ‖ 0x0401 ‖ kind u8 ‖ MLS message`
@@ -144,6 +147,7 @@ impl Frame {
             3 => FrameKind::Message,
             4 => FrameKind::Ack,
             5 => FrameKind::File,
+            6 => FrameKind::Change,
             _ => return Err(Error::BadFrame),
         };
         Ok(Self {
@@ -164,14 +168,18 @@ impl Frame {
         Self::parse_any(bytes, &[kind])
     }
 
-    /// A message of the group: chat, membership change, acknowledgements or file.
+    /// A message of the group: chat, membership change, acknowledgements, file or
+    /// a change of a message.
     fn parse_group(bytes: &[u8]) -> Result<ProtocolMessage> {
-        Self::parse_any(
-            bytes,
-            &[FrameKind::Message, FrameKind::Ack, FrameKind::File],
-        )?
-        .try_into_protocol_message()
-        .map_err(mls)
+        const KINDS: [FrameKind; 4] = [
+            FrameKind::Message,
+            FrameKind::Ack,
+            FrameKind::File,
+            FrameKind::Change,
+        ];
+        Self::parse_any(bytes, &KINDS)?
+            .try_into_protocol_message()
+            .map_err(mls)
     }
 
     fn parse_any(bytes: &[u8], kinds: &[FrameKind]) -> Result<MlsMessageIn> {
@@ -713,6 +721,11 @@ impl Conversation {
     /// Encrypts a photo, file or voice message for the current members.
     pub fn send_file(&mut self, me: &Participant, body: &[u8]) -> Result<Vec<u8>> {
         self.send_as(me, FrameKind::File, body)
+    }
+
+    /// Encrypts the change of a message for the current members.
+    pub fn send_change(&mut self, me: &Participant, body: &[u8]) -> Result<Vec<u8>> {
+        self.send_as(me, FrameKind::Change, body)
     }
 
     /// Whether the members can still decrypt a frame that was encrypted before:

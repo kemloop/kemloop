@@ -79,6 +79,7 @@ flutter:
     - assets/fonts/PlusJakartaSans-OFL.txt
     - assets/fonts/IBMPlexMono-OFL.txt
     - assets/fonts/Lucide-LICENSE.txt
+    - assets/licenses/IJG.txt
   fonts:
     - family: Plus Jakarta Sans
       fonts:

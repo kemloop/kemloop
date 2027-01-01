@@ -167,10 +167,10 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(SelectableText, 'Hi'), findsNothing);
+    expect(find.byWidgetPredicate((w) => w is Text && w.data == 'Hi'), findsNothing);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(SelectableText, 'Hi'), findsOneWidget);
+    expect(find.byWidgetPredicate((w) => w is Text && w.data == 'Hi'), findsOneWidget);
     debugDefaultTargetPlatformOverride = null;
   });
 }

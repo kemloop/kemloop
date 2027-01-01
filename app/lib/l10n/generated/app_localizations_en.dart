@@ -304,6 +304,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get voicePlayFailed => 'This voice note cannot be played.';
 
   @override
+  String get attachPhoto => 'Photo';
+
+  @override
+  String get attachFile => 'File';
+
+  @override
+  String get photoPrivate => 'Sent without its location or other data.';
+
+  @override
+  String get videoPlace =>
+      'A video can carry the location where it was recorded.';
+
+  @override
+  String get photoUnreadable => 'This photo cannot be opened here.';
+
+  @override
+  String get photoShow => 'Show photo';
+
+  @override
+  String get fileTooLarge => 'Files can be up to 10 MB.';
+
+  @override
+  String get fileSaved => 'Saved';
+
+  @override
   String get noticeStarted =>
       'Chat started. Messages are end-to-end encrypted.';
 
@@ -348,6 +373,32 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String expiredNotice(String name) {
     return '$name has not confirmed the marked messages in 3 days, and the network no longer keeps them. If you send them again and they had arrived, they will show twice.';
+  }
+
+  @override
+  String get messageCopy => 'Copy';
+
+  @override
+  String get messageEdit => 'Edit';
+
+  @override
+  String get messageDelete => 'Delete';
+
+  @override
+  String get messageEdited => 'Edited';
+
+  @override
+  String get messageDeleted => 'Message deleted';
+
+  @override
+  String get editing => 'Editing message';
+
+  @override
+  String get deleteQuestion => 'Delete this message?';
+
+  @override
+  String deleteExplanation(String name) {
+    return 'It is deleted for $name too. Copies they already made cannot be removed.';
   }
 
   @override

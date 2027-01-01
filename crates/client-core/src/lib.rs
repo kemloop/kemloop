@@ -24,6 +24,7 @@
 
 mod account;
 mod ack;
+mod change;
 mod delivery;
 mod file;
 mod incoming;
@@ -35,6 +36,7 @@ mod recovered;
 
 pub use account::{Account, AccountError, Collected, Sent};
 pub use ack::{message_id, AckStatus, MessageId, MAX_ACKS};
+pub use change::Change;
 pub use delivery::{
     Delivered, InboxRun, INBOX_LOOKBACK_SECS, PREKEY_TTL_SECS, RECEIVE_KEYS_LOW,
     RECEIVE_KEYS_PER_NODE,

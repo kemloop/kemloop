@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:intl/intl.dart';
@@ -11,10 +12,13 @@ import '../theme.dart';
 import '../voice.dart';
 import '../wallet.dart' show WalletController;
 import 'add_contact.dart';
+import 'attach.dart';
 import 'block.dart';
+import 'chat_file.dart';
 import 'chats.dart';
 import 'composer.dart';
 import 'contact.dart';
+import 'message_menu.dart';
 import 'pay.dart';
 import 'voice_note.dart';
 import 'wallet_screen.dart';
@@ -52,6 +56,11 @@ class _ChatScreenState extends State<ChatScreen> {
   int _seen = 0;
   int _loads = 0;
   final _text = TextEditingController();
+  final _focus = FocusNode();
+
+  /// The message being edited, and what was written before starting.
+  ChatLine? _editing;
+  String _draft = '';
 
   late final VoiceDevice _voice = VoiceScope.of(context);
   late final VoiceRecorder _recorder = VoiceRecorder(_voice);
@@ -80,6 +89,7 @@ class _ChatScreenState extends State<ChatScreen> {
     _player.pause();
     _player.dispose();
     _recorder.dispose();
+    _focus.dispose();
     super.dispose();
   }
 
@@ -101,14 +111,31 @@ class _ChatScreenState extends State<ChatScreen> {
           chats
               .where((c) => c.active && c.members.length == 1 && c.members.first == widget.address)
               .firstOrNull;
-      if (summary == null) return;
+      if (summary == null) {
+        // The only message, which had not been sent, was deleted.
+        if (mounted && load == _loads) {
+          setState(() {
+            _chat = null;
+            _lines = const [];
+          });
+        }
+        return;
+      }
       final lines = await widget.core.chatLines(summary.id);
       if (!mounted || load != _loads) return;
+      final editing = _editing;
       setState(() {
+        if (editing != null && _chat != summary.id) {
+          // The chat started meanwhile, and its lines have other numbers.
+          _editing = lines
+              .where((e) => e.canChange && e.at == editing.at && e.text == editing.text)
+              .firstOrNull;
+        }
         _chat = summary.id;
         _lines = lines;
         _active = summary.active;
       });
+      if (editing != null && _editing == null) _stopEditing();
       if (!widget.messenger.visible) return;
       await widget.core.markRead(summary.id);
       // Tells the other person that their messages were read.
@@ -157,6 +184,8 @@ class _ChatScreenState extends State<ChatScreen> {
     final l = AppLocalizations.of(context);
     final text = _text.text.trim();
     if (text.isEmpty) return;
+    final editing = _editing;
+    if (editing != null) return _edit(editing, text);
     _text.clear();
     try {
       _chat = await widget.core.queueText(widget.address, _chat, text);
@@ -186,6 +215,66 @@ class _ChatScreenState extends State<ChatScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.errorGeneric)));
     }
+  }
+
+  Future<void> _attach() async {
+    final chat = await attachTo(
+      context,
+      core: widget.core,
+      address: widget.address,
+      name: _name,
+      chat: _chat,
+    );
+    if (chat == null || !mounted) return;
+    _chat = chat;
+    widget.messenger.changed();
+    await widget.messenger.deliver();
+  }
+
+  void _startEditing(ChatLine line) {
+    if (_editing == null) _draft = _text.text;
+    setState(() => _editing = line);
+    _text.text = line.text;
+    _focus.requestFocus();
+  }
+
+  void _stopEditing() {
+    setState(() => _editing = null);
+    _text.text = _draft;
+    _draft = '';
+  }
+
+  Future<void> _edit(ChatLine line, String text) async {
+    if (await _change(() => widget.core.editMessage(_chat!, line.seq, text)) && mounted) {
+      _stopEditing();
+    }
+  }
+
+  Future<void> _delete(ChatLine line) async {
+    final chat = _chat!;
+    if (!await confirmDelete(context, _name) || !mounted) return;
+    unawaited(_player.pause());
+    if (await _change(() => widget.core.deleteMessage(chat, line.seq)) &&
+        mounted &&
+        _editing?.seq == line.seq) {
+      _stopEditing();
+    }
+  }
+
+  /// Changes a message here, and lets it reach the other person by itself.
+  Future<bool> _change(Future<void> Function() change) async {
+    final l = AppLocalizations.of(context);
+    try {
+      await change();
+    } on CoreException {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.errorGeneric)));
+      }
+      return false;
+    }
+    widget.messenger.changed();
+    unawaited(widget.messenger.deliver());
+    return true;
   }
 
   Future<void> _retry() => _sendLater(() => widget.core.retryUnsent(_chat));
@@ -287,7 +376,13 @@ class _ChatScreenState extends State<ChatScreen> {
                             before.outgoing != line.outgoing,
                         player: _player,
                         name: _name,
+                        stranger: _contact == null,
                         onRetry: _retry,
+                        onAction: (action) => switch (action) {
+                          MessageAction.copy => null,
+                          MessageAction.edit => _startEditing(line),
+                          MessageAction.delete => _delete(line),
+                        },
                         // Once, below the last one: it is about all of them.
                         onSendAgain: line.seq == lastExpired ? _sendAgain : null,
                         wallets: _walletsIn(line),
@@ -300,10 +395,15 @@ class _ChatScreenState extends State<ChatScreen> {
           if (_active)
             Composer(
               controller: _text,
+              focusNode: _focus,
               recorder: _recorder,
               onSend: _send,
               onRecord: _player.pause,
               onVoice: _sendVoice,
+              onAttach: _attach,
+              above: _editing == null
+                  ? null
+                  : EditingBar(text: _editing!.text, onCancel: _stopEditing),
             ),
         ],
       ),
@@ -344,7 +444,9 @@ class _LineView extends StatelessWidget {
     required this.first,
     required this.player,
     required this.name,
+    required this.stranger,
     required this.onRetry,
+    required this.onAction,
     required this.onSendAgain,
     required this.wallets,
     required this.onPay,
@@ -356,7 +458,11 @@ class _LineView extends StatelessWidget {
   final bool first;
   final VoicePlayer player;
   final String name;
+
+  /// [name] is not a contact.
+  final bool stranger;
   final VoidCallback onRetry;
+  final void Function(MessageAction action) onAction;
 
   /// Given to the line that tells that messages were not confirmed.
   final VoidCallback? onSendAgain;
@@ -409,6 +515,10 @@ class _LineView extends StatelessWidget {
     final meta = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
+        if (line.edited) ...[
+          Text(l.messageEdited, style: theme.textTheme.labelSmall),
+          const SizedBox(width: 6),
+        ],
         Text(
           DateFormat.Hm(Localizations.localeOf(context).toString()).format(line.at),
           style: theme.textTheme.labelSmall,
@@ -417,11 +527,14 @@ class _LineView extends StatelessWidget {
       ],
     );
     final file = line.file;
-    final voice = file != null && file.kind == ChatFileKind.voice;
-    final bubble = Container(
+    final voice = file?.kind == ChatFileKind.voice;
+    final photo = file?.kind == ChatFileKind.photo;
+    final card = Container(
       margin: EdgeInsets.only(top: first ? 8 : 2),
       padding: voice
           ? const EdgeInsets.fromLTRB(2, 6, 12, 8)
+          : photo
+          ? const EdgeInsets.fromLTRB(4, 4, 4, 6)
           : const EdgeInsets.fromLTRB(14, 8, 12, 8),
       decoration: BoxDecoration(
         color: mine ? theme.colorScheme.primaryContainer : theme.colorScheme.surfaceContainerHigh,
@@ -437,7 +550,7 @@ class _LineView extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.end,
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (voice)
+          if (file != null && voice)
             VoiceNoteView(
               player: player,
               path: file.path,
@@ -446,14 +559,35 @@ class _LineView extends StatelessWidget {
               outgoing: mine,
               meta: meta,
             )
-          else
+          else if (file != null) ...[
+            ChatFileView(
+              file: file,
+              at: line.at,
+              sender: mine ? l.attachPhoto : name,
+              hidden: stranger && !mine,
+            ),
+            const SizedBox(height: 4),
+            Padding(
+              padding: EdgeInsets.only(right: photo ? 8 : 0),
+              child: meta,
+            ),
+          ] else
             // The time goes next to a short text and below a long one.
             Wrap(
               alignment: WrapAlignment.end,
               crossAxisAlignment: WrapCrossAlignment.end,
               spacing: 10,
               children: [
-                SelectableText(line.text, style: theme.textTheme.bodyLarge),
+                if (line.deleted)
+                  Text(
+                    l.messageDeleted,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: BrandColors.of(context).textMuted,
+                      fontStyle: FontStyle.italic,
+                    ),
+                  )
+                else
+                  Text(line.text, style: theme.textTheme.bodyLarge),
                 // On the line of the text, which is larger.
                 Padding(padding: const EdgeInsets.only(bottom: 1), child: meta),
               ],
@@ -475,6 +609,7 @@ class _LineView extends StatelessWidget {
         ],
       ),
     );
+    final bubble = MessageMenu(line: line, onAction: onAction, child: card);
     return Align(
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
       child: ConstrainedBox(

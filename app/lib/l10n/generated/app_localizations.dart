@@ -605,6 +605,54 @@ abstract class AppLocalizations {
   /// **'This voice note cannot be played.'**
   String get voicePlayFailed;
 
+  /// No description provided for @attachPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo'**
+  String get attachPhoto;
+
+  /// No description provided for @attachFile.
+  ///
+  /// In en, this message translates to:
+  /// **'File'**
+  String get attachFile;
+
+  /// No description provided for @photoPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent without its location or other data.'**
+  String get photoPrivate;
+
+  /// No description provided for @videoPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'A video can carry the location where it was recorded.'**
+  String get videoPlace;
+
+  /// No description provided for @photoUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'This photo cannot be opened here.'**
+  String get photoUnreadable;
+
+  /// No description provided for @photoShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show photo'**
+  String get photoShow;
+
+  /// No description provided for @fileTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Files can be up to 10 MB.'**
+  String get fileTooLarge;
+
+  /// No description provided for @fileSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get fileSaved;
+
   /// No description provided for @noticeStarted.
   ///
   /// In en, this message translates to:
@@ -676,6 +724,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{name} has not confirmed the marked messages in 3 days, and the network no longer keeps them. If you send them again and they had arrived, they will show twice.'**
   String expiredNotice(String name);
+
+  /// No description provided for @messageCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get messageCopy;
+
+  /// No description provided for @messageEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get messageEdit;
+
+  /// No description provided for @messageDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get messageDelete;
+
+  /// No description provided for @messageEdited.
+  ///
+  /// In en, this message translates to:
+  /// **'Edited'**
+  String get messageEdited;
+
+  /// No description provided for @messageDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Message deleted'**
+  String get messageDeleted;
+
+  /// No description provided for @editing.
+  ///
+  /// In en, this message translates to:
+  /// **'Editing message'**
+  String get editing;
+
+  /// No description provided for @deleteQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this message?'**
+  String get deleteQuestion;
+
+  /// No description provided for @deleteExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'It is deleted for {name} too. Copies they already made cannot be removed.'**
+  String deleteExplanation(String name);
 
   /// No description provided for @sendAgain.
   ///

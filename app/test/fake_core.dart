@@ -168,19 +168,20 @@ class FakeCore implements Core {
     at: DateTime(2026, 12, 19, 10, _lines[chat]?.length ?? 0),
     state: state,
     file: file,
+    canChange: outgoing && kind == ChatLineKind.text,
   );
 
   /// Someone else says [text], in [chat] or in a new one; delivered by the next sync.
-  String receiveFrom(String address, String text, {String? chat}) {
+  String receiveFrom(String address, String text, {String? chat, ChatFile? file}) {
     if (chat != null) {
-      incoming.add((chat, _line(chat, ChatLineKind.text, address, false, text)));
+      incoming.add((chat, _line(chat, ChatLineKind.text, address, false, text, file: file)));
       return chat;
     }
     chat = 'chat${_next++}';
     _members[chat] = [address];
     _lines[chat] = [];
     incoming.add((chat, _line(chat, ChatLineKind.started, '', false, '')));
-    incoming.add((chat, _line(chat, ChatLineKind.text, address, false, text)));
+    incoming.add((chat, _line(chat, ChatLineKind.text, address, false, text, file: file)));
     return chat;
   }
 
@@ -226,29 +227,60 @@ class FakeCore implements Core {
   /// The core gives up on a message at once instead of after a minute.
   bool givesUp = false;
 
+  ChatLine _copy(ChatLine l, {int? seq, LineState? state}) => ChatLine(
+    seq: seq ?? l.seq,
+    kind: l.kind,
+    from: l.from,
+    outgoing: l.outgoing,
+    text: l.text,
+    at: l.at,
+    state: state ?? l.state,
+    file: l.file,
+    edited: l.edited,
+    deleted: l.deleted,
+    canChange: l.canChange,
+  );
+
   /// Moves the texts of [chat] in one of the states [from] to the state [to].
   void moveTexts(String chat, Set<LineState> from, LineState to, {bool onlyFirst = false}) {
     final lines = _lines[chat]!;
     for (var i = 0; i < lines.length; i++) {
       final l = lines[i];
       if (!from.contains(l.state)) continue;
-      lines[i] = ChatLine(
-        seq: l.seq,
-        kind: l.kind,
-        from: l.from,
-        outgoing: l.outgoing,
-        text: l.text,
-        at: l.at,
-        state: to,
-        file: l.file,
-      );
+      lines[i] = _copy(l, state: to);
       if (onlyFirst) return;
     }
   }
 
   @override
   Future<String> queueText(String address, String? chat, String text) async =>
-      _queue(address, chat, text.trim(), null);
+      _queue(address, chat, text.trim());
+
+  /// The photos that were sent, as the core gets them.
+  final List<({Uint8List pixels, int width, int height})> photos = [];
+
+  /// What is shown for each of them.
+  String photoPath = '';
+
+  @override
+  Future<String> queuePhoto(
+    String address,
+    String? chat,
+    Uint8List pixels, {
+    required int width,
+    required int height,
+  }) async {
+    photos.add((pixels: pixels, width: width, height: height));
+    final kind = ChatFileKind.photo;
+    final file = ChatFile(kind: kind, path: photoPath, width: width, height: height);
+    return _queue(address, chat, '', file: file);
+  }
+
+  @override
+  Future<String> queueFile(String address, String? chat, String name, Uint8List bytes) async {
+    final file = ChatFile(kind: ChatFileKind.file, path: '', name: name, size: bytes.length);
+    return _queue(address, chat, '', file: file);
+  }
 
   /// The sound of each voice note, by its path.
   final Map<String, Uint8List> sounds = {};
@@ -263,11 +295,11 @@ class FakeCore implements Core {
   ) async {
     final path = 'voice${sounds.length}.aac';
     sounds[path] = bytes;
-    final file = ChatFile(kind: ChatFileKind.voice, duration: duration, levels: levels, path: path);
-    return _queue(address, chat, '', file);
+    final file = ChatFile(kind: ChatFileKind.voice, path: path, duration: duration, levels: levels);
+    return _queue(address, chat, '', file: file);
   }
 
-  String _queue(String address, String? chat, String text, ChatFile? file) {
+  String _queue(String address, String? chat, String text, {ChatFile? file}) {
     var id =
         chat ??
         _members.entries
@@ -285,8 +317,8 @@ class FakeCore implements Core {
       me.address,
       true,
       text,
-      state: LineState.queued,
       file: file,
+      state: LineState.queued,
     );
     _lines[id]!.add(line);
     _read[id] = line.seq;
@@ -313,7 +345,7 @@ class FakeCore implements Core {
         final waiting = _lines.remove(chat)!;
         _lines[id] = [];
         _lines[id]!.add(_line(id, ChatLineKind.started, '', true, ''));
-        _lines[id]!.addAll(waiting);
+        _lines[id]!.addAll(waiting.map((l) => _copy(l, seq: l.seq + 1)));
         _read[id] = _lines[id]!.length + 1;
         return SendStep.quiet;
       }
@@ -335,6 +367,39 @@ class FakeCore implements Core {
   @override
   Future<void> sendAgain(String chat) async =>
       moveTexts(chat, {LineState.expired}, LineState.queued);
+
+  @override
+  Future<void> editMessage(String chat, int seq, String text) async => _change(chat, seq, text);
+
+  @override
+  Future<void> deleteMessage(String chat, int seq) async => _change(chat, seq, null);
+
+  /// The author of a message changes it, or deletes it if there is no [text].
+  void _change(String chat, int seq, String? text) {
+    final lines = _lines[chat]!;
+    final i = lines.indexWhere((l) => l.seq == seq);
+    final l = lines[i];
+    if (text == null && (l.state == LineState.queued || l.notSent)) {
+      lines.removeAt(i);
+      return;
+    }
+    lines[i] = ChatLine(
+      seq: l.seq,
+      kind: l.kind,
+      from: l.from,
+      outgoing: l.outgoing,
+      text: text ?? '',
+      at: l.at,
+      state: l.outgoing ? LineState.queued : null,
+      edited: text != null,
+      deleted: text == null,
+      canChange: l.outgoing && text != null,
+    );
+  }
+
+  /// Someone else changes their message [text].
+  void changeFrom(String chat, String text, String? to) =>
+      _change(chat, _lines[chat]!.firstWhere((l) => l.text == text).seq, to);
 
   @override
   Future<List<ChatSummary>> chats() async => [

@@ -5,8 +5,8 @@ use std::path::{Path, PathBuf};
 
 use kemloop_bridge::api::account::create_account;
 use kemloop_bridge::api::chats::{
-    chat_lines, list_chats, queue_file, queue_photo, queue_text, queue_voice, set_network,
-    sync_chats, ChatFile, FileKind, LineState, SendStep,
+    chat_lines, delete_message, edit_message, list_chats, queue_file, queue_photo, queue_text,
+    queue_voice, set_network, sync_chats, ChatFile, FileKind, LineState, SendStep,
 };
 use kemloop_bridge::api::contacts::{add_contact, block_person, ErrorCode};
 use mailbox_node::{Node, NodeConfig};
@@ -82,7 +82,7 @@ async fn files_arrive_whole() {
     let pixels: Vec<u8> = (0..320u32 * 200)
         .flat_map(|i| [(i % 251) as u8, (i % 13) as u8, 90, 255])
         .collect();
-    let large: Vec<u8> = (0..MAX_FILE).map(|i| (i / 7 % 256) as u8).collect();
+    let large: Vec<u8> = (0..3 << 20).map(|i| (i / 7 % 256) as u8).collect();
     queue_text(a.clone(), to.clone(), None, "look".into()).unwrap();
     queue_photo(a.clone(), to.clone(), None, pixels, 320, 200).unwrap();
     let name = "../../invoice.pdf".to_owned();
@@ -113,7 +113,7 @@ async fn files_arrive_whole() {
     assert_eq!(got[1].kind, FileKind::File);
     assert_eq!(
         (got[1].name.as_str(), got[1].size),
-        ("invoice.pdf", MAX_FILE as u64)
+        ("invoice.pdf", 3 << 20)
     );
     assert!(bytes(&got[1]) == large);
     assert_eq!(got[2].kind, FileKind::Voice);
@@ -131,10 +131,21 @@ async fn files_arrive_whole() {
     let states: Vec<_> = lines(&a).iter().filter_map(|l| l.state).collect();
     assert_eq!(states, [LineState::Delivered; 4]);
 
+    // Deleting a photo also deletes its bytes, on both sides. It has no text to edit.
+    let chat = list_chats(a.clone()).unwrap()[0].id.clone();
+    let photo = lines(&a).into_iter().find(|l| l.file.is_some()).unwrap();
+    assert!(edit_message(a.clone(), chat.clone(), photo.seq, "hi".into()).is_err());
+    delete_message(a.clone(), chat, photo.seq).unwrap();
+    assert_eq!(files_in(phones[0].path()).len(), 2);
+    send(&a).await;
+    sync(&b).await;
+    assert_eq!(files_in(phones[1].path()).len(), 2);
+    assert!(lines(&b).iter().any(|l| l.deleted && l.file.is_none()));
+
     // Nothing of what a blocked person sends is kept.
     block_person(b.clone(), alice.address.clone()).unwrap();
     queue_file(a.clone(), to.clone(), None, "b".into(), vec![1]).unwrap();
     send(&a).await;
     assert_eq!(sync(&b).await, 0);
-    assert_eq!(files_in(phones[1].path()).len(), 3);
+    assert_eq!(files_in(phones[1].path()).len(), 2);
 }

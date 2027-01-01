@@ -23,6 +23,7 @@ class Composer extends StatefulWidget {
     this.onRecord,
     this.onAttach,
     this.above,
+    this.focusNode,
   });
 
   final TextEditingController controller;
@@ -38,15 +39,17 @@ class Composer extends StatefulWidget {
   /// Adds a photo or a file. Without it there is no button.
   final VoidCallback? onAttach;
 
-  /// Shown inside the box, over the text: for example, what is being edited.
+  /// The message being edited, shown over the text. While it is there, the box
+  /// only saves the change.
   final Widget? above;
+  final FocusNode? focusNode;
 
   @override
   State<Composer> createState() => _ComposerState();
 }
 
 class _ComposerState extends State<Composer> with WidgetsBindingObserver {
-  final _focus = FocusNode();
+  late final _focus = widget.focusNode ?? FocusNode();
 
   @override
   void initState() {
@@ -58,7 +61,8 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _focus.dispose();
+    _focus.removeListener(_changed);
+    if (widget.focusNode == null) _focus.dispose();
     super.dispose();
   }
 
@@ -119,6 +123,7 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver {
             final recording =
                 widget.recorder.state == RecorderState.recording ||
                 widget.recorder.state == RecorderState.held;
+            final editing = widget.above != null;
             final empty = widget.controller.text.trim().isEmpty;
             return Container(
               decoration: BoxDecoration(
@@ -168,7 +173,7 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver {
                           label: l.voiceDiscard,
                           onPressed: widget.recorder.discard,
                         )
-                      else if (widget.onAttach != null)
+                      else if (widget.onAttach != null && !editing)
                         _Action(
                           key: const Key('attach'),
                           icon: BrandIcons.plus,
@@ -176,7 +181,7 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver {
                           onPressed: widget.onAttach,
                         ),
                       const Spacer(),
-                      if (!recording)
+                      if (!recording && !editing)
                         _Action(
                           key: const Key('voice-record'),
                           icon: BrandIcons.mic,
@@ -185,8 +190,8 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver {
                         ),
                       _Action(
                         key: const Key('send'),
-                        icon: BrandIcons.arrowUp,
-                        label: l.send,
+                        icon: editing ? BrandIcons.check : BrandIcons.arrowUp,
+                        label: editing ? l.save : l.send,
                         main: true,
                         onPressed: recording
                             ? _sendVoice

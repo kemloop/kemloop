@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1403935965;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1021875786;
 
 // Section: executor
 
@@ -509,6 +509,83 @@ fn wire__crate__api__wallet__create_wallet_impl(
             move |context| {
                 transform_result_sse::<_, crate::api::contacts::CoreError>((move || {
                     let output_ok = crate::api::wallet::create_wallet(api_dir)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__chats__delete_message_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "delete_message",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_dir = <String>::sse_decode(&mut deserializer);
+            let api_conversation = <String>::sse_decode(&mut deserializer);
+            let api_seq = <u64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, crate::api::contacts::CoreError>((move || {
+                    let output_ok =
+                        crate::api::chats::delete_message(api_dir, api_conversation, api_seq)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__chats__edit_message_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "edit_message",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_dir = <String>::sse_decode(&mut deserializer);
+            let api_conversation = <String>::sse_decode(&mut deserializer);
+            let api_seq = <u64>::sse_decode(&mut deserializer);
+            let api_text = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, crate::api::contacts::CoreError>((move || {
+                    let output_ok = crate::api::chats::edit_message(
+                        api_dir,
+                        api_conversation,
+                        api_seq,
+                        api_text,
+                    )?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -2346,6 +2423,9 @@ impl SseDecode for crate::api::chats::ChatLine {
         let mut var_file = <Option<crate::api::chats::ChatFile>>::sse_decode(deserializer);
         let mut var_at = <u64>::sse_decode(deserializer);
         let mut var_state = <Option<crate::api::chats::LineState>>::sse_decode(deserializer);
+        let mut var_edited = <bool>::sse_decode(deserializer);
+        let mut var_deleted = <bool>::sse_decode(deserializer);
+        let mut var_canChange = <bool>::sse_decode(deserializer);
         return crate::api::chats::ChatLine {
             seq: var_seq,
             kind: var_kind,
@@ -2355,6 +2435,9 @@ impl SseDecode for crate::api::chats::ChatLine {
             file: var_file,
             at: var_at,
             state: var_state,
+            edited: var_edited,
+            deleted: var_deleted,
+            can_change: var_canChange,
         };
     }
 }
@@ -3033,57 +3116,59 @@ fn pde_ffi_dispatcher_primary_impl(
         11 => wire__crate__api__account__contact_link_impl(port, ptr, rust_vec_len, data_len),
         13 => wire__crate__api__account__create_account_impl(port, ptr, rust_vec_len, data_len),
         14 => wire__crate__api__wallet__create_wallet_impl(port, ptr, rust_vec_len, data_len),
-        15 => wire__crate__api__node__find_nodes_impl(port, ptr, rust_vec_len, data_len),
-        16 => wire__crate__api__node__firewall_open_impl(port, ptr, rust_vec_len, data_len),
-        17 => wire__crate__api__wallet__get_test_coins_impl(port, ptr, rust_vec_len, data_len),
-        19 => wire__crate__api__account__init_app_impl(port, ptr, rust_vec_len, data_len),
-        20 => wire__crate__api__activity__list_activity_impl(port, ptr, rust_vec_len, data_len),
-        21 => wire__crate__api__contacts__list_blocked_impl(port, ptr, rust_vec_len, data_len),
-        22 => wire__crate__api__chats__list_chats_impl(port, ptr, rust_vec_len, data_len),
-        23 => wire__crate__api__contacts__list_contacts_impl(port, ptr, rust_vec_len, data_len),
-        24 => wire__crate__api__wallet__list_wallets_impl(port, ptr, rust_vec_len, data_len),
-        25 => wire__crate__api__account__load_account_impl(port, ptr, rust_vec_len, data_len),
-        26 => wire__crate__api__backup__make_backup_impl(port, ptr, rust_vec_len, data_len),
-        27 => wire__crate__api__chats__mark_read_impl(port, ptr, rust_vec_len, data_len),
-        28 => wire__crate__api__wallet__name_wallet_impl(port, ptr, rust_vec_len, data_len),
-        29 => wire__crate__api__chats__network_nodes_impl(port, ptr, rust_vec_len, data_len),
-        31 => wire__crate__api__wallet__node_rewards_impl(port, ptr, rust_vec_len, data_len),
-        32 => wire__crate__api__node__node_status_impl(port, ptr, rust_vec_len, data_len),
-        33 => wire__crate__api__activity__open_activity_impl(port, ptr, rust_vec_len, data_len),
-        34 => wire__crate__api__node__open_firewall_impl(port, ptr, rust_vec_len, data_len),
-        36 => wire__crate__api__wallet__pay_impl(port, ptr, rust_vec_len, data_len),
-        37 => wire__crate__api__chats__queue_file_impl(port, ptr, rust_vec_len, data_len),
-        38 => wire__crate__api__chats__queue_photo_impl(port, ptr, rust_vec_len, data_len),
-        39 => wire__crate__api__chats__queue_text_impl(port, ptr, rust_vec_len, data_len),
-        40 => wire__crate__api__chats__queue_voice_impl(port, ptr, rust_vec_len, data_len),
-        41 => wire__crate__api__update__read_update_impl(port, ptr, rust_vec_len, data_len),
-        42 => wire__crate__api__activity__record_app_error_impl(port, ptr, rust_vec_len, data_len),
-        43 => wire__crate__api__contacts__remove_contact_impl(port, ptr, rust_vec_len, data_len),
-        44 => wire__crate__api__contacts__rename_contact_impl(port, ptr, rust_vec_len, data_len),
-        45 => wire__crate__api__backup__restore_account_impl(port, ptr, rust_vec_len, data_len),
-        46 => wire__crate__api__chats__retry_unsent_impl(port, ptr, rust_vec_len, data_len),
-        47 => wire__crate__api__chats__send_again_impl(port, ptr, rust_vec_len, data_len),
-        48 => wire__crate__api__chats__send_next_impl(port, ptr, rust_vec_len, data_len),
-        49 => wire__crate__api__chats__set_network_impl(port, ptr, rust_vec_len, data_len),
-        50 => {
+        15 => wire__crate__api__chats__delete_message_impl(port, ptr, rust_vec_len, data_len),
+        16 => wire__crate__api__chats__edit_message_impl(port, ptr, rust_vec_len, data_len),
+        17 => wire__crate__api__node__find_nodes_impl(port, ptr, rust_vec_len, data_len),
+        18 => wire__crate__api__node__firewall_open_impl(port, ptr, rust_vec_len, data_len),
+        19 => wire__crate__api__wallet__get_test_coins_impl(port, ptr, rust_vec_len, data_len),
+        21 => wire__crate__api__account__init_app_impl(port, ptr, rust_vec_len, data_len),
+        22 => wire__crate__api__activity__list_activity_impl(port, ptr, rust_vec_len, data_len),
+        23 => wire__crate__api__contacts__list_blocked_impl(port, ptr, rust_vec_len, data_len),
+        24 => wire__crate__api__chats__list_chats_impl(port, ptr, rust_vec_len, data_len),
+        25 => wire__crate__api__contacts__list_contacts_impl(port, ptr, rust_vec_len, data_len),
+        26 => wire__crate__api__wallet__list_wallets_impl(port, ptr, rust_vec_len, data_len),
+        27 => wire__crate__api__account__load_account_impl(port, ptr, rust_vec_len, data_len),
+        28 => wire__crate__api__backup__make_backup_impl(port, ptr, rust_vec_len, data_len),
+        29 => wire__crate__api__chats__mark_read_impl(port, ptr, rust_vec_len, data_len),
+        30 => wire__crate__api__wallet__name_wallet_impl(port, ptr, rust_vec_len, data_len),
+        31 => wire__crate__api__chats__network_nodes_impl(port, ptr, rust_vec_len, data_len),
+        33 => wire__crate__api__wallet__node_rewards_impl(port, ptr, rust_vec_len, data_len),
+        34 => wire__crate__api__node__node_status_impl(port, ptr, rust_vec_len, data_len),
+        35 => wire__crate__api__activity__open_activity_impl(port, ptr, rust_vec_len, data_len),
+        36 => wire__crate__api__node__open_firewall_impl(port, ptr, rust_vec_len, data_len),
+        38 => wire__crate__api__wallet__pay_impl(port, ptr, rust_vec_len, data_len),
+        39 => wire__crate__api__chats__queue_file_impl(port, ptr, rust_vec_len, data_len),
+        40 => wire__crate__api__chats__queue_photo_impl(port, ptr, rust_vec_len, data_len),
+        41 => wire__crate__api__chats__queue_text_impl(port, ptr, rust_vec_len, data_len),
+        42 => wire__crate__api__chats__queue_voice_impl(port, ptr, rust_vec_len, data_len),
+        43 => wire__crate__api__update__read_update_impl(port, ptr, rust_vec_len, data_len),
+        44 => wire__crate__api__activity__record_app_error_impl(port, ptr, rust_vec_len, data_len),
+        45 => wire__crate__api__contacts__remove_contact_impl(port, ptr, rust_vec_len, data_len),
+        46 => wire__crate__api__contacts__rename_contact_impl(port, ptr, rust_vec_len, data_len),
+        47 => wire__crate__api__backup__restore_account_impl(port, ptr, rust_vec_len, data_len),
+        48 => wire__crate__api__chats__retry_unsent_impl(port, ptr, rust_vec_len, data_len),
+        49 => wire__crate__api__chats__send_again_impl(port, ptr, rust_vec_len, data_len),
+        50 => wire__crate__api__chats__send_next_impl(port, ptr, rust_vec_len, data_len),
+        51 => wire__crate__api__chats__set_network_impl(port, ptr, rust_vec_len, data_len),
+        52 => {
             wire__crate__api__test_chain__set_wanted_nodes_impl(port, ptr, rust_vec_len, data_len)
         }
-        51 => wire__crate__api__node__start_node_impl(port, ptr, rust_vec_len, data_len),
-        52 => {
+        53 => wire__crate__api__node__start_node_impl(port, ptr, rust_vec_len, data_len),
+        54 => {
             wire__crate__api__test_chain__start_test_chain_impl(port, ptr, rust_vec_len, data_len)
         }
-        53 => wire__crate__api__node__stop_node_impl(port, ptr, rust_vec_len, data_len),
-        54 => wire__crate__api__test_chain__stop_test_chain_impl(port, ptr, rust_vec_len, data_len),
-        55 => wire__crate__api__backup__suggest_password_impl(port, ptr, rust_vec_len, data_len),
-        56 => wire__crate__api__chats__sync_chats_impl(port, ptr, rust_vec_len, data_len),
-        57 => {
+        55 => wire__crate__api__node__stop_node_impl(port, ptr, rust_vec_len, data_len),
+        56 => wire__crate__api__test_chain__stop_test_chain_impl(port, ptr, rust_vec_len, data_len),
+        57 => wire__crate__api__backup__suggest_password_impl(port, ptr, rust_vec_len, data_len),
+        58 => wire__crate__api__chats__sync_chats_impl(port, ptr, rust_vec_len, data_len),
+        59 => {
             wire__crate__api__test_chain__test_chain_status_impl(port, ptr, rust_vec_len, data_len)
         }
-        58 => wire__crate__api__contacts__unblock_person_impl(port, ptr, rust_vec_len, data_len),
-        59 => wire__crate__api__update__update_file_matches_impl(port, ptr, rust_vec_len, data_len),
-        60 => wire__crate__api__wallet__use_new_chain_impl(port, ptr, rust_vec_len, data_len),
-        61 => wire__crate__api__wallet__wallet_names_impl(port, ptr, rust_vec_len, data_len),
-        62 => wire__crate__api__wallet__wallet_view_impl(port, ptr, rust_vec_len, data_len),
+        60 => wire__crate__api__contacts__unblock_person_impl(port, ptr, rust_vec_len, data_len),
+        61 => wire__crate__api__update__update_file_matches_impl(port, ptr, rust_vec_len, data_len),
+        62 => wire__crate__api__wallet__use_new_chain_impl(port, ptr, rust_vec_len, data_len),
+        63 => wire__crate__api__wallet__wallet_names_impl(port, ptr, rust_vec_len, data_len),
+        64 => wire__crate__api__wallet__wallet_view_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -3098,10 +3183,10 @@ fn pde_ffi_dispatcher_sync_impl(
     match func_id {
         5 => wire__crate__api__test_chain__can_keep_chain_impl(ptr, rust_vec_len, data_len),
         12 => wire__crate__api__account__core_version_impl(ptr, rust_vec_len, data_len),
-        18 => wire__crate__api__account__has_account_impl(ptr, rust_vec_len, data_len),
-        30 => wire__crate__api__chats__network_ready_impl(ptr, rust_vec_len, data_len),
-        35 => wire__crate__api__contacts__parse_contact_link_impl(ptr, rust_vec_len, data_len),
-        63 => wire__crate__api__wallet__wallets_in_impl(ptr, rust_vec_len, data_len),
+        20 => wire__crate__api__account__has_account_impl(ptr, rust_vec_len, data_len),
+        32 => wire__crate__api__chats__network_ready_impl(ptr, rust_vec_len, data_len),
+        37 => wire__crate__api__contacts__parse_contact_link_impl(ptr, rust_vec_len, data_len),
+        65 => wire__crate__api__wallet__wallets_in_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -3274,6 +3359,9 @@ impl flutter_rust_bridge::IntoDart for crate::api::chats::ChatLine {
             self.file.into_into_dart().into_dart(),
             self.at.into_into_dart().into_dart(),
             self.state.into_into_dart().into_dart(),
+            self.edited.into_into_dart().into_dart(),
+            self.deleted.into_into_dart().into_dart(),
+            self.can_change.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -3875,6 +3963,9 @@ impl SseEncode for crate::api::chats::ChatLine {
         <Option<crate::api::chats::ChatFile>>::sse_encode(self.file, serializer);
         <u64>::sse_encode(self.at, serializer);
         <Option<crate::api::chats::LineState>>::sse_encode(self.state, serializer);
+        <bool>::sse_encode(self.edited, serializer);
+        <bool>::sse_encode(self.deleted, serializer);
+        <bool>::sse_encode(self.can_change, serializer);
     }
 }
 

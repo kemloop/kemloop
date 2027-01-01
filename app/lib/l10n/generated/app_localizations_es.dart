@@ -306,6 +306,30 @@ class AppLocalizationsEs extends AppLocalizations {
   String get voicePlayFailed => 'No se puede reproducir esta nota de voz.';
 
   @override
+  String get attachPhoto => 'Foto';
+
+  @override
+  String get attachFile => 'Archivo';
+
+  @override
+  String get photoPrivate => 'Se envía sin la ubicación ni otros datos.';
+
+  @override
+  String get videoPlace => 'Un video puede llevar la ubicación donde se grabó.';
+
+  @override
+  String get photoUnreadable => 'Esta foto no se puede abrir aquí.';
+
+  @override
+  String get photoShow => 'Ver foto';
+
+  @override
+  String get fileTooLarge => 'Los archivos pueden tener hasta 10 MB.';
+
+  @override
+  String get fileSaved => 'Guardado';
+
+  @override
   String get noticeStarted =>
       'Chat iniciado. Los mensajes están cifrados de extremo a extremo.';
 
@@ -351,6 +375,32 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String expiredNotice(String name) {
     return '$name no confirmó en 3 días los mensajes marcados, y la red ya no los guarda. Si los envías de nuevo y ya habían llegado, los verá dos veces.';
+  }
+
+  @override
+  String get messageCopy => 'Copiar';
+
+  @override
+  String get messageEdit => 'Editar';
+
+  @override
+  String get messageDelete => 'Borrar';
+
+  @override
+  String get messageEdited => 'Editado';
+
+  @override
+  String get messageDeleted => 'Mensaje borrado';
+
+  @override
+  String get editing => 'Editando mensaje';
+
+  @override
+  String get deleteQuestion => '¿Borrar este mensaje?';
+
+  @override
+  String deleteExplanation(String name) {
+    return 'También se borra para $name. Las copias que ya haya hecho no se pueden quitar.';
   }
 
   @override

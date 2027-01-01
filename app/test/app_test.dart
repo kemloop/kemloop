@@ -299,6 +299,85 @@ void main() {
     expect(find.textContaining('has not confirmed'), findsNothing);
   });
 
+  testWidgets('own messages can be edited and deleted', (tester) async {
+    final core = FakeCore(withAccount: true);
+    await start(tester, core: core, settings: online());
+    await addBob(tester);
+    await tester.tap(find.widgetWithText(ListTile, 'Bob'));
+    await tester.pumpAndSettle();
+    final field = find.byKey(const Key('message'));
+    Future<void> send(String text) async {
+      await tester.enterText(field, text);
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('send')));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> pick(String message, String action) async {
+      await tester.longPress(find.text(message));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(action));
+      await tester.pumpAndSettle();
+    }
+
+    String written() => tester.widget<TextField>(field).controller!.text;
+
+    await send('see you at 5');
+    await tester.enterText(field, 'a draft');
+    await pick('see you at 5', 'Edit');
+    expect(find.text('Editing message'), findsOneWidget);
+    expect(written(), 'see you at 5');
+    await tester.tap(find.byTooltip('Cancel'));
+    await tester.pumpAndSettle();
+    expect(written(), 'a draft', reason: 'what was being written comes back');
+
+    await pick('see you at 5', 'Edit');
+    await send('see you at 6');
+    expect(find.text('see you at 5'), findsNothing);
+    expect(find.text('see you at 6'), findsOneWidget);
+    expect(find.text('Edited'), findsOneWidget);
+    expect(mark(LineState.sent), findsOneWidget);
+    expect((find.text('Editing message').evaluate().isEmpty, written()), (true, 'a draft'));
+
+    await pick('see you at 6', 'Delete');
+    expect(find.textContaining('Copies they already made cannot be removed'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('see you at 6'), findsOneWidget);
+    await pick('see you at 6', 'Delete');
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+    await tester.pumpAndSettle();
+    expect(find.text('see you at 6'), findsNothing);
+    expect(find.text('Message deleted'), findsOneWidget);
+    expect(find.text('Edited'), findsNothing);
+
+    // Only the text of others can be copied; their changes show too.
+    core.receiveFrom(FakeCore.bob, 'helo', chat: 'chat0');
+    final messenger = tester.widget<ChatScreen>(find.byType(ChatScreen)).messenger;
+    await messenger.refresh();
+    await tester.pumpAndSettle();
+    await tester.longPress(find.text('helo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Copy'), findsOneWidget);
+    expect(find.text('Edit'), findsNothing);
+    await tester.tap(find.text('Copy'));
+    await tester.pumpAndSettle();
+    core.changeFrom('chat0', 'helo', 'hello');
+    messenger.changed();
+    await tester.pumpAndSettle();
+    expect(find.text('hello'), findsOneWidget);
+    expect(find.text('Edited'), findsOneWidget);
+
+    // One that never left just goes away.
+    core.online = false;
+    await send('oops');
+    await pick('oops', 'Delete');
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+    await tester.pumpAndSettle();
+    expect(find.text('oops'), findsNothing);
+    expect(find.text('Message deleted'), findsOneWidget);
+  });
+
   testWidgets('what was not sent goes out when the connection is back', (tester) async {
     final core = FakeCore(withAccount: true)
       ..online = false
