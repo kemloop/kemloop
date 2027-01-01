@@ -132,6 +132,11 @@ void main() {
     await tester.tap(find.text('Largest'));
     await tester.pumpAndSettle();
 
+    await tester.scrollUntilVisible(
+      find.text('This is how messages will look.'),
+      100,
+      scrollable: find.byType(Scrollable).last,
+    );
     final context = tester.element(find.text('This is how messages will look.'));
     expect(MediaQuery.textScalerOf(context).scale(10), closeTo(16, 0.001));
     expect(store.values['text_size'], 'largest');
@@ -292,9 +297,13 @@ void main() {
     await start(tester, core: core, settings: AppSettings(store));
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
-    expect(find.text('No node of the network is answering. Kemloop keeps trying.'), findsOneWidget);
-    await tester.ensureVisible(find.byKey(const Key('network')));
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('network')),
+      100,
+      scrollable: find.byType(Scrollable).last,
+    );
     await tester.pumpAndSettle();
+    expect(find.text('No node of the network is answering. Kemloop keeps trying.'), findsOneWidget);
     await tester.tap(find.byKey(const Key('network')));
     await tester.pumpAndSettle();
     await tester.enterText(
@@ -500,6 +509,8 @@ void main() {
     expect(shown(), Brightness.light);
 
     await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Dark'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Dark'));
     await tester.pumpAndSettle();

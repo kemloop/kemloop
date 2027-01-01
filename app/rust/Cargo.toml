@@ -17,6 +17,7 @@ client-core.workspace = true
 mailbox-node.workspace = true
 payments.workspace = true
 pq-crypto.workspace = true
+recovery.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 hex.workspace = true

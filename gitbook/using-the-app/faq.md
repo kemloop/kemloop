@@ -42,7 +42,7 @@ No. They hold encrypted pieces and have no keys. They can see some [metadata](..
 
 ### Can I recover my account if I lose my phone?
 
-Not in the app yet. See [Protect your account](protect-your-account.md).
+Yes, if you saved a backup before: from version 0.9.0, **Settings › Account backup** makes one. Without it, no. See [Protect your account](protect-your-account.md).
 
 ## Messages
 

@@ -1,3 +1,7 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:kemloop/backup.dart';
 import 'package:kemloop/core.dart';
 
 /// An in-memory [Core] for widget tests: same rules as the Rust core, no FFI.
@@ -35,6 +39,51 @@ class FakeCore implements Core {
 
   @override
   Future<AccountInfo> loadAccount() async => _account!;
+
+  // Backups. A backup is its password and what it holds, in clear.
+  BackupState? saved;
+
+  @override
+  Future<Uint8List> makeBackup(String password, {required bool wallets}) async {
+    if (password.trim().length < 12) throw const CoreException(CoreFailure.shortPassword);
+    final names = {for (final c in _contacts) c.address: c.name};
+    final content = {
+      'password': password.trim(),
+      'contacts': names,
+      'wallets': wallets ? _balances.length : 0,
+    };
+    return utf8.encode(jsonEncode(content));
+  }
+
+  @override
+  Future<void> backupSaved({required bool wallets}) async =>
+      saved = BackupState(at: DateTime(2027, 1, 1), outdated: false);
+
+  @override
+  Future<BackupState?> backupState() async => saved;
+
+  @override
+  Future<String> suggestPassword() async => 'abcd-efgh-jkmn-pqrs-tuvw';
+
+  @override
+  Future<AccountInfo> restoreAccount(Uint8List backup, String password) async {
+    final Map<String, dynamic> content;
+    try {
+      content = jsonDecode(utf8.decode(backup)) as Map<String, dynamic>;
+    } on FormatException {
+      throw const CoreException(CoreFailure.notABackup);
+    }
+    if (content['password'] != password.trim()) {
+      throw const CoreException(CoreFailure.wrongPassword);
+    }
+    (content['contacts'] as Map<String, dynamic>).forEach(
+      (address, name) => _contacts.add(Contact(name: name as String, address: address)),
+    );
+    for (var n = 0; n < (content['wallets'] as int); n++) {
+      await createWallet();
+    }
+    return _account = me;
+  }
 
   @override
   Future<String> contactLink({bool outside = false}) async =>
@@ -112,6 +161,10 @@ class FakeCore implements Core {
     incoming.add((chat, _line(chat, ChatLineKind.text, address, false, text)));
     return chat;
   }
+
+  /// The notice that [address] goes on with [chat] from a new device.
+  void renew(String chat, String address) =>
+      _lines[chat]!.add(_line(chat, ChatLineKind.renewed, address, false, ''));
 
   @override
   Future<int> connect(List<String> nodes, {bool outside = false}) async {
@@ -449,4 +502,26 @@ class FakeCore implements Core {
 
   @override
   Future<void> clearActivity() async => log = [];
+}
+
+/// [BackupFiles] in memory: what was saved is what opens next.
+class FakeBackupFiles implements BackupFiles {
+  String? name;
+  Uint8List? bytes;
+
+  /// The user closes the dialog, or the device cannot write there.
+  bool cancels = false;
+  bool fails = false;
+
+  @override
+  Future<bool> save(String name, Uint8List bytes) async {
+    if (fails) throw Exception('no space');
+    if (cancels) return false;
+    this.name = name;
+    this.bytes = bytes;
+    return true;
+  }
+
+  @override
+  Future<PickedBackup?> open() async => cancels ? null : PickedBackup(name!, bytes!);
 }

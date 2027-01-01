@@ -14,7 +14,7 @@ use packet::{
     device_authorized, reassemble, Attestation, Challenge, Digest32, Fragment, FragmentParams,
     InboxQuery, PrekeyKind, RetentionProof, SignedPrekey, SignedReceipt,
 };
-use pq_crypto::{Address, DeviceCertificate, IdentityKey};
+use pq_crypto::{Address, DeviceCertificate, IdentityKey, VerifyingKey};
 use sha3::{Digest, Sha3_256};
 use tokio::sync::{mpsc, oneshot};
 use tokio::time::Instant;
@@ -755,6 +755,40 @@ impl Client {
             Response::Ok => Ok(()),
             other => Err(ClientError::Network(format!("{other:?}"))),
         }
+    }
+
+    /// Takes every key of `kind` that `device` published for `account` away from
+    /// `peer`, because their secret parts were lost with the device that made
+    /// them. The account's other devices lose as many, and publish more.
+    pub async fn withdraw_prekeys(
+        &self,
+        peer: PeerId,
+        account: &Address,
+        device: &VerifyingKey,
+        kind: PrekeyKind,
+    ) -> Result<(), ClientError> {
+        // More than a node keeps for one device.
+        for _ in 0..1000 {
+            let req = Request::TakePrekeys {
+                account: *account.as_bytes(),
+                kind: kind as u8,
+            };
+            let list = match self.request(peer, req).await? {
+                Response::Prekeys(list) => list,
+                Response::Error {
+                    code: ErrorCode::NotFound,
+                    ..
+                } => return Ok(()),
+                other => return Err(ClientError::Network(format!("{other:?}"))),
+            };
+            let ours = |bytes: &Vec<u8>| {
+                SignedPrekey::from_bytes(bytes).is_ok_and(|k| k.prekey.device_key == *device)
+            };
+            if !list.iter().any(|(_, key)| ours(key)) {
+                return Ok(());
+            }
+        }
+        Err(ClientError::Network("the node has no end of keys".into()))
     }
 
     /// Takes one key of `kind` for each device of `account`, from the first of

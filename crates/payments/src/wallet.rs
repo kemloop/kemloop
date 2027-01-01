@@ -158,6 +158,51 @@ impl<'a> Wallets<'a> {
         Err(WalletError::Unknown)
     }
 
+    /// The number and the seed of each wallet, for a backup.
+    pub fn seeds(&self) -> Result<Vec<(u32, String)>, WalletError> {
+        self.file
+            .wallets
+            .iter()
+            .map(|w| w.key().map(|_| (w.number, w.seed.clone())))
+            .collect()
+    }
+
+    /// Adds the wallets of a backup, and uses its wallet `current` if there were
+    /// none here. One that is already here stays as it is; one whose number is
+    /// taken gets the next one.
+    pub fn restore(
+        &mut self,
+        wallets: &[(u32, String)],
+        current: u32,
+        chain: Option<&str>,
+    ) -> Result<(), WalletError> {
+        let first = self.file.wallets.is_empty();
+        for (number, seed) in wallets {
+            let mut w = Stored {
+                number: *number,
+                seed: seed.clone(),
+            };
+            w.key()?;
+            if self.file.wallets.iter().any(|o| o.seed == w.seed) {
+                continue;
+            }
+            if self.file.wallets.iter().any(|o| o.number == w.number) {
+                let last = self.file.wallets.iter().map(|o| o.number).max();
+                w.number = last.unwrap_or(0).saturating_add(1);
+            }
+            self.file.wallets.push(w);
+        }
+        if first {
+            self.file.chain = chain.map(str::to_owned);
+            self.file.current = match self.file.wallets.iter().any(|w| w.number == current) {
+                true => current,
+                false => self.file.wallets.first().map_or(0, |w| w.number),
+            };
+        }
+        fs::create_dir_all(self.dir)?;
+        self.save()
+    }
+
     /// The chain these wallets are used on, if any yet.
     pub fn chain(&self) -> Option<&str> {
         self.file.chain.as_deref()
@@ -202,6 +247,28 @@ mod tests {
             let mode = fs::metadata(dir.path().join(FILE)).unwrap().permissions();
             assert_eq!(mode.mode() & 0o777, 0o600);
         }
+        // A backup brings them to another device, as many times as it is opened.
+        let other = dir.path().join("other");
+        let mut moved = Wallets::open(&other).unwrap();
+        for _ in 0..2 {
+            let seeds = again.seeds().unwrap();
+            moved.restore(&seeds, 1, again.chain()).unwrap();
+        }
+        let there = moved.list().unwrap();
+        assert_eq!(there.len(), 2);
+        assert_eq!(there[1].address, list[1].address);
+        assert!(there[0].current && moved.chain() == Some("c"));
+        // Next to a wallet made there, whose number is the same.
+        let third = dir.path().join("third");
+        fs::create_dir(&third).unwrap();
+        let mut w = Wallets::open(&third).unwrap();
+        w.create().unwrap();
+        w.restore(&again.seeds().unwrap(), 2, None).unwrap();
+        let numbers: Vec<_> = w.list().unwrap().iter().map(|w| w.number).collect();
+        assert_eq!(numbers, [1, 2, 3]);
+        assert!(w.list().unwrap()[0].current);
+        assert!(w.restore(&[(1, "no".into())], 1, None).is_err());
+
         fs::write(dir.path().join(FILE), "{}x").unwrap();
         assert!(matches!(
             Wallets::open(dir.path()),

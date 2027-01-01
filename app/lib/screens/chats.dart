@@ -164,7 +164,7 @@ class ChatsScreenState extends State<ChatsScreen> {
     if (last == null) return l.noMessagesYet;
     return switch (last.kind) {
       ChatLineKind.text => last.outgoing ? l.youSaid(last.text) : last.text,
-      ChatLineKind.devicesChanged => l.noticeDevicesShort,
+      ChatLineKind.devicesChanged || ChatLineKind.renewed => l.noticeDevicesShort,
       ChatLineKind.removedMe => l.noticeRemovedMe,
       _ => l.noticeStarted,
     };

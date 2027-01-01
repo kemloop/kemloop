@@ -2,6 +2,7 @@
 
 pub mod account;
 pub mod activity;
+pub mod backup;
 pub mod chats;
 pub mod contacts;
 pub mod node;

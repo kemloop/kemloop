@@ -25,6 +25,7 @@ mod account;
 mod ack;
 mod delivery;
 mod messenger;
+mod recovered;
 
 pub use account::{Account, AccountError, Collected, Sent};
 pub use ack::{message_id, AckStatus, MessageId, MAX_ACKS};

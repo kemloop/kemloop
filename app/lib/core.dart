@@ -2,9 +2,11 @@
 // the Rust library through flutter_rust_bridge, and tests use a fake.
 
 import 'dart:io' show Platform;
+import 'dart:typed_data';
 
 import 'src/rust/api/account.dart' as account;
 import 'src/rust/api/activity.dart' as ract;
+import 'src/rust/api/backup.dart' as rb;
 import 'src/rust/api/chats.dart' as rchat;
 import 'src/rust/api/contacts.dart' as rc;
 import 'src/rust/api/node.dart' as rn;
@@ -36,7 +38,7 @@ class Contact {
 }
 
 /// What a chat line is.
-enum ChatLineKind { text, started, added, removed, removedMe, devicesChanged }
+enum ChatLineKind { text, started, added, removed, removedMe, devicesChanged, renewed }
 
 /// How far a sent message got. The Rust core explains each one.
 enum LineState { queued, failed, unreachable, sent, delivered, read }
@@ -335,6 +337,16 @@ class ChainStatus {
   final List<ChainError> errors;
 }
 
+/// The last backup of the account that the user saved.
+class BackupState {
+  const BackupState({required this.at, required this.outdated});
+
+  final DateTime at;
+
+  /// There are contacts or wallets that it does not have.
+  final bool outdated;
+}
+
 /// Why a core call failed. Screens turn each value into their own message.
 enum CoreFailure {
   invalidContact,
@@ -362,6 +374,11 @@ enum CoreFailure {
 
   /// It was sent, but nobody said whether it arrived.
   unconfirmed,
+  wrongPassword,
+  shortPassword,
+
+  /// The file is not a backup of an account, or is from a later version.
+  notABackup,
   other,
 }
 
@@ -380,6 +397,18 @@ abstract class Core {
   bool get hasAccount;
   Future<AccountInfo> createAccount();
   Future<AccountInfo> loadAccount();
+
+  /// The file that brings this account to another device, with the contacts and,
+  /// with [wallets], the keys of the wallets. Call [backupSaved] once it is saved.
+  Future<Uint8List> makeBackup(String password, {required bool wallets});
+  Future<void> backupSaved({required bool wallets});
+
+  /// Null if the user never saved one.
+  Future<BackupState?> backupState();
+  Future<String> suggestPassword();
+
+  /// Puts the account of a backup on this device, which has none.
+  Future<AccountInfo> restoreAccount(Uint8List backup, String password);
 
   /// The link that adds this account as a contact. With [outside], it also
   /// tells people in other homes where to leave their messages.
@@ -525,6 +554,9 @@ class FfiCore implements Core {
         rc.ErrorCode.invalidWallet => CoreFailure.invalidWallet,
         rc.ErrorCode.refused => CoreFailure.refused,
         rc.ErrorCode.unconfirmed => CoreFailure.unconfirmed,
+        rc.ErrorCode.wrongPassword => CoreFailure.wrongPassword,
+        rc.ErrorCode.shortPassword => CoreFailure.shortPassword,
+        rc.ErrorCode.notABackup => CoreFailure.notABackup,
         _ => CoreFailure.other,
       };
       throw CoreException(failure, '${e.code.name}: ${e.detail}');
@@ -541,6 +573,31 @@ class FfiCore implements Core {
   @override
   Future<AccountInfo> loadAccount() =>
       _guard(() async => _info(await account.loadAccount(dir: dir)));
+
+  @override
+  Future<Uint8List> makeBackup(String password, {required bool wallets}) => _guard(
+    () => rb.makeBackup(dir: dir, walletDir: walletDir, password: password, withWallets: wallets),
+  );
+
+  @override
+  Future<void> backupSaved({required bool wallets}) =>
+      _guard(() => rb.backupSaved(dir: dir, walletDir: walletDir, withWallets: wallets));
+
+  @override
+  Future<BackupState?> backupState() => _guard(() async {
+    final s = await rb.backupState(dir: dir, walletDir: walletDir);
+    return s == null ? null : BackupState(at: _time(s.at), outdated: s.outdated);
+  });
+
+  @override
+  Future<String> suggestPassword() => _guard(rb.suggestPassword);
+
+  @override
+  Future<AccountInfo> restoreAccount(Uint8List backup, String password) => _guard(
+    () async => _info(
+      await rb.restoreAccount(dir: dir, walletDir: walletDir, backup: backup, password: password),
+    ),
+  );
 
   @override
   Future<String> contactLink({bool outside = false}) =>
@@ -574,6 +631,7 @@ class FfiCore implements Core {
       rchat.LineKind.removed => ChatLineKind.removed,
       rchat.LineKind.removedMe => ChatLineKind.removedMe,
       rchat.LineKind.devicesChanged => ChatLineKind.devicesChanged,
+      rchat.LineKind.renewed => ChatLineKind.renewed,
     },
     from: l.from,
     outgoing: l.outgoing,

@@ -213,6 +213,14 @@ impl Account {
                     .filter(|(_, left)| left.first().copied().unwrap_or(0) < RECEIVE_KEYS_LOW)
                     .map(|(peer, _)| *peer)
                     .collect();
+                let peers: Vec<_> = page.prekeys_left.iter().map(|(peer, _)| *peer).collect();
+                let cleaned = self.clean_old_keys(client, &peers, now).await?;
+                if !cleaned.is_empty() {
+                    run.key_packages_left = 0;
+                    low_nodes.extend(cleaned);
+                    low_nodes.sort();
+                    low_nodes.dedup();
+                }
             }
             for (i, receipt) in page.receipts.iter().enumerate() {
                 let r = &receipt.receipt;

@@ -43,7 +43,7 @@ Tap the name of the wallet to change to another one, or to make a new one.
 **Payments are public**: which wallet paid which, when and how much. They never say who or where you are. If you move coins between your own wallets, anyone can see that they are related.
 {% endhint %}
 
-There is no backup of wallets yet. If you delete the app's data, its wallets are lost.
+If you delete the app's data, its wallets are lost, unless they are in your [account backup](protect-your-account.md#make-a-backup).
 
 ## Earn with your node
 
