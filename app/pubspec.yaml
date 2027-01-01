@@ -44,6 +44,8 @@ dependencies:
   intl: ^0.20.3
   flutter_localizations:
     sdk: flutter
+  # Reads QR codes with ZXing, without Google services.
+  qr_code_scanner_plus: ^2.5.0
   file_picker: ^13.6.3
 
 dev_dependencies:

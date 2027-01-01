@@ -1268,14 +1268,8 @@ abstract class AppLocalizations {
   /// No description provided for @walletReceiveBody.
   ///
   /// In en, this message translates to:
-  /// **'Show this code or share the link to be paid with test coins.'**
+  /// **'Show this code or share the address to be paid with test coins.'**
   String get walletReceiveBody;
-
-  /// No description provided for @walletShareText.
-  ///
-  /// In en, this message translates to:
-  /// **'Pay my Kemloop wallet with test coins: {link}'**
-  String walletShareText(String link);
 
   /// No description provided for @walletGift.
   ///
@@ -1340,7 +1334,7 @@ abstract class AppLocalizations {
   /// No description provided for @walletPayTo.
   ///
   /// In en, this message translates to:
-  /// **'Link or address of the wallet'**
+  /// **'Wallet to pay'**
   String get walletPayTo;
 
   /// No description provided for @walletAmount.
@@ -1358,7 +1352,7 @@ abstract class AppLocalizations {
   /// No description provided for @walletInvalid.
   ///
   /// In en, this message translates to:
-  /// **'That is not the link of another wallet.'**
+  /// **'That is not the address of another wallet.'**
   String get walletInvalid;
 
   /// No description provided for @walletNotEnough.
@@ -1402,6 +1396,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The wallets could not be read or saved on this device. Recent activity says why.'**
   String get walletStorage;
+
+  /// No description provided for @walletShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get walletShare;
+
+  /// No description provided for @walletCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy address'**
+  String get walletCopy;
+
+  /// No description provided for @walletCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Address copied'**
+  String get walletCopied;
+
+  /// No description provided for @walletNameTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Name this wallet'**
+  String get walletNameTitle;
+
+  /// No description provided for @walletNameHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Only you see it, on this device. Leave it empty to remove it.'**
+  String get walletNameHelp;
+
+  /// No description provided for @walletPayFromChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Send TKEM'**
+  String get walletPayFromChat;
+
+  /// No description provided for @walletPayFromChatTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Send TKEM to {wallet}'**
+  String walletPayFromChatTo(String wallet);
+
+  /// No description provided for @scanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan a code'**
+  String get scanTitle;
+
+  /// No description provided for @scanWalletBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Point the camera at the code of the wallet to pay.'**
+  String get scanWalletBody;
+
+  /// No description provided for @scanNotWallet.
+  ///
+  /// In en, this message translates to:
+  /// **'That code is not of a wallet.'**
+  String get scanNotWallet;
+
+  /// No description provided for @scanNoCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'The camera could not start.'**
+  String get scanNoCamera;
+
+  /// No description provided for @scanNoPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'Kemloop needs permission to use the camera. You can give it in the phone\'s settings, or paste the address instead.'**
+  String get scanNoPermission;
 
   /// No description provided for @rewardsTitle.
   ///

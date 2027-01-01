@@ -5,6 +5,9 @@ All notable changes to this repository are documented here. The format follows [
 ## [Unreleased]
 
 ### Added
+- App v0.9.0: **paying is easier**, after the first real test of payments. Receive shows, shares and copies only the address of the wallet, without a link. On Android, Send has a scanner that reads the code of the wallet to pay. A wallet address in a received message gets a button, **Send TKEM**, that opens the payment with everything but the amount. Other people's wallets can have a name, which shows in the payments and when paying, and stays on the device.
+- App: coins can no longer be sent by mistake to the chat account of the user or of a contact, whose addresses look like those of wallets.
+- `payments::Wallets::{names, set_name}`; the bridge gained `wallets_in`, `wallet_names` and `name_wallet`. Account backups with wallets carry the names in an optional field, `names` (spec/09 §5); the vectors did not change. New dependency in the app: `qr_code_scanner_plus`. Android builds ask for the camera the first time the scanner opens.
 - **The app recovers an account on another device** (#102, ADR 0020). Settings › Account backup saves a file with the account, the contacts and, if wanted, the wallets, locked with a password that the app can suggest. "I already have an account", on the first screen, opens it. Messages are not in the file. Settings warns when there is no backup or when it lacks recent contacts or wallets.
 - After a recovery the chats go on: contacts are told by themselves, see a notice in the same chat, and what they had written meanwhile is sent again. Both sides need this version.
 - `KLBA` account backups, suite `0x0503` (spec/09 §5), with a new entry in `recovery-v1.json`; the other vectors did not change. `recovery::account`, `payments::Wallets::{seeds, restore}`, `mailbox_node::Client::withdraw_prekeys`, and `api/backup.rs` in the bridge. New dependencies: `unicode-normalization` and, in the app, `file_picker`.

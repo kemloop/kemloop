@@ -129,6 +129,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<WalletInfo> dco_decode_list_wallet_info(dynamic raw);
 
   @protected
+  List<WalletName> dco_decode_list_wallet_name(dynamic raw);
+
+  @protected
   List<WalletPayment> dco_decode_list_wallet_payment(dynamic raw);
 
   @protected
@@ -199,6 +202,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   WalletInfo dco_decode_wallet_info(dynamic raw);
+
+  @protected
+  WalletName dco_decode_wallet_name(dynamic raw);
 
   @protected
   WalletPayment dco_decode_wallet_payment(dynamic raw);
@@ -309,6 +315,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<WalletInfo> sse_decode_list_wallet_info(SseDeserializer deserializer);
 
   @protected
+  List<WalletName> sse_decode_list_wallet_name(SseDeserializer deserializer);
+
+  @protected
   List<WalletPayment> sse_decode_list_wallet_payment(
     SseDeserializer deserializer,
   );
@@ -391,6 +400,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   WalletInfo sse_decode_wallet_info(SseDeserializer deserializer);
+
+  @protected
+  WalletName sse_decode_wallet_name(SseDeserializer deserializer);
 
   @protected
   WalletPayment sse_decode_wallet_payment(SseDeserializer deserializer);
@@ -531,6 +543,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_wallet_name(
+    List<WalletName> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_wallet_payment(
     List<WalletPayment> self,
     SseSerializer serializer,
@@ -631,6 +649,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_wallet_info(WalletInfo self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_wallet_name(WalletName self, SseSerializer serializer);
 
   @protected
   void sse_encode_wallet_payment(WalletPayment self, SseSerializer serializer);
