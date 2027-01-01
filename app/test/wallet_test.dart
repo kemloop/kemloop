@@ -344,6 +344,25 @@ void main() {
     expect(receive.right - send.left, tester.getSize(find.byKey(const Key('wallet-gift'))).width);
   });
 
+  testWidgets('two buttons have the same size, side by side only if they fit', (tester) async {
+    final core = FakeCore(withAccount: true)..chainAnswers = true;
+    await core.createWallet();
+    await start(tester, core, locale: const Locale('es'));
+    await tester.tap(find.text('Billetera'));
+    await tester.pumpAndSettle();
+    await tap(tester, 'wallet-receive');
+    Rect button(String text) =>
+        tester.getRect(find.ancestor(of: find.text(text), matching: find.byType(OutlinedButton)));
+    for (final (width, together) in [(1200.0, true), (720.0, false)]) {
+      tester.view.physicalSize = Size(width, 2400);
+      await tester.pumpAndSettle();
+      final (share, copy) = (button('Otras apps'), button('Copiar dirección'));
+      expect((share.width, share.top == copy.top), (copy.width, together));
+      // In a column a text may take two lines: the font of the tests is wide.
+      if (together) expect(share.height, copy.height);
+    }
+  });
+
   testWidgets('a computer has no scanner', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
     final core = FakeCore(withAccount: true)..chainAnswers = true;

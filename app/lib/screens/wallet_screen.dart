@@ -13,6 +13,7 @@ import '../messenger.dart';
 import '../test_chain.dart';
 import '../theme.dart';
 import '../wallet.dart';
+import 'button_pair.dart';
 import 'pay.dart';
 import 'share_in_chat.dart';
 import 'state_card.dart';
@@ -207,29 +208,20 @@ class _WalletScreenState extends State<WalletScreen> {
                   ),
                   const SizedBox(height: 16),
                   // Half the width each, and the same height.
-                  IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(
-                          child: FilledButton.icon(
-                            key: const Key('wallet-send'),
-                            onPressed: _busy ? null : () => PayScreen.open(context, widget.wallet),
-                            icon: const Icon(BrandIcons.arrowUpRight),
-                            label: _OneLine(l.walletSend),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            key: const Key('wallet-receive'),
-                            onPressed: () => _receive(wallet),
-                            icon: const Icon(BrandIcons.qrCode),
-                            label: _OneLine(l.walletReceive),
-                          ),
-                        ),
-                      ],
+                  ButtonPair(
+                    FilledButton.icon(
+                      key: const Key('wallet-send'),
+                      onPressed: _busy ? null : () => PayScreen.open(context, widget.wallet),
+                      icon: const Icon(BrandIcons.arrowUpRight),
+                      label: OneLine(l.walletSend),
                     ),
+                    OutlinedButton.icon(
+                      key: const Key('wallet-receive'),
+                      onPressed: () => _receive(wallet),
+                      icon: const Icon(BrandIcons.qrCode),
+                      label: OneLine(l.walletReceive),
+                    ),
+                    always: true,
                   ),
                   if (funds != null && funds.balance < _giftBelow) ...[
                     const SizedBox(height: 12),
@@ -426,17 +418,6 @@ class _PaymentTile extends StatelessWidget {
   }
 }
 
-/// The text of a button that shares its row: smaller if it does not fit.
-class _OneLine extends StatelessWidget {
-  const _OneLine(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) =>
-      FittedBox(fit: BoxFit.scaleDown, child: Text(text, maxLines: 1));
-}
-
 /// Names someone else's wallet. Gives back the name, or null if cancelled.
 class _NameDialog extends StatefulWidget {
   const _NameDialog({required this.address, required this.name});
@@ -543,36 +524,38 @@ class ReceiveScreen extends StatelessWidget {
           const SizedBox(height: 24),
           Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 400),
-              child: Column(
-                spacing: 12,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  FilledButton.icon(
-                    key: const Key('wallet-share-chat'),
-                    icon: const Icon(BrandIcons.messagesSquare),
-                    label: Text(l.shareInChat),
-                    onPressed: onShareInChat,
-                  ),
-                  OutlinedButton.icon(
-                    icon: const Icon(BrandIcons.share2),
-                    label: Text(l.walletShare),
-                    onPressed: () => SharePlus.instance.share(ShareParams(text: wallet.address)),
-                  ),
-                  OutlinedButton.icon(
-                    key: const Key('wallet-copy'),
-                    icon: const Icon(BrandIcons.copy),
-                    label: Text(l.walletCopy),
-                    onPressed: () async {
-                      await Clipboard.setData(ClipboardData(text: wallet.address));
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context)
-                            .showSnackBar(SnackBar(content: Text(l.walletCopied)));
-                      }
-                    },
-                  ),
-                ],
+              constraints: BoxConstraints(
+                maxWidth: MediaQuery.textScalerOf(context).scale(ButtonPair.room),
               ),
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  key: const Key('wallet-share-chat'),
+                  icon: const Icon(BrandIcons.messagesSquare),
+                  label: Text(l.shareInChat),
+                  onPressed: onShareInChat,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          ButtonPair(
+            OutlinedButton.icon(
+              icon: const Icon(BrandIcons.share2),
+              label: Text(l.walletShare),
+              onPressed: () => SharePlus.instance.share(ShareParams(text: wallet.address)),
+            ),
+            OutlinedButton.icon(
+              key: const Key('wallet-copy'),
+              icon: const Icon(BrandIcons.copy),
+              label: Text(l.walletCopy),
+              onPressed: () async {
+                await Clipboard.setData(ClipboardData(text: wallet.address));
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context)
+                      .showSnackBar(SnackBar(content: Text(l.walletCopied)));
+                }
+              },
             ),
           ),
         ],

@@ -93,6 +93,7 @@ Flat: layers are separated by tone and thin borders, without shadows or gradient
 |---|---|
 | Main button | `accent` background, white `button` text |
 | Secondary button | `surfaceRaised` background, `borderStrong`, `text` |
+| Two buttons together | Same width and height, side by side, centered under what they act on. Where the texts do not fit, one below the other, still the same width (`ButtonPair` in the app). Send and Receive always share the whole width of their card |
 | Download button (website) | Main or secondary button with the icon of the system above its name; version and size below, in IBM Plex Mono, `textMuted` |
 | Destructive button | `surfaceRaised` background, `error` text and border; asks for confirmation |
 | Sent message | `accentContainer`, on the right, `text` |

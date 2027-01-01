@@ -14,6 +14,7 @@ import '../theme.dart';
 import '../update.dart';
 import '../wallet.dart' show WalletController;
 import 'add_contact.dart';
+import 'button_pair.dart';
 import 'chat.dart';
 import 'global.dart';
 import 'notices.dart';
@@ -450,16 +451,17 @@ class _Empty extends StatelessWidget {
                 const SizedBox(height: 8),
                 Text(l.chatsEmptyBody, textAlign: TextAlign.center),
                 const SizedBox(height: 24),
-                FilledButton.icon(
-                  onPressed: onInvite,
-                  icon: const Icon(BrandIcons.share2),
-                  label: Text(l.inviteFriends),
-                ),
-                const SizedBox(height: 12),
-                OutlinedButton.icon(
-                  onPressed: onMyCode,
-                  icon: const Icon(BrandIcons.qrCode),
-                  label: Text(l.myCode),
+                ButtonPair(
+                  FilledButton.icon(
+                    onPressed: onInvite,
+                    icon: const Icon(BrandIcons.share2),
+                    label: Text(l.inviteFriends),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: onMyCode,
+                    icon: const Icon(BrandIcons.qrCode),
+                    label: Text(l.myCode),
+                  ),
                 ),
               ],
             ),
