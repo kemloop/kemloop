@@ -85,8 +85,10 @@ impl<'a> Wallets<'a> {
         Ok(Self { dir, file })
     }
 
-    /// The file is only readable by its owner, and replaced at once.
+    /// The file is only readable by its owner, and replaced at once. Its folder is
+    /// made if it is missing.
     fn save(&self) -> Result<(), WalletError> {
+        fs::create_dir_all(self.dir)?;
         let bytes = serde_json::to_vec_pretty(&self.file).map_err(io::Error::other)?;
         let tmp = self.dir.join(format!("{FILE}.tmp"));
         let mut options = fs::OpenOptions::new();
@@ -199,7 +201,6 @@ impl<'a> Wallets<'a> {
                 false => self.file.wallets.first().map_or(0, |w| w.number),
             };
         }
-        fs::create_dir_all(self.dir)?;
         self.save()
     }
 
@@ -221,8 +222,10 @@ mod tests {
 
     #[test]
     fn wallets_are_kept_and_chosen() {
-        let dir = tempfile::tempdir().unwrap();
-        let mut w = Wallets::open(dir.path()).unwrap();
+        let root = tempfile::tempdir().unwrap();
+        // As in the app: nobody has made the folder yet.
+        let dir = root.path().join("wallets");
+        let mut w = Wallets::open(&dir).unwrap();
         assert!(w.list().unwrap().is_empty());
         w.create().unwrap();
         w.create().unwrap();
@@ -235,7 +238,7 @@ mod tests {
         assert!(matches!(w.set_rewards(Some(5)), Err(WalletError::Unknown)));
         assert!(matches!(w.choose(5), Err(WalletError::Unknown)));
 
-        let again = Wallets::open(dir.path()).unwrap();
+        let again = Wallets::open(&dir).unwrap();
         assert!(again.list().unwrap()[0].current);
         assert!(again.list().unwrap()[1].rewards);
         assert_eq!(again.chain(), Some("c"));
@@ -244,11 +247,11 @@ mod tests {
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            let mode = fs::metadata(dir.path().join(FILE)).unwrap().permissions();
+            let mode = fs::metadata(dir.join(FILE)).unwrap().permissions();
             assert_eq!(mode.mode() & 0o777, 0o600);
         }
         // A backup brings them to another device, as many times as it is opened.
-        let other = dir.path().join("other");
+        let other = dir.with_file_name("other");
         let mut moved = Wallets::open(&other).unwrap();
         for _ in 0..2 {
             let seeds = again.seeds().unwrap();
@@ -259,8 +262,7 @@ mod tests {
         assert_eq!(there[1].address, list[1].address);
         assert!(there[0].current && moved.chain() == Some("c"));
         // Next to a wallet made there, whose number is the same.
-        let third = dir.path().join("third");
-        fs::create_dir(&third).unwrap();
+        let third = dir.with_file_name("third");
         let mut w = Wallets::open(&third).unwrap();
         w.create().unwrap();
         w.restore(&again.seeds().unwrap(), 2, None).unwrap();
@@ -269,10 +271,7 @@ mod tests {
         assert!(w.list().unwrap()[0].current);
         assert!(w.restore(&[(1, "no".into())], 1, None).is_err());
 
-        fs::write(dir.path().join(FILE), "{}x").unwrap();
-        assert!(matches!(
-            Wallets::open(dir.path()),
-            Err(WalletError::Damaged)
-        ));
+        fs::write(dir.join(FILE), "{}x").unwrap();
+        assert!(matches!(Wallets::open(&dir), Err(WalletError::Damaged)));
     }
 }

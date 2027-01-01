@@ -89,6 +89,14 @@ void main() {
     expect(find.text('−2.5 TKEM'), findsOneWidget);
   });
 
+  testWidgets('a wallet that cannot be saved says so', (tester) async {
+    await start(tester, FakeCore(withAccount: true)..walletsBroken = true);
+    await tester.tap(find.text('Wallet'));
+    await tester.pumpAndSettle();
+    await tap(tester, 'wallet-create');
+    expect(find.textContaining('could not be read or saved on this device'), findsOneWidget);
+  });
+
   testWidgets('changing wallet, and moving coins between them', (tester) async {
     final core = FakeCore(withAccount: true)..chainAnswers = true;
     await core.createWallet();

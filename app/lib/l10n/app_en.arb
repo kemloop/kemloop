@@ -395,6 +395,7 @@
   "walletUseNewChain": "Use the new chain",
   "walletRefused": "The test chain did not accept it. The computer that keeps the chain has the details in its list of errors.",
   "walletUnconfirmed": "It was sent, but the chain has not confirmed it. Look at your payments in a minute before sending it again.",
+  "walletStorage": "The wallets could not be read or saved on this device. Recent activity says why.",
   "rewardsTitle": "Rewards (test)",
   "rewardsBody": "Nodes earn test coins for being on. When the network needs more capacity, each node earns more; when there is plenty, less.",
   "rewardsPrice": "Each node, every {minutes} minutes",

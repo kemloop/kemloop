@@ -4,7 +4,7 @@ description: "Help test Kemloop on real phones and computers: tests still pendin
 
 # Help test Kemloop
 
-Automatic tests run on every change, but they do not replace real phones, routers and people. This page lists what still has to be tried with the published app, **0.8.1**, and the last known result.
+Automatic tests run on every change, but they do not replace real phones, routers and people. This page lists what still has to be tried with the published app, **0.8.2**, and the last known result.
 
 Last updated: 26 December 2026.
 
@@ -178,5 +178,6 @@ Leave out addresses, keys, IP addresses and private messages: these pages are pu
 | A phone on mobile data chats through a node at home, after being once on the home Wi-Fi | 0.6.0 | Passed, after some failed attempts that 0.6.1 corrects |
 | The node turns off, on and reconnects on Windows | 0.6.1 | Passed |
 | A phone on mobile data and a computer at home write to each other through the global network | 0.7.0 | Passed. Messages from the phone were slow to leave; 0.8.0 sends them faster |
+| Make a wallet on a phone | 0.8.1 | **Failed**: wallets could not be saved. 0.8.2 corrects it |
 
 The [status report](https://github.com/kemloop/kemloop/blob/main/docs/status-report.md) has the details.

@@ -373,6 +373,9 @@ class FakeCore implements Core {
   int price = 10 * coin;
   int earned = 0;
   List<ChainError> chainErrors = [];
+
+  /// The device cannot save wallets.
+  bool walletsBroken = false;
   final List<int> _balances = [];
   final Map<int, List<Payment>> _payments = {};
   int _current = 0;
@@ -415,6 +418,7 @@ class FakeCore implements Core {
 
   @override
   Future<void> createWallet() async {
+    if (walletsBroken) throw const CoreException(CoreFailure.other, 'storage');
     _balances.add(0);
     _current = _balances.length;
   }
