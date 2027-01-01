@@ -5,6 +5,7 @@ All notable changes to this repository are documented here. The format follows [
 ## [Unreleased]
 
 ### Added
+- After app 0.9.0: **Settings › Language** chooses between English and Spanish. The app starts in English and no longer follows the language of the device, so whoever used it in Spanish has to choose it once. Notifications, also with the app closed, use the chosen language.
 - After app 0.9.0: the address of a wallet can be **sent in a Kemloop chat**: the first button in Receive chooses a contact and opens the chat with the address written, for the user to send. The other apps come after it.
 - After app 0.9.0: Chats has one menu at the top, with adding a contact, the user's code and inviting friends, instead of several buttons.
 - After app 0.9.0: while a payment is being sent, its wallet and amount cannot be changed. They open again if it fails. In the wallet, Send and Receive take the whole width, with the same size, and the other pairs of buttons of the app have the same size too.

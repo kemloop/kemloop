@@ -37,6 +37,7 @@ class Notifications(private val activity: Activity, messenger: BinaryMessenger) 
                     call.argument<String>("root")!!,
                     call.argument<String>("nodes")!!,
                     call.argument<Boolean>("outside")!!,
+                    call.argument<String>("language")!!,
                 )
                 result.success(null)
             }

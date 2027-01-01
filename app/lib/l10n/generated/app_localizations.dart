@@ -341,6 +341,12 @@ abstract class AppLocalizations {
   /// **'This is how messages will look.'**
   String get textSizePreview;
 
+  /// No description provided for @language.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get language;
+
   /// No description provided for @appearance.
   ///
   /// In en, this message translates to:

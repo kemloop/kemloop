@@ -19,6 +19,7 @@ class FakeNotifications implements NotificationSystem {
   int settingsOpened = 0;
   final List<NoticeMode> modes = [];
   final List<String> shown = [];
+  final List<(String, String)> texts = [];
 
   @override
   bool get available => true;
@@ -29,9 +30,14 @@ class FakeNotifications implements NotificationSystem {
     required NoticeMode mode,
     required List<String> nodes,
     required bool outside,
+    required String language,
     required String open,
     required String quit,
-  }) async => modes.add(mode);
+  }) async {
+    modes.add(mode);
+    texts.add((language, open));
+  }
+
   @override
   Future<void> show(int unread, String text) async => shown.add(text);
   @override
@@ -77,6 +83,7 @@ void main() {
     FakeCore? core,
     NoticeMode? mode,
     Duration? every,
+    Locale? locale = const Locale('en'),
   }) async {
     final settings = AppSettings(MemoryPreferenceStore())
       ..global = true
@@ -85,7 +92,7 @@ void main() {
       KemloopApp(
         core: core ?? FakeCore(withAccount: true),
         settings: settings,
-        locale: const Locale('en'),
+        locale: locale,
         syncInterval: every,
         notifications: system,
       ),
@@ -119,6 +126,35 @@ void main() {
     await tester.pumpAndSettle();
     expect(system.modes.last, NoticeMode.off);
     expect(find.byKey(const Key('notices-fast')), findsNothing);
+  });
+
+  testWidgets('notifications use the language chosen in Settings', (tester) async {
+    final system = FakeNotifications()..permission = true;
+    final core = Inbox();
+    final settings = await start(
+      tester,
+      system,
+      core: core,
+      mode: NoticeMode.instant,
+      every: const Duration(seconds: 5),
+      locale: null,
+    );
+    expect(system.texts.last.$1, 'en');
+    final english = system.texts.last.$2;
+    settings.language = AppLanguage.es;
+    await tester.pump();
+    expect(system.texts.last.$1, 'es');
+    expect(system.texts.last.$2, isNot(english));
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    core.texts = ['hola'];
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pump();
+    expect(system.shown, ['Tienes un mensaje nuevo']);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('"Not now" is remembered', (tester) async {

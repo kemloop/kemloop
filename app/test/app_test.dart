@@ -16,7 +16,7 @@ Finder mark(LineState state) =>
 Future<FakeCore> start(
   WidgetTester tester, {
   bool withAccount = false,
-  Locale locale = const Locale('en'),
+  Locale? locale = const Locale('en'),
   AppSettings? settings,
   FakeCore? core,
 }) async {
@@ -135,6 +135,8 @@ void main() {
     final store = MemoryPreferenceStore();
     await start(tester, withAccount: true, settings: AppSettings(store));
     await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Largest'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Largest'));
     await tester.pumpAndSettle();
@@ -530,5 +532,31 @@ void main() {
     expect(shown(), Brightness.dark);
     expect(store.values['theme_mode'], 'dark');
     expect(AppSettings(store).themeMode, ThemeMode.dark);
+  });
+
+  testWidgets('English unless the user chooses Spanish, whatever the device uses', (tester) async {
+    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+    tester.platformDispatcher.localesTestValue = const [Locale('es', 'VE')];
+    final store = MemoryPreferenceStore();
+    await start(tester, withAccount: true, settings: AppSettings(store), locale: null);
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Español'),
+      100,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Text size'), findsOneWidget);
+    await tester.tap(find.text('Español'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tamaño del texto'), findsOneWidget);
+    expect(find.text('Ajustes'), findsWidgets);
+    expect(AppSettings(store).language, AppLanguage.es);
+
+    await tester.tap(find.text('English'));
+    await tester.pumpAndSettle();
+    expect(find.text('Text size'), findsOneWidget);
+    expect(AppSettings(store).language, AppLanguage.en);
   });
 }
