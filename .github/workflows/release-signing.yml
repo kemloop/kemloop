@@ -38,7 +38,6 @@ jobs:
         run: |
           read -r url sha256 < apksig.txt
           curl -fsSL -o apksig.jar "$url"
-          sha256sum apksig.jar
           echo "$sha256  apksig.jar" | sha256sum -c
       - name: Make keys and sign
         run: |
