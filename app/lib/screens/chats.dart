@@ -87,7 +87,7 @@ class ChatsScreenState extends State<ChatsScreen> {
 
   Future<List<_Row>> _load() async {
     final contacts = await widget.core.contacts();
-    final chats = await widget.core.chats();
+    final chats = (await widget.core.chats()).where((c) => !c.blocked).toList();
     final rows = <_Row>[];
     final used = <String>{};
     // One-to-one chats, matched to contacts by address.

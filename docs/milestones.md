@@ -71,7 +71,8 @@ The network runs on computers of volunteers, without rented servers (decision lo
    - [ ] Linked devices in the app: the same account on several devices at once, and moving it with a QR code (#102; they exist only in the command line)
    - [ ] Photos and files in the app (#103; the command line already sends files), without the place stored inside photos
    - [ ] Group chats in the app (#104; they exist only in the command line). Whoever is invited accepts before receiving messages
-   - [ ] Block and report a person (#105); the content goes with the report only if the user attaches it
+   - [x] Block a person ([ADR 0021](adr/0021-blocking-people.md)). Still to be tried on real phones
+   - [ ] Report a person (#105), once the content policy says where reports go (#52); the content goes with the report only if the user attaches it
    - [ ] Edit and delete own messages (#106). The app says that this cannot remove copies already made
    - [ ] Open the app with fingerprint or face (#107)
    - [ ] Keys and history encrypted with the phone's Keystore (#107)

@@ -443,6 +443,60 @@ abstract class AppLocalizations {
   /// **'Not in your contacts'**
   String get notAContact;
 
+  /// No description provided for @block.
+  ///
+  /// In en, this message translates to:
+  /// **'Block'**
+  String get block;
+
+  /// No description provided for @unblock.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock'**
+  String get unblock;
+
+  /// No description provided for @blockQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Block {name}?'**
+  String blockQuestion(String name);
+
+  /// No description provided for @blockExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'You will stop getting their messages, and this chat leaves your list. They are not told. What they write while blocked is lost, even if you unblock them later.'**
+  String get blockExplanation;
+
+  /// No description provided for @blockDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is blocked. You can undo it in Settings.'**
+  String blockDone(String name);
+
+  /// No description provided for @blockedPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked people'**
+  String get blockedPeople;
+
+  /// No description provided for @blockedNone.
+  ///
+  /// In en, this message translates to:
+  /// **'You have not blocked anyone.'**
+  String get blockedNone;
+
+  /// No description provided for @blockedHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Their messages do not reach you, and they are not told. If you unblock someone, the chat comes back with what you already had.'**
+  String get blockedHelp;
+
+  /// No description provided for @errorBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'You blocked this person. To chat with them, unblock them first in Settings › Blocked people.'**
+  String get errorBlocked;
+
   /// No description provided for @unreadCount.
   ///
   /// In en, this message translates to:

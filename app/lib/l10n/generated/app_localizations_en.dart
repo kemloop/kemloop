@@ -203,6 +203,40 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notAContact => 'Not in your contacts';
 
   @override
+  String get block => 'Block';
+
+  @override
+  String get unblock => 'Unblock';
+
+  @override
+  String blockQuestion(String name) {
+    return 'Block $name?';
+  }
+
+  @override
+  String get blockExplanation =>
+      'You will stop getting their messages, and this chat leaves your list. They are not told. What they write while blocked is lost, even if you unblock them later.';
+
+  @override
+  String blockDone(String name) {
+    return '$name is blocked. You can undo it in Settings.';
+  }
+
+  @override
+  String get blockedPeople => 'Blocked people';
+
+  @override
+  String get blockedNone => 'You have not blocked anyone.';
+
+  @override
+  String get blockedHelp =>
+      'Their messages do not reach you, and they are not told. If you unblock someone, the chat comes back with what you already had.';
+
+  @override
+  String get errorBlocked =>
+      'You blocked this person. To chat with them, unblock them first in Settings › Blocked people.';
+
+  @override
   String unreadCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

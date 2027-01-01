@@ -91,6 +91,7 @@ The costs and their limits are those of §3. A new backup needs a password of at
 | `identity` | string | The identity seed ξ, 64 hex digits |
 | `contacts` | list | `name`, `address`, `added_at`, and `nodes`: peer ids where the contact reads messages |
 | `chats` | list of strings | Addresses of the people with an open two-person chat, to start it again (§6) |
+| `blocked` | list of strings, optional | Addresses of the accounts that the user blocked ([ADR 0021](../docs/adr/0021-blocking-people.md)). None of them is in `chats` |
 | `wallets` | object, optional | `current` (number of the wallet in use), `chain` (chain id or null), and `keys`: for each wallet, its `number` and `seed` (64 hex digits). Optional: `names`, an object with the names the user gave to other people's wallets, by address |
 
 ## 6. After recovering an identity key

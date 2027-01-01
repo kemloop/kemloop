@@ -1,5 +1,5 @@
 ---
-description: "Add someone on Kemloop with their contact link, QR code or kem1 address. Share your own code, and rename or remove contacts."
+description: "Add someone on Kemloop with their contact link, QR code or kem1 address. Share your own code, and rename, remove or block contacts."
 ---
 
 # Add and manage Kemloop contacts
@@ -35,11 +35,22 @@ The name stays on your device. The other person is not told which name you chose
 
 ## Someone wrote to you first
 
-A chat from a person you have not added appears as **Not in your contacts**, with a shortened address. Open it and use the add icon at the top to save them.
+A chat from a person you have not added appears as **Not in your contacts**, with a shortened address. Open it and use the add icon at the top to save them. From version 0.9.0, a bar above the chat also lets you block them. They do not learn that you read their messages until you add them or answer.
 
 ## Rename or remove a contact
 
 Open the chat and tap the information icon at the top. There you can rename the contact, remove it, and see its full address.
+
+## Block someone
+
+Needs version 0.9.0 or later. Open the chat, tap the information icon at the top and choose **Block**. If the person is not in your contacts, **Block** is above the chat.
+
+* Their messages no longer reach you, and the chat leaves your list.
+* They are not told. Their messages stay at one check, as if your device were off.
+* To undo it, open **Settings › Blocked people** and choose **Unblock**. The chat comes back with its earlier messages, but what they wrote meanwhile is lost.
+* A [backup of your account](protect-your-account.md) made afterwards keeps the block.
+
+Blocking is for one account: the same person can create another one and write to you again. It does not affect payments to your [test wallets](test-payments.md).
 
 ## Messages when adding
 
@@ -48,3 +59,4 @@ Open the chat and tap the information icon at the top. There you can rename the 
 | "That is not a Kemloop link or code." | Part of the link is missing; copy it again |
 | "That is your own code." | You pasted your own link instead of theirs |
 | "That contact is already in your list." | You added them before, perhaps with another name |
+| "You blocked this person…" | Unblock them first in **Settings › Blocked people** |

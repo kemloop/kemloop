@@ -103,6 +103,29 @@
     }
   },
   "notAContact": "Not in your contacts",
+  "block": "Block",
+  "unblock": "Unblock",
+  "blockQuestion": "Block {name}?",
+  "@blockQuestion": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "blockExplanation": "You will stop getting their messages, and this chat leaves your list. They are not told. What they write while blocked is lost, even if you unblock them later.",
+  "blockDone": "{name} is blocked. You can undo it in Settings.",
+  "@blockDone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "blockedPeople": "Blocked people",
+  "blockedNone": "You have not blocked anyone.",
+  "blockedHelp": "Their messages do not reach you, and they are not told. If you unblock someone, the chat comes back with what you already had.",
+  "errorBlocked": "You blocked this person. To chat with them, unblock them first in Settings › Blocked people.",
   "unreadCount": "{count, plural, =1{1 unread message} other{{count} unread messages}}",
   "@unreadCount": {
     "placeholders": {

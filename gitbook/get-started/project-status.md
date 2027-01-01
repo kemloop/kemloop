@@ -25,6 +25,7 @@ You can use all of this in version 0.9.0.
 | Messages that show at once, with marks for sent, delivered and read | From version 0.8.0, on both sides |
 | [Test payments and rewards for nodes](../using-the-app/test-payments.md) | From version 0.8.2, with coins without any value |
 | [Account backup](../using-the-app/protect-your-account.md) and recovery on another device | From version 0.9.0. Messages are not in it |
+| [Blocking people](../using-the-app/contacts.md#block-someone) | From version 0.9.0 |
 | [Notifications](../using-the-app/messages.md#notifications) while the app is closed | From version 0.9.0, if you turn them on |
 | Command line: file encryption, file delivery, group chats, linked devices, recovery | Run from source |
 | Separate mailbox node | Run from source |

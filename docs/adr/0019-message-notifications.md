@@ -40,7 +40,7 @@ Computers are simpler: an app may go on without a window. But closing Kemloop's 
 
 ## How it is checked
 
-- `app/rust/tests/own_node.rs`: a check without a connection connects, counts each message once, and acknowledges it only to people the user added or wrote to.
+- `app/rust/tests/own_node.rs`: a check without a connection connects, counts each message once, and acknowledges it only to people the user added or wrote to. Messages of someone blocked (ADR 0021) are not announced.
 - `app/rust/tests/recovery.rs`: the lost phone goes on looking by itself during and after the recovery, and every message reaches the recovered one.
 - `scripts/check-android-notifications.sh`, in CI: an emulator where the app was never opened tells about a message with the job, with the service, and with the phone asleep, and the notification does not hold the text.
 - `app-release.yml`, on Windows: the window closes and the app goes on, a second start shows it again, and an update replaces it while it is hidden.
