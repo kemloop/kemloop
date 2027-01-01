@@ -1,0 +1,1 @@
+https://dl.google.com/android/maven2/com/android/tools/build/apksig/8.13.0/apksig-8.13.0.jar PENDING

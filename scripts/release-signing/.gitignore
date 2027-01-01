@@ -1,0 +1,3 @@
+apksig.jar
+# Keys are kept elsewhere; this is in case someone puts them here.
+*.p12

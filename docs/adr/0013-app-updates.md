@@ -1,6 +1,6 @@
 # ADR 0013: The app updates itself from signed releases
 
-Status: **accepted** (2026-12-26, project lead)
+Status: **accepted** (2026-12-26, project lead). [ADR 0023](0023-release-signing-outside-ci.md) (proposed) changes who signs, and with which key
 
 ## Context
 

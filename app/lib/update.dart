@@ -31,7 +31,7 @@ class AppUpdate {
   final String sha256;
 }
 
-/// Finds, downloads and installs new versions of the app (ADR 0013).
+/// Finds, downloads and installs new versions of the app (ADR 0013, ADR 0023).
 abstract class UpdateSource {
   /// Whether the app updates itself on this device. An app store does it otherwise.
   Future<bool> get available;
@@ -112,7 +112,7 @@ class DeviceUpdates implements UpdateSource {
     if (tag == null) return null;
     final file = await rust.readUpdate(
       manifest: await _read('$_files/$tag/update.json', 1 << 16),
-      signature: await _read('$_files/$tag/update.json.sig', 1 << 16),
+      signature: await _read('$_files/$tag/update.json.mldsa65', 1 << 16),
       system: Platform.operatingSystem,
       current: appVersion,
     );
@@ -186,7 +186,7 @@ String? newestRelease(Object? releases) {
     final match = RegExp(r'^app-v(\d{1,6})\.(\d{1,6})\.(\d{1,6})$').firstMatch(tag);
     if (match == null || release['draft'] == true) continue;
     final names = {for (final a in release['assets'] as List) a['name']};
-    if (!names.containsAll(const ['update.json', 'update.json.sig'])) continue;
+    if (!names.containsAll(const ['update.json', 'update.json.mldsa65'])) continue;
     final version = [for (var i = 1; i <= 3; i++) int.parse(match[i]!)];
     for (var i = 0; i < 3; i++) {
       if (version[i] == bestVersion[i]) continue;

@@ -4,6 +4,10 @@ All notable changes to this repository are documented here. The format follows [
 
 ## [Unreleased]
 
+### Security
+- **Updates of the app are signed with ML-DSA-65, outside GitHub** (ADR 0023). The app accepts only that signature (`update.json.mldsa65`). `app-release` builds without secrets or permission to publish, and `scripts/release-signing` signs on the release manager's computer. Versions up to 0.9 update by themselves as before.
+- The APK moves to a new key without installing the app again: from Android 13 the phone trusts only the new one, and earlier versions keep the first. Until now the documentation said that changing the key meant uninstalling.
+
 ### Added
 - **The app blocks people** (#105, ADR 0021): from the details of a contact, or with a button above the chat of someone who is not one. What they write is discarded, nothing is sent to them and they are not told. Settings › Blocked people undoes it. The block goes in the account backup, as an optional field of `KLBA` contents (spec/09 §5); the test vectors did not change. Reporting a person waits for the content policy (#52).
 - App v0.9.0: **paying is easier**, after the first real test of payments. Receive shows, shares and copies only the address of the wallet, without a link. On Android, Send has a scanner that reads the code of the wallet to pay. A wallet address in a received message gets a button, **Send TKEM**, that opens the payment with everything but the amount. Other people's wallets can have a name, which shows in the payments and when paying, and stays on the device.

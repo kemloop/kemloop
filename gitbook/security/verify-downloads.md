@@ -42,17 +42,19 @@ Every APK is signed. With the Android SDK build tools installed:
 apksigner verify --print-certs kemloop-0.8.2.apk
 ```
 
-Test versions are signed with a certificate whose SHA-256 is:
+Versions up to 0.9 are signed with a certificate whose SHA-256 is:
 
 ```text
 15fed80b6e5a1404ca0095581994781f4c6f5b43d412c59b205aa1e13f1e5a64
 ```
 
-After the first installation, Android itself refuses updates signed with another key.
+Later versions have two certificates, whose SHA-256 are in the notes of each release: that one, for Android 12 or earlier, and a new one that it hands over to, for Android 13 or later.
+
+After the first installation, Android itself refuses updates signed with any other key.
 
 ## Updates inside the app
 
-From version 0.5.0, the app checks each update by itself before installing it: the list of files must be signed with the key of the certificate above, and the downloaded file must match the list.
+From version 0.5.0, the app checks each update by itself before installing it: the list of files must have the project's signature, and the downloaded file must match the list. After version 0.9 that signature is post-quantum (ML-DSA-65), made with a key that is not kept on GitHub.
 
 ## What this proves, and what it does not
 

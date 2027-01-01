@@ -96,30 +96,20 @@ Package name: `com.kemloop.app` **[O]**. It cannot change after the first Play r
 
 ## 7. Test versions on the website
 
-Before the first final release, the website offers **test versions**. They are optimized builds (not the debug APK of the `ci` workflow), signed with a **test key** that is separate from the release key and the upload key.
+Before the first stable release, the website offers **test versions**: optimized builds, not the debug APK of the `ci` workflow. The release manager signs them on their own computer, and no key is in GitHub ([ADR 0023](adr/0023-release-signing-outside-ci.md)).
 
-A phone only updates an app when the new version has the same signing key. So test versions update each other, but moving from a test version to the final app, or from a CI debug build to a test version, requires uninstalling first, which deletes the account on that phone.
+A phone only updates an app when the new version has the same signing key, or one that the old key handed over to (*proof of rotation*). Test versions up to 0.9 have the **first key**. Later ones have both: from Android 13 the phone moves to the **new key**, and earlier versions of Android keep the first. Nobody has to uninstall, and the stable release can use the same key. Only CI debug builds have to be uninstalled before installing another.
 
-### Test key, once
+Builds for Google Play are signed by Google, with its own key unless it is given this one **[O]**. With another key, moving between the website's app and the one from Google Play needs uninstalling.
 
-The project lead creates it on their own computer, with a long password:
-
-```sh
-keytool -genkeypair -keystore kemloop-test.p12 -storetype PKCS12 -alias test \
-  -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Kemloop test"
-base64 -w0 kemloop-test.p12 > kemloop-test.txt
-```
-
-Then, in the repository's Settings → Secrets and variables → Actions, save the content of `kemloop-test.txt` as `ANDROID_TEST_KEYSTORE_BASE64` and the password as `ANDROID_TEST_KEYSTORE_PASSWORD`. Keep a backup of the `.p12` file and the password, delete the `.txt` file, and never commit any of them.
-
-The app carries the public half of this key (`app/rust/keys/update-test.der`) and only accepts updates signed with it. The final app will have another key, so its first installation is done by hand.
+How to make the keys: [scripts/release-signing](../scripts/release-signing/README.md).
 
 ### Each test version
 
 1. Raise `version` in `app/pubspec.yaml`, both the version and the number after `+`, and `appVersion` in `app/lib/update.dart`.
-2. On `main`, run the `app-release` workflow (Actions → app-release → Run workflow). It builds, signs, and leaves a **draft** release with the APK, the Windows installer, their SHA-256, the certificate's SHA-256, and the signed list of files that installed apps read (`update.json` and `update.json.sig`). If the test key secrets are not set yet, the draft has only the Windows installer; once they are, run the workflow again on the same commit to add the APK.
-3. Install the draft's APK on a real phone and send a message. The project lead can skip this step for a version meant to try the download itself.
-4. Publish the draft. The website offers it from that moment, and installed apps (v0.5.0 or later) offer it the next time they open. If they stay open, v0.6.1 or later take an hour at most; v0.5.0 and v0.6.0, up to 12 hours.
+2. On `main`, run the `app-release` workflow (Actions → app-release → Run workflow). It builds and tests, and leaves the APK and the installer, unsigned, in `kemloop-VERSION-to-sign`, at the foot of its page.
+3. Sign them and publish the release, as [scripts/release-signing](../scripts/release-signing/README.md) explains. Before publishing, install the signed APK on a real phone and send a message. The project lead can skip this step for a version meant to try the download itself.
+4. The website offers the version from that moment, and installed apps offer it in an hour at most, or the next time they open (v0.5.0 and v0.6.0, up to 12 hours).
 
 ## Sources
 

@@ -84,7 +84,7 @@ void main() {
         {'name': 'kemloop.apk'},
         if (signed) ...[
           {'name': 'update.json'},
-          {'name': 'update.json.sig'},
+          {'name': 'update.json.mldsa65'},
         ],
       ],
     };
