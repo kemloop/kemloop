@@ -16,6 +16,7 @@ use std::path::PathBuf;
 
 use conversations::{Event, Frame, FrameKind, Participant};
 use mailbox_node::Client;
+use packet::receipt::DEFAULT_TTL_SECS;
 use packet::{Digest32, PrekeyKind};
 use pq_crypto::Address;
 
@@ -30,6 +31,9 @@ pub const CONVERSATION_STATE: &str = "conversations.klcs";
 pub const KEY_PACKAGES_PER_NODE: u16 = 3;
 /// Below this many on a node, a device publishes more.
 pub const KEY_PACKAGES_LOW: u16 = 2;
+
+/// Frames kept at most while what they need to be read has not arrived.
+const MAX_WAITING: usize = 500;
 
 /// Something that happened in a conversation, for the app to show.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -87,6 +91,8 @@ pub struct SyncRun {
     pub ignored: usize,
     /// Receipts left for the next run because the network failed.
     pub pending: usize,
+    /// As in [`InboxRun::missing`].
+    pub missing: usize,
 }
 
 /// What [`Account::receive`] brought, to store before [`Account::received`].
@@ -97,6 +103,8 @@ pub struct Received {
     pub ignored: usize,
     /// As in [`SyncRun`].
     pub pending: usize,
+    /// As in [`SyncRun`].
+    pub missing: usize,
     files: Vec<PathBuf>,
     /// The conversations after the events, not saved yet.
     me: Participant,
@@ -293,6 +301,7 @@ impl Account {
             events: r.events.drain(..).map(|(_, e)| e).collect(),
             ignored: r.ignored,
             pending: r.pending,
+            missing: r.missing,
         };
         Box::pin(self.received(client, r, now)).await?;
         Ok(run)
@@ -338,11 +347,25 @@ impl Account {
                 break;
             }
         }
+        // The start of the conversation, or a change of its members, may be in a
+        // packet that is missing: what came after waits for it as long as the
+        // nodes would have kept it.
+        let mut waiting: Vec<PathBuf> = left
+            .iter()
+            .filter(|k| k.created_at + DEFAULT_TTL_SECS > now && me.may_read_later(&k.data))
+            .map(|k| k.path.clone())
+            .collect();
+        waiting.drain(..waiting.len().saturating_sub(MAX_WAITING));
         Ok(Received {
             events,
-            ignored: left.len(),
+            ignored: left.len() - waiting.len(),
             pending: inbox.pending,
-            files: kept.into_iter().map(|k| k.path).collect(),
+            missing: inbox.missing,
+            files: kept
+                .into_iter()
+                .map(|k| k.path)
+                .filter(|p| !waiting.contains(p))
+                .collect(),
             me,
             inbox,
         })

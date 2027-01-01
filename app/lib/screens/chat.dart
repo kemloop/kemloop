@@ -157,9 +157,13 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
-  Future<void> _retry() async {
+  Future<void> _retry() => _sendLater(() => widget.core.retryUnsent(_chat));
+
+  Future<void> _sendAgain() => _sendLater(() => widget.core.sendAgain(_chat!));
+
+  Future<void> _sendLater(Future<void> Function() queue) async {
     try {
-      await widget.core.retryUnsent(_chat);
+      await queue();
     } on CoreException {
       return;
     }
@@ -203,6 +207,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final lastExpired = _lines.where((e) => e.state == LineState.expired).lastOrNull?.seq;
     final l = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(
@@ -237,6 +242,8 @@ class _ChatScreenState extends State<ChatScreen> {
                         line: line,
                         name: _name,
                         onRetry: _retry,
+                        // Once, below the last one: it is about all of them.
+                        onSendAgain: line.seq == lastExpired ? _sendAgain : null,
                         wallets: _walletsIn(line),
                         onPay: _pay,
                       );
@@ -285,6 +292,7 @@ class _LineView extends StatelessWidget {
     required this.line,
     required this.name,
     required this.onRetry,
+    required this.onSendAgain,
     required this.wallets,
     required this.onPay,
   });
@@ -292,6 +300,9 @@ class _LineView extends StatelessWidget {
   final ChatLine line;
   final String name;
   final VoidCallback onRetry;
+
+  /// Given to the line that tells that messages were not confirmed.
+  final VoidCallback? onSendAgain;
 
   /// Wallets in the message that can be paid.
   final List<String> wallets;
@@ -338,6 +349,7 @@ class _LineView extends StatelessWidget {
     final color = mine
         ? theme.colorScheme.primaryContainer
         : theme.colorScheme.surfaceContainerHigh;
+    final again = onSendAgain != null;
     final bubble = Card(
       color: color,
       margin: const EdgeInsets.symmetric(vertical: 3),
@@ -384,7 +396,7 @@ class _LineView extends StatelessWidget {
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.8),
-        child: !line.notSent
+        child: !line.notSent && !again
             ? bubble
             : Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
@@ -395,21 +407,27 @@ class _LineView extends StatelessWidget {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(
-                        line.state == LineState.unreachable ? l.errorUnreachable(name) : l.notSent,
+                        again
+                            ? l.expiredNotice(name)
+                            : line.state == LineState.unreachable
+                            ? l.errorUnreachable(name)
+                            : l.notSent,
                         textAlign: TextAlign.end,
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: BrandColors.of(context).error,
+                          color: again
+                              ? BrandColors.of(context).textMuted
+                              : BrandColors.of(context).error,
                         ),
                       ),
                       TextButton.icon(
-                        onPressed: onRetry,
+                        onPressed: onSendAgain ?? onRetry,
                         style: TextButton.styleFrom(
                           textStyle: theme.textTheme.bodySmall?.copyWith(
                             fontWeight: FontWeight.w600,
                           ),
                         ),
                         icon: const Icon(BrandIcons.refreshCw, size: 14),
-                        label: Text(l.retry),
+                        label: Text(again ? l.sendAgain : l.retry),
                       ),
                     ],
                   ),
@@ -422,7 +440,7 @@ class _LineView extends StatelessWidget {
 
 /// How far a sent message got: a clock while it waits, one check when it is on
 /// the network, two when it is on the other device, and two blue ones when it
-/// was read.
+/// was read. If nobody confirmed it in three days, a warning.
 class LineStateIcon extends StatelessWidget {
   const LineStateIcon({super.key, required this.state, this.size = 16});
 
@@ -438,6 +456,7 @@ class LineStateIcon extends StatelessWidget {
       LineState.failed ||
       LineState.unreachable => (BrandIcons.triangleAlert, brand.error, l.notSent),
       LineState.sent => (BrandIcons.check, brand.textMuted, l.stateSent),
+      LineState.expired => (BrandIcons.triangleAlert, brand.warning, l.stateExpired),
       LineState.delivered => (BrandIcons.checkCheck, brand.textMuted, l.stateDelivered),
       LineState.read => (BrandIcons.checkCheck, brand.info, l.stateRead),
     };

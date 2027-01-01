@@ -28,6 +28,7 @@ mod delivery;
 mod incoming;
 mod last_resort;
 mod messenger;
+mod missing;
 mod other_device;
 mod recovered;
 
@@ -43,3 +44,5 @@ pub use mailbox_node::Multiaddr;
 pub use messenger::{
     ChatEvent, Received, SyncRun, CONVERSATION_STATE, KEY_PACKAGES_LOW, KEY_PACKAGES_PER_NODE,
 };
+/// How long the network keeps a packet.
+pub use packet::receipt::DEFAULT_TTL_SECS;

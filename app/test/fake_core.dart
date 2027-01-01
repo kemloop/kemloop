@@ -309,6 +309,10 @@ class FakeCore implements Core {
   }
 
   @override
+  Future<void> sendAgain(String chat) async =>
+      moveTexts(chat, {LineState.expired}, LineState.queued);
+
+  @override
   Future<List<ChatSummary>> chats() async => [
     for (final e in _members.entries)
       if (_lines[e.key]!.isNotEmpty)
