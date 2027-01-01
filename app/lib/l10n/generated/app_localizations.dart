@@ -1397,6 +1397,12 @@ abstract class AppLocalizations {
   /// **'It was sent, but the chain has not confirmed it. Look at your payments in a minute before sending it again.'**
   String get walletUnconfirmed;
 
+  /// No description provided for @walletStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'The wallets could not be read or saved on this device. Recent activity says why.'**
+  String get walletStorage;
+
   /// No description provided for @rewardsTitle.
   ///
   /// In en, this message translates to:

@@ -792,6 +792,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Se envió, pero la cadena no lo confirmó. Mira tus pagos en un minuto antes de volver a enviarlo.';
 
   @override
+  String get walletStorage =>
+      'No se pudieron leer o guardar las billeteras en este dispositivo. Actividad reciente dice por qué.';
+
+  @override
   String get rewardsTitle => 'Recompensas (prueba)';
 
   @override

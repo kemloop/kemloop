@@ -5,6 +5,7 @@ All notable changes to this repository are documented here. The format follows [
 ## [Unreleased]
 
 ### Added
+- App v0.8.2: fixed **making a wallet, which failed in 0.8.0 and 0.8.1** on every new installation, on Android and Windows: the folder for the wallets was never made. The tests used a folder that already existed, and now start without it, as the app does. If wallets cannot be read or saved, the app says so and the recent activity has the reason.
 - App v0.8.1: **invite friends from the app**: a button at the top of Chats, in the empty list and in Settings shares an invitation through WhatsApp or any other app. On Windows it is also copied, ready to paste.
 - The website's page for contact links (`/add`), which the invitations open, now has the downloads and the steps to add who sent it.
 - The public documentation for app 0.8.0: results of the tests of 0.7.0, a test of the marks of a message, and what to do if a message is not sent.
