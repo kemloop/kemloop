@@ -4,7 +4,7 @@ description: "What works in Kemloop today, what is built but not released, and w
 
 # Kemloop project status
 
-Last updated: 1 January 2027. Current app version: **0.8.2 (test version)**.
+Last updated: 1 January 2027. Current app version: **0.9.0 (test version)**.
 
 {% hint style="warning" %}
 No part of Kemloop has been independently audited. Do not use it to protect real secrets or real money.
@@ -12,7 +12,7 @@ No part of Kemloop has been independently audited. Do not use it to protect real
 
 ## Works today
 
-You can use all of this in version 0.8.2.
+You can use all of this in version 0.9.0.
 
 | Feature | Notes |
 |---|---|
@@ -25,6 +25,7 @@ You can use all of this in version 0.8.2.
 | Messages that show at once, with marks for sent, delivered and read | From version 0.8.0, on both sides |
 | [Test payments and rewards for nodes](../using-the-app/test-payments.md) | From version 0.8.2, with coins without any value |
 | [Account backup](../using-the-app/protect-your-account.md) and recovery on another device | From version 0.9.0. Messages are not in it |
+| [Notifications](../using-the-app/messages.md#notifications) while the app is closed | From version 0.9.0, if you turn them on |
 | Command line: file encryption, file delivery, group chats, linked devices, recovery | Run from source |
 | Separate mailbox node | Run from source |
 
@@ -41,7 +42,6 @@ Some of it has only been tried on a few devices. [Help test it](../project/help-
 | Feature | When |
 |---|---|
 | Nodes and bridges that are always on | Next |
-| Notifications while the app is closed | Next |
 | Linked devices, group chats, photos and files in the app | Next |
 | Nodes do not see who writes to whom | Before the network is offered to the general public |
 | Vouches between people and anti-spam | Phase 3 |

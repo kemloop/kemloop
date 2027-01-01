@@ -36,7 +36,7 @@ Next:
 * A test between two real homes.
 * A longer trial with more people on nodes run at home.
 * Nodes and bridges that are always on.
-* Notifications and linked devices in the app.
+* Linked devices in the app.
 * Google Play and F-Droid.
 
 ## Follow or influence it
