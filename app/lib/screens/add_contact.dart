@@ -57,6 +57,8 @@ class _AddContactScreenState extends State<AddContactScreen> {
             _linkError = l.errorOwnAddress;
           case CoreFailure.alreadyAdded:
             _linkError = l.errorAlreadyAdded;
+          case CoreFailure.blocked:
+            _linkError = l.errorBlocked;
           case CoreFailure.emptyName:
             _nameError = l.errorEmptyName;
           default:
@@ -81,7 +83,7 @@ class _AddContactScreenState extends State<AddContactScreen> {
               labelText: l.contactLinkLabel,
               hintText: l.contactLinkHint,
               errorText: _linkError,
-              errorMaxLines: 3,
+              errorMaxLines: 5,
               suffixIcon: IconButton(
                 icon: const Icon(BrandIcons.clipboardPaste),
                 tooltip: l.paste,

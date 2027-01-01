@@ -10,6 +10,7 @@ import '../settings.dart';
 import '../theme.dart';
 import '../update.dart';
 import 'backup_screen.dart';
+import 'block.dart';
 import 'global.dart';
 import 'my_code.dart';
 import 'update_card.dart';
@@ -109,6 +110,16 @@ class SettingsScreen extends StatelessWidget {
               onTap: () => inviteFriends(context, account),
             ),
             BackupTile(core: core, files: files),
+            ListTile(
+              key: const Key('blocked'),
+              leading: const Icon(BrandIcons.ban),
+              title: Text(l.blockedPeople),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => BlockedScreen(core: core, messenger: messenger),
+                ),
+              ),
+            ),
             const Divider(),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),

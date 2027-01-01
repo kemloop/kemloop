@@ -21,6 +21,8 @@ pub enum ErrorCode {
     OwnAddress,
     /// The contact is already in the list.
     AlreadyAdded,
+    /// The user blocked this person.
+    Blocked,
     /// A contact needs a name.
     EmptyName,
     /// No contact with that address.
@@ -152,6 +154,7 @@ fn own_address(dir: &Path) -> Result<String, CoreError> {
 
 /// Adds a contact from a link or address, with the name given on this phone. The
 /// link of someone already added only updates where to leave their messages.
+/// Someone blocked has to be unblocked first.
 pub fn add_contact(dir: String, name: String, link: String) -> Result<Contact, CoreError> {
     let dir = Path::new(&dir);
     let (address, nodes) = parse_link(&link)?;
@@ -163,6 +166,9 @@ pub fn add_contact(dir: String, name: String, link: String) -> Result<Contact, C
         return Err(CoreError::from(ErrorCode::EmptyName));
     }
     let mut book = Book::load(dir)?;
+    if book.blocks(&address) {
+        return Err(ErrorCode::Blocked.into());
+    }
     if let Some(c) = book.contacts.iter_mut().find(|c| c.address == address) {
         if !nodes.is_empty() && c.nodes != nodes {
             c.nodes = nodes;
@@ -183,11 +189,13 @@ pub fn add_contact(dir: String, name: String, link: String) -> Result<Contact, C
     Ok((&contact).into())
 }
 
-/// The contacts, sorted by name.
+/// The contacts, sorted by name, without those blocked.
 pub fn list_contacts(dir: String) -> Result<Vec<Contact>, CoreError> {
-    let mut list: Vec<Contact> = Book::load(Path::new(&dir))?
+    let book = Book::load(Path::new(&dir))?;
+    let mut list: Vec<Contact> = book
         .contacts
         .iter()
+        .filter(|c| !book.blocks(&c.address))
         .map(Contact::from)
         .collect();
     list.sort_by_key(|c| c.name.to_lowercase());
@@ -223,6 +231,53 @@ pub fn remove_contact(dir: String, address: String) -> Result<(), CoreError> {
         return Err(CoreError::from(ErrorCode::UnknownContact));
     }
     book.save(dir)
+}
+
+/// Someone the user blocked.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct BlockedPerson {
+    /// Their account address.
+    pub address: String,
+    /// The name they have in the contacts, if they are there.
+    pub name: Option<String>,
+}
+
+/// Blocks an account, in the contacts or not (ADR 0021): what it writes from now
+/// on is discarded, and nothing is sent to it. It is not told.
+pub fn block_person(dir: String, address: String) -> Result<(), CoreError> {
+    let dir = Path::new(&dir);
+    let (address, _) = parse_link(&address)?;
+    if address == own_address(dir)? {
+        return Err(ErrorCode::OwnAddress.into());
+    }
+    let mut book = Book::load(dir)?;
+    if book.blocks(&address) {
+        return Ok(());
+    }
+    book.blocked.push(address);
+    book.save(dir)
+}
+
+/// Lets an account write again. What it wrote while blocked does not come back.
+pub fn unblock_person(dir: String, address: String) -> Result<(), CoreError> {
+    let dir = Path::new(&dir);
+    let mut book = Book::load(dir)?;
+    book.blocked.retain(|b| *b != address);
+    book.save(dir)
+}
+
+/// The people blocked, the last one first.
+pub fn list_blocked(dir: String) -> Result<Vec<BlockedPerson>, CoreError> {
+    let book = Book::load(Path::new(&dir))?;
+    let name = |address: &str| {
+        let contact = book.contacts.iter().find(|c| c.address == address);
+        contact.map(|c| c.name.clone())
+    };
+    let people = book.blocked.iter().rev().map(|address| BlockedPerson {
+        address: address.clone(),
+        name: name(address),
+    });
+    Ok(people.collect())
 }
 
 #[cfg(test)]
@@ -284,6 +339,48 @@ mod tests {
         );
         let mine = crate::api::account::contact_link(d, true).unwrap();
         assert!(mine.ends_with(&format!("&n={node}")), "{mine}");
+    }
+
+    #[test]
+    fn block_and_unblock() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (dir, d) = (tmp.path(), tmp.path().to_string_lossy().into_owned());
+        let me = create_account(d.clone()).unwrap();
+        let (bob, stranger) = (other(), other());
+        let node = "12D3KooWEyoppNCUx8Yx66oV9fJnriXwCcXwDDUA2kj6vnc6iDEp";
+        let link = format!("{CONTACT_LINK_PREFIX}{bob}&n={node}");
+        add_contact(d.clone(), "Bob".into(), link.clone()).unwrap();
+        let code = |r: Result<(), CoreError>| r.unwrap_err().code;
+        assert_eq!(
+            code(block_person(d.clone(), me.address)),
+            ErrorCode::OwnAddress
+        );
+        for who in [&bob, &stranger, &bob] {
+            block_person(d.clone(), who.clone()).unwrap();
+        }
+        let blocked = |address: &String, name: Option<&str>| BlockedPerson {
+            address: address.clone(),
+            name: name.map(str::to_owned),
+        };
+        assert_eq!(
+            list_blocked(d.clone()).unwrap(),
+            [blocked(&stranger, None), blocked(&bob, Some("Bob"))]
+        );
+        assert_eq!(list_contacts(d.clone()).unwrap(), []);
+        assert!(
+            crate::outside::addresses(dir).unwrap().is_empty(),
+            "this device does not go to the node of someone blocked"
+        );
+        for who in [&link, &stranger] {
+            let added = add_contact(d.clone(), "X".into(), who.clone());
+            assert_eq!(added, Err(ErrorCode::Blocked.into()));
+        }
+
+        unblock_person(d.clone(), bob.clone()).unwrap();
+        let contacts = list_contacts(d.clone()).unwrap();
+        assert_eq!((contacts.len(), &*contacts[0].name), (1, "Bob"));
+        assert_eq!(crate::outside::addresses(dir).unwrap().len(), 1);
+        assert_eq!(list_blocked(d).unwrap(), [blocked(&stranger, None)]);
     }
 
     #[test]

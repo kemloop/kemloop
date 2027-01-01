@@ -70,8 +70,10 @@ pub fn make_backup(
         return Err(AccountError::NotPrimary.into());
     }
     let mut contents = Contents::new(account.identity_key(), now());
-    let book = Book::load(dir)?.contacts;
+    let book = Book::load(dir)?;
+    contents.blocked = book.blocked;
     contents.contacts = book
+        .contacts
         .into_iter()
         .map(|c| file::Contact {
             name: c.name,
@@ -177,6 +179,7 @@ pub fn restore_account(
     Book {
         version: 1,
         contacts: contacts.collect(),
+        blocked: contents.blocked.clone(),
     }
     .save(path)?;
     chats::start_again(path, &contents.chats)?;

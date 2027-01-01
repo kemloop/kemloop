@@ -5,6 +5,7 @@ All notable changes to this repository are documented here. The format follows [
 ## [Unreleased]
 
 ### Added
+- **The app blocks people** (#105, ADR 0021): from the details of a contact, or with a button above the chat of someone who is not one. What they write is discarded, nothing is sent to them and they are not told. Settings › Blocked people undoes it. The block goes in the account backup, as an optional field of `KLBA` contents (spec/09 §5); the test vectors did not change. Reporting a person waits for the content policy (#52).
 - **The app recovers an account on another device** (#102, ADR 0020). Settings › Account backup saves a file with the account, the contacts and, if wanted, the wallets, locked with a password that the app can suggest. "I already have an account", on the first screen, opens it. Messages are not in the file. Settings warns when there is no backup or when it lacks recent contacts or wallets.
 - After a recovery the chats go on: contacts are told by themselves, see a notice in the same chat, and what they had written meanwhile is sent again. Both sides need this version.
 - `KLBA` account backups, suite `0x0503` (spec/09 §5), with a new entry in `recovery-v1.json`; the other vectors did not change. `recovery::account`, `payments::Wallets::{seeds, restore}`, `mailbox_node::Client::withdraw_prekeys`, and `api/backup.rs` in the bridge. New dependencies: `unicode-normalization` and, in the app, `file_picker`.

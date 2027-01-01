@@ -53,6 +53,9 @@ pub struct Contents {
     /// Addresses of the people with a chat, who have to be told that the account
     /// is on a new device.
     pub chats: Vec<String>,
+    /// Addresses of the people the user blocked.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub blocked: Vec<String>,
     /// The wallets, if the user wanted them in the backup.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub wallets: Option<Wallets>,
@@ -117,6 +120,7 @@ impl Contents {
             identity: hex(identity.seed()),
             contacts: Vec::new(),
             chats: Vec::new(),
+            blocked: Vec::new(),
             wallets: None,
         }
     }

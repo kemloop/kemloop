@@ -105,7 +105,11 @@ pub(crate) fn valid_nodes(list: &str) -> Vec<String> {
 }
 
 fn contact_nodes(dir: &Path) -> Result<Vec<String>, CoreError> {
-    let mut contacts = Book::load(dir)?.contacts;
+    let mut book = Book::load(dir)?;
+    // Their node would learn when this device is online.
+    let blocked = std::mem::take(&mut book.blocked);
+    let mut contacts = book.contacts;
+    contacts.retain(|c| !blocked.contains(&c.address));
     contacts.sort_by_key(|c| std::cmp::Reverse(c.added_at));
     let mut nodes: Vec<String> = Vec::new();
     for n in contacts.into_iter().flat_map(|c| c.nodes) {

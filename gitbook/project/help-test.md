@@ -34,6 +34,7 @@ Use test messages only. Kemloop has not been independently audited.
 | 10. Rewards for a node | Pending |
 | 11. The marks of a message | Pending |
 | 12. Recover an account on another device | Pending |
+| 13. Block someone | Pending |
 
 ## The tests
 
@@ -157,6 +158,19 @@ Every device needs version 0.9.0. Use a test account, and two people or devices 
 4. Wait a minute with Kemloop open on both sides, and write in both directions.
 
 **Expected:** the contacts are there, the two messages arrive, and the contact sees the notice of a new device in the same chat, not in a second one. If there was a test wallet, it has its coins when the test chain is on.
+
+**So far:** passes in the automatic tests.
+
+### 13. Block someone
+
+The person who blocks needs version 0.9.0. Use two devices that have already written to each other.
+
+1. On the first device, [block the other person](../using-the-app/contacts.md#block-someone).
+2. From the second one, write two messages and wait a minute with Kemloop open on both.
+3. On the first device, unblock them in **Settings › Blocked people**.
+4. Write in both directions.
+
+**Expected:** while blocked, nothing shows on the first device, and the two messages stay at one check on the second. After unblocking, the chat is back without those two messages, and new ones arrive both ways.
 
 **So far:** passes in the automatic tests.
 
