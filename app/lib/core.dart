@@ -64,6 +64,7 @@ class ChatLine {
     required this.text,
     required this.at,
     this.state,
+    this.file,
   });
 
   final int seq;
@@ -78,9 +79,50 @@ class ChatLine {
   /// How far a sent message got; null for anything else.
   final LineState? state;
 
+  /// The photo, file or voice note that the message is, instead of a text.
+  final ChatFile? file;
+
   /// It did not go out, and the app is not trying any more.
   bool get notSent => state == LineState.failed || state == LineState.unreachable;
 }
+
+enum ChatFileKind { photo, file, voice }
+
+/// A photo, a file or a voice note in a message, already on this device.
+class ChatFile {
+  const ChatFile({
+    required this.kind,
+    required this.path,
+    this.name = '',
+    this.size = 0,
+    this.width = 0,
+    this.height = 0,
+    this.duration = Duration.zero,
+    this.levels = const [],
+  });
+
+  final ChatFileKind kind;
+
+  /// Where its bytes are. The name there is not the one to show.
+  final String path;
+
+  /// Of a file: what it is called, safe to show.
+  final String name;
+
+  /// In bytes.
+  final int size;
+
+  /// Of a photo, in pixels.
+  final int width;
+  final int height;
+
+  /// Of a voice note: how long it is, and its volume along the way.
+  final Duration duration;
+  final List<int> levels;
+}
+
+/// The most bytes of a file that the core sends.
+const maxFileSize = 10 * 1024 * 1024;
 
 /// A chat in the list.
 class ChatSummary {
@@ -372,6 +414,9 @@ enum CoreFailure {
   unreachable,
   unknownChat,
   emptyMessage,
+
+  /// More than [maxFileSize].
+  fileTooLarge,
   node,
 
   /// No node that answers keeps a test chain.
@@ -450,6 +495,28 @@ abstract class Core {
   /// Stores a message for [address], in [chat] if it is open, and returns its
   /// chat. It does not use the network: [sendNext] sends it.
   Future<String> queueText(String address, String? chat, String text);
+
+  /// The same for a photo, given by its pixels in RGBA without transparency:
+  /// nothing else of the original file leaves the device.
+  Future<String> queuePhoto(
+    String address,
+    String? chat,
+    Uint8List pixels, {
+    required int width,
+    required int height,
+  });
+
+  /// The same for a file, which is sent as it is.
+  Future<String> queueFile(String address, String? chat, String name, Uint8List bytes);
+
+  /// The same for a voice note, with at most 64 [levels].
+  Future<String> queueVoice(
+    String address,
+    String? chat,
+    Uint8List bytes,
+    Duration duration,
+    Uint8List levels,
+  );
 
   /// Sends the next message or acknowledgement that waits. Call it again until
   /// it says idle or waiting.
@@ -579,6 +646,7 @@ class FfiCore implements Core {
         rc.ErrorCode.unreachable => CoreFailure.unreachable,
         rc.ErrorCode.unknownChat => CoreFailure.unknownChat,
         rc.ErrorCode.emptyMessage => CoreFailure.emptyMessage,
+        rc.ErrorCode.fileTooLarge => CoreFailure.fileTooLarge,
         rc.ErrorCode.node => CoreFailure.node,
         rc.ErrorCode.noChain => CoreFailure.noChain,
         rc.ErrorCode.otherChain => CoreFailure.otherChain,
@@ -694,6 +762,22 @@ class FfiCore implements Core {
       rchat.LineState.delivered => LineState.delivered,
       rchat.LineState.read => LineState.read,
     },
+    file: l.file == null ? null : _file(l.file!),
+  );
+
+  static ChatFile _file(rchat.ChatFile f) => ChatFile(
+    kind: switch (f.kind) {
+      rchat.FileKind.photo => ChatFileKind.photo,
+      rchat.FileKind.file => ChatFileKind.file,
+      rchat.FileKind.voice => ChatFileKind.voice,
+    },
+    path: f.path,
+    name: f.name,
+    size: f.size.toInt(),
+    width: f.width,
+    height: f.height,
+    duration: Duration(milliseconds: f.durationMs),
+    levels: f.levels,
   );
 
   @override
@@ -717,6 +801,48 @@ class FfiCore implements Core {
   @override
   Future<String> queueText(String address, String? chat, String text) =>
       _guard(() => rchat.queueText(dir: dir, address: address, conversation: chat, text: text));
+
+  @override
+  Future<String> queuePhoto(
+    String address,
+    String? chat,
+    Uint8List pixels, {
+    required int width,
+    required int height,
+  }) => _guard(
+    () => rchat.queuePhoto(
+      dir: dir,
+      address: address,
+      conversation: chat,
+      pixels: pixels,
+      width: width,
+      height: height,
+    ),
+  );
+
+  @override
+  Future<String> queueFile(String address, String? chat, String name, Uint8List bytes) => _guard(
+    () =>
+        rchat.queueFile(dir: dir, address: address, conversation: chat, name: name, data: bytes),
+  );
+
+  @override
+  Future<String> queueVoice(
+    String address,
+    String? chat,
+    Uint8List bytes,
+    Duration duration,
+    Uint8List levels,
+  ) => _guard(
+    () => rchat.queueVoice(
+      dir: dir,
+      address: address,
+      conversation: chat,
+      data: bytes,
+      durationMs: duration.inMilliseconds,
+      levels: levels,
+    ),
+  );
 
   @override
   Future<SendStep> sendNext() => _guard(
