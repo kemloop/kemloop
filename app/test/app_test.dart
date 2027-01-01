@@ -284,6 +284,28 @@ void main() {
     expect(mark(LineState.read), findsOneWidget, reason: 'the list shows it too');
   });
 
+  testWidgets('messages that nobody confirmed can be sent again', (tester) async {
+    final core = FakeCore(withAccount: true);
+    await start(tester, core: core, settings: online());
+    await addBob(tester);
+    await tester.tap(find.widgetWithText(ListTile, 'Bob'));
+    await tester.pumpAndSettle();
+    for (final text in ['one', 'two']) {
+      await tester.enterText(find.byKey(const Key('message')), text);
+      await tester.tap(find.byKey(const Key('send')));
+      await tester.pumpAndSettle();
+    }
+    core.moveTexts('chat0', {LineState.sent}, LineState.expired);
+    tester.widget<ChatScreen>(find.byType(ChatScreen)).messenger.changed();
+    await tester.pumpAndSettle();
+    expect(mark(LineState.expired), findsNWidgets(2));
+    expect(find.textContaining('has not confirmed'), findsOneWidget, reason: 'told once');
+    await tester.tap(find.text('Send again'));
+    await tester.pumpAndSettle();
+    expect(mark(LineState.sent), findsNWidgets(2));
+    expect(find.textContaining('has not confirmed'), findsNothing);
+  });
+
   testWidgets('what was not sent goes out when the connection is back', (tester) async {
     final core = FakeCore(withAccount: true)
       ..online = false

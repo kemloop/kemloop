@@ -8,6 +8,10 @@ The project lead received 3 TKEM and paid 2 TKEM with v0.9.0 on a Windows comput
 
 Found in that test: the wallet and the amount could be changed while the app said "Sending…". The payment itself used what was there when it started. The next version closes those fields until there is an answer.
 
+## 2027-01-01: late and expired messages
+
+Written, not released ([ADR 0025](adr/0025-late-and-expired-messages.md)). A packet whose nodes are off does not hold back the others, and a message that nobody confirmed in 72 hours can be sent again. A test with the earlier code received none of the nine messages that came after a missing one; now all arrive. Not checked yet: real phones, and nodes that really go off and come back.
+
 ## 2027-01-01: two ways to lose messages, fixed
 
 A review of the project found that messages were lost if the app closed while reading them, and that a contact who was off could receive only 9 messages in a network with one node. Both were reproduced with tests, and corrected for app 0.9.0 ([ADR 0022](adr/0022-no-message-lost-on-the-device.md)).
