@@ -78,7 +78,7 @@ A frame is the content of an ordinary mailbox packet ([03](03-packets-and-receip
 
 With automatic delivery ([05](05-mailbox-protocol.md) §7), a client starts a conversation by taking one key package (`KLPR` of kind 2) per device of each contact from their directory nodes, and sends the welcome and every later frame with one packet per device of each other member, through the recipient's inbox. A device keeps `3` key packages on each of its directory nodes and publishes more when fewer than `2` are left on any of them. The reference client (`client-core`, module `messenger`) does this; it does not yet send frames to the account's own other devices (open point below).
 
-MLS needs group messages to be processed in epoch order. A client that collects a message for a later epoch before the commit that starts that epoch keeps it and retries after the next commit. The reference implementation keeps no keys of past epochs, so a message that arrives after a later commit was processed cannot be decrypted (see the open points).
+MLS needs group messages to be processed in epoch order. A client that collects a message for a later epoch before the commit that starts that epoch keeps it and retries after the next commit; it does the same with a message of a conversation whose welcome has not arrived (at most for 72 hours). Within an epoch, the reference implementation reads a message up to 200 generations older than the last one it read from the same sender (ADR 0025). The reference implementation keeps no keys of past epochs, so a message that arrives after a later commit was processed cannot be decrypted (see the open points).
 
 ## 5. Group operations
 

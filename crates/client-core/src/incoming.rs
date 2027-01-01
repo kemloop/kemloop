@@ -38,6 +38,7 @@ pub(crate) fn keep(dir: &Path, created_at: u64, id: &Digest32, data: &[u8]) -> R
 pub(crate) struct Kept {
     pub path: PathBuf,
     pub id: Digest32,
+    pub created_at: u64,
     pub data: Vec<u8>,
 }
 
@@ -56,11 +57,18 @@ pub(crate) fn kept(dir: &Path) -> Result<Vec<Kept>> {
         let id = name
             .strip_suffix(".klcm")
             .and_then(|n| n.split_once('-'))
-            .and_then(|(_, id)| hex::decode(id).ok())
-            .and_then(|id| Digest32::try_from(id).ok());
-        if let Some(id) = id {
+            .and_then(|(at, id)| {
+                let at = u64::from_str_radix(at, 16).ok()?;
+                Some((at, Digest32::try_from(hex::decode(id).ok()?).ok()?))
+            });
+        if let Some((created_at, id)) = id {
             let data = fs::read(&path).map_err(io_err(&path))?;
-            out.push(Kept { path, id, data });
+            out.push(Kept {
+                path,
+                id,
+                created_at,
+                data,
+            });
         }
     }
     out.sort_by(|a, b| a.path.cmp(&b.path));

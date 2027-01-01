@@ -11,12 +11,13 @@ use std::fs;
 
 use mailbox_node::client::{ClientError, TakenKey};
 use mailbox_node::{Client, PeerId};
-use packet::{Digest32, Prekey, PrekeyKind, SignedPrekey};
+use packet::{Digest32, Prekey, PrekeyKind, Receipt, SignedPrekey};
 use pq_crypto::{Address, PublicKey};
 
 use crate::account::{io_err, Account, AccountError, Collected, Result, Sent};
 use crate::incoming;
 use crate::messenger::KEY_PACKAGES_LOW;
+use crate::missing;
 
 /// How long a published key stays usable.
 pub const PREKEY_TTL_SECS: u64 = 30 * 86400;
@@ -45,7 +46,7 @@ pub struct Delivered {
 /// What a check of the inbox did.
 #[derive(Debug, Default)]
 pub struct InboxRun {
-    /// Packets collected, oldest first.
+    /// Packets collected: new ones, oldest first, and then those that were missing.
     pub collected: Vec<Collected>,
     /// Receipts for other devices of the account, skipped.
     pub skipped: usize,
@@ -53,12 +54,31 @@ pub struct InboxRun {
     pub published: usize,
     /// Receipts left for the next run because the network failed (at least this many).
     pub pending: usize,
+    /// Packets announced that no node has now. They are looked for again until
+    /// they expire, and do not hold back the others.
+    pub missing: usize,
     /// The fewest MLS key packages this device has left on any directory node.
     pub key_packages_left: u16,
     /// Whether this run may publish keys (see [`Account::receive`] in the background).
     pub(crate) may_publish: bool,
     /// The directory nodes that need this device's last-resort keys.
     pub(crate) without_last_keys: Vec<PeerId>,
+}
+
+/// Too few nodes answered with a piece of the packet.
+fn not_found(e: &AccountError) -> bool {
+    use ClientError::NotEnoughFragments;
+    matches!(e, AccountError::Network(NotEnoughFragments { .. }))
+}
+
+/// The network failed. A packet that was fetched and does not match its receipt
+/// is not that: it never will.
+fn network(e: &AccountError) -> bool {
+    matches!(e, AccountError::Network(n) if !matches!(n, ClientError::Packet(_)))
+}
+
+async fn online(client: &Client) -> bool {
+    client.connected_nodes().await.is_ok_and(|n| n > 0)
 }
 
 impl Account {
@@ -187,7 +207,8 @@ impl Account {
     /// holds (a collected packet's key is deleted, so nothing is collected
     /// twice), skips those for other devices, and tops up the receive keys on
     /// nodes that run low. The position only moves past a packet once it is
-    /// collected or known not to be for this device.
+    /// collected, known not to be for this device, or set aside because no node
+    /// has it now ([`InboxRun::missing`]).
     pub async fn check_inbox(&self, client: &Client, now: u64) -> Result<InboxRun> {
         self.read_inbox(client, now, false, false).await
     }
@@ -207,6 +228,10 @@ impl Account {
         let mut newest = saved;
         let mut low_nodes = Vec::new();
         let mut first_page = true;
+        let save = |r: &Receipt, data: &[u8]| match keep {
+            true => incoming::keep(self.dir(), r.created_at, &r.packet_id, data),
+            false => Ok(()),
+        };
         'pages: loop {
             let page = client
                 .inbox(
@@ -244,7 +269,7 @@ impl Account {
             for (i, receipt) in page.receipts.iter().enumerate() {
                 let r = &receipt.receipt;
                 let at = (r.created_at, r.packet_id);
-                if self.has_collected(&r.packet_id) {
+                if self.has_collected(&r.packet_id) || missing::has(self.dir(), &r.packet_id) {
                     // Read again from the look-back window.
                 } else if !self.holds_receive_key(&r.receive_key) {
                     // Entries re-read from the look-back window were counted before.
@@ -253,15 +278,17 @@ impl Account {
                         self.saw_other_device()?;
                     }
                 } else {
-                    let save = |data: &[u8]| match keep {
-                        true => incoming::keep(self.dir(), r.created_at, &r.packet_id, data),
-                        false => Ok(()),
-                    };
-                    match self.collect_and(client, receipt, now, save).await {
+                    match self
+                        .collect_and(client, receipt, now, |data| save(r, data))
+                        .await
+                    {
                         Ok(c) => run.collected.push(c),
                         // Nothing was deleted: it is tried again.
                         Err(e @ AccountError::Io(..)) => return Err(e),
-                        Err(AccountError::Network(_)) => {
+                        Err(e) if not_found(&e) && online(client).await => {
+                            missing::add(self.dir(), receipt, now)?;
+                        }
+                        Err(e) if network(&e) => {
                             run.pending = page.receipts.len() - i;
                             break 'pages;
                         }
@@ -278,6 +305,30 @@ impl Account {
             if !page.more || page.receipts.is_empty() {
                 break;
             }
+        }
+        let (missing, due) = missing::due(self.dir(), now)?;
+        run.missing = missing;
+        // After the new ones, so that they never wait for these.
+        let due = if run.pending == 0 { due } else { Vec::new() };
+        for m in due {
+            let r = &m.receipt.receipt;
+            if self.holds_receive_key(&r.receive_key) && !self.has_collected(&r.packet_id) {
+                match self
+                    .collect_and(client, &m.receipt, now, |data| save(r, data))
+                    .await
+                {
+                    Ok(c) => run.collected.push(c),
+                    Err(e @ AccountError::Io(..)) => return Err(e),
+                    Err(e) if not_found(&e) => {
+                        m.tried(self.dir(), now)?;
+                        continue;
+                    }
+                    Err(e) if network(&e) => break,
+                    Err(_) => run.skipped += 1,
+                }
+            }
+            missing::remove(self.dir(), &r.packet_id)?;
+            run.missing -= 1;
         }
         let low = !low_nodes.is_empty()
             || !run.without_last_keys.is_empty()

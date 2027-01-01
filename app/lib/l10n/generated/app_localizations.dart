@@ -593,6 +593,24 @@ abstract class AppLocalizations {
   /// **'Sent'**
   String get stateSent;
 
+  /// No description provided for @stateExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Not confirmed'**
+  String get stateExpired;
+
+  /// No description provided for @expiredNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} has not confirmed the marked messages in 3 days, and the network no longer keeps them. If you send them again and they had arrived, they will show twice.'**
+  String expiredNotice(String name);
+
+  /// No description provided for @sendAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Send again'**
+  String get sendAgain;
+
   /// No description provided for @stateDelivered.
   ///
   /// In en, this message translates to:

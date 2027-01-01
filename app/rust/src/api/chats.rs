@@ -23,7 +23,7 @@ use serde::{Deserialize, Serialize};
 use crate::api::contacts::{CoreError, ErrorCode};
 use crate::api::node::own_peer_id;
 use crate::contacts::{now, Book, StoredContact};
-use crate::history::{Entry, History, Kind, Thread};
+use crate::history::{Entry, History, Kind, Opening, Thread};
 use crate::journal::{self, ActivityKind};
 use crate::outside;
 use crate::runtime::RUNTIME;
@@ -110,6 +110,9 @@ pub enum LineState {
     Unreachable,
     /// On the network, waiting for the contact.
     Sent,
+    /// It was on the network for as long as nodes keep it, and the contact did
+    /// not say that it arrived. Only shown: the history says [`Self::Sent`].
+    Expired,
     /// On the contact's device.
     Delivered,
     /// Seen by the contact.
@@ -513,6 +516,7 @@ fn store(dir: &Path, me: &Address, run: &mut Received, at: u64) -> Result<SyncSu
             // Opened, because the keys of the chat move on, and discarded.
             ChatEvent::Message { from, .. } if book.blocks(&from.to_string()) => {}
             ChatEvent::Message { from, body, id, .. } => {
+                thread.opening = None;
                 let text = String::from_utf8_lossy(&body);
                 thread
                     .push(Kind::Text, &from.to_string(), false, &text, at)
@@ -521,7 +525,11 @@ fn store(dir: &Path, me: &Address, run: &mut Received, at: u64) -> Result<SyncSu
             }
             ChatEvent::Acks { from, acks, .. } => {
                 // Only the other person can say that they have a message.
-                if from == me || !apply_acks(thread, &acks) {
+                if from == me {
+                    continue;
+                }
+                thread.opening = None;
+                if !apply_acks(thread, &acks) {
                     continue;
                 }
             }
@@ -667,6 +675,25 @@ pub fn retry_unsent(dir: String, conversation: Option<String>) -> Result<(), Cor
     history.save(dir)
 }
 
+/// Queues again the messages of a chat that the network no longer keeps and
+/// that the contact did not say they received. If they did, they get them twice.
+pub fn send_again(dir: String, conversation: String) -> Result<(), CoreError> {
+    change(Path::new(&dir), |history| {
+        let thread = thread_mut(history, &conversation)?;
+        if !thread.active {
+            return Err(ErrorCode::UnknownChat.into());
+        }
+        let at = now();
+        for e in thread.entries.iter_mut().filter(|e| e.expired(at)) {
+            e.state = Some(LineState::Queued);
+            e.queued = Some(at);
+            e.sent = None;
+            e.id = None;
+        }
+        Ok(())
+    })
+}
+
 /// One thing to send.
 enum Job {
     /// Create the chat with a contact, whose messages wait under a provisional id.
@@ -751,6 +778,9 @@ fn next_job(dir: &Path, history: &History) -> Result<Option<Job>, CoreError> {
             return start(id, address).map(Some);
         }
         if let Some(frame) = &thread.welcome {
+            return welcome(id, thread, frame).map(Some);
+        }
+        if let Some(frame) = thread.opening_expired(now()) {
             return welcome(id, thread, frame).map(Some);
         }
         return Ok(Some(Job::Text {
@@ -975,6 +1005,10 @@ fn run(dir: &Path, job: &Job) -> Result<(), CoreError> {
             change(dir, |h| {
                 let thread = thread_mut(h, chat)?;
                 thread.welcome = None;
+                thread.opening = Some(Opening {
+                    frame: hex::encode(frame),
+                    sent: at,
+                });
                 thread.greet = false;
                 Ok(())
             })
@@ -1009,7 +1043,9 @@ fn run(dir: &Path, job: &Job) -> Result<(), CoreError> {
             change(dir, |h| {
                 let entries = &mut thread_mut(h, chat)?.entries;
                 if let Some(e) = entries.iter_mut().find(|e| e.seq == *seq) {
-                    e.advance(LineState::Sent);
+                    if e.advance(LineState::Sent) {
+                        e.sent = Some(at);
+                    }
                 }
                 Ok(())
             })
@@ -1048,7 +1084,10 @@ fn line(e: &crate::history::Entry) -> ChatLine {
         text: e.text.clone(),
         at: e.at,
         // Messages from versions without states were sent before being stored.
-        state: (e.outgoing && e.kind == Kind::Text).then(|| e.state.unwrap_or(LineState::Sent)),
+        state: (e.outgoing && e.kind == Kind::Text).then(|| match e.state {
+            _ if e.expired(now()) => LineState::Expired,
+            state => state.unwrap_or(LineState::Sent),
+        }),
     }
 }
 

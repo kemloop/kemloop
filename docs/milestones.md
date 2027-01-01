@@ -67,6 +67,7 @@ The network runs on computers of volunteers, without rented servers (decision lo
 2. What the app still lacks for a family
    - [ ] Notifications while the app is closed (#101): built ([ADR 0019](adr/0019-message-notifications.md)), not tried on real devices yet
    - [x] No message lost when the app closes while reading, and no limit of messages for a contact who is off ([ADR 0022](adr/0022-no-message-lost-on-the-device.md)). Still to be tried on real phones
+   - [x] A late message does not hold back the others, and an expired one can be sent again ([ADR 0025](adr/0025-late-and-expired-messages.md)). Still to be tried on real phones
    - [x] Account recovery in the app, from a file with a password ([ADR 0020](adr/0020-account-backup-in-the-app.md)). Still to be tried on real phones
    - [ ] Linked devices in the app: the same account on several devices at once, and moving it with a QR code (#102; they exist only in the command line)
    - [ ] Photos and files in the app (#103; the command line already sends files), without the place stored inside photos

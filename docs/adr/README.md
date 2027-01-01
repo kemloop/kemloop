@@ -27,3 +27,4 @@ Each important technical decision has a file `NNNN-title.md` with: context, deci
 | [0021](0021-blocking-people.md) | Blocking happens on the user's device, and nobody is told | Accepted |
 | [0022](0022-no-message-lost-on-the-device.md) | Messages are stored before they are forgotten, and last-resort keys | Accepted |
 | [0024](0024-node-always-on.md) | The node stays on if the user chooses it | Accepted |
+| [0025](0025-late-and-expired-messages.md) | A late message does not hold back the others, and an expired one can be sent again | Accepted |
