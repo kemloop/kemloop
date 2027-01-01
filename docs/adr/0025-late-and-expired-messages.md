@@ -1,6 +1,6 @@
 # ADR 0025: A late message does not hold back the others, and an expired one can be sent again
 
-Status: **proposed** (2027-01-01). The project lead asked to go on with the delivery of messages after app 0.9.0; the design is the maintainers'.
+Status: **accepted** (2027-01-01). The project lead asked to go on with the delivery of messages after app 0.9.0 and approved the change; the design is the maintainers'.
 
 ## Context
 
