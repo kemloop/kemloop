@@ -22,7 +22,7 @@ concurrency:
 
 env:
   # The node that keeps the test chain of the project: SHA-256 of its peer id.
-  SCAN_NODE: ""
+  SCAN_NODE: 5b6d531130fc0ccfa02aa21ca7f268bce6df430d0bcf941b8ca7efe8f2d4ec09
 
 jobs:
   scan:
