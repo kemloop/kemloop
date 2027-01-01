@@ -33,6 +33,7 @@ abstract final class BrandIcons {
   static const power = IconData(0xe140, fontFamily: 'Lucide');
   static const qrCode = IconData(0xe1df, fontFamily: 'Lucide');
   static const refreshCw = IconData(0xe145, fontFamily: 'Lucide');
+  static const scanQrCode = IconData(0xe5f6, fontFamily: 'Lucide');
   static const search = IconData(0xe151, fontFamily: 'Lucide');
   static const send = IconData(0xe152, fontFamily: 'Lucide');
   static const server = IconData(0xe153, fontFamily: 'Lucide');

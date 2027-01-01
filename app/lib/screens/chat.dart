@@ -5,9 +5,12 @@ import '../core.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../messenger.dart';
 import '../theme.dart';
+import '../wallet.dart' show WalletController;
 import 'add_contact.dart';
 import 'chats.dart';
 import 'contact.dart';
+import 'pay.dart';
+import 'wallet_screen.dart';
 
 /// The conversation with one person. A message shows as soon as it is written,
 /// and its mark tells how far it got. The chat itself is created when the first
@@ -17,6 +20,7 @@ class ChatScreen extends StatefulWidget {
     super.key,
     required this.core,
     required this.messenger,
+    required this.wallet,
     required this.address,
     this.contact,
     this.chatId,
@@ -24,6 +28,7 @@ class ChatScreen extends StatefulWidget {
 
   final Core core;
   final Messenger messenger;
+  final WalletController wallet;
   final String address;
   final Contact? contact;
   final String? chatId;
@@ -41,6 +46,9 @@ class _ChatScreenState extends State<ChatScreen> {
   int _loads = 0;
   final _text = TextEditingController();
 
+  /// Chat accounts, which have no wallet; null until they are known.
+  Set<String>? _accounts;
+
   String get _name => _contact?.name ?? shortAddress(widget.address);
 
   @override
@@ -50,6 +58,7 @@ class _ChatScreenState extends State<ChatScreen> {
     widget.messenger.addListener(_messengerChanged);
     widget.messenger.chatOpened();
     _load();
+    _loadAccounts();
   }
 
   @override
@@ -93,6 +102,41 @@ class _ChatScreenState extends State<ChatScreen> {
     } on CoreException {
       // The chat got its final id in between; the change that follows loads it.
     }
+  }
+
+  Future<void> _loadAccounts() async {
+    try {
+      final accounts = await widget.wallet.accounts();
+      if (mounted) setState(() => _accounts = {...accounts, widget.address});
+    } on CoreException {
+      // Without them no message offers to pay.
+    }
+  }
+
+  /// The wallets that a received message names, to pay them with one touch.
+  List<String> _walletsIn(ChatLine line) {
+    final accounts = _accounts;
+    if (accounts == null || line.outgoing || line.kind != ChatLineKind.text) return const [];
+    final own = widget.wallet.wallets.map((w) => w.address);
+    return widget.core
+        .walletsIn(line.text)
+        .where((a) => !accounts.contains(a) && !own.contains(a))
+        .toList();
+  }
+
+  /// Opens the payment with everything but the amount. Who has no wallet gets one.
+  Future<void> _pay(String to) async {
+    final l = AppLocalizations.of(context);
+    try {
+      if (widget.wallet.wallets.isEmpty) await widget.wallet.load();
+      if (widget.wallet.current == null) await widget.wallet.create();
+    } on CoreException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(walletError(l, e.failure))));
+      return;
+    }
+    if (mounted) await PayScreen.open(context, widget.wallet, to: to);
   }
 
   Future<void> _send() async {
@@ -179,11 +223,16 @@ class _ChatScreenState extends State<ChatScreen> {
                     reverse: true,
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     itemCount: _lines.length,
-                    itemBuilder: (context, i) => _LineView(
-                      line: _lines[_lines.length - 1 - i],
-                      name: _name,
-                      onRetry: _retry,
-                    ),
+                    itemBuilder: (context, i) {
+                      final line = _lines[_lines.length - 1 - i];
+                      return _LineView(
+                        line: line,
+                        name: _name,
+                        onRetry: _retry,
+                        wallets: _walletsIn(line),
+                        onPay: _pay,
+                      );
+                    },
                   ),
           ),
           if (_active)
@@ -224,11 +273,21 @@ class _ChatScreenState extends State<ChatScreen> {
 }
 
 class _LineView extends StatelessWidget {
-  const _LineView({required this.line, required this.name, required this.onRetry});
+  const _LineView({
+    required this.line,
+    required this.name,
+    required this.onRetry,
+    required this.wallets,
+    required this.onPay,
+  });
 
   final ChatLine line;
   final String name;
   final VoidCallback onRetry;
+
+  /// Wallets in the message that can be paid.
+  final List<String> wallets;
+  final void Function(String wallet) onPay;
 
   @override
   Widget build(BuildContext context) {
@@ -284,6 +343,20 @@ class _LineView extends StatelessWidget {
               widthFactor: 1,
               child: SelectableText(line.text, style: theme.textTheme.bodyLarge),
             ),
+            for (final w in wallets)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: FilledButton.icon(
+                  key: Key('pay-$w'),
+                  onPressed: () => onPay(w),
+                  icon: const Icon(BrandIcons.arrowUpRight, size: 20),
+                  label: Text(
+                    wallets.length == 1
+                        ? l.walletPayFromChat
+                        : l.walletPayFromChatTo(shortAddress(w)),
+                  ),
+                ),
+              ),
             const SizedBox(height: 2),
             Row(
               mainAxisSize: MainAxisSize.min,

@@ -91,6 +91,7 @@ pub fn make_backup(
             keys: keys
                 .map(|(number, seed)| file::WalletKey { number, seed })
                 .collect(),
+            names: wallets.names().clone(),
         });
     }
     file::seal(&contents, &password).map_err(error)
@@ -167,6 +168,12 @@ pub fn restore_account(
         if !keys.is_empty() {
             Wallets::open(Path::new(&wallet_dir))?.restore(&keys, w.current, w.chain.as_deref())?;
         }
+        let mut wallets = Wallets::open(Path::new(&wallet_dir))?;
+        for (address, name) in &w.names {
+            if let Ok(address) = address.parse() {
+                wallets.set_name(&address, name)?;
+            }
+        }
     }
     let contacts = contents.contacts.iter().map(|c| StoredContact {
         name: c.name.clone(),
@@ -202,7 +209,7 @@ mod tests {
     use super::*;
     use crate::api::account::create_account;
     use crate::api::contacts::{add_contact, list_contacts};
-    use crate::api::wallet::{create_wallet, list_wallets};
+    use crate::api::wallet::{create_wallet, list_wallets, name_wallet, wallet_names};
 
     const PASSWORD: &str = "contraseña larga";
 
@@ -216,6 +223,8 @@ mod tests {
         add_contact(old.clone(), "Bob".into(), bob.clone()).unwrap();
         fs::create_dir(&old_wallets).unwrap();
         create_wallet(old_wallets.clone()).unwrap();
+        let shop = pq_crypto::Address([7; 20]).to_string();
+        name_wallet(old_wallets.clone(), shop.clone(), "Shop".into()).unwrap();
         let state = || backup_state(old.clone(), old_wallets.clone()).unwrap();
         assert_eq!(state(), None);
 
@@ -253,6 +262,8 @@ mod tests {
         let contacts = list_contacts(at("new")).unwrap();
         assert_eq!(contacts.len(), 1);
         assert_eq!((&*contacts[0].name, &contacts[0].address), ("Bob", &bob));
+        let names = wallet_names(at("new-wallets")).unwrap();
+        assert_eq!((&names[0].address, &*names[0].name), (&shop, "Shop"));
         let wallets = list_wallets(at("new-wallets")).unwrap();
         assert_eq!(
             wallets,

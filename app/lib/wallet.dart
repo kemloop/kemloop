@@ -19,6 +19,11 @@ class WalletController extends ChangeNotifier {
   List<Wallet> _wallets = const [];
   List<Wallet> get wallets => _wallets;
 
+  Map<String, String> _names = const {};
+
+  /// The names of other people's wallets, by address.
+  Map<String, String> get names => _names;
+
   Wallet? get current => _wallets.where((w) => w.current).firstOrNull;
 
   /// The one that collects the rewards.
@@ -55,6 +60,7 @@ class WalletController extends ChangeNotifier {
   Future<void> load() async {
     try {
       _wallets = await core.wallets();
+      _names = await core.walletNames();
     } on CoreException catch (e) {
       _failure = e.failure;
     }
@@ -129,7 +135,24 @@ class WalletController extends ChangeNotifier {
     await refreshRewards();
   }
 
+  /// Names someone else's wallet on this device; an empty name takes it away.
+  Future<void> name(String address, String name) async {
+    await core.nameWallet(address, name);
+    await load();
+  }
+
+  /// The chat accounts this device knows. Their addresses look like those of
+  /// wallets, but nobody can use coins sent there.
+  Future<Set<String>> accounts() async => {
+    if (core.hasAccount) (await core.loadAccount()).address,
+    for (final c in await core.contacts()) c.address,
+  };
+
   Future<void> pay(String to, int amount) async {
+    final known = await accounts();
+    if (core.walletsIn(to).any(known.contains)) {
+      throw const CoreException(CoreFailure.invalidWallet);
+    }
     await core.pay(to, amount);
     await refresh();
   }
