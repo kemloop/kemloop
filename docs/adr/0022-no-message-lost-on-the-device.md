@@ -37,4 +37,4 @@ A review of the whole project tried two situations that are normal on a phone, a
 - Taking all the one-time keys of an account no longer leaves it unreachable. It still costs nothing, so the limits of phase 4 remain necessary.
 - **Both ends and the node need the new version** for last-resort keys. A node of 0.8 or earlier does not accept them and an app of 0.8 or earlier ignores them, as if there were no keys left. Everything else works between versions. The fix for lost messages needs only the new version on the device that receives.
 - After a recovery (ADR 0020), the new device's last-resort keys take the place of the lost one's on every node that it reaches.
-- Not solved here: a message that nobody collects in 72 hours is still deleted from the nodes, and its sender sees one check. And a packet whose fragments are missing holds back the ones after it until it can be collected or expires.
+- Not solved here: a message that nobody collects in 72 hours is still deleted from the nodes, and its sender sees one check.
