@@ -1,1 +1,8 @@
-{"type":"kemloop-app-update","version":"0.5.0","files":[{"system":"windows","name":"kemloop-0.5.0-windows.exe","size":3,"sha256":"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"},{"system":"android","name":"kemloop-0.5.0.apk","size":4,"sha256":"88d4266fd4e6338d13b845fcf289579d209c897823b9217da3e161936f031589"}]}
+{
+  "type": "kemloop-app-update",
+  "version": "1.1.0",
+  "files": [
+    { "system": "android", "name": "kemloop-1.1.0.apk", "size": 24824, "sha256": "2ee63dc26e6b7d5662bc93ed7cefa0b8655640dd16e4db6e7f118b4ebe83e3d3" },
+    { "system": "windows", "name": "kemloop-1.1.0-windows.exe", "size": 16, "sha256": "050004732a669f21a1875b53cd3b0e7d9b71f0a278bdf060c770b094e189c56e" }
+  ]
+}

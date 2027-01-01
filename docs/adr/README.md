@@ -16,7 +16,7 @@ Each important technical decision has a file `NNNN-title.md` with: context, deci
 | [0010](0010-recovery-layers-1-and-2.md) | Account recovery, layers 1 and 2 | Accepted |
 | [0011](0011-automatic-delivery.md) | Automatic delivery with directory nodes, one-time keys and an inbox | Accepted |
 | [0012](0012-node-in-the-app.md) | The node runs inside the desktop app and is found on the local network | Accepted |
-| [0013](0013-app-updates.md) | The app updates itself from signed releases | Accepted |
+| [0013](0013-app-updates.md) | The app updates itself from signed releases | Accepted; signature changed by 0023 (proposed) |
 | [0014](0014-chat-between-homes.md) | Homes reach each other through public bridges (iroh) | Accepted; partly changed by 0016 |
 | [0015](0015-network-explorer.md) | The network explorer is a page of the website that reads a summary file | Accepted |
 | [0016](0016-open-network.md) | One open network that devices enter by themselves | Accepted |
@@ -24,3 +24,4 @@ Each important technical decision has a file `NNNN-title.md` with: context, deci
 | [0018](0018-message-queue-and-acknowledgements.md) | Messages wait in a queue, and the other side acknowledges them | Accepted |
 | [0020](0020-account-backup-in-the-app.md) | One file with a password brings the account to another device | Accepted |
 | [0021](0021-blocking-people.md) | Blocking happens on the user's device, and nobody is told | Accepted |
+| [0023](0023-release-signing-outside-ci.md) | Releases are signed outside GitHub, with ML-DSA-65 | Proposed |

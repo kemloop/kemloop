@@ -21,7 +21,7 @@ import kotlin.concurrent.thread
 /**
  * Installs a new version of the app, already downloaded and checked, for
  * lib/update.dart over the "kemloop/updates" channel (ADR 0013). Android itself
- * refuses a file that is not signed with the key of the installed app.
+ * refuses a file without the key of the installed app, or one it handed over to (ADR 0023).
  */
 class Updates(private val activity: Activity, messenger: BinaryMessenger) {
     private val channel = MethodChannel(messenger, "kemloop/updates")
