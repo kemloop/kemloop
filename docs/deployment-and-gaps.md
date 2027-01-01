@@ -115,14 +115,14 @@ The state of each phase is in [milestones.md](milestones.md). The encryption, th
 | Missing | Why it matters | Priority |
 |---|---|---|
 | Nodes that are always on, in several homes | Today there is one node; while it is off nobody can send or receive | Critical |
-| Recovery, linked devices and groups in the app | They exist only in the command line; whoever loses the phone loses the account | Critical |
+| Linked devices and groups in the app | They exist only in the command line | Critical |
 | **Push notifications** | Android and iOS do not let an app listen to the network in the background. Without push, messages only arrive when the app is opened. iOS requires APNs (Apple's service); Android can use UnifiedPush (open) or FCM. The wake-up signal must reveal neither content nor sender | Critical |
 | Own bridges for devices behind NAT | They connect through the public bridges of the iroh project, which have no guarantee (ADR 0014, open decision 17) | High |
 | Rust light client for the chain with ML-DSA | The phone must verify the chain without trusting a server. The Rust CometBFT libraries may not support ML-DSA signatures yet: may require custom work | High |
 | Signing Cosmos ML-DSA transactions from Rust | The client signs in Rust and the chain is in Go: formats must match exactly | High |
 | Final post-quantum MLS suites | In use with a draft code point (ADR 0008); change it when IANA assigns the final one | High |
 | Large files, photos and video | Fragmentation, resumable transfers and compression on the client | Medium |
-| Backup and phone migration | Encrypted history backup with a recovery passphrase | Medium |
+| Messages in the backup | The account backup of the app (ADR 0020) does not hold them | Medium |
 | Deposit-based anti-spam, Roots, credentials | Phase 3 | Medium (after v0.1) |
 | Payments, node incentives and economics | Phase 4, requires simulations | Medium (after v0.1) |
 | Liquidity, bridges and exchanges | Phase 5 and later; IBC does not yet support ML-DSA consensus keys | Low at first |

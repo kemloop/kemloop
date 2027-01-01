@@ -42,7 +42,7 @@ The app looks for new versions about every hour while it is open; versions 0.5.0
 With an older version, or if the update fails, download the new version and install it over the old one.
 
 {% hint style="danger" %}
-**On Android, uninstalling the app deletes your account and messages.** The app has no backup yet. If Android refuses to install a version over the one you have, the two were signed with different keys. Uninstalling is then the only way forward, and it starts a new account.
+**On Android, uninstalling the app deletes your account and messages.** [Make a backup](../using-the-app/protect-your-account.md#make-a-backup) first. If Android refuses to install a version over the one you have, the two were signed with different keys. Uninstalling is then the only way forward, and it starts a new account.
 {% endhint %}
 
 On Windows, uninstalling keeps the account folder, so installing again brings the account back.

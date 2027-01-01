@@ -7,6 +7,7 @@ Package name: **`com.kemloop.app`** (fixed forever once on Google Play). `minSdk
 ## What the app does (issue #41: v0.1 part A, v0.2 part C)
 
 - **Welcome**: creates the account on the phone (an ML-DSA-65 identity key, no phone number or email).
+- **Account backup** (Settings) and **"I already have an account"** (welcome): a file with a password brings the account, its contacts and, if wanted, its wallets to another device, and the chats go on there. Messages are not in it ([ADR 0020](../docs/adr/0020-account-backup-in-the-app.md)).
 - **Chats**: every contact with the last message of the chat with them, unread counts, and chats started by people who are not contacts yet. Add a contact from a pasted link or address; rename and remove. Contact links (`https://kemloop.com/add#kem1…`) that the phone opens, for example from the camera app, open the add screen already filled in.
 - **Conversation**: messages with one contact, end-to-end encrypted with MLS (spec/06). The chat is created when the first message is sent; a contact who has never opened Kemloop cannot be reached yet, and the app says so. A message shows as soon as it is written and leaves through a queue ([ADR 0018](../docs/adr/0018-message-queue-and-acknowledgements.md)); its mark is a clock while it waits, one check when it is sent, two when it arrived, and two blue ones when it was read. After a minute without success it says "Not sent" and offers a button to try again. A notice warns when a contact links or removes a device, so the user can check it was them.
 - **My node** (computers): one button turns the computer into a mailbox node that runs inside the app; afterwards it starts with the app. The tab shows its state, connected devices and nodes, messages waiting and delivered, and space used. Windows asks once to let the local network reach it ([ADR 0012](../docs/adr/0012-node-in-the-app.md)). On phones the tab shows the node in use.
@@ -22,7 +23,7 @@ Package name: **`com.kemloop.app`** (fixed forever once on Google Play). `minSdk
 
 The look follows [docs/brand.md](../docs/brand.md): colors and text styles in `lib/theme.dart`, icons in `lib/brand_icons.dart`, fonts in `assets/fonts/`. It has a light and a dark mode: it follows the device unless the user picks one in Settings.
 
-Not yet: a node that keeps running with the app closed, notifications while the app is closed (it reads messages only while open), group chats in the app, copies of sent messages on the account's other devices, scanning QR codes inside the app (an F-Droid-compatible scanner), keys wrapped by the Android Keystore, wallet backup, money with value and My Roots (phases 3–4).
+Not yet: a node that keeps running with the app closed, notifications while the app is closed (it reads messages only while open), group chats in the app, copies of sent messages on the account's other devices, scanning QR codes inside the app (an F-Droid-compatible scanner), keys wrapped by the Android Keystore, messages in the backup, using one account on several devices, money with value and My Roots (phases 3–4).
 
 ## Layout
 
@@ -35,6 +36,7 @@ Not yet: a node that keeps running with the app closed, notifications while the 
 | `lib/node.dart` | `NodeController`: turns this computer's node on and off |
 | `lib/wallet.dart`, `lib/test_chain.dart` | `WalletController` and `TestChainController`: wallets and rewards, and the chain this computer keeps |
 | `lib/update.dart` | `UpdateController`: finds, downloads and installs new versions; `Updates.kt` does the Android part |
+| `lib/backup.dart`, `lib/screens/backup_screen.dart`, `lib/screens/restore_screen.dart` | The account backup: the device's dialogs to save and open it, and its screens |
 | `lib/activity.dart`, `lib/screens/activity_screen.dart` | The activity log on screen; it is kept by `rust/src/journal.rs` |
 | `lib/screens/` | One file per screen |
 | `lib/l10n/` | Strings (`app_en.arb`, `app_es.arb`); `generated/` is produced by `flutter gen-l10n` |
@@ -77,4 +79,4 @@ Every CI run builds a debug APK and publishes it as the `kemloop-test-apk` artif
 
 ## Storage and security
 
-The account lives in the app's private storage (`<app support dir>/account`, the same layout as `kemloop --home`: `identity.klik`, `receive/`, `attestations/`, plus `contacts.json`, `conversations.klcs` with the MLS state and `history.json` with the messages, at most 5000 per chat). Wallets are in `<app support dir>/wallets`, one key each. Android backup and device transfer are turned off for all of it: moving an account uses Kemloop recovery (spec/09). The key files and the message history are not yet encrypted with a Keystore key; until then a rooted phone or a forensic copy exposes them. Not audited: do not use it for anything important yet.
+The account lives in the app's private storage (`<app support dir>/account`, the same layout as `kemloop --home`: `identity.klik`, `receive/`, `attestations/`, plus `contacts.json`, `conversations.klcs` with the MLS state and `history.json` with the messages, at most 5000 per chat). Wallets are in `<app support dir>/wallets`, one key each. Android backup and device transfer are turned off for all of it: moving an account uses the backup file (spec/09 §5), and `backup.json` remembers what the last one held. The key files and the message history are not yet encrypted with a Keystore key; until then a rooted phone or a forensic copy exposes them. Not audited: do not use it for anything important yet.

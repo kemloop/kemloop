@@ -51,6 +51,12 @@ pub enum ErrorCode {
     InvalidWallet,
     /// The test chain refused the operation.
     Refused,
+    /// The password does not open the backup, or the file was changed.
+    WrongPassword,
+    /// The password for a new backup has too few characters.
+    ShortPassword,
+    /// The file is not a backup of an account, or comes from a later version.
+    NotABackup,
     /// Reading or writing the phone's storage failed, or another core error.
     Storage,
 }

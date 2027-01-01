@@ -22,3 +22,4 @@ Each important technical decision has a file `NNNN-title.md` with: context, deci
 | [0016](0016-open-network.md) | One open network that devices enter by themselves | Accepted |
 | [0017](0017-test-chain-in-the-app.md) | Wallets and rewards are tried out on a test chain kept by one computer | Accepted |
 | [0018](0018-message-queue-and-acknowledgements.md) | Messages wait in a queue, and the other side acknowledges them | Accepted |
+| [0020](0020-account-backup-in-the-app.md) | One file with a password brings the account to another device | Accepted |

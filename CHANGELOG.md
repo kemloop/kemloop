@@ -5,6 +5,10 @@ All notable changes to this repository are documented here. The format follows [
 ## [Unreleased]
 
 ### Added
+- **The app recovers an account on another device** (#102, ADR 0020). Settings › Account backup saves a file with the account, the contacts and, if wanted, the wallets, locked with a password that the app can suggest. "I already have an account", on the first screen, opens it. Messages are not in the file. Settings warns when there is no backup or when it lacks recent contacts or wallets.
+- After a recovery the chats go on: contacts are told by themselves, see a notice in the same chat, and what they had written meanwhile is sent again. Both sides need this version.
+- `KLBA` account backups, suite `0x0503` (spec/09 §5), with a new entry in `recovery-v1.json`; the other vectors did not change. `recovery::account`, `payments::Wallets::{seeds, restore}`, `mailbox_node::Client::withdraw_prekeys`, and `api/backup.rs` in the bridge. New dependencies: `unicode-normalization` and, in the app, `file_picker`.
+- Fixed: after `kemloop recovery`, contacts could go on taking one-time keys of the lost device, and their messages were lost without notice. `Account::restore` now leaves a note to take those keys away.
 - App v0.8.2: fixed **making a wallet, which failed in 0.8.0 and 0.8.1** on every new installation, on Android and Windows: the folder for the wallets was never made. The tests used a folder that already existed, and now start without it, as the app does. If wallets cannot be read or saved, the app says so and the recent activity has the reason.
 - App v0.8.1: **invite friends from the app**: a button at the top of Chats, in the empty list and in Settings shares an invitation through WhatsApp or any other app. On Windows it is also copied, ready to paste.
 - The website's page for contact links (`/add`), which the invitations open, now has the downloads and the steps to add who sent it.

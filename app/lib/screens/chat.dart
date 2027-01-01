@@ -235,13 +235,14 @@ class _LineView extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final theme = Theme.of(context);
     if (line.kind != ChatLineKind.text) {
-      final warning = line.kind == ChatLineKind.devicesChanged;
+      final warning = line.kind == ChatLineKind.devicesChanged || line.kind == ChatLineKind.renewed;
       final text = switch (line.kind) {
         ChatLineKind.started => l.noticeStarted,
         ChatLineKind.added => l.noticeAdded(shortAddress(line.from)),
         ChatLineKind.removed => l.noticeRemoved(shortAddress(line.from)),
         ChatLineKind.removedMe => l.noticeRemovedMe,
         ChatLineKind.devicesChanged => l.noticeDevicesChanged(name),
+        ChatLineKind.renewed => l.noticeRenewed(name),
         ChatLineKind.text => '',
       };
       return Padding(

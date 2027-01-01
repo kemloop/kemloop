@@ -1124,7 +1124,7 @@ abstract class AppLocalizations {
   /// No description provided for @welcomeNetwork.
   ///
   /// In en, this message translates to:
-  /// **'When you create your account, Kemloop connects by itself to its global network. A public bridge, run by another company, sees your internet address (IP); nodes and other people do not. The nodes cannot read your messages, but they can see which account writes to which. You can turn this off in Settings.'**
+  /// **'When you create or recover your account, Kemloop connects by itself to its global network. A public bridge, run by another company, sees your internet address (IP); nodes and other people do not. The nodes cannot read your messages, but they can see which account writes to which. You can turn this off in Settings.'**
   String get welcomeNetwork;
 
   /// No description provided for @mapTitle.
@@ -1690,6 +1690,204 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Starting…'**
   String get chainStarting;
+
+  /// No description provided for @haveAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'I already have an account'**
+  String get haveAccount;
+
+  /// No description provided for @backupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Account backup'**
+  String get backupTitle;
+
+  /// No description provided for @backupHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'To go on with your account on another device'**
+  String get backupHelp;
+
+  /// No description provided for @backupNone.
+  ///
+  /// In en, this message translates to:
+  /// **'You have no backup: if you lose this device, you lose the account'**
+  String get backupNone;
+
+  /// No description provided for @backupLast.
+  ///
+  /// In en, this message translates to:
+  /// **'Last one: {date}'**
+  String backupLast(String date);
+
+  /// No description provided for @backupOutdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Last one: {date}. It lacks your latest contacts or wallets'**
+  String backupOutdated(String date);
+
+  /// No description provided for @backupBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a file with your account and your contacts, locked with a password. If you lose or change this device, you open it on the new one and go on with the same account.'**
+  String get backupBody;
+
+  /// No description provided for @backupNoMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages are not in it: they stay only on this device.'**
+  String get backupNoMessages;
+
+  /// No description provided for @backupPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup password'**
+  String get backupPassword;
+
+  /// No description provided for @backupPasswordAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Write it again'**
+  String get backupPasswordAgain;
+
+  /// No description provided for @copy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get copy;
+
+  /// No description provided for @backupSuggest.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggest one'**
+  String get backupSuggest;
+
+  /// No description provided for @backupPasswordCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Password copied'**
+  String get backupPasswordCopied;
+
+  /// No description provided for @backupPasswordDifferent.
+  ///
+  /// In en, this message translates to:
+  /// **'The two passwords are different.'**
+  String get backupPasswordDifferent;
+
+  /// No description provided for @backupPasswordShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Use at least 12 characters. Several words together work well.'**
+  String get backupPasswordShort;
+
+  /// No description provided for @backupWallets.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Include my wallet} other{Include my {count} wallets}}'**
+  String backupWallets(int count);
+
+  /// No description provided for @backupWalletsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Without it, they cannot be recovered. Nobody can see which ones are yours without the password.'**
+  String get backupWalletsHelp;
+
+  /// No description provided for @backupWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the password somewhere safe, apart from the file. Nobody can recover it for you, not even Kemloop. Whoever has the file and the password can use your account.'**
+  String get backupWarning;
+
+  /// No description provided for @backupSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save the backup'**
+  String get backupSave;
+
+  /// No description provided for @backupMaking.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing it…'**
+  String get backupMaking;
+
+  /// No description provided for @backupSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup saved. Keep a copy outside this device.'**
+  String get backupSaved;
+
+  /// No description provided for @backupNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'It could not be saved there. Try another folder.'**
+  String get backupNotSaved;
+
+  /// No description provided for @restoreTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recover my account'**
+  String get restoreTitle;
+
+  /// No description provided for @restoreBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the backup file you saved and write its password.'**
+  String get restoreBody;
+
+  /// No description provided for @restorePick.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the file'**
+  String get restorePick;
+
+  /// No description provided for @restoreNotRead.
+  ///
+  /// In en, this message translates to:
+  /// **'That file could not be read.'**
+  String get restoreNotRead;
+
+  /// No description provided for @restoreNotABackup.
+  ///
+  /// In en, this message translates to:
+  /// **'That file is not a Kemloop backup, or it was made by a newer version of the app.'**
+  String get restoreNotABackup;
+
+  /// No description provided for @restoreWrongPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'The password is not the one of this backup.'**
+  String get restoreWrongPassword;
+
+  /// No description provided for @restoreOneDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the account on one device at a time. If you still have the old one, stop using Kemloop there: messages will arrive only here.'**
+  String get restoreOneDevice;
+
+  /// No description provided for @restoring.
+  ///
+  /// In en, this message translates to:
+  /// **'Recovering…'**
+  String get restoring;
+
+  /// No description provided for @noticeRenewed.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} now uses their account on a new device. If you did not expect this, check with {name} in person.'**
+  String noticeRenewed(String name);
+
+  /// No description provided for @show.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get show;
+
+  /// No description provided for @hide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide'**
+  String get hide;
 }
 
 class _AppLocalizationsDelegate
