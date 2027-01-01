@@ -16,6 +16,7 @@ class VoiceNoteView extends StatelessWidget {
     required this.duration,
     required this.levels,
     required this.outgoing,
+    required this.meta,
   });
 
   final VoicePlayer player;
@@ -25,6 +26,9 @@ class VoiceNoteView extends StatelessWidget {
   final Duration duration;
   final List<int> levels;
   final bool outgoing;
+
+  /// The time of the message and its mark, at the end of the last line.
+  final Widget meta;
 
   Future<void> _try(BuildContext context, Future<bool> played) async {
     final text = AppLocalizations.of(context).voicePlayFailed;
@@ -52,7 +56,7 @@ class VoiceNoteView extends StatelessWidget {
           fontFeatures: const [FontFeature.tabularFigures()],
         );
         return SizedBox(
-          width: 248,
+          width: 256,
           child: Row(
             children: [
               IconButton(
@@ -61,57 +65,65 @@ class VoiceNoteView extends StatelessWidget {
                 color: brand.text,
                 onPressed: path == null ? null : () => _try(context, player.toggle(path)),
               ),
+              const SizedBox(width: 4),
               Expanded(
-                child: Semantics(
-                  label: '${l.voiceNote}, ${formatClock(duration)}',
-                  excludeSemantics: true,
-                  child: LayoutBuilder(
-                    builder: (context, box) => GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTapUp: path == null
-                          ? null
-                          : (d) => _try(
-                              context,
-                              player.seek(
-                                path,
-                                duration * (d.localPosition.dx / box.maxWidth).clamp(0.0, 1.0),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Semantics(
+                      label: '${l.voiceNote}, ${formatClock(duration)}',
+                      excludeSemantics: true,
+                      child: LayoutBuilder(
+                        builder: (context, box) => GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTapUp: path == null
+                              ? null
+                              : (d) => _try(
+                                  context,
+                                  player.seek(
+                                    path,
+                                    duration * (d.localPosition.dx / box.maxWidth).clamp(0.0, 1.0),
+                                  ),
+                                ),
+                          child: SizedBox(
+                            height: 32,
+                            child: CustomPaint(
+                              size: Size.infinite,
+                              painter: WavePainter(
+                                levels: levels,
+                                part: part,
+                                played: played,
+                                rest: brand.textMuted,
                               ),
                             ),
-                      child: SizedBox(
-                        height: 32,
-                        child: CustomPaint(
-                          size: Size.infinite,
-                          painter: WavePainter(
-                            levels: levels,
-                            part: part,
-                            played: played,
-                            rest: brand.textMuted,
                           ),
                         ),
                       ),
                     ),
-                  ),
+                    const SizedBox(height: 4),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(formatClock(started ? position : duration), style: caption),
+                        meta,
+                      ],
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(width: 8),
-              // Always the same width, so that nothing moves while it plays.
-              SizedBox(
-                width: 48,
-                child: started
-                    ? TextButton(
-                        key: const Key('voice-speed'),
-                        onPressed: player.nextSpeed,
-                        style: TextButton.styleFrom(
-                          padding: EdgeInsets.zero,
-                          textStyle: theme.textTheme.labelLarge,
-                        ),
-                        child: Text(
-                          '${player.speed == 1.5 ? '1.5' : player.speed.round()}×',
-                          semanticsLabel: '${l.voiceSpeed} ${player.speed}',
-                        ),
-                      )
-                    : Text(formatClock(duration), textAlign: TextAlign.center, style: caption),
-              ),
+              if (started)
+                TextButton(
+                  key: const Key('voice-speed'),
+                  onPressed: player.nextSpeed,
+                  style: TextButton.styleFrom(
+                    padding: EdgeInsets.zero,
+                    textStyle: theme.textTheme.labelLarge,
+                  ),
+                  child: Text(
+                    '${player.speed == 1.5 ? '1.5' : player.speed.round()}×',
+                    semanticsLabel: '${l.voiceSpeed} ${player.speed}',
+                  ),
+                ),
             ],
           ),
         );
@@ -153,12 +165,14 @@ class WavePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final count = (size.width / _step).floor();
+    // The bars reach both ends, in line with the texts below.
+    final count = math.max(2, ((size.width - _bar) / _step).floor() + 1);
+    final step = (size.width - _bar) / (count - 1);
     final on = Paint()..color = played;
     final off = Paint()..color = rest;
     for (var i = 0; i < count; i++) {
       final level = levels.isEmpty ? 0 : levels[i * levels.length ~/ count];
-      _drawBar(canvas, size, i * _step, level, i < part * count ? on : off);
+      _drawBar(canvas, size, i * step, level, i < part * count ? on : off);
     }
   }
 

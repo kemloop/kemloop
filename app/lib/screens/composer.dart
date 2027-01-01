@@ -128,13 +128,14 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver {
                   color: _focus.hasFocus && !recording ? brand.textDisabled : brand.borderStrong,
                 ),
               ),
-              padding: const EdgeInsets.fromLTRB(6, 12, 6, 6),
+              padding: const EdgeInsets.fromLTRB(6, 14, 6, 6),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   ?widget.above,
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    // What is above starts where the icon below does.
+                    padding: EdgeInsets.symmetric(horizontal: recording ? 12 : 16),
                     child: recording
                         ? _Recording(recorder: widget.recorder)
                         : Focus(

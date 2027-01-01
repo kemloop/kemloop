@@ -417,9 +417,12 @@ class _LineView extends StatelessWidget {
       ],
     );
     final file = line.file;
+    final voice = file != null && file.kind == ChatFileKind.voice;
     final bubble = Container(
       margin: EdgeInsets.only(top: first ? 8 : 2),
-      padding: const EdgeInsets.fromLTRB(14, 8, 12, 8),
+      padding: voice
+          ? const EdgeInsets.fromLTRB(2, 6, 12, 8)
+          : const EdgeInsets.fromLTRB(14, 8, 12, 8),
       decoration: BoxDecoration(
         color: mine ? theme.colorScheme.primaryContainer : theme.colorScheme.surfaceContainerHigh,
         // The corners next to the other messages of the same person are smaller.
@@ -434,16 +437,16 @@ class _LineView extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.end,
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (file != null && file.kind == ChatFileKind.voice) ...[
+          if (voice)
             VoiceNoteView(
               player: player,
               path: file.path,
               duration: file.duration,
               levels: file.levels,
               outgoing: mine,
-            ),
-            meta,
-          ] else
+              meta: meta,
+            )
+          else
             // The time goes next to a short text and below a long one.
             Wrap(
               alignment: WrapAlignment.end,
@@ -451,7 +454,8 @@ class _LineView extends StatelessWidget {
               spacing: 10,
               children: [
                 SelectableText(line.text, style: theme.textTheme.bodyLarge),
-                meta,
+                // On the line of the text, which is larger.
+                Padding(padding: const EdgeInsets.only(bottom: 1), child: meta),
               ],
             ),
           for (final w in wallets)
