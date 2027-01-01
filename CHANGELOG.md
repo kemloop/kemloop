@@ -5,6 +5,7 @@ All notable changes to this repository are documented here. The format follows [
 ## [Unreleased]
 
 ### Added
+- **Shorter notices in the app.** The ones above the chats (new version, global network, notifications, turn on the node) have one look, a title and one line, and open with a touch to read the rest. What a person must know before accepting stays in the line. The notice of a new version can say what it brings, from `news` in the signed `update.json` ([ADR 0013](docs/adr/0013-app-updates.md)).
 - Fixed: **messages were lost if the app closed while it was reading them** (ADR 0022). They now stay on the device until they are stored in the chat, and come back, once, when the app opens again.
 - Fixed: **a contact who was off could receive only about 10 messages per node**, and only 3 new people could start a chat with them (ADR 0022). Nodes now give out a reusable last-resort key when the one-time keys run out. It needs the new version on both sides and on the node. The app no longer says that someone "has not opened Kemloop yet" when it cannot know.
 - Protocol (spec/05 §7.2): `KLPR` kinds `0x03` and `0x04`. `directory-v1.json` gains a last-resort key, and its "unknown kind" case now uses 5. `Account::receive` and `Account::received` in `client-core` replace `sync_in_background`.
