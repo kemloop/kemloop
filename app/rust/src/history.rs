@@ -14,6 +14,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::api::chats::LineState;
 use crate::api::contacts::CoreError;
+use crate::files::StoredFile;
 
 const FILE: &str = "history.json";
 /// Messages kept per conversation; older ones are dropped.
@@ -23,7 +24,7 @@ pub(crate) const MAX_MESSAGES: usize = 5000;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum Kind {
-    /// A text message.
+    /// A message: text, or a photo, file or voice message ([`Entry::file`]).
     Text,
     /// The conversation started (someone added this account, or this account started it).
     Started,
@@ -68,6 +69,9 @@ pub(crate) struct Entry {
     /// When it was put on the network.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sent: Option<u64>,
+    /// The photo, file or voice message, whose bytes are in `files/`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub file: Option<StoredFile>,
 }
 
 impl Entry {
@@ -215,6 +219,7 @@ impl Thread {
             queued: None,
             frame: None,
             sent: None,
+            file: None,
         });
         if self.entries.len() > MAX_MESSAGES {
             let extra = self.entries.len() - MAX_MESSAGES;

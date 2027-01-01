@@ -14,7 +14,7 @@
 //! * [`Account::start_conversation`], [`Account::send_message`] and [`Account::sync`]:
 //!   conversations (spec/06) with a contact by address alone, over automatic delivery.
 //!   An app that queues messages uses their steps: [`Account::create_conversation`],
-//!   [`Account::encrypt_message`] and [`Account::send_frame`]; and one that must not
+//!   [`Account::encrypt_message`] or [`Account::encrypt_file`], and [`Account::send_frame`]; and one that must not
 //!   lose what arrives, [`Account::receive`] and [`Account::received`].
 //!
 //! [`Account::send`] and [`Account::collect`] also work with a receive key and a receipt
@@ -25,6 +25,7 @@
 mod account;
 mod ack;
 mod delivery;
+mod file;
 mod incoming;
 mod last_resort;
 mod messenger;
@@ -37,6 +38,9 @@ pub use ack::{message_id, AckStatus, MessageId, MAX_ACKS};
 pub use delivery::{
     Delivered, InboxRun, INBOX_LOOKBACK_SECS, PREKEY_TTL_SECS, RECEIVE_KEYS_LOW,
     RECEIVE_KEYS_PER_NODE,
+};
+pub use file::{
+    clean_name, FileContent, FileError, SharedFile, MAX_FILE, MAX_LEVELS, MAX_NAME, MAX_PHOTO_SIDE,
 };
 pub use last_resort::LAST_KEYS_FOR_SECS;
 pub use mailbox_node::Client as MailboxClient;

@@ -8,9 +8,9 @@ import 'contacts.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `apply_acks`, `change`, `chat_with`, `chat`, `client`, `connect`, `conversation_id`, `device_list`, `give_up`, `known`, `line`, `log`, `map`, `network_error`, `next_job`, `note_device_changes`, `others`, `owed`, `peer_id`, `people`, `remember_home`, `requeue`, `rest`, `run`, `start_again`, `start`, `store`, `sync_as`, `sync_in_background`, `sync`, `thread_mut`, `unhex`, `welcome`, `with_blocked`
+// These functions are ignored because they are not marked as `pub`: `apply_acks`, `change`, `chat_with`, `chat`, `client`, `connect`, `conversation_id`, `device_list`, `give_up`, `known`, `line`, `log`, `map`, `network_error`, `next_job`, `note_device_changes`, `others`, `owed`, `peer_id`, `people`, `queue`, `remember_home`, `requeue`, `rest`, `run`, `start_again`, `start`, `store`, `sync_as`, `sync_in_background`, `sync`, `thread_mut`, `unhex`, `unusable`, `welcome`, `with_blocked`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Job`, `Network`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `cmp`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `partial_cmp`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `cmp`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `partial_cmp`
 
 /// Connects to the mailbox network through `nodes` (multiaddresses ending in
 /// `/p2p/<peer id>`). With `outside`, also to the global network, for which
@@ -55,6 +55,57 @@ Future<String> queueText({
   text: text,
 );
 
+/// Like [`queue_text`], for a photo: `pixels` are its `width` × `height` pixels,
+/// in RGBA without transparency. Only the image leaves the device, in a new
+/// JPEG file, so nothing that the camera noted in the original goes with it.
+Future<String> queuePhoto({
+  required String dir,
+  required String address,
+  String? conversation,
+  required List<int> pixels,
+  required int width,
+  required int height,
+}) => RustLib.instance.api.crateApiChatsQueuePhoto(
+  dir: dir,
+  address: address,
+  conversation: conversation,
+  pixels: pixels,
+  width: width,
+  height: height,
+);
+
+/// Like [`queue_text`], for a file, which is sent as it is.
+Future<String> queueFile({
+  required String dir,
+  required String address,
+  String? conversation,
+  required String name,
+  required List<int> data,
+}) => RustLib.instance.api.crateApiChatsQueueFile(
+  dir: dir,
+  address: address,
+  conversation: conversation,
+  name: name,
+  data: data,
+);
+
+/// Like [`queue_text`], for a voice message, with at most 64 `levels` to draw it.
+Future<String> queueVoice({
+  required String dir,
+  required String address,
+  String? conversation,
+  required List<int> data,
+  required int durationMs,
+  required List<int> levels,
+}) => RustLib.instance.api.crateApiChatsQueueVoice(
+  dir: dir,
+  address: address,
+  conversation: conversation,
+  data: data,
+  durationMs: durationMs,
+  levels: levels,
+);
+
 /// Queues again the messages that were not sent, of one chat or of all.
 Future<void> retryUnsent({required String dir, String? conversation}) => RustLib
     .instance
@@ -97,6 +148,69 @@ Future<void> markRead({required String dir, required String conversation}) =>
       conversation: conversation,
     );
 
+/// A photo, file or voice message, already on this device.
+class ChatFile {
+  /// What it is.
+  final FileKind kind;
+
+  /// The name of a file, safe to show; empty for the rest.
+  final String name;
+
+  /// Its bytes.
+  final BigInt size;
+
+  /// Where its bytes are. The name there is not the one to show.
+  final String path;
+
+  /// Of a photo, in pixels.
+  final int width;
+
+  /// Of a photo, in pixels.
+  final int height;
+
+  /// Of a voice message.
+  final int durationMs;
+
+  /// Of a voice message, how loud it is along its length.
+  final Uint8List levels;
+
+  const ChatFile({
+    required this.kind,
+    required this.name,
+    required this.size,
+    required this.path,
+    required this.width,
+    required this.height,
+    required this.durationMs,
+    required this.levels,
+  });
+
+  @override
+  int get hashCode =>
+      kind.hashCode ^
+      name.hashCode ^
+      size.hashCode ^
+      path.hashCode ^
+      width.hashCode ^
+      height.hashCode ^
+      durationMs.hashCode ^
+      levels.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ChatFile &&
+          runtimeType == other.runtimeType &&
+          kind == other.kind &&
+          name == other.name &&
+          size == other.size &&
+          path == other.path &&
+          width == other.width &&
+          height == other.height &&
+          durationMs == other.durationMs &&
+          levels == other.levels;
+}
+
 /// One line of a chat.
 class ChatLine {
   /// Increasing number within the chat.
@@ -114,6 +228,9 @@ class ChatLine {
   /// The text of a message.
   final String text;
 
+  /// The photo, file or voice message that it is, instead of a text.
+  final ChatFile? file;
+
   /// Unix seconds.
   final BigInt at;
 
@@ -126,6 +243,7 @@ class ChatLine {
     required this.from,
     required this.outgoing,
     required this.text,
+    this.file,
     required this.at,
     this.state,
   });
@@ -137,6 +255,7 @@ class ChatLine {
       from.hashCode ^
       outgoing.hashCode ^
       text.hashCode ^
+      file.hashCode ^
       at.hashCode ^
       state.hashCode;
 
@@ -150,6 +269,7 @@ class ChatLine {
           from == other.from &&
           outgoing == other.outgoing &&
           text == other.text &&
+          file == other.file &&
           at == other.at &&
           state == other.state;
 }
@@ -206,9 +326,21 @@ class ChatSummary {
           blocked == other.blocked;
 }
 
+/// What a [`ChatFile`] is.
+enum FileKind {
+  /// A JPEG image.
+  photo,
+
+  /// Any file.
+  file,
+
+  /// A voice message.
+  voice,
+}
+
 /// What a history line is.
 enum LineKind {
-  /// A text message.
+  /// A message: text, or what [`ChatLine::file`] says.
   text,
 
   /// The chat started.
