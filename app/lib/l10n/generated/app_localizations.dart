@@ -1454,8 +1454,20 @@ abstract class AppLocalizations {
   /// No description provided for @walletShare.
   ///
   /// In en, this message translates to:
-  /// **'Share'**
+  /// **'Other apps'**
   String get walletShare;
+
+  /// No description provided for @shareInChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Send in a chat'**
+  String get shareInChat;
+
+  /// No description provided for @shareNoContacts.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a contact in Chats first, and then you can send it here.'**
+  String get shareNoContacts;
 
   /// No description provided for @walletCopy.
   ///

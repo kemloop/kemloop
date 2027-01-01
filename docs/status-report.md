@@ -2,6 +2,12 @@
 
 A dated summary of where the project stands: what is done, how it was checked, and what comes next. It complements the [changelog](../CHANGELOG.md) (what changed), the [decision log](decision-log.md) and [ADRs](adr/README.md) (why), and the [milestones](milestones.md) (the plan). Newest report first.
 
+## 2027-01-01: payments with app v0.9.0
+
+The project lead received 3 TKEM and paid 2 TKEM with v0.9.0 on a Windows computer. The balance, 97 TKEM, matches the list of payments, which kept those made with v0.8.2. The names, the scanner and the button in chats were not mentioned, so they stay as not checked.
+
+Found in that test: the wallet and the amount could be changed while the app said "Sending…". The payment itself used what was there when it started. The next version closes those fields until there is an answer.
+
 ## 2027-01-01: two ways to lose messages, fixed
 
 A review of the project found that messages were lost if the app closed while reading them, and that a contact who was off could receive only 9 messages in a network with one node. Both were reproduced with tests, and corrected for app 0.9.0 ([ADR 0022](adr/0022-no-message-lost-on-the-device.md)).

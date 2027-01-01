@@ -825,7 +825,14 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudieron leer o guardar las billeteras en este dispositivo. Actividad reciente dice por qué.';
 
   @override
-  String get walletShare => 'Compartir';
+  String get walletShare => 'Otras apps';
+
+  @override
+  String get shareInChat => 'Enviar por un chat';
+
+  @override
+  String get shareNoContacts =>
+      'Primero agrega un contacto en Chats, y después podrás enviarlo por aquí.';
 
   @override
   String get walletCopy => 'Copiar dirección';

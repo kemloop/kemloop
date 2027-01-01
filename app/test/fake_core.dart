@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -391,6 +393,9 @@ class FakeCore implements Core {
   bool failChain = false;
   bool otherChain = false;
   CoreFailure? payFailure;
+
+  /// Holds the next payments until it completes.
+  Completer<void>? paying;
   int wanted = 1;
   int price = 10 * coin;
   int earned = 0;
@@ -493,6 +498,7 @@ class FakeCore implements Core {
       throw const CoreException(CoreFailure.invalidWallet);
     }
     _needChain();
+    await paying?.future;
     if (payFailure != null) throw CoreException(payFailure!);
     if (amount > _balances[_current - 1]) throw const CoreException(CoreFailure.notEnough);
     _move(_current, amount, address);

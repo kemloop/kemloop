@@ -820,7 +820,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'The wallets could not be read or saved on this device. Recent activity says why.';
 
   @override
-  String get walletShare => 'Share';
+  String get walletShare => 'Other apps';
+
+  @override
+  String get shareInChat => 'Send in a chat';
+
+  @override
+  String get shareNoContacts =>
+      'Add a contact in Chats first, and then you can send it here.';
 
   @override
   String get walletCopy => 'Copy address';
