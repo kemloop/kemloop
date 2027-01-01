@@ -204,6 +204,62 @@ jobs:
           $new = @(Get-Process kemloop -ErrorAction SilentlyContinue)
           if ($new.Count -ne 1) { throw "$($new.Count) copies of the app are open after the update" }
           $new | Stop-Process
+          $new | Wait-Process
+      - name: Check the code that keeps the node on
+        working-directory: app/windows/test
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath
+          cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" && cl /nologo /W4 /WX /std:c++17 /EHsc always_on_test.cpp ..\runner\always_on.cpp advapi32.lib user32.lib"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          .\always_on_test.exe
+          if ($LASTEXITCODE) { throw "$LASTEXITCODE checks failed" }
+      # As Windows opens it when the user signs in (ADR 0024): no window, the node
+      # on and the computer awake. Notifications are off, so only that choice
+      # leaves the app next to the clock.
+      - name: Open the app with Windows, and uninstall it
+        run: |
+          $data = "$env:APPDATA\Kemloop\Kemloop"
+          $exe = "$env:LOCALAPPDATA\Programs\Kemloop\kemloop.exe"
+          $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+          New-Item -ItemType Directory "$env:RUNNER_TEMP\account" | Out-Null
+          cmd /c "cargo run --locked -p kemloop_bridge --example phone_peer -- `"$env:RUNNER_TEMP\account\own`" < NUL"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item -Recurse "$env:RUNNER_TEMP\account\own" "$data\account"
+          '{"notices":"off","global_network":"false","node_on":"true","keep_awake":"true"}' |
+            Set-Content -Encoding ascii "$data\shared_preferences.json"
+          Set-ItemProperty $run Kemloop "`"$exe`" --background"
+          $app = Start-Process $exe '--background' -PassThru
+          function Test-Window {
+            $app.Refresh()
+            if ($app.HasExited) { throw "The app closed: exit code $($app.ExitCode)" }
+            $app.MainWindowHandle -ne 0
+          }
+          function Wait-For([string]$what, [scriptblock]$done) {
+            foreach ($i in 1..60) { if (& $done) { return }; Start-Sleep 1 }
+            Get-Content "$data\activity.log" -ErrorAction SilentlyContinue
+            powercfg /requests
+            throw "Not reached: $what"
+          }
+          function Test-Awake { (powercfg /requests | Out-String) -match 'kemloop\.exe' }
+          Wait-For 'the node is on and keeps the computer awake' {
+            if (Test-Window) { throw 'The window should not show' }
+            Test-Awake
+          }
+          powercfg /requests
+          Start-Process $exe
+          Wait-For 'the window shows' { Test-Window }
+          Start-Sleep 5
+          $app.CloseMainWindow() | Out-Null
+          Wait-For 'the window hides' { -not (Test-Window) }
+          $second = Start-Process $exe '--background' -PassThru
+          if (-not $second.WaitForExit(15000)) { throw 'The app opened twice' }
+          if (Test-Window) { throw 'The window should stay hidden' }
+          if (-not (Test-Awake)) { throw 'The computer may sleep' }
+          $app | Stop-Process
+          $app.WaitForExit()
+          if (Test-Awake) { throw 'The computer is still kept awake' }
+          Start-Process (Get-Item "$env:LOCALAPPDATA\Programs\Kemloop\unins*.exe") '/VERYSILENT /SUPPRESSMSGBOXES' -Wait
+          Wait-For 'Windows forgets the app' { -not (Get-ItemProperty $run).Kemloop }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

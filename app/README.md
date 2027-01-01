@@ -38,6 +38,7 @@ Not yet: starting with Windows, group chats in the app, copies of sent messages 
 | `lib/node.dart` | `NodeController`: turns this computer's node on and off |
 | `lib/notifications.dart` | `NotificationController`: the user's choice and the notifications. `Background.kt` and `Notifications.kt` do the Android part; `windows/runner/tray.cpp` the Windows one |
 | `lib/wallet.dart`, `lib/test_chain.dart` | `WalletController` and `TestChainController`: wallets and rewards, and the chain this computer keeps |
+| `lib/always_on.dart` | `AlwaysOnController`: opens with Windows and keeps the computer awake for its node; `always_on.cpp` does the Windows part |
 | `lib/update.dart` | `UpdateController`: finds, downloads and installs new versions; `Updates.kt` does the Android part |
 | `lib/backup.dart`, `lib/screens/backup_screen.dart`, `lib/screens/restore_screen.dart` | The account backup: the device's dialogs to save and open it, and its screens |
 | `lib/screens/block.dart` | Blocking: the question, the bar above a stranger's chat, and the list in Settings |

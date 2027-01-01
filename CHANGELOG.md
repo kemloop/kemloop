@@ -5,6 +5,8 @@ All notable changes to this repository are documented here. The format follows [
 ## [Unreleased]
 
 ### Added
+- **The node of a Windows computer can stay on** (ADR 0024). "My node" has two switches, off at first: **Open with Windows**, which starts Kemloop next to the clock when the user signs in, and **Keep the computer awake**, which applies while the node is on and the computer is plugged in. Uninstalling removes the first one from Windows.
+- The app starts its node and its connection without waiting for its first screen.
 - Fixed: **messages were lost if the app closed while it was reading them** (ADR 0022). They now stay on the device until they are stored in the chat, and come back, once, when the app opens again.
 - Fixed: **a contact who was off could receive only about 10 messages per node**, and only 3 new people could start a chat with them (ADR 0022). Nodes now give out a reusable last-resort key when the one-time keys run out. It needs the new version on both sides and on the node. The app no longer says that someone "has not opened Kemloop yet" when it cannot know.
 - Protocol (spec/05 §7.2): `KLPR` kinds `0x03` and `0x04`. `directory-v1.json` gains a last-resort key, and its "unknown kind" case now uses 5. `Account::receive` and `Account::received` in `client-core` replace `sync_in_background`.

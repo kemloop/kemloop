@@ -36,6 +36,7 @@ Some of it has only been tried on a few devices. [Help test it](../project/help-
 
 | Feature | State |
 |---|---|
+| [Node that stays on](../run-a-node/turn-on-my-node.md#keep-it-on): opens with Windows and keeps the computer awake | Ready for the version after 0.9.0 |
 | Chain for identities and delivery records | Prototype. It runs on a developer's computer only, and the app does not use it |
 
 ## Planned

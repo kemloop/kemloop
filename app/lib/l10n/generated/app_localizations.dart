@@ -815,6 +815,48 @@ abstract class AppLocalizations {
   /// **'The node stops when you close the app or the computer sleeps. Waiting messages are kept, for up to 72 hours.'**
   String get nodeKeepOpenBody;
 
+  /// No description provided for @startup.
+  ///
+  /// In en, this message translates to:
+  /// **'Open with Windows'**
+  String get startup;
+
+  /// No description provided for @startupOff.
+  ///
+  /// In en, this message translates to:
+  /// **'If you restart the computer or quit Kemloop, your node stays off until you open it again.'**
+  String get startupOff;
+
+  /// No description provided for @startupOn.
+  ///
+  /// In en, this message translates to:
+  /// **'When you sign in to Windows, Kemloop opens next to the clock and turns your node on. Closing its window does not turn the node off.'**
+  String get startupOn;
+
+  /// No description provided for @startupRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Windows did not allow the change. Look for Kemloop in Windows Settings › Apps › Startup.'**
+  String get startupRefused;
+
+  /// No description provided for @keepAwake.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the computer awake'**
+  String get keepAwake;
+
+  /// No description provided for @keepAwakeOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Your node stops when the computer goes to sleep. Waiting messages are kept, for up to 72 hours.'**
+  String get keepAwakeOff;
+
+  /// No description provided for @keepAwakeOn.
+  ///
+  /// In en, this message translates to:
+  /// **'While your node is on and the computer is plugged in, it does not go to sleep by itself. The screen does turn off. It uses more power and data. Closing the lid still puts it to sleep.'**
+  String get keepAwakeOn;
+
   /// No description provided for @nodeAdvanced.
   ///
   /// In en, this message translates to:

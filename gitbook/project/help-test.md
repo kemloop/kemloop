@@ -37,6 +37,7 @@ Use test messages only. Kemloop has not been independently audited.
 | 13. Scan, pay from a chat and name a wallet | Pending |
 | 14. Block someone | Pending |
 | 15. Notifications with the app closed | Pending |
+| 16. A node that stays on | Pending |
 
 ## The tests
 
@@ -198,6 +199,19 @@ Needs version 0.9.0.
 **Expected:** each time a notification says that there are new messages, without who wrote them. Tell us the phone's model, how long it took, and how much battery Kemloop used in a day.
 
 **So far:** passes on an Android 14 emulator and in the automatic tests on Windows.
+
+### 16. A node that stays on
+
+Needs a version later than 0.9.0, on a Windows computer that is plugged in.
+
+1. In **My node**, turn on the node, **Open with Windows** and **Keep the computer awake**.
+2. Restart the computer and sign in, without opening Kemloop. Look for its icon next to the clock.
+3. Leave the computer alone for longer than it usually takes to go to sleep.
+4. From a phone on mobile data, write to another device.
+
+**Expected:** Kemloop opens by itself without a window, the screen turns off but the computer does not go to sleep, and the message arrives.
+
+**So far:** passes in the automatic tests on Windows, without a real restart or a long wait.
 
 ## Tell us the result
 
