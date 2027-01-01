@@ -1,6 +1,6 @@
 # ADR 0027: The author of a message can edit or delete it on both sides
 
-Status: **proposed** (2027-01-01). The project lead asked for it (#106); the design is the maintainers'. The number 0026 belongs to the photos (#103).
+Status: **accepted** (2027-01-01). The project lead asked for it (#106) and approved the change; the design is the maintainers'. The number 0026 belongs to the photos (#103).
 
 ## Context
 
