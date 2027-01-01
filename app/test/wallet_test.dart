@@ -1,8 +1,10 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kemloop/app.dart';
 import 'package:kemloop/core.dart';
 import 'package:kemloop/links.dart';
+import 'package:kemloop/screens/scan.dart';
 import 'package:kemloop/screens/test_chain_screen.dart';
 import 'package:kemloop/settings.dart';
 import 'package:kemloop/wallet.dart';
@@ -73,7 +75,7 @@ void main() {
 
     await tap(tester, 'wallet-send');
     await pay(tester, 'hello', '5');
-    expect(find.text('That is not the link of another wallet.'), findsOneWidget);
+    expect(find.text('That is not the address of another wallet.'), findsOneWidget);
     await pay(tester, FakeCore.shop, 'five');
     expect(find.text('Write an amount, for example 2.5.'), findsOneWidget);
     await pay(tester, FakeCore.shop, '100.5');
@@ -121,7 +123,146 @@ void main() {
 
     await tap(tester, 'wallet-receive');
     expect(find.byType(QrImageView), findsOneWidget);
-    expect(find.text((await core.wallets()).first.address), findsOneWidget);
+    final address = (await core.wallets()).first.address;
+    expect(find.text(address), findsOneWidget);
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (
+      call,
+    ) async {
+      if (call.method == 'Clipboard.setData') copied = (call.arguments as Map)['text'] as String;
+      return null;
+    });
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    await tap(tester, 'wallet-copy');
+    expect(copied, address);
+  });
+
+  testWidgets('a wallet in a message is paid with one button', (tester) async {
+    final core = FakeCore(withAccount: true)..chainAnswers = true;
+    await core.addContact('Bob', FakeCore.bob);
+    final chat = core.receiveFrom(FakeCore.bob, 'Pay me here: ${FakeCore.shop}');
+    // Accounts are not wallets, and coins sent to one are lost.
+    core.receiveFrom(FakeCore.bob, 'This is my account: ${FakeCore.bob}', chat: chat);
+    core.receiveFrom(
+      FakeCore.bob,
+      'https://kemloop.com/add#kem1eve0000000000000000000000000000000000',
+      chat: chat,
+    );
+    await core.sync();
+    await core.queueText(FakeCore.bob, chat, 'Mine: kem1mine000000000000000000000000000000000');
+    await start(tester, core);
+    await tester.tap(find.text('Bob'));
+    await tester.pumpAndSettle();
+    expect(find.text('Send TKEM'), findsOneWidget);
+
+    // Who has no wallet gets one.
+    await tap(tester, 'pay-${FakeCore.shop}');
+    expect(await core.wallets(), hasLength(1));
+    final field = tester.widget<TextField>(find.byKey(const Key('pay-to')));
+    expect(field.controller!.text, FakeCore.shop);
+    await core.getTestCoins();
+    await tester.enterText(find.byKey(const Key('pay-amount')), '5');
+    await tap(tester, 'pay-send');
+    expect(find.text('Payment made'), findsOneWidget);
+    expect((await core.funds()).payments.first.other, FakeCore.shop);
+  });
+
+  testWidgets('coins cannot be sent to a chat account', (tester) async {
+    final core = FakeCore(withAccount: true)..chainAnswers = true;
+    await core.addContact('Bob', FakeCore.bob);
+    await core.createWallet();
+    await core.getTestCoins();
+    await start(tester, core);
+    await tester.tap(find.text('Wallet'));
+    await tester.pumpAndSettle();
+    await tap(tester, 'wallet-send');
+    await pay(tester, FakeCore.bob, '5');
+    expect(find.text('That is not the address of another wallet.'), findsOneWidget);
+    expect((await core.funds()).balance, 100 * coin);
+  });
+
+  testWidgets('a wallet gets a name, only here', (tester) async {
+    final core = FakeCore(withAccount: true)..chainAnswers = true;
+    await core.createWallet();
+    await core.getTestCoins();
+    await core.pay(FakeCore.shop, coin);
+    await start(tester, core);
+    await tester.tap(find.text('Wallet'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('To kem1shop0…0000'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('wallet-name')), 'Ana');
+    await tap(tester, 'wallet-name-save');
+    expect(find.text('To Ana'), findsOneWidget);
+    expect(find.textContaining('kem1shop0…0000 · '), findsOneWidget);
+
+    await tap(tester, 'wallet-send');
+    await tester.tap(find.widgetWithText(ActionChip, 'Ana'));
+    await tester.pumpAndSettle();
+    final field = tester.widget<TextField>(find.byKey(const Key('pay-to')));
+    expect(field.controller!.text, FakeCore.shop);
+    expect(field.decoration!.helperText, 'Ana');
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('To Ana'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('wallet-name')), '');
+    await tap(tester, 'wallet-name-save');
+    expect(find.text('To kem1shop0…0000'), findsOneWidget);
+  });
+
+  testWidgets('the camera reads the code of the wallet to pay', (tester) async {
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform_views,
+      (call) async => switch (call.method) {
+        'create' => 1,
+        'resize' => {'width': 800.0, 'height': 400.0},
+        _ => null,
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform_views,
+        null,
+      ),
+    );
+    final core = FakeCore(withAccount: true)..chainAnswers = true;
+    await core.createWallet();
+    await start(tester, core);
+    await tester.tap(find.text('Wallet'));
+    await tester.pumpAndSettle();
+    await tap(tester, 'wallet-send');
+    await tester.tap(find.byKey(const Key('pay-scan')));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    final camera = tester.state<ScanScreenState>(find.byType(ScanScreen));
+    camera.found(FakeCore.me.contactLink);
+    await tester.pump();
+    expect(find.text('That code is not of a wallet.'), findsOneWidget);
+    camera
+      ..found('https://kemloop.com/pay#${FakeCore.shop}')
+      ..found('https://kemloop.com/pay#${FakeCore.shop}');
+    await tester.pumpAndSettle();
+    final field = tester.widget<TextField>(find.byKey(const Key('pay-to')));
+    expect(field.controller!.text, FakeCore.shop);
+  });
+
+  testWidgets('a computer has no scanner', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    final core = FakeCore(withAccount: true)..chainAnswers = true;
+    await core.createWallet();
+    await start(tester, core);
+    await tester.tap(find.text('Wallet'));
+    await tester.pumpAndSettle();
+    await tap(tester, 'wallet-send');
+    expect(find.byKey(const Key('pay-scan')), findsNothing);
+    debugDefaultTargetPlatformOverride = null;
   });
 
   testWidgets('without a chain, a phone says what is missing', (tester) async {
