@@ -1,0 +1,25 @@
+[package]
+name = "scan"
+description = "Writes the public summary of the test chain that kemloop.com/scan shows"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+hex.workspace = true
+libp2p.workspace = true
+mailbox-node.workspace = true
+payments.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+tokio.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

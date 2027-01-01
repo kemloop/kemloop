@@ -5,6 +5,7 @@ All notable changes to this repository are documented here. The format follows [
 ## [Unreleased]
 
 ### Added
+- Website: **the network explorer shows the real payments of the test chain** (ADR 0015). The new `crates/scan` asks the computer that keeps the chain as a phone does, and the task `scan.yml` runs it every 15 minutes and leaves the summary in the branch `scan-data`. Blocks and reasons of failures leave the page until the app can answer them. `chain/scripts/scan.py` is removed.
 - Fixed: **messages were lost if the app closed while it was reading them** (ADR 0022). They now stay on the device until they are stored in the chat, and come back, once, when the app opens again.
 - Fixed: **a contact who was off could receive only about 10 messages per node**, and only 3 new people could start a chat with them (ADR 0022). Nodes now give out a reusable last-resort key when the one-time keys run out. It needs the new version on both sides and on the node. The app no longer says that someone "has not opened Kemloop yet" when it cannot know.
 - Protocol (spec/05 §7.2): `KLPR` kinds `0x03` and `0x04`. `directory-v1.json` gains a last-resort key, and its "unknown kind" case now uses 5. `Account::receive` and `Account::received` in `client-core` replace `sync_in_background`.

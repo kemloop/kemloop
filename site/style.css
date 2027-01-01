@@ -187,5 +187,4 @@ footer a { display: inline-block; margin-right: 1.25rem; padding: .85rem 0; }
 .rows .mono { font-family: 'IBM Plex Mono', monospace; font-size: .8125rem; }
 .rows .amount { display: block; }
 .rows .state { font-size: .875rem; font-weight: 600; }
-.halves { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 0 3rem; }
 .report { display: inline-block; margin-top: 1rem; }
