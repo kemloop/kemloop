@@ -2,7 +2,7 @@
 
 use pq_crypto::{IdentityKey, SecretKey};
 use recovery::backup::{self, Cost};
-use recovery::{shares, transfer, Error};
+use recovery::{account, shares, transfer, Error};
 
 fn same(a: &IdentityKey, b: &IdentityKey) -> bool {
     a.seed() == b.seed()
@@ -105,4 +105,60 @@ fn threshold_shares() {
     assert_eq!(shares::Share::from_bytes(&s[4].to_bytes()).unwrap(), s[4]);
     assert_eq!(shares::split(&id, 1, 5).unwrap_err(), Error::BadParameters);
     assert_eq!(shares::split(&id, 4, 3).unwrap_err(), Error::BadParameters);
+}
+
+#[test]
+fn account_backup() {
+    let id = IdentityKey::generate().unwrap();
+    let mut contents = account::Contents::new(&id, 1_800_000_000);
+    contents.contacts.push(account::Contact {
+        name: "Bob".into(),
+        address: "kem1bob".into(),
+        added_at: 1,
+        nodes: vec![],
+    });
+    contents.chats.push("kem1bob".into());
+    let password = "  Jose\u{301} y Zoe\u{308} 1  ";
+    assert_eq!(
+        account::seal(&contents, " eleven chr ").unwrap_err(),
+        Error::ShortPassword
+    );
+    let b = account::seal(&contents, password).unwrap();
+    assert_eq!(b.len(), account::HEADER_LEN + account::BLOCK + 16);
+    // The same password, as another keyboard and system write it.
+    let opened = account::open(&b, "Jos\u{e9} y Zo\u{eb} 1").unwrap();
+    assert!(opened == contents);
+    assert!(same(&opened.identity().unwrap(), &id));
+    assert_eq!(
+        account::open(&b, "Jose y Zoe 1").err(),
+        Some(Error::Decryption)
+    );
+    for i in [9, 20, 40, account::HEADER_LEN, b.len() - 1] {
+        let mut t = b.clone();
+        t[i] ^= 1;
+        assert!(account::open(&t, password).is_err(), "byte {i}");
+    }
+    for cut in [0, 6, 7, account::HEADER_LEN, b.len() - 1] {
+        assert!(account::open(&b[..cut], password).is_err(), "{cut} bytes");
+    }
+    // A passphrase backup is something else, in both directions.
+    let klbk = backup::seal(&id, password.as_bytes(), Cost::MINIMUM).unwrap();
+    assert!(matches!(
+        account::open(&klbk, password).err(),
+        Some(Error::BadFormat(_))
+    ));
+    assert!(backup::open(&b, password.as_bytes()).is_err());
+
+    // How many contacts there are does not show, up to a block.
+    contents.contacts.clear();
+    assert_eq!(account::seal(&contents, password).unwrap().len(), b.len());
+}
+
+#[test]
+fn suggested_passwords() {
+    let a = account::suggest_password().unwrap();
+    assert_eq!(a.len(), 24);
+    assert!(a.split('-').all(|g| g.len() == 4));
+    assert!(account::long_enough(&a));
+    assert_ne!(a, account::suggest_password().unwrap());
 }

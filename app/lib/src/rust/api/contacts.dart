@@ -163,6 +163,15 @@ enum ErrorCode {
   /// The test chain refused the operation.
   refused,
 
+  /// The password does not open the backup, or the file was changed.
+  wrongPassword,
+
+  /// The password for a new backup has too few characters.
+  shortPassword,
+
+  /// The file is not a backup of an account, or comes from a later version.
+  notABackup,
+
   /// Reading or writing the phone's storage failed, or another core error.
   storage,
 }

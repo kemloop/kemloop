@@ -33,6 +33,7 @@ Use test messages only. Kemloop has not been independently audited.
 | 9. Pay from a phone | Pending |
 | 10. Rewards for a node | Pending |
 | 11. The marks of a message | Pending |
+| 12. Recover an account on another device | Pending |
 
 ## The tests
 
@@ -143,6 +144,19 @@ Both devices need version 0.8.0.
 4. Repeat step 1 and wait two minutes before you turn off airplane mode.
 
 **Expected:** the mark goes from a clock to one check, two checks and two blue checks. In step 4 the app says that the message was not sent and offers to try again. Also note how long messages take to leave on mobile data: with 0.7.0 they were slow.
+
+**So far:** passes in the automatic tests.
+
+### 12. Recover an account on another device
+
+Every device needs version 0.9.0. Use a test account, and two people or devices that have already written to each other.
+
+1. On the first device, [make a backup](../using-the-app/protect-your-account.md#make-a-backup) and save it outside it. Then close Kemloop there and do not open it again.
+2. From the contact's device, write two messages.
+3. On a third device, or after deleting the app's data on the first one, [recover the account](../using-the-app/protect-your-account.md#recover-your-account).
+4. Wait a minute with Kemloop open on both sides, and write in both directions.
+
+**Expected:** the contacts are there, the two messages arrive, and the contact sees the notice of a new device in the same chat, not in a second one. If there was a test wallet, it has its coins when the test chain is on.
 
 **So far:** passes in the automatic tests.
 

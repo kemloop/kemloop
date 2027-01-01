@@ -4,7 +4,9 @@
 //! [`check`] through `com.kemloop.app.Background`. If Flutter also runs, both
 //! are in the same process and share the connection and the locks of `chats.rs`.
 
-use crate::api::chats::{list_chats, retry_unsent, send_next, set_network, sync_chats, SendStep};
+use crate::api::chats::{
+    list_chats, retry_unsent, send_next, set_network, sync_in_background, SendStep,
+};
 use crate::api::contacts::{CoreError, ErrorCode};
 use crate::api::node::find_nodes;
 
@@ -25,10 +27,10 @@ pub fn check(dir: &str, nodes: &[String], outside: bool) -> Result<Found, CoreEr
     if !crate::api::account::has_account(dir.to_owned()) {
         return Ok(Found::default());
     }
-    let arrived = match sync_chats(dir.to_owned()) {
+    let arrived = match sync_in_background(dir) {
         Err(e) if matches!(e.code, ErrorCode::Network | ErrorCode::NoNetwork) => {
             connect(dir, nodes, outside)?;
-            sync_chats(dir.to_owned())?
+            sync_in_background(dir)?
         }
         other => other?,
     };

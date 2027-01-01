@@ -618,7 +618,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get welcomeNetwork =>
-      'When you create your account, Kemloop connects by itself to its global network. A public bridge, run by another company, sees your internet address (IP); nodes and other people do not. The nodes cannot read your messages, but they can see which account writes to which. You can turn this off in Settings.';
+      'When you create or recover your account, Kemloop connects by itself to its global network. A public bridge, run by another company, sees your internet address (IP); nodes and other people do not. The nodes cannot read your messages, but they can see which account writes to which. You can turn this off in Settings.';
 
   @override
   String get mapTitle => 'The global network';
@@ -1022,4 +1022,128 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get trayQuit => 'Quit Kemloop';
+
+  @override
+  String get haveAccount => 'I already have an account';
+
+  @override
+  String get backupTitle => 'Account backup';
+
+  @override
+  String get backupHelp => 'To go on with your account on another device';
+
+  @override
+  String get backupNone =>
+      'You have no backup: if you lose this device, you lose the account';
+
+  @override
+  String backupLast(String date) {
+    return 'Last one: $date';
+  }
+
+  @override
+  String backupOutdated(String date) {
+    return 'Last one: $date. It lacks your latest contacts or wallets';
+  }
+
+  @override
+  String get backupBody =>
+      'Save a file with your account and your contacts, locked with a password. If you lose or change this device, you open it on the new one and go on with the same account.';
+
+  @override
+  String get backupNoMessages =>
+      'Messages are not in it: they stay only on this device.';
+
+  @override
+  String get backupPassword => 'Backup password';
+
+  @override
+  String get backupPasswordAgain => 'Write it again';
+
+  @override
+  String get copy => 'Copy';
+
+  @override
+  String get backupSuggest => 'Suggest one';
+
+  @override
+  String get backupPasswordCopied => 'Password copied';
+
+  @override
+  String get backupPasswordDifferent => 'The two passwords are different.';
+
+  @override
+  String get backupPasswordShort =>
+      'Use at least 12 characters. Several words together work well.';
+
+  @override
+  String backupWallets(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Include my $count wallets',
+      one: 'Include my wallet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get backupWalletsHelp =>
+      'Without it, they cannot be recovered. Nobody can see which ones are yours without the password.';
+
+  @override
+  String get backupWarning =>
+      'Keep the password somewhere safe, apart from the file. Nobody can recover it for you, not even Kemloop. Whoever has the file and the password can use your account.';
+
+  @override
+  String get backupSave => 'Save the backup';
+
+  @override
+  String get backupMaking => 'Preparing it…';
+
+  @override
+  String get backupSaved => 'Backup saved. Keep a copy outside this device.';
+
+  @override
+  String get backupNotSaved =>
+      'It could not be saved there. Try another folder.';
+
+  @override
+  String get restoreTitle => 'Recover my account';
+
+  @override
+  String get restoreBody =>
+      'Choose the backup file you saved and write its password.';
+
+  @override
+  String get restorePick => 'Choose the file';
+
+  @override
+  String get restoreNotRead => 'That file could not be read.';
+
+  @override
+  String get restoreNotABackup =>
+      'That file is not a Kemloop backup, or it was made by a newer version of the app.';
+
+  @override
+  String get restoreWrongPassword =>
+      'The password is not the one of this backup.';
+
+  @override
+  String get restoreOneDevice =>
+      'Use the account on one device at a time. If you still have the old one, stop using Kemloop there: messages will arrive only here.';
+
+  @override
+  String get restoring => 'Recovering…';
+
+  @override
+  String noticeRenewed(String name) {
+    return '$name now uses their account on a new device. If you did not expect this, check with $name in person.';
+  }
+
+  @override
+  String get show => 'Show';
+
+  @override
+  String get hide => 'Hide';
 }

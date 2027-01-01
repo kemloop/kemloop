@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../backup.dart';
 import '../brand_icons.dart';
 import '../core.dart';
 import '../invite.dart';
@@ -9,6 +10,7 @@ import '../notifications.dart';
 import '../settings.dart';
 import '../theme.dart';
 import '../update.dart';
+import 'backup_screen.dart';
 import 'global.dart';
 import 'my_code.dart';
 import 'notices.dart';
@@ -24,6 +26,7 @@ class SettingsScreen extends StatelessWidget {
     required this.updates,
     required this.notices,
     required this.account,
+    required this.files,
   });
 
   final Core core;
@@ -32,6 +35,7 @@ class SettingsScreen extends StatelessWidget {
   final UpdateController updates;
   final NotificationController notices;
   final AccountInfo account;
+  final BackupFiles files;
 
   Future<void> _editNodes(BuildContext context) async {
     final l = AppLocalizations.of(context);
@@ -108,6 +112,7 @@ class SettingsScreen extends StatelessWidget {
               subtitle: Text(l.inviteHelp),
               onTap: () => inviteFriends(context, account),
             ),
+            BackupTile(core: core, files: files),
             const Divider(),
             if (notices.available) ...[NoticesSettings(notices: notices), const Divider()],
             Padding(

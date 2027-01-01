@@ -34,6 +34,9 @@ pub(crate) enum Kind {
     RemovedMe,
     /// A member's devices changed: the user should check it was them.
     DevicesChanged,
+    /// The other person uses their account on a new device, recovered from a
+    /// backup: the user should check it was them.
+    Renewed,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -97,6 +100,15 @@ pub(crate) struct Thread {
     /// The frame (hex) that adds the others to the chat, until it is sent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub welcome: Option<String>,
+    /// The conversations (hex) that continued this chat after the one it is
+    /// named for, because the other person started it again: the last one is in
+    /// use, and messages of the others still belong here.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub groups: Vec<String>,
+    /// This account was recovered: tell the other person, without waiting for
+    /// the user to write.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub greet: bool,
 }
 
 impl Thread {
@@ -106,6 +118,38 @@ impl Thread {
             e.seq = self.next_seq();
             self.read_upto = self.read_upto.max(e.seq);
             self.entries.push(e);
+        }
+    }
+
+    /// The conversation in use, for the chat named `id`.
+    pub fn group<'a>(&'a self, id: &'a str) -> &'a str {
+        self.groups.last().map_or(id, String::as_str)
+    }
+
+    /// Goes on in `group`, which `who` started. If they had already received
+    /// something here, they lost their keys and recovered the account: what was
+    /// sent since the last sign of them goes out again, because nobody can open
+    /// it, and the user is told. Otherwise both wrote first at the same time.
+    pub fn continue_in(&mut self, group: &str, who: &str, at: u64) {
+        self.groups.push(group.to_owned());
+        self.welcome = None;
+        self.devices.clear();
+        let heard = self.entries.iter().rposition(|e| {
+            e.kind == Kind::Text && (!e.outgoing || e.state >= Some(LineState::Delivered))
+        });
+        for (i, e) in self.entries.iter_mut().enumerate() {
+            if heard.is_some_and(|h| i > h) && e.outgoing && e.state == Some(LineState::Sent) {
+                e.state = Some(LineState::Queued);
+                e.queued = Some(at);
+            }
+            if e.unsent() {
+                // Encrypted for the conversation that ended.
+                e.id = None;
+                e.frame = None;
+            }
+        }
+        if heard.is_some() {
+            self.push(Kind::Renewed, who, false, "", at);
         }
     }
 
@@ -177,6 +221,14 @@ impl History {
     pub fn stamp(&mut self, now: u64) -> u64 {
         self.last_sent = (self.last_sent + 1).clamp(now, now + MAX_AHEAD);
         self.last_sent
+    }
+
+    /// The chat that the conversation `group` belongs to.
+    pub fn chat_of(&self, group: &str) -> Option<&String> {
+        self.threads
+            .iter()
+            .find(|(id, t)| *id == group || t.groups.iter().any(|g| g == group))
+            .map(|(id, _)| id)
     }
 
     pub fn load(dir: &Path) -> Result<Self, CoreError> {

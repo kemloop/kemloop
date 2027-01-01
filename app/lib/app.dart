@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'backup.dart';
 import 'core.dart';
 import 'links.dart';
 import 'messenger.dart';
@@ -26,6 +27,7 @@ class KemloopApp extends StatefulWidget {
     this.links,
     this.updates = const NoUpdates(),
     this.notifications = const NoNotifications(),
+    this.files = const DeviceBackupFiles(),
     this.now = DateTime.now,
     this.syncInterval = const Duration(seconds: 15),
   });
@@ -44,6 +46,9 @@ class KemloopApp extends StatefulWidget {
 
   /// How the device shows notifications (none in tests).
   final NotificationSystem notifications;
+
+  /// Where backups of the account are saved (memory in tests).
+  final BackupFiles files;
 
   /// The clock; fixed in tests.
   final DateTime Function() now;
@@ -162,7 +167,12 @@ class _KemloopAppState extends State<KemloopApp> {
             }
             final info = snap.data;
             return info == null
-                ? WelcomeScreen(core: widget.core, settings: widget.settings, onCreated: _created)
+                ? WelcomeScreen(
+                    core: widget.core,
+                    settings: widget.settings,
+                    files: widget.files,
+                    onCreated: _created,
+                  )
                 : HomeScreen(
                     core: widget.core,
                     settings: widget.settings,
@@ -173,6 +183,7 @@ class _KemloopAppState extends State<KemloopApp> {
                     wallet: _wallet,
                     chain: _chain,
                     account: info,
+                    files: widget.files,
                     links: widget.links,
                   );
           },

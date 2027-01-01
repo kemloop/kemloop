@@ -300,7 +300,7 @@
   "globalSwitch": "Global network",
   "globalOn": "On: you can write to anyone, from any internet connection. The public bridge sees your internet address (IP).",
   "globalOff": "Off: Kemloop only works with devices on your same network, and your internet address (IP) is not shown to anyone.",
-  "welcomeNetwork": "When you create your account, Kemloop connects by itself to its global network. A public bridge, run by another company, sees your internet address (IP); nodes and other people do not. The nodes cannot read your messages, but they can see which account writes to which. You can turn this off in Settings.",
+  "welcomeNetwork": "When you create or recover your account, Kemloop connects by itself to its global network. A public bridge, run by another company, sees your internet address (IP); nodes and other people do not. The nodes cannot read your messages, but they can see which account writes to which. You can turn this off in Settings.",
   "mapTitle": "The global network",
   "mapCount": "{count, plural, =1{1 node on now} other{{count} nodes on now}}",
   "mapLooking": "Looking at the network…",
@@ -499,5 +499,66 @@
   "newMessages": "{count, plural, =1{You have a new message} other{You have {count} new messages}}",
   "@newMessages": {"placeholders": {"count": {"type": "int"}}},
   "trayOpen": "Open Kemloop",
-  "trayQuit": "Quit Kemloop"
+  "trayQuit": "Quit Kemloop",
+  "haveAccount": "I already have an account",
+  "backupTitle": "Account backup",
+  "backupHelp": "To go on with your account on another device",
+  "backupNone": "You have no backup: if you lose this device, you lose the account",
+  "backupLast": "Last one: {date}",
+  "@backupLast": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "backupOutdated": "Last one: {date}. It lacks your latest contacts or wallets",
+  "@backupOutdated": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "backupBody": "Save a file with your account and your contacts, locked with a password. If you lose or change this device, you open it on the new one and go on with the same account.",
+  "backupNoMessages": "Messages are not in it: they stay only on this device.",
+  "backupPassword": "Backup password",
+  "backupPasswordAgain": "Write it again",
+  "copy": "Copy",
+  "backupSuggest": "Suggest one",
+  "backupPasswordCopied": "Password copied",
+  "backupPasswordDifferent": "The two passwords are different.",
+  "backupPasswordShort": "Use at least 12 characters. Several words together work well.",
+  "backupWallets": "{count, plural, =1{Include my wallet} other{Include my {count} wallets}}",
+  "@backupWallets": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "backupWalletsHelp": "Without it, they cannot be recovered. Nobody can see which ones are yours without the password.",
+  "backupWarning": "Keep the password somewhere safe, apart from the file. Nobody can recover it for you, not even Kemloop. Whoever has the file and the password can use your account.",
+  "backupSave": "Save the backup",
+  "backupMaking": "Preparing it…",
+  "backupSaved": "Backup saved. Keep a copy outside this device.",
+  "backupNotSaved": "It could not be saved there. Try another folder.",
+  "restoreTitle": "Recover my account",
+  "restoreBody": "Choose the backup file you saved and write its password.",
+  "restorePick": "Choose the file",
+  "restoreNotRead": "That file could not be read.",
+  "restoreNotABackup": "That file is not a Kemloop backup, or it was made by a newer version of the app.",
+  "restoreWrongPassword": "The password is not the one of this backup.",
+  "restoreOneDevice": "Use the account on one device at a time. If you still have the old one, stop using Kemloop there: messages will arrive only here.",
+  "restoring": "Recovering…",
+  "noticeRenewed": "{name} now uses their account on a new device. If you did not expect this, check with {name} in person.",
+  "@noticeRenewed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "show": "Show",
+  "hide": "Hide"
 }

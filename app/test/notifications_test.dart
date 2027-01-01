@@ -136,6 +136,8 @@ void main() {
     await start(tester, system, mode: NoticeMode.instant);
     await openSettings(tester);
     expect(find.textContaining('is not showing'), findsOneWidget);
+    await tester.ensureVisible(find.text('Allow'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Allow'));
     expect(system.settingsOpened, 1);
 

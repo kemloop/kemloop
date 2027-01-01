@@ -4,6 +4,7 @@ use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
+use crate::recovered::Recovered;
 use mailbox_node::client::{params_for, ClientError, Placement};
 use mailbox_node::Client;
 use packet::{fragment, Attestation, AttestationKind, Receipt, SignedReceipt};
@@ -103,6 +104,7 @@ pub struct Collected {
 /// <dir>/identity.klik            ML-DSA-65 identity secret key (KLIK)
 /// <dir>/receive/<fp>.klsk        ML-KEM-768 receive secret keys, one per fingerprint
 /// <dir>/attestations/<id>.klat   collected attestations, kept for the chain
+/// <dir>/recovered                for a while after a recovery (see [`Account::restore`])
 /// ```
 ///
 /// or on a linked device (ADR 0009), which holds its own key and a certificate
@@ -143,12 +145,17 @@ impl Account {
     /// Restores an account in `dir` (created if needed) from an identity key
     /// recovered from another device, a backup or shares (spec/09). Refuses a
     /// directory that already holds an identity or a device key.
+    ///
+    /// The device that had the key before may have left one-time keys on the
+    /// nodes that nobody can use any more. The next checks of the inbox take
+    /// them away, before contacts write to them.
     pub fn restore(dir: &Path, identity: IdentityKey) -> Result<Self> {
         if dir.join("identity.klik").exists() || dir.join("device.klik").exists() {
             return Err(AccountError::Exists(dir.to_path_buf()));
         }
         fs::create_dir_all(dir.join("receive")).map_err(io_err(dir))?;
         fs::create_dir_all(dir.join("attestations")).map_err(io_err(dir))?;
+        Recovered::start(dir)?;
         write_secret(&dir.join("identity.klik"), &identity.to_bytes())?;
         Ok(Self {
             dir: dir.to_path_buf(),

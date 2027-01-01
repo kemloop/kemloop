@@ -19,6 +19,7 @@ Computers are simpler: an app may go on without a window. But closing Kemloop's 
 5. **Flutter does not run in the background.** The service calls the Rust library directly (`app/rust/src/background.rs`), in the same process as the app if it is open, so both share the connection and the locks. While the app is on screen, only the app reads.
 6. **On Windows, closing the window leaves the app next to the clock**, with its node working. The icon's menu closes it completely. Starting Kemloop again shows the window that already exists. Windows shows the notifications of that icon; no package is needed.
 7. A check also sends what waited, including the two checks that tell the sender that the message arrived.
+8. **A device that looks by itself does not take the account back.** After a recovery on another device ([ADR 0020](0020-account-backup-in-the-app.md)), the earlier one may still be on, with the same identity key. If it published new one-time keys, contacts would take them and their messages would not reach the device in use. So, without the user, a device publishes keys only if it was the one recovered, or if it has seen no message for keys of another device and the keys on the nodes stay low for a minute (`crates/client-core/src/other_device.rs`). With the app open nothing changes.
 
 ## Alternatives considered
 
@@ -34,10 +35,12 @@ Computers are simpler: an app may go on without a window. But closing Kemloop's 
 - The nodes and the bridge see the device ask at regular times during the whole day, not only while the app is open.
 - Google Play asks to justify two permissions: the foreground service, and leaving the battery limits, which it accepts for messaging apps that cannot use its push service ([Android documentation](https://developer.android.com/training/monitoring-device-state/doze-standby)).
 - Windows does not start Kemloop when the computer starts. After a restart, notifications and the node come back when the user opens the app.
+- After a recovery, the earlier device still shows the messages that were written for its own keys. If the user opens the app on it, it publishes keys again. Only revoking a device (phase 3) ends that.
 - iPhone does not allow any of this. It will need its own decision.
 
 ## How it is checked
 
 - `app/rust/tests/own_node.rs`: a check without a connection connects, counts each message once, and acknowledges it only to people the user added or wrote to.
+- `app/rust/tests/recovery.rs`: the lost phone goes on looking by itself during and after the recovery, and every message reaches the recovered one.
 - `scripts/check-android-notifications.sh`, in CI: an emulator where the app was never opened tells about a message with the job, with the service, and with the phone asleep, and the notification does not hold the text.
 - `app-release.yml`, on Windows: the window closes and the app goes on, a second start shows it again, and an update replaces it while it is hidden.

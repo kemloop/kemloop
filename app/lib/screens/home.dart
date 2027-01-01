@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../backup.dart';
 import '../brand_icons.dart';
 import '../core.dart';
 import '../l10n/generated/app_localizations.dart';
@@ -33,6 +34,7 @@ class HomeScreen extends StatefulWidget {
     required this.wallet,
     required this.chain,
     required this.account,
+    required this.files,
     this.links,
   });
 
@@ -45,6 +47,7 @@ class HomeScreen extends StatefulWidget {
   final WalletController wallet;
   final TestChainController chain;
   final AccountInfo account;
+  final BackupFiles files;
   final IncomingLinks? links;
 
   @override
@@ -155,6 +158,7 @@ class _HomeScreenState extends State<HomeScreen> {
             updates: widget.updates,
             notices: widget.notices,
             account: widget.account,
+            files: widget.files,
           ),
         ],
       ),
