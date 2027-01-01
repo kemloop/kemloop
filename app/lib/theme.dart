@@ -212,6 +212,7 @@ ThemeData brandTheme(BrandColors c) {
     ),
     actionIconTheme: ActionIconThemeData(
       backButtonIconBuilder: (_) => const Icon(BrandIcons.arrowLeft),
+      closeButtonIconBuilder: (_) => const Icon(BrandIcons.x),
     ),
     cardTheme: CardThemeData(elevation: 0, color: c.surface, shape: card),
     dialogTheme: DialogThemeData(
