@@ -48,6 +48,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BackupState dco_decode_backup_state(dynamic raw);
 
   @protected
+  BlockedPerson dco_decode_blocked_person(dynamic raw);
+
+  @protected
   bool dco_decode_bool(dynamic raw);
 
   @protected
@@ -103,6 +106,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<ActivityEntry> dco_decode_list_activity_entry(dynamic raw);
+
+  @protected
+  List<BlockedPerson> dco_decode_list_blocked_person(dynamic raw);
 
   @protected
   List<ChatLine> dco_decode_list_chat_line(dynamic raw);
@@ -228,6 +234,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BackupState sse_decode_backup_state(SseDeserializer deserializer);
 
   @protected
+  BlockedPerson sse_decode_blocked_person(SseDeserializer deserializer);
+
+  @protected
   bool sse_decode_bool(SseDeserializer deserializer);
 
   @protected
@@ -285,6 +294,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<ActivityEntry> sse_decode_list_activity_entry(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<BlockedPerson> sse_decode_list_blocked_person(
     SseDeserializer deserializer,
   );
 
@@ -426,6 +440,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_backup_state(BackupState self, SseSerializer serializer);
 
   @protected
+  void sse_encode_blocked_person(BlockedPerson self, SseSerializer serializer);
+
+  @protected
   void sse_encode_bool(bool self, SseSerializer serializer);
 
   @protected
@@ -500,6 +517,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_activity_entry(
     List<ActivityEntry> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_blocked_person(
+    List<BlockedPerson> self,
     SseSerializer serializer,
   );
 

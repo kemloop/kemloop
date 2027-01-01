@@ -146,6 +146,7 @@ class WalletController extends ChangeNotifier {
   Future<Set<String>> accounts() async => {
     if (core.hasAccount) (await core.loadAccount()).address,
     for (final c in await core.contacts()) c.address,
+    for (final p in await core.blocked()) p.address,
   };
 
   Future<void> pay(String to, int amount) async {

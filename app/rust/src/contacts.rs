@@ -25,6 +25,9 @@ pub(crate) struct StoredContact {
 pub(crate) struct Book {
     pub version: u32,
     pub contacts: Vec<StoredContact>,
+    /// Addresses of the people the user blocked, in the contacts or not.
+    #[serde(default)]
+    pub blocked: Vec<String>,
 }
 
 pub(crate) fn now() -> u64 {
@@ -39,12 +42,16 @@ fn storage(e: impl std::fmt::Display) -> CoreError {
 }
 
 impl Book {
+    pub fn blocks(&self, address: &str) -> bool {
+        self.blocked.iter().any(|b| b == address)
+    }
+
     pub fn load(dir: &Path) -> Result<Self, CoreError> {
         match fs::read(dir.join(FILE)) {
             Ok(bytes) => serde_json::from_slice(&bytes).map_err(storage),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Self {
                 version: 1,
-                contacts: Vec::new(),
+                ..Self::default()
             }),
             Err(e) => Err(storage(e)),
         }
@@ -54,6 +61,7 @@ impl Book {
         let bytes = serde_json::to_vec_pretty(&Book {
             version: 1,
             contacts: self.contacts.clone(),
+            blocked: self.blocked.clone(),
         })
         .map_err(storage)?;
         write_atomic(dir, FILE, &bytes)

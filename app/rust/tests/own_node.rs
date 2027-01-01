@@ -7,7 +7,7 @@ use kemloop_bridge::api::activity::{clear_activity, list_activity, open_activity
 use kemloop_bridge::api::chats::{
     chat_lines, list_chats, queue_text, set_network, sync_chats, LineState, SendStep,
 };
-use kemloop_bridge::api::contacts::add_contact;
+use kemloop_bridge::api::contacts::{add_contact, block_person, unblock_person};
 use kemloop_bridge::api::node::{find_nodes, node_status, start_node, stop_node};
 use kemloop_bridge::background::{check, Found};
 
@@ -133,4 +133,15 @@ fn in_the_background(a: &str, b: &str, bob: &str) {
     assert_eq!(check(b, &[], false).unwrap(), found(0, 2));
     check(a, &[], false).unwrap();
     assert_eq!(state(a), Some(LineState::Delivered));
+
+    // Nothing from someone blocked is announced (ADR 0021), and what was unread
+    // does not count either.
+    let ana = list_chats(b.to_owned()).unwrap()[0].members[0].clone();
+    block_person(b.to_owned(), ana.clone()).unwrap();
+    write(a, bob, "answer me");
+    assert_eq!(check(b, &[], false).unwrap(), found(0, 0));
+    check(a, &[], false).unwrap();
+    assert_eq!(state(a), Some(LineState::Sent));
+    unblock_person(b.to_owned(), ana).unwrap();
+    assert_eq!(check(b, &[], false).unwrap(), found(0, 2));
 }

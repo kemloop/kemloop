@@ -91,7 +91,8 @@ class FakeCore implements Core {
 
   @override
   Future<List<Contact>> contacts() async =>
-      [..._contacts]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+      _contacts.where((c) => !blockedOnes.contains(c.address)).toList()
+        ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
 
   @override
   Future<Contact> addContact(String name, String link) async {
@@ -99,6 +100,7 @@ class FakeCore implements Core {
     if (a == null) throw const CoreException(CoreFailure.invalidContact);
     if (a == me.address) throw const CoreException(CoreFailure.ownAddress);
     if (name.trim().isEmpty) throw const CoreException(CoreFailure.emptyName);
+    if (blockedOnes.contains(a)) throw const CoreException(CoreFailure.blocked);
     if (_contacts.any((c) => c.address == a)) throw const CoreException(CoreFailure.alreadyAdded);
     final c = Contact(name: name.trim(), address: a);
     _contacts.add(c);
@@ -115,6 +117,20 @@ class FakeCore implements Core {
   @override
   Future<void> removeContact(String address) async =>
       _contacts.removeWhere((c) => c.address == address);
+
+  final List<String> blockedOnes = [];
+
+  @override
+  Future<void> block(String address) async => blockedOnes.insert(0, address);
+
+  @override
+  Future<void> unblock(String address) async => blockedOnes.remove(address);
+
+  @override
+  Future<List<BlockedPerson>> blocked() async => [
+    for (final a in blockedOnes)
+      BlockedPerson(address: a, name: _contacts.where((c) => c.address == a).firstOrNull?.name),
+  ];
 
   @override
   String get coreVersion => '0.0.1';
@@ -196,6 +212,7 @@ class FakeCore implements Core {
     final changed = <String>{};
     var texts = 0;
     for (final (chat, line) in incoming) {
+      if (blockedOnes.contains(line.from)) continue;
       _lines[chat]!.add(line);
       changed.add(chat);
       if (line.kind == ChatLineKind.text) texts++;
@@ -305,6 +322,7 @@ class FakeCore implements Core {
               )
               .length,
           active: true,
+          blocked: blockedOnes.contains(e.value.first),
         ),
   ];
 

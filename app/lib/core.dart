@@ -37,6 +37,14 @@ class Contact {
   final String address;
 }
 
+/// Someone the user blocked; the name is only there if they are a contact.
+class BlockedPerson {
+  const BlockedPerson({required this.address, this.name});
+
+  final String address;
+  final String? name;
+}
+
 /// What a chat line is.
 enum ChatLineKind { text, started, added, removed, removedMe, devicesChanged, renewed }
 
@@ -82,6 +90,7 @@ class ChatSummary {
     required this.last,
     required this.unread,
     required this.active,
+    this.blocked = false,
   });
 
   final String id;
@@ -91,6 +100,9 @@ class ChatSummary {
   final ChatLine? last;
   final int unread;
   final bool active;
+
+  /// It is with someone the user blocked: the list does not show it.
+  final bool blocked;
 }
 
 /// What a sync brought.
@@ -352,6 +364,7 @@ enum CoreFailure {
   invalidContact,
   ownAddress,
   alreadyAdded,
+  blocked,
   emptyName,
   noNetwork,
   network,
@@ -417,6 +430,11 @@ abstract class Core {
   Future<Contact> addContact(String name, String link);
   Future<Contact> renameContact(String address, String name);
   Future<void> removeContact(String address);
+
+  /// Discards what [address] writes from now on. They are not told.
+  Future<void> block(String address);
+  Future<void> unblock(String address);
+  Future<List<BlockedPerson>> blocked();
   String get coreVersion;
 
   /// Connects to the mailbox network through [nodes]; returns how many nodes answered.
@@ -550,6 +568,7 @@ class FfiCore implements Core {
         rc.ErrorCode.invalidContact => CoreFailure.invalidContact,
         rc.ErrorCode.ownAddress => CoreFailure.ownAddress,
         rc.ErrorCode.alreadyAdded => CoreFailure.alreadyAdded,
+        rc.ErrorCode.blocked => CoreFailure.blocked,
         rc.ErrorCode.emptyName => CoreFailure.emptyName,
         rc.ErrorCode.noNetwork => CoreFailure.noNetwork,
         rc.ErrorCode.network => CoreFailure.network,
@@ -630,6 +649,21 @@ class FfiCore implements Core {
       _guard(() => rc.removeContact(dir: dir, address: address));
 
   @override
+  Future<void> block(String address) => _guard(() => rc.blockPerson(dir: dir, address: address));
+
+  @override
+  Future<void> unblock(String address) =>
+      _guard(() => rc.unblockPerson(dir: dir, address: address));
+
+  @override
+  Future<List<BlockedPerson>> blocked() => _guard(
+    () async => [
+      for (final p in await rc.listBlocked(dir: dir))
+        BlockedPerson(address: p.address, name: p.name),
+    ],
+  );
+
+  @override
   String get coreVersion => account.coreVersion();
 
   static ChatLine _line(rchat.ChatLine l) => ChatLine(
@@ -706,6 +740,7 @@ class FfiCore implements Core {
           last: c.last == null ? null : _line(c.last!),
           unread: c.unread,
           active: c.active,
+          blocked: c.blocked,
         ),
     ];
   });

@@ -160,10 +160,12 @@ pub struct ChatSummary {
     pub members: Vec<String>,
     /// The last line, if any.
     pub last: Option<ChatLine>,
-    /// Lines not seen yet.
+    /// Lines not seen yet; none if it is blocked.
     pub unread: u32,
     /// Whether this account is still a member.
     pub active: bool,
+    /// It is with someone the user blocked: the list does not show it.
+    pub blocked: bool,
 }
 
 /// What a [`sync_chats`] brought.
@@ -452,6 +454,7 @@ fn sync(dir: &str, background: bool) -> Result<SyncSummary, CoreError> {
     let me = account.address();
     let _history = HISTORY.lock().map_err(CoreError::storage)?;
     let mut history = History::load(dir)?;
+    let book = Book::load(dir)?;
     let mut summary = SyncSummary {
         new_messages: 0,
         changed: Vec::new(),
@@ -495,6 +498,8 @@ fn sync(dir: &str, background: bool) -> Result<SyncSummary, CoreError> {
                 thread.active = true;
                 thread.push(Kind::Started, "", false, "", at);
             }
+            // Opened, because the keys of the chat move on, and discarded.
+            ChatEvent::Message { from, .. } if book.blocks(&from.to_string()) => {}
             ChatEvent::Message { from, body, id, .. } => {
                 let text = String::from_utf8_lossy(&body);
                 thread
@@ -526,12 +531,17 @@ fn sync(dir: &str, background: bool) -> Result<SyncSummary, CoreError> {
         if thread.active && thread.group(&key) == group {
             note_device_changes(&account, &id, thread, at)?;
         }
-        if !summary.changed.contains(&key) {
+        if !with_blocked(thread, &book) && !summary.changed.contains(&key) {
             summary.changed.push(key);
         }
     }
     history.save(dir)?;
     Ok(summary)
+}
+
+/// A chat with someone the user blocked.
+fn with_blocked(thread: &Thread, book: &Book) -> bool {
+    matches!(thread.members.as_slice(), [who] if book.blocks(who))
 }
 
 /// Marks the messages that `acks` name. Returns whether anything changed.
@@ -592,6 +602,9 @@ pub fn queue_text(
         return Err(ErrorCode::OwnAddress.into());
     }
     let contact = contact.to_string();
+    if Book::load(dir)?.blocks(&contact) {
+        return Err(ErrorCode::Blocked.into());
+    }
     let _history = HISTORY.lock().map_err(CoreError::storage)?;
     let mut history = History::load(dir)?;
     let id = conversation
@@ -702,10 +715,12 @@ fn welcome(chat: &str, thread: &Thread, frame: &str) -> Result<Job, CoreError> {
 /// The oldest message waiting or, if there is none, a chat to start again after
 /// a recovery, or acknowledgements.
 fn next_job(dir: &Path, history: &History) -> Result<Option<Job>, CoreError> {
+    let book = Book::load(dir)?;
+    let open = |t: &Thread| t.active && !with_blocked(t, &book);
     let waiting = history
         .threads
         .iter()
-        .filter(|(_, t)| t.active)
+        .filter(|(_, t)| open(t))
         .filter_map(|(id, t)| {
             let e = t
                 .entries
@@ -729,14 +744,13 @@ fn next_job(dir: &Path, history: &History) -> Result<Option<Job>, CoreError> {
             frame: entry.frame.as_deref().map(unhex).transpose()?,
         }));
     }
-    let contacts = Book::load(dir)?.contacts;
     let resting = RESTING.lock().map_err(CoreError::storage)?;
     let rests = |id: &str| {
         let key = (dir.to_string_lossy().into_owned(), id.to_owned());
         resting.get(&key).is_some_and(|until| now() < *until)
     };
     for (id, thread) in &history.threads {
-        if !thread.active || !thread.greet || rests(id) {
+        if !open(thread) || !thread.greet || rests(id) {
             continue;
         }
         if let Some(address) = id.strip_prefix(NOT_STARTED) {
@@ -750,8 +764,8 @@ fn next_job(dir: &Path, history: &History) -> Result<Option<Job>, CoreError> {
         // A stranger learns nothing, not even that this account is in use,
         // until the user writes back or adds them. And a message that could not
         // be sent goes first: MLS drops one that comes long after later ones.
-        if !thread.active
-            || !known(thread, &contacts)
+        if !open(thread)
+            || !known(thread, &book.contacts)
             || thread.entries.iter().any(|e| e.unsent())
             || rests(id)
         {
@@ -1024,32 +1038,39 @@ fn line(e: &crate::history::Entry) -> ChatLine {
 /// The chats, the most recent first.
 pub fn list_chats(dir: String) -> Result<Vec<ChatSummary>, CoreError> {
     let _history = HISTORY.lock().map_err(CoreError::storage)?;
-    let history = History::load(Path::new(&dir))?;
+    let dir = Path::new(&dir);
+    let history = History::load(dir)?;
+    let book = Book::load(dir)?;
     let mut list: Vec<ChatSummary> = history
         .threads
         .iter()
-        .map(|(id, t)| ChatSummary {
-            id: id.clone(),
-            members: t.members.clone(),
-            last: t.entries.last().map(line),
-            unread: t.unread(),
-            active: t.active,
+        .map(|(id, t)| {
+            let blocked = with_blocked(t, &book);
+            ChatSummary {
+                id: id.clone(),
+                members: t.members.clone(),
+                last: t.entries.last().map(line),
+                unread: if blocked { 0 } else { t.unread() },
+                active: t.active,
+                blocked,
+            }
         })
         .collect();
     list.sort_by_key(|s| std::cmp::Reverse(s.last.as_ref().map(|l| l.at).unwrap_or(0)));
     Ok(list)
 }
 
-/// The people with an open chat, for a backup: those the user wrote to or added. A stranger is not told that the account is on a new device.
+/// The people with an open chat, for a backup: those the user wrote to or added,
+/// and did not block. A stranger is not told that the account is on a new device.
 pub(crate) fn people(dir: &Path) -> Result<Vec<String>, CoreError> {
-    let contacts = Book::load(dir)?.contacts;
+    let book = Book::load(dir)?;
     let _history = HISTORY.lock().map_err(CoreError::storage)?;
     let history = History::load(dir)?;
     let mut people: Vec<String> = history
         .threads
         .iter()
         .filter(|(id, t)| t.active && t.members.len() == 1 && !id.starts_with(NOT_STARTED))
-        .filter(|(_, t)| known(t, &contacts))
+        .filter(|(_, t)| known(t, &book.contacts) && !with_blocked(t, &book))
         .map(|(_, t)| t.members[0].clone())
         .collect();
     people.sort();
