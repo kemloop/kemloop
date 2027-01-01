@@ -27,6 +27,12 @@ pub(crate) struct Recovered {
     clean: BTreeSet<String>,
 }
 
+/// Whether the account was recovered on this device, and keys of the earlier one
+/// may still be in use.
+pub(crate) fn pending(dir: &Path) -> bool {
+    dir.join(FILE).exists()
+}
+
 impl Recovered {
     pub(crate) fn start(dir: &Path) -> Result<()> {
         let now = SystemTime::now().duration_since(UNIX_EPOCH);

@@ -31,7 +31,7 @@ Package name: `com.kemloop.app` **[O]**. It cannot change after the first Play r
 | Content rating questionnaire | Communication app with user-generated content | To do |
 | Store listing | Name, short and full description, icon 512×512, feature graphic 1024×500, at least 2 phone screenshots | To do |
 | Account deletion | Explain in the app and on the website how a user deletes local data and abandons keys | To do |
-| Permissions | Camera (QR; asked when the scanner opens, and the app works without it), notifications, biometrics; justify each one | To do |
+| Permissions | Camera (QR; asked when the scanner opens, and the app works without it), notifications, biometrics; justify each one. For notifications without Google's push service ([ADR 0019](adr/0019-message-notifications.md)): the foreground service of type `remoteMessaging` and the exemption from battery limits, both with their own form in Play Console | To do |
 | Upload key | Generated on an offline machine, stored on a hardware token, with a backup | To do |
 | Release key (APK/F-Droid) | Separate from the upload key; SLH-DSA signatures on top for transparency | To do |
 

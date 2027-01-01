@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only what Android shows while the app is closed; the rest is in lib/l10n. -->
+<resources>
+    <string name="channel_messages">Messages</string>
+    <string name="channel_watching">Waiting for messages</string>
+    <string name="watching">Waiting for messages</string>
+    <plurals name="new_messages">
+        <item quantity="one">You have a new message</item>
+        <item quantity="other">You have %d new messages</item>
+    </plurals>
+</resources>

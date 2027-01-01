@@ -1811,6 +1811,108 @@ abstract class AppLocalizations {
   /// **'Starting…'**
   String get chainStarting;
 
+  /// No description provided for @notices.
+  ///
+  /// In en, this message translates to:
+  /// **'Message notifications'**
+  String get notices;
+
+  /// No description provided for @noticesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Know when a message arrives'**
+  String get noticesTitle;
+
+  /// No description provided for @noticesBodyPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Kemloop can tell you about new messages while it is closed, without Google or any other company in between. To do that it stays running: you will see a small fixed icon, and it uses some battery. Android will ask for your permission.'**
+  String get noticesBodyPhone;
+
+  /// No description provided for @noticesBodyComputer.
+  ///
+  /// In en, this message translates to:
+  /// **'Kemloop can tell you about new messages while you do other things. When you close its window it will stay next to the clock, and your node will keep working. To close it completely, right-click its icon.'**
+  String get noticesBodyComputer;
+
+  /// No description provided for @noticesTurnOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get noticesTurnOn;
+
+  /// No description provided for @noticesOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off: you only see new messages when you open Kemloop.'**
+  String get noticesOff;
+
+  /// No description provided for @noticesOnPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'On. They never say who wrote or what.'**
+  String get noticesOnPhone;
+
+  /// No description provided for @noticesOnComputer.
+  ///
+  /// In en, this message translates to:
+  /// **'On. They never say who wrote or what. When you close the window, Kemloop stays next to the clock.'**
+  String get noticesOnComputer;
+
+  /// No description provided for @noticesFast.
+  ///
+  /// In en, this message translates to:
+  /// **'Fast notifications'**
+  String get noticesFast;
+
+  /// No description provided for @noticesFastOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Kemloop looks about every 2 minutes. It shows a fixed icon and uses some more battery.'**
+  String get noticesFastOn;
+
+  /// No description provided for @noticesFastOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Without the fixed icon and with less battery, but they can be 15 minutes late, or hours if the phone is not being used.'**
+  String get noticesFastOff;
+
+  /// No description provided for @noticesBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Your phone is not showing Kemloop\'s notifications.'**
+  String get noticesBlocked;
+
+  /// No description provided for @noticesLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Your phone limits Kemloop to save battery, so notifications can be late while it sleeps.'**
+  String get noticesLimited;
+
+  /// No description provided for @noticesAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get noticesAllow;
+
+  /// No description provided for @newMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{You have a new message} other{You have {count} new messages}}'**
+  String newMessages(int count);
+
+  /// No description provided for @trayOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Kemloop'**
+  String get trayOpen;
+
+  /// No description provided for @trayQuit.
+  ///
+  /// In en, this message translates to:
+  /// **'Quit Kemloop'**
+  String get trayQuit;
+
   /// No description provided for @haveAccount.
   ///
   /// In en, this message translates to:

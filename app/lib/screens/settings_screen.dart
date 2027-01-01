@@ -6,6 +6,7 @@ import '../core.dart';
 import '../invite.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../messenger.dart';
+import '../notifications.dart';
 import '../settings.dart';
 import '../theme.dart';
 import '../update.dart';
@@ -13,6 +14,7 @@ import 'backup_screen.dart';
 import 'block.dart';
 import 'global.dart';
 import 'my_code.dart';
+import 'notices.dart';
 import 'update_card.dart';
 
 /// Settings: my code, invitations, text size, network, and what this app is.
@@ -23,6 +25,7 @@ class SettingsScreen extends StatelessWidget {
     required this.settings,
     required this.messenger,
     required this.updates,
+    required this.notices,
     required this.account,
     required this.files,
   });
@@ -31,6 +34,7 @@ class SettingsScreen extends StatelessWidget {
   final AppSettings settings;
   final Messenger messenger;
   final UpdateController updates;
+  final NotificationController notices;
   final AccountInfo account;
   final BackupFiles files;
 
@@ -121,6 +125,7 @@ class SettingsScreen extends StatelessWidget {
               ),
             ),
             const Divider(),
+            if (notices.available) ...[NoticesSettings(notices: notices), const Divider()],
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
               child: Text(l.textSize, style: theme.textTheme.titleMedium),

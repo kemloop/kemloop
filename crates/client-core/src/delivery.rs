@@ -15,6 +15,7 @@ use packet::{Digest32, Prekey, PrekeyKind, SignedPrekey};
 use pq_crypto::{Address, PublicKey};
 
 use crate::account::{io_err, Account, AccountError, Collected, Result, Sent};
+use crate::messenger::KEY_PACKAGES_LOW;
 
 /// How long a published key stays usable.
 pub const PREKEY_TTL_SECS: u64 = 30 * 86400;
@@ -53,6 +54,8 @@ pub struct InboxRun {
     pub pending: usize,
     /// The fewest MLS key packages this device has left on any directory node.
     pub key_packages_left: u16,
+    /// Whether this run may publish keys (see [`Account::sync_in_background`]).
+    pub(crate) may_publish: bool,
 }
 
 impl Account {
@@ -183,6 +186,16 @@ impl Account {
     /// nodes that run low. The position only moves past a packet once it is
     /// collected or known not to be for this device.
     pub async fn check_inbox(&self, client: &Client, now: u64) -> Result<InboxRun> {
+        self.read_inbox(client, now, false).await
+    }
+
+    /// [`Account::check_inbox`], also without the user (`background`).
+    pub(crate) async fn read_inbox(
+        &self,
+        client: &Client,
+        now: u64,
+        background: bool,
+    ) -> Result<InboxRun> {
         let mut run = InboxRun::default();
         let saved = self.inbox_position();
         let mut pos = (saved.0.saturating_sub(INBOX_LOOKBACK_SECS), [0; 32]);
@@ -229,6 +242,7 @@ impl Account {
                     // Entries re-read from the look-back window were counted before.
                     if at > saved {
                         run.skipped += 1;
+                        self.saw_other_device()?;
                     }
                 } else {
                     match self.collect(client, receipt, now).await {
@@ -250,6 +264,11 @@ impl Account {
             if !page.more || page.receipts.is_empty() {
                 break;
             }
+        }
+        let low = !low_nodes.is_empty() || run.key_packages_left < KEY_PACKAGES_LOW;
+        run.may_publish = !background || self.may_top_up(low, now)?;
+        if !run.may_publish {
+            return Ok(run);
         }
         for peer in low_nodes {
             let keys = self.new_receive_prekeys(RECEIVE_KEYS_PER_NODE, now)?;

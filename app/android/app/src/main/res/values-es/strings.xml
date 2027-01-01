@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_messages">Mensajes</string>
+    <string name="channel_watching">Esperando mensajes</string>
+    <string name="watching">Esperando mensajes</string>
+    <plurals name="new_messages">
+        <item quantity="one">Tienes un mensaje nuevo</item>
+        <item quantity="many">Tienes %d mensajes nuevos</item>
+        <item quantity="other">Tienes %d mensajes nuevos</item>
+    </plurals>
+</resources>

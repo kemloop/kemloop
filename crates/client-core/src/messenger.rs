@@ -255,7 +255,18 @@ impl Account {
     /// Reads the inbox, applies every conversation frame that arrived (welcomes
     /// and messages), and tops up receive keys and key packages that run low.
     pub async fn sync(&self, client: &Client, now: u64) -> Result<SyncRun> {
-        let inbox = self.check_inbox(client, now).await?;
+        self.sync_as(client, now, false).await
+    }
+
+    /// The same while nobody is using this device. It publishes keys only if they
+    /// were already low a minute before, and never once a message came for
+    /// another device that has this account.
+    pub async fn sync_in_background(&self, client: &Client, now: u64) -> Result<SyncRun> {
+        self.sync_as(client, now, true).await
+    }
+
+    async fn sync_as(&self, client: &Client, now: u64, background: bool) -> Result<SyncRun> {
+        let inbox = self.read_inbox(client, now, background).await?;
         let me = self.participant()?;
         let mut run = SyncRun {
             pending: inbox.pending,
@@ -280,7 +291,7 @@ impl Account {
         }
         run.ignored = left.len();
         self.save_participant(&me)?;
-        if inbox.key_packages_left < KEY_PACKAGES_LOW {
+        if inbox.may_publish && inbox.key_packages_left < KEY_PACKAGES_LOW {
             // The messages above are already collected and deleted from the
             // nodes: a failure here must not lose them. The next sync tries again.
             let _ = self.publish_key_packages(client, now).await;

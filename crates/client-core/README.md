@@ -26,4 +26,6 @@ A linked device (ADR 0009) holds `device.klik` (its own key) and `device.kldc` (
 
 Planned: signed receive-key batches on the chain (spec/01 §3), light verification of the chain, wallet (phase 4), encrypted key storage (recovery).
 
+`Account::sync_in_background` is for a check that the user did not start. It publishes one-time keys only when no other device seems to be using the account ([ADR 0019](../../docs/adr/0019-message-notifications.md)). It keeps two notes in the account directory: `other-device`, a message came for keys that this device never had, and `keys-low`, since when the nodes have few keys.
+
 Tests: `tests/send_collect.rs` (two accounts, three local nodes); `tests/messenger.rs` (two accounts chat by address); `tests/delivery.rs` (automatic delivery through three nodes to an account with a linked laptop, and to an account that has not published keys yet).

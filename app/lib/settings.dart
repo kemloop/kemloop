@@ -12,6 +12,16 @@ enum TextSize {
   final double scale;
 }
 
+/// How the app tells about new messages while it is not on screen.
+enum NoticeMode {
+  /// It stays running and looks every few minutes.
+  instant,
+
+  /// Android runs it now and then, at most every 15 minutes.
+  periodic,
+  off,
+}
+
 /// Where preferences are kept; shared preferences on the phone, a map in tests.
 abstract class PreferenceStore {
   String? getString(String key);
@@ -64,6 +74,7 @@ class AppSettings extends ChangeNotifier {
   static const _nodesKey = 'network_nodes';
   static const _nodeOnKey = 'node_on';
   static const _chainOnKey = 'test_chain_on';
+  static const _noticesKey = 'notices';
   static const _globalKey = 'global_network';
 
   /// Up to 0.6.1: chatting outside the Wi-Fi, among people who knew each other.
@@ -108,6 +119,15 @@ class AppSettings extends ChangeNotifier {
   set global(bool? value) {
     if (value == null || value == global) return;
     _prefs.setString(_globalKey, '$value');
+    notifyListeners();
+  }
+
+  /// Notifications of new messages. Null until the user has answered.
+  NoticeMode? get notices => NoticeMode.values.asNameMap()[_prefs.getString(_noticesKey)];
+
+  set notices(NoticeMode? value) {
+    if (value == null || value == notices) return;
+    _prefs.setString(_noticesKey, value.name);
     notifyListeners();
   }
 

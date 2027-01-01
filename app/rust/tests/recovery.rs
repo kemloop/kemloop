@@ -8,6 +8,7 @@ use kemloop_bridge::api::chats::{
     SendStep,
 };
 use kemloop_bridge::api::contacts::add_contact;
+use kemloop_bridge::background::check;
 use mailbox_node::{Node, NodeConfig};
 
 mod sending;
@@ -107,8 +108,13 @@ async fn an_account_goes_on_in_another_phone() {
 
         // And the chat goes on in both directions, without losing anything: no
         // key of the lost phone is left for Alice to take.
+        // The lost phone is on, and looks for messages by itself (ADR 0019). It
+        // still gets what was written for it, and nothing after that.
+        let arrived = || check(&b, &[], false).unwrap().new;
+        assert_eq!(arrived(), 2);
         for i in 0..12 {
             assert_eq!(write(&a, &bob, &format!("a{i}")), chat);
+            assert_eq!(arrived(), 0);
         }
         write(&new, &alice, "I have a new phone");
         exchange(&[&new, &a]);

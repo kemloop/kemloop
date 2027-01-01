@@ -5,6 +5,10 @@ All notable changes to this repository are documented here. The format follows [
 ## [Unreleased]
 
 ### Added
+- **Notifications of new messages with the app closed**, on Android and Windows, without Google or any other push service (ADR 0019). They say how many messages there are, never who wrote or what. The app asks once; Settings turns them off and, on Android, chooses between fast ones (about every 2 minutes, with a fixed icon) and lighter ones (every 15 minutes or more).
+- After an account is recovered on another device, the earlier one, if it still looks for messages by itself, no longer publishes one-time keys that would take messages away from the new one (ADR 0019).
+- On Windows, with notifications on, closing the window leaves Kemloop next to the clock with its node working, and starting it again shows the same window instead of a second copy.
+- `scripts/check-android-notifications.sh`, which CI runs on an Android emulator, and its helper `app/rust/examples/phone_peer.rs`.
 - **The app blocks people** (#105, ADR 0021): from the details of a contact, or with a button above the chat of someone who is not one. What they write is discarded, nothing is sent to them and they are not told. Settings › Blocked people undoes it. The block goes in the account backup, as an optional field of `KLBA` contents (spec/09 §5); the test vectors did not change. Reporting a person waits for the content policy (#52).
 - App v0.9.0: **paying is easier**, after the first real test of payments. Receive shows, shares and copies only the address of the wallet, without a link. On Android, Send has a scanner that reads the code of the wallet to pay. A wallet address in a received message gets a button, **Send TKEM**, that opens the payment with everything but the amount. Other people's wallets can have a name, which shows in the payments and when paying, and stays on the device.
 - App: coins can no longer be sent by mistake to the chat account of the user or of a contact, whose addresses look like those of wallets.

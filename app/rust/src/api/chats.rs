@@ -416,7 +416,16 @@ fn note_device_changes(
 /// Reads new messages from the network and stores them. Also publishes this
 /// phone's keys when they run low, so contacts can keep reaching it.
 pub fn sync_chats(dir: String) -> Result<SyncSummary, CoreError> {
-    let result = sync(&dir);
+    sync_as(&dir, false)
+}
+
+/// The same while the app is not in use (ADR 0019).
+pub(crate) fn sync_in_background(dir: &str) -> Result<SyncSummary, CoreError> {
+    sync_as(dir, true)
+}
+
+fn sync_as(dir: &str, background: bool) -> Result<SyncSummary, CoreError> {
+    let result = sync(dir, background);
     if let Ok(SyncSummary {
         new_messages: n @ 1..,
         ..
@@ -428,13 +437,18 @@ pub fn sync_chats(dir: String) -> Result<SyncSummary, CoreError> {
     result
 }
 
-fn sync(dir: &str) -> Result<SyncSummary, CoreError> {
+fn sync(dir: &str, background: bool) -> Result<SyncSummary, CoreError> {
     let _busy = BUSY.lock().map_err(CoreError::storage)?;
     let dir = Path::new(dir);
     let account = Account::open(dir).map_err(map)?;
     let c = client()?;
     let at = now();
-    let run = RUNTIME.block_on(account.sync(&c, at)).map_err(map)?;
+    let run = if background {
+        RUNTIME.block_on(account.sync_in_background(&c, at))
+    } else {
+        RUNTIME.block_on(account.sync(&c, at))
+    }
+    .map_err(map)?;
     // The node may have been opened to the outside since this device connected.
     remember_home(dir)?;
     let me = account.address();

@@ -4,8 +4,12 @@
 
 use kemloop_bridge::api::account::create_account;
 use kemloop_bridge::api::activity::{clear_activity, list_activity, open_activity, ActivityKind};
-use kemloop_bridge::api::chats::{chat_lines, queue_text, set_network, sync_chats, SendStep};
+use kemloop_bridge::api::chats::{
+    chat_lines, list_chats, queue_text, set_network, sync_chats, LineState, SendStep,
+};
+use kemloop_bridge::api::contacts::{add_contact, block_person, unblock_person};
 use kemloop_bridge::api::node::{find_nodes, node_status, start_node, stop_node};
+use kemloop_bridge::background::{check, Found};
 
 mod sending;
 use sending::{deliver, write};
@@ -60,12 +64,17 @@ fn chat_through_the_node_in_the_app() {
 
     assert_eq!(sync_chats(b.clone()).unwrap().new_messages, 1);
     assert_eq!(
-        chat_lines(b, id.clone()).unwrap().last().unwrap().text,
+        chat_lines(b.clone(), id.clone())
+            .unwrap()
+            .last()
+            .unwrap()
+            .text,
         "hello"
     );
     let status = node_status().unwrap().unwrap();
     assert_eq!(status.waiting, 0, "collected messages are deleted");
     assert!(status.delivered >= 1);
+    in_the_background(&a, &b, &bob.address);
     stop_node().unwrap();
     queue_text(a.clone(), bob.address.clone(), Some(id), "later".into()).unwrap();
     assert_eq!(deliver(&a), SendStep::Waiting);
@@ -93,4 +102,46 @@ fn chat_through_the_node_in_the_app() {
     assert!(!text.contains("hello") && !text.contains(&bob.address) && !text.contains("12D3"));
     clear_activity();
     assert!(list_activity().is_empty());
+}
+
+/// With the app closed, Android asks for new messages by itself (ADR 0019).
+fn in_the_background(a: &str, b: &str, bob: &str) {
+    let found = |new, unread| Found { new, unread };
+    // Without an account there is nothing to read, and nothing is created.
+    let nobody = tempfile::tempdir().unwrap();
+    assert_eq!(check(&path(&nobody), &[], false).unwrap(), Found::default());
+    assert_eq!(std::fs::read_dir(nobody.path()).unwrap().count(), 0);
+
+    // "hello" is still unread, and is not news.
+    assert_eq!(check(b, &[], false).unwrap(), found(0, 1));
+    let chat = write(a, bob, "are you there?");
+    // There is no connection, as when Android has just started the service.
+    assert!(set_network(b.to_owned(), vec![], false).is_err());
+    assert_eq!(check(b, &[], false).unwrap(), found(1, 2));
+    assert_eq!(check(b, &[], false).unwrap(), found(0, 2));
+
+    // Bob has not added or written to the sender, who learns nothing.
+    let state = |dir: &str| {
+        let lines = chat_lines(dir.to_owned(), chat.clone()).unwrap();
+        lines.last().unwrap().state
+    };
+    check(a, &[], false).unwrap();
+    assert_eq!(state(a), Some(LineState::Sent));
+    // Once he has, the message is acknowledged without opening the app.
+    let ana = list_chats(b.to_owned()).unwrap()[0].members[0].clone();
+    add_contact(b.to_owned(), "Ana".into(), ana).unwrap();
+    assert_eq!(check(b, &[], false).unwrap(), found(0, 2));
+    check(a, &[], false).unwrap();
+    assert_eq!(state(a), Some(LineState::Delivered));
+
+    // Nothing from someone blocked is announced (ADR 0021), and what was unread
+    // does not count either.
+    let ana = list_chats(b.to_owned()).unwrap()[0].members[0].clone();
+    block_person(b.to_owned(), ana.clone()).unwrap();
+    write(a, bob, "answer me");
+    assert_eq!(check(b, &[], false).unwrap(), found(0, 0));
+    check(a, &[], false).unwrap();
+    assert_eq!(state(a), Some(LineState::Sent));
+    unblock_person(b.to_owned(), ana).unwrap();
+    assert_eq!(check(b, &[], false).unwrap(), found(0, 2));
 }

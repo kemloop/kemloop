@@ -25,6 +25,7 @@ mod account;
 mod ack;
 mod delivery;
 mod messenger;
+mod other_device;
 mod recovered;
 
 pub use account::{Account, AccountError, Collected, Sent};
