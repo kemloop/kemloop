@@ -185,6 +185,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Write your first message to Bob'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('message')), 'Hi Bob!');
+    await tester.pump();
     await tester.tap(find.byKey(const Key('send')));
     await tester.pumpAndSettle();
     expect(find.text('Hi Bob!'), findsOneWidget);
@@ -218,6 +219,7 @@ void main() {
     await tester.tap(find.widgetWithText(ListTile, 'Bob'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('message')), 'Hi');
+    await tester.pump();
     await tester.tap(find.byKey(const Key('send')));
     await tester.pumpAndSettle();
     expect(find.textContaining('cannot receive messages right now'), findsOneWidget);
@@ -233,6 +235,7 @@ void main() {
     await tester.pumpAndSettle();
     Future<void> write(String text) async {
       await tester.enterText(find.byKey(const Key('message')), text);
+      await tester.pump();
       await tester.tap(find.byKey(const Key('send')));
       await tester.pumpAndSettle();
     }
@@ -281,6 +284,7 @@ void main() {
     await tester.pumpAndSettle();
     for (final text in ['one', 'two']) {
       await tester.enterText(find.byKey(const Key('message')), text);
+      await tester.pump();
       await tester.tap(find.byKey(const Key('send')));
       await tester.pumpAndSettle();
     }
@@ -304,6 +308,7 @@ void main() {
     await tester.tap(find.widgetWithText(ListTile, 'Bob'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('message')), 'later');
+    await tester.pump();
     await tester.tap(find.byKey(const Key('send')));
     await tester.pumpAndSettle();
     expect(find.text('Not sent'), findsOneWidget);

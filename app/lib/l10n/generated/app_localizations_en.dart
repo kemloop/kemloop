@@ -267,6 +267,43 @@ class AppLocalizationsEn extends AppLocalizations {
   String get send => 'Send';
 
   @override
+  String get attach => 'Add a photo or a file';
+
+  @override
+  String get today => 'Today';
+
+  @override
+  String get yesterday => 'Yesterday';
+
+  @override
+  String get voiceNote => 'Voice note';
+
+  @override
+  String get voiceRecord => 'Record a voice note';
+
+  @override
+  String get voiceDiscard => 'Discard';
+
+  @override
+  String get voicePlay => 'Play';
+
+  @override
+  String get voicePause => 'Pause';
+
+  @override
+  String get voiceSpeed => 'Speed';
+
+  @override
+  String get voiceNoMicrophone =>
+      'Allow the microphone in your device\'s settings to record.';
+
+  @override
+  String get voiceFailed => 'The voice note could not be recorded.';
+
+  @override
+  String get voicePlayFailed => 'This voice note cannot be played.';
+
+  @override
   String get noticeStarted =>
       'Chat started. Messages are end-to-end encrypted.';
 

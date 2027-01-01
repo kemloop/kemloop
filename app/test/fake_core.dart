@@ -158,6 +158,7 @@ class FakeCore implements Core {
     bool outgoing,
     String text, {
     LineState? state,
+    ChatFile? file,
   }) => ChatLine(
     seq: (_lines[chat]?.length ?? 0) + 1,
     kind: kind,
@@ -166,6 +167,7 @@ class FakeCore implements Core {
     text: text,
     at: DateTime(2026, 12, 19, 10, _lines[chat]?.length ?? 0),
     state: state,
+    file: file,
   );
 
   /// Someone else says [text], in [chat] or in a new one; delivered by the next sync.
@@ -238,13 +240,34 @@ class FakeCore implements Core {
         text: l.text,
         at: l.at,
         state: to,
+        file: l.file,
       );
       if (onlyFirst) return;
     }
   }
 
   @override
-  Future<String> queueText(String address, String? chat, String text) async {
+  Future<String> queueText(String address, String? chat, String text) async =>
+      _queue(address, chat, text.trim(), null);
+
+  /// The sound of each voice note, by its path.
+  final Map<String, Uint8List> sounds = {};
+
+  @override
+  Future<String> queueVoice(
+    String address,
+    String? chat,
+    Uint8List bytes,
+    Duration duration,
+    Uint8List levels,
+  ) async {
+    final path = 'voice${sounds.length}.aac';
+    sounds[path] = bytes;
+    final file = ChatFile(kind: ChatFileKind.voice, duration: duration, levels: levels, path: path);
+    return _queue(address, chat, '', file);
+  }
+
+  String _queue(String address, String? chat, String text, ChatFile? file) {
     var id =
         chat ??
         _members.entries
@@ -261,8 +284,9 @@ class FakeCore implements Core {
       ChatLineKind.text,
       me.address,
       true,
-      text.trim(),
+      text,
       state: LineState.queued,
+      file: file,
     );
     _lines[id]!.add(line);
     _read[id] = line.seq;

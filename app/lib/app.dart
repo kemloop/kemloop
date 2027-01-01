@@ -15,6 +15,7 @@ import 'settings.dart';
 import 'test_chain.dart';
 import 'theme.dart';
 import 'update.dart';
+import 'voice.dart';
 import 'wallet.dart';
 
 /// The Kemloop app: the welcome screen until an account exists, then home.
@@ -28,6 +29,7 @@ class KemloopApp extends StatefulWidget {
     this.updates = const NoUpdates(),
     this.notifications = const NoNotifications(),
     this.files = const DeviceBackupFiles(),
+    this.voice,
     this.now = DateTime.now,
     this.syncInterval = const Duration(seconds: 15),
   });
@@ -49,6 +51,9 @@ class KemloopApp extends StatefulWidget {
 
   /// Where backups of the account are saved (memory in tests).
   final BackupFiles files;
+
+  /// The microphone and the speaker (fake in tests).
+  final VoiceDevice? voice;
 
   /// The clock; fixed in tests.
   final DateTime Function() now;
@@ -97,6 +102,8 @@ class _KemloopAppState extends State<KemloopApp> {
     now: widget.now,
   );
 
+  late final VoiceDevice _voice = widget.voice ?? SystemVoiceDevice();
+
   @override
   void initState() {
     super.initState();
@@ -113,6 +120,7 @@ class _KemloopAppState extends State<KemloopApp> {
     _updates.dispose();
     _chain.dispose();
     _wallet.dispose();
+    _voice.dispose();
     super.dispose();
   }
 
@@ -146,7 +154,7 @@ class _KemloopAppState extends State<KemloopApp> {
           final scale = math.max(media.textScaler.scale(1), widget.settings.textSize.scale);
           return MediaQuery(
             data: media.copyWith(textScaler: TextScaler.linear(scale)),
-            child: child!,
+            child: VoiceScope(device: _voice, child: child!),
           );
         },
         home: FutureBuilder<AccountInfo?>(

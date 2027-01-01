@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../brand_icons.dart';
@@ -5,12 +8,15 @@ import '../core.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../messenger.dart';
 import '../theme.dart';
+import '../voice.dart';
 import '../wallet.dart' show WalletController;
 import 'add_contact.dart';
 import 'block.dart';
 import 'chats.dart';
+import 'composer.dart';
 import 'contact.dart';
 import 'pay.dart';
+import 'voice_note.dart';
 import 'wallet_screen.dart';
 
 /// The conversation with one person. A message shows as soon as it is written,
@@ -47,6 +53,10 @@ class _ChatScreenState extends State<ChatScreen> {
   int _loads = 0;
   final _text = TextEditingController();
 
+  late final VoiceDevice _voice = VoiceScope.of(context);
+  late final VoiceRecorder _recorder = VoiceRecorder(_voice);
+  late final VoicePlayer _player = VoicePlayer(_voice);
+
   /// Chat accounts, which have no wallet; null until they are known.
   Set<String>? _accounts;
 
@@ -67,6 +77,9 @@ class _ChatScreenState extends State<ChatScreen> {
     widget.messenger.removeListener(_messengerChanged);
     widget.messenger.chatClosed();
     _text.dispose();
+    _player.pause();
+    _player.dispose();
+    _recorder.dispose();
     super.dispose();
   }
 
@@ -157,6 +170,24 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
+  Future<void> _sendVoice(VoiceClip clip) async {
+    final l = AppLocalizations.of(context);
+    try {
+      _chat = await widget.core.queueVoice(
+        widget.address,
+        _chat,
+        clip.bytes,
+        clip.duration,
+        clip.levels,
+      );
+      widget.messenger.changed();
+      await widget.messenger.deliver();
+    } on CoreException {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.errorGeneric)));
+    }
+  }
+
   Future<void> _retry() => _sendLater(() => widget.core.retryUnsent(_chat));
 
   Future<void> _sendAgain() => _sendLater(() => widget.core.sendAgain(_chat!));
@@ -211,7 +242,14 @@ class _ChatScreenState extends State<ChatScreen> {
     final l = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: Text(_name),
+        titleSpacing: 0,
+        title: Row(
+          children: [
+            PersonAvatar(name: _contact?.name, radius: 18),
+            const SizedBox(width: 12),
+            Expanded(child: Text(_name, overflow: TextOverflow.ellipsis)),
+          ],
+        ),
         actions: [
           IconButton(
             icon: Icon(_contact == null ? BrandIcons.userPlus : BrandIcons.info),
@@ -237,9 +275,17 @@ class _ChatScreenState extends State<ChatScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     itemCount: _lines.length,
                     itemBuilder: (context, i) {
-                      final line = _lines[_lines.length - 1 - i];
-                      return _LineView(
+                      final at = _lines.length - 1 - i;
+                      final line = _lines[at];
+                      final before = at == 0 ? null : _lines[at - 1];
+                      final newDay = before == null || !DateUtils.isSameDay(before.at, line.at);
+                      final view = _LineView(
                         line: line,
+                        first:
+                            newDay ||
+                            before.kind != ChatLineKind.text ||
+                            before.outgoing != line.outgoing,
+                        player: _player,
                         name: _name,
                         onRetry: _retry,
                         // Once, below the last one: it is about all of them.
@@ -247,39 +293,17 @@ class _ChatScreenState extends State<ChatScreen> {
                         wallets: _walletsIn(line),
                         onPay: _pay,
                       );
+                      return newDay ? Column(children: [_Day(line.at), view]) : view;
                     },
                   ),
           ),
           if (_active)
-            SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 4, 8, 8),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        key: const Key('message'),
-                        controller: _text,
-                        minLines: 1,
-                        maxLines: 5,
-                        textCapitalization: TextCapitalization.sentences,
-                        decoration: InputDecoration(
-                          hintText: l.messageHint,
-                          border: const OutlineInputBorder(),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    IconButton.filled(
-                      key: const Key('send'),
-                      icon: const Icon(BrandIcons.send),
-                      tooltip: l.send,
-                      onPressed: _send,
-                    ),
-                  ],
-                ),
-              ),
+            Composer(
+              controller: _text,
+              recorder: _recorder,
+              onSend: _send,
+              onRecord: _player.pause,
+              onVoice: _sendVoice,
             ),
         ],
       ),
@@ -287,9 +311,38 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 }
 
+/// The day of the messages below it.
+class _Day extends StatelessWidget {
+  const _Day(this.day);
+
+  final DateTime day;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final now = DateTime.now();
+    final text = DateUtils.isSameDay(day, now)
+        ? l.today
+        : DateUtils.isSameDay(day, DateTime(now.year, now.month, now.day - 1))
+        ? l.yesterday
+        : DateFormat.yMMMMd(Localizations.localeOf(context).toString()).format(day);
+    return Container(
+      margin: const EdgeInsets.only(top: 16, bottom: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      decoration: ShapeDecoration(
+        color: BrandColors.of(context).surface,
+        shape: const StadiumBorder(),
+      ),
+      child: Text(text, style: Theme.of(context).textTheme.labelMedium),
+    );
+  }
+}
+
 class _LineView extends StatelessWidget {
   const _LineView({
     required this.line,
+    required this.first,
+    required this.player,
     required this.name,
     required this.onRetry,
     required this.onSendAgain,
@@ -298,6 +351,10 @@ class _LineView extends StatelessWidget {
   });
 
   final ChatLine line;
+
+  /// Whether someone else spoke before, or nobody.
+  final bool first;
+  final VoicePlayer player;
   final String name;
   final VoidCallback onRetry;
 
@@ -346,56 +403,80 @@ class _LineView extends StatelessWidget {
       );
     }
     final mine = line.outgoing;
-    final color = mine
-        ? theme.colorScheme.primaryContainer
-        : theme.colorScheme.surfaceContainerHigh;
     final again = onSendAgain != null;
-    final bubble = Card(
-      color: color,
-      margin: const EdgeInsets.symmetric(vertical: 3),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Align(
-              alignment: Alignment.centerLeft,
-              widthFactor: 1,
-              child: SelectableText(line.text, style: theme.textTheme.bodyLarge),
+    const round = Radius.circular(18);
+    const corner = Radius.circular(6);
+    final meta = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          DateFormat.Hm(Localizations.localeOf(context).toString()).format(line.at),
+          style: theme.textTheme.labelSmall,
+        ),
+        if (line.state != null) ...[const SizedBox(width: 4), LineStateIcon(state: line.state!)],
+      ],
+    );
+    final file = line.file;
+    final bubble = Container(
+      margin: EdgeInsets.only(top: first ? 8 : 2),
+      padding: const EdgeInsets.fromLTRB(14, 8, 12, 8),
+      decoration: BoxDecoration(
+        color: mine ? theme.colorScheme.primaryContainer : theme.colorScheme.surfaceContainerHigh,
+        // The corners next to the other messages of the same person are smaller.
+        borderRadius: BorderRadius.only(
+          topLeft: mine || first ? round : corner,
+          bottomLeft: mine ? round : corner,
+          topRight: !mine || first ? round : corner,
+          bottomRight: mine ? corner : round,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (file != null && file.kind == ChatFileKind.voice) ...[
+            VoiceNoteView(
+              player: player,
+              path: file.path,
+              duration: file.duration,
+              levels: file.levels,
+              outgoing: mine,
             ),
-            for (final w in wallets)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: FilledButton.icon(
-                  key: Key('pay-$w'),
-                  onPressed: () => onPay(w),
-                  icon: const Icon(BrandIcons.arrowUpRight, size: 20),
-                  label: Text(
-                    wallets.length == 1
-                        ? l.walletPayFromChat
-                        : l.walletPayFromChatTo(shortAddress(w)),
-                  ),
-                ),
-              ),
-            const SizedBox(height: 2),
-            Row(
-              mainAxisSize: MainAxisSize.min,
+            meta,
+          ] else
+            // The time goes next to a short text and below a long one.
+            Wrap(
+              alignment: WrapAlignment.end,
+              crossAxisAlignment: WrapCrossAlignment.end,
+              spacing: 10,
               children: [
-                Text(formatTime(context, line.at), style: theme.textTheme.labelSmall),
-                if (line.state != null) ...[
-                  const SizedBox(width: 4),
-                  LineStateIcon(state: line.state!),
-                ],
+                SelectableText(line.text, style: theme.textTheme.bodyLarge),
+                meta,
               ],
             ),
-          ],
-        ),
+          for (final w in wallets)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: FilledButton.icon(
+                key: Key('pay-$w'),
+                onPressed: () => onPay(w),
+                icon: const Icon(BrandIcons.arrowUpRight, size: 20),
+                label: Text(
+                  wallets.length == 1
+                      ? l.walletPayFromChat
+                      : l.walletPayFromChatTo(shortAddress(w)),
+                ),
+              ),
+            ),
+        ],
       ),
     );
     return Align(
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.8),
+        constraints: BoxConstraints(
+          maxWidth: math.min(MediaQuery.sizeOf(context).width * 0.8, 560),
+        ),
         child: !line.notSent && !again
             ? bubble
             : Column(

@@ -85,7 +85,7 @@ Rules:
 
 Flat: layers are separated by tone and thin borders, without shadows or gradients.
 
-- Corners: 16 px cards and messages, 12 px buttons, 8 px fields.
+- Corners: 16 px cards, 18 px messages (6 px where they join others), 12 px buttons, 8 px fields.
 - Spacing: 4, 8, 12, 16, 24, 32, 48 px. Minimum touch target: 48 px.
 - Icons: see section 6.
 
@@ -97,6 +97,8 @@ Flat: layers are separated by tone and thin borders, without shadows or gradient
 | Destructive button | `surfaceRaised` background, `error` text and border; asks for confirmation |
 | Sent message | `accentContainer`, on the right, `text` |
 | Received message | `surfaceRaised`, on the left, `text` |
+| Writing a message | One box: `surface`, `borderStrong`, 24 px corners; text on top, actions of 40 px below, only send in `accent` |
+| Voice note | Play, the volume in bars (`textMuted`; what was heard, `accentText` if sent and `info` if received), duration |
 | Unread counter | `accent` background, black number |
 | Node status | Colored dot, a word (On, Connecting, Off) and one line that explains it |
 
@@ -107,7 +109,7 @@ Flat: layers are separated by tone and thin borders, without shadows or gradient
 | Meaning | Icon | Meaning | Icon |
 |---|---|---|---|
 | Chats | `messages-square` | Sent | `check` |
-| Send | `send` | Delivered | `check-check` |
+| Sent message, in the activity | `send` | Delivered | `check-check` |
 | Add contact | `user-plus` | Waiting | `clock` |
 | Contact | `user` | Warning | `triangle-alert` |
 | My code | `qr-code` | Error | `circle-x` |
@@ -130,7 +132,8 @@ Flat: layers are separated by tone and thin borders, without shadows or gradient
 | Test coins from the chain | `gift` | Test chain | `boxes` |
 | Less | `minus` | Change wallet | `arrow-left-right` |
 | Scan a code | `scan-qr-code` | Block | `ban` |
-| Notifications | `bell` | | |
+| Notifications | `bell` | Send a message | `arrow-up` |
+| Record a voice note | `mic` | Play, pause | `play`, `pause` |
 
 - Size: 24 px; 20 px next to text; 32 px on an empty screen. The touch target stays at 48 px.
 - Color: `text`, or `textMuted` when inactive. `accent` only for the active item, `info` for verified. State colors only for states.

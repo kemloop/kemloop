@@ -64,6 +64,7 @@ class ChatLine {
     required this.text,
     required this.at,
     this.state,
+    this.file,
   });
 
   final int seq;
@@ -78,8 +79,32 @@ class ChatLine {
   /// How far a sent message got; null for anything else.
   final LineState? state;
 
+  /// What the message carries besides its text.
+  final ChatFile? file;
+
   /// It did not go out, and the app is not trying any more.
   bool get notSent => state == LineState.failed || state == LineState.unreachable;
+}
+
+enum ChatFileKind { photo, file, voice }
+
+/// A photo, a file or a voice note in a message.
+class ChatFile {
+  const ChatFile({
+    required this.kind,
+    this.duration = Duration.zero,
+    this.levels = const [],
+    this.path,
+  });
+
+  final ChatFileKind kind;
+
+  /// Of a voice note: how long it is, and its volume along the way.
+  final Duration duration;
+  final List<int> levels;
+
+  /// Where its content is on this device.
+  final String? path;
 }
 
 /// A chat in the list.
@@ -451,6 +476,15 @@ abstract class Core {
   /// chat. It does not use the network: [sendNext] sends it.
   Future<String> queueText(String address, String? chat, String text);
 
+  /// The same for a voice note ([VoiceClip]).
+  Future<String> queueVoice(
+    String address,
+    String? chat,
+    Uint8List bytes,
+    Duration duration,
+    Uint8List levels,
+  );
+
   /// Sends the next message or acknowledgement that waits. Call it again until
   /// it says idle or waiting.
   Future<SendStep> sendNext();
@@ -717,6 +751,15 @@ class FfiCore implements Core {
   @override
   Future<String> queueText(String address, String? chat, String text) =>
       _guard(() => rchat.queueText(dir: dir, address: address, conversation: chat, text: text));
+
+  @override
+  Future<String> queueVoice(
+    String address,
+    String? chat,
+    Uint8List bytes,
+    Duration duration,
+    Uint8List levels,
+  ) => throw UnimplementedError();
 
   @override
   Future<SendStep> sendNext() => _guard(
