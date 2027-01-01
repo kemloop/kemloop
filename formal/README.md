@@ -32,7 +32,33 @@ Abstractions (what the model does **not** prove):
 - Reed-Solomon fragments are left out: they only split the envelope, which the adversary sees whole anyway. Availability is the Quint model's job.
 - Receive keys are learned authentically from `x/identity`; how the chain itself reaches agreement is CometBFT's job.
 - Deleting a used receive key is modelled by two restrictions (single use, no theft after use); `crates/client-core` implements it by deleting the key file after a successful collection.
-- Metadata (who talks to whom, when, how much) is not modelled; see the threat model.
+- Who talks to whom is in the next models. When, how much and from which connection is not modelled; see the threat model.
+
+## `tamarin/sealed_delivery.spthy` — sealed delivery
+
+Models the notices, envelopes and claims of spec/05 §12, for messages of a conversation and for first contacts. Nothing in them is signed, so these lemmas say what protects them. The adversary controls the network and the nodes, and may steal the secret of a conversation or a receive key.
+
+| Lemma | What it proves | Result |
+|---|---|---|
+| `executable`, `executable_first` | A message and a first contact can be sent, collected and deleted | verified |
+| `message_secrecy`, `first_contact_secrecy` | The content stays secret unless that secret, or that receive key, is stolen | verified |
+| `only_members_deliver` | What is collected from the inbox of a conversation was sent by someone with its secret, and its notice was not changed | verified |
+| `only_the_recipient_deletes`, `…_a_first_contact` | An honest node deletes a packet only after the recipient collected it, unless the secret or the receive key is stolen | verified |
+| `attack_with_a_stolen_secret` | With the secret, the adversary can delete a packet (the condition is needed) | attack found, as expected |
+
+`claims_shown` only helps the prover. MLS is not modelled: that only members have the secret is taken from it, and the content of a message has the further protection of MLS.
+
+## `tamarin/sealed_who.spthy` — who writes to whom
+
+Two worlds: in one Alice writes to Bob, in the other Carol writes to Dave. The adversary sees everything that the nodes get, and has the identity keys of the four. Tamarin checks whether it can tell the worlds apart (observational equivalence).
+
+| Part | Result |
+|---|---|
+| Messages of a conversation, any number and on any day | The worlds cannot be told apart |
+| First contacts, with the same recipient | The worlds cannot be told apart: the sender is hidden |
+| The same messages with the signed receipts of app 0.9.0 and earlier | They can, as expected |
+
+What it does **not** prove: nothing about connections, IP addresses, times, sizes, the one-time keys published under an address, or the signed query of an account. Someone who sees those may still find out (spec/05 §12.7).
 
 ## `quint/mailbox.qnt` — mailbox life cycle (Quint 0.33)
 

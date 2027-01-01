@@ -1,7 +1,7 @@
 //! Persistent fragment store on `redb` (`spec/05-mailbox-protocol.md` §3).
 //!
 //! Tables:
-//! * `receipts`:   `packet_id` → encoded receipt
+//! * `receipts`:   `packet_id` → encoded receipt (`KLRC` or `KLSR`)
 //! * `fragments`:  `packet_id ‖ index u16` → encoded fragment
 //! * `expiry`:     `expires_at u64 ‖ packet_id` → `()`; an index for the sweeper
 //! * `tombstones`: `packet_id` → `expires_at u64`; collected packets, refused if stored again
@@ -9,6 +9,9 @@
 //! * `prekeys`: `account ‖ device fingerprint ‖ kind ‖ id` → `expires_at u64 ‖ KLPR`
 //! * `inbox`: `account ‖ created_at u64 ‖ packet_id` → `KLRC`; receipts for an account
 //! * `inbox_expiry`: `expires_at u64 ‖ inbox key` → `()`; an index for the sweeper
+//! * `sealed_inbox`: `kind u8 ‖ inbox(32) ‖ created_at u64 ‖ packet_id` → `KLSN` (spec/05 §12)
+//! * `sealed_expiry`: `expires_at u64 ‖ sealed inbox key` → `()`; an index for the sweeper
+//! * `sealed_packets`: `packet_id ‖ sealed inbox key` → `()`; the notices of a packet
 //!
 //! The store trusts its caller: validation happens in [`crate::mailbox`].
 
@@ -16,7 +19,8 @@ use std::collections::HashSet;
 use std::path::Path;
 use std::sync::{Mutex, PoisonError};
 
-use packet::{Digest32, Fragment, SignedReceipt};
+use packet::sealed::InboxKind;
+use packet::{AnyReceipt, Claim, Digest32, Fragment, PacketReceipt, SealedNotice, SignedReceipt};
 use redb::{Database, ReadableDatabase, ReadableTable, ReadableTableMetadata, TableDefinition};
 
 const RECEIPTS: TableDefinition<&[u8], &[u8]> = TableDefinition::new("receipts");
@@ -27,6 +31,41 @@ const CERTIFICATES: TableDefinition<&[u8], &[u8]> = TableDefinition::new("certif
 const PREKEYS: TableDefinition<&[u8], &[u8]> = TableDefinition::new("prekeys");
 const INBOX: TableDefinition<&[u8], &[u8]> = TableDefinition::new("inbox");
 const INBOX_EXPIRY: TableDefinition<&[u8], ()> = TableDefinition::new("inbox_expiry");
+const SEALED_INBOX: TableDefinition<&[u8], &[u8]> = TableDefinition::new("sealed_inbox");
+const SEALED_EXPIRY: TableDefinition<&[u8], ()> = TableDefinition::new("sealed_expiry");
+const SEALED_PACKETS: TableDefinition<&[u8], ()> = TableDefinition::new("sealed_packets");
+
+/// Key of a sealed inbox entry: `kind ‖ inbox(32) ‖ created_at u64 ‖ packet_id(32)`.
+fn sealed_key(kind: InboxKind, inbox: &Digest32, at: (u64, Digest32)) -> [u8; 73] {
+    let mut k = [0u8; 73];
+    k[0] = kind as u8;
+    k[1..33].copy_from_slice(inbox);
+    k[33..41].copy_from_slice(&at.0.to_be_bytes());
+    k[41..].copy_from_slice(&at.1);
+    k
+}
+
+/// Up to `limit` values between two keys, without the one at `from`, and whether
+/// more follow.
+fn page(
+    t: &impl ReadableTable<&'static [u8], &'static [u8]>,
+    from: &[u8],
+    to: &[u8],
+    limit: usize,
+) -> Result<(Vec<Vec<u8>>, bool)> {
+    let mut out = Vec::new();
+    for item in t.range(from..=to)? {
+        let (k, v) = item?;
+        if k.value() == from {
+            continue;
+        }
+        if out.len() == limit {
+            return Ok((out, true));
+        }
+        out.push(v.value().to_vec());
+    }
+    Ok((out, false))
+}
 
 /// Key of an inbox entry: `account(20) ‖ created_at u64 ‖ packet_id(32)`.
 pub type InboxKey = [u8; 60];
@@ -113,6 +152,9 @@ pub struct Stats {
     pub tombstones: u64,
 }
 
+/// A table, a key and its value.
+pub type Item = (&'static str, Vec<u8>, Vec<u8>);
+
 /// Space taken, kept in memory so that reading it does not walk the database.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Held {
@@ -160,13 +202,17 @@ impl Store {
         tx.open_table(PREKEYS)?;
         tx.open_table(INBOX)?;
         tx.open_table(INBOX_EXPIRY)?;
+        tx.open_table(SEALED_INBOX)?;
+        tx.open_table(SEALED_EXPIRY)?;
+        tx.open_table(SEALED_PACKETS)?;
         let fragments = tx.open_table(FRAGMENTS)?.len()?;
         let held = Held {
             fragments,
             fragment_bytes: table_bytes(&tx, FRAGMENTS)?,
             directory_bytes: table_bytes(&tx, CERTIFICATES)?
                 + table_bytes(&tx, PREKEYS)?
-                + table_bytes(&tx, INBOX)?,
+                + table_bytes(&tx, INBOX)?
+                + table_bytes(&tx, SEALED_INBOX)?,
         };
         tx.commit()?;
         Ok(Self {
@@ -196,16 +242,17 @@ impl Store {
     }
 
     /// Stores a fragment and, the first time, its receipt.
-    pub fn put(&self, receipt: &SignedReceipt, fragment: &Fragment) -> Result<()> {
-        let pid = receipt.receipt.packet_id;
+    pub fn put(&self, receipt: &impl PacketReceipt, fragment: &Fragment) -> Result<()> {
+        let info = receipt.info();
+        let pid = info.packet_id;
         let tx = self.db.begin_write()?;
         let mut change = Change::default();
         {
             let mut receipts = tx.open_table(RECEIPTS)?;
             if receipts.get(pid.as_slice())?.is_none() {
-                receipts.insert(pid.as_slice(), receipt.to_bytes().as_slice())?;
+                receipts.insert(pid.as_slice(), receipt.encode().as_slice())?;
                 tx.open_table(EXPIRY)?
-                    .insert(expiry_key(receipt.receipt.expires_at, &pid).as_slice(), ())?;
+                    .insert(expiry_key(info.expires_at, &pid).as_slice(), ())?;
             }
             let bytes = fragment.to_bytes();
             change.fragments = 1;
@@ -222,11 +269,11 @@ impl Store {
     }
 
     /// The receipt of a packet, if held.
-    pub fn receipt(&self, packet_id: &Digest32) -> Result<Option<SignedReceipt>> {
+    pub fn receipt(&self, packet_id: &Digest32) -> Result<Option<AnyReceipt>> {
         let tx = self.db.begin_read()?;
         let t = tx.open_table(RECEIPTS)?;
         let v = t.get(packet_id.as_slice())?;
-        Ok(v.and_then(|v| SignedReceipt::from_bytes(v.value()).ok()))
+        Ok(v.and_then(|v| AnyReceipt::from_bytes(v.value()).ok()))
     }
 
     /// One fragment, if held.
@@ -279,9 +326,9 @@ impl Store {
         change.fragments -= removed as i64;
         let mut receipts = tx.open_table(RECEIPTS)?;
         if let Some(r) = receipts.remove(packet_id.as_slice())? {
-            if let Ok(r) = SignedReceipt::from_bytes(r.value()) {
+            if let Ok(r) = AnyReceipt::from_bytes(r.value()) {
                 tx.open_table(EXPIRY)?
-                    .remove(expiry_key(r.receipt.expires_at, packet_id).as_slice())?;
+                    .remove(expiry_key(r.info().expires_at, packet_id).as_slice())?;
             }
         }
         Ok(removed)
@@ -322,6 +369,7 @@ impl Store {
             tx.open_table(EXPIRY)?.remove(key.as_slice())?;
         }
         Self::sweep_inbox(&tx, now, &mut change)?;
+        Self::sweep_sealed(&tx, now, &mut change)?;
         self.commit(tx, change)?;
         Ok(due.len() as u64)
     }
@@ -550,20 +598,7 @@ impl Store {
         let t = tx.open_table(INBOX)?;
         let from = inbox_key(account, after.0, &after.1);
         let hi = inbox_key(account, u64::MAX, &[0xff; 32]);
-        let mut out = Vec::new();
-        let mut more = false;
-        for item in t.range(from.as_slice()..=hi.as_slice())? {
-            let (k, v) = item?;
-            if k.value() == from.as_slice() {
-                continue;
-            }
-            if out.len() == limit {
-                more = true;
-                break;
-            }
-            out.push(v.value().to_vec());
-        }
-        Ok((out, more))
+        page(&t, &from, &hi, limit)
     }
 
     /// Deletes inbox entries whose receipts expired at or before `now`.
@@ -587,6 +622,146 @@ impl Store {
             expiry.remove(k.as_slice())?;
         }
         Ok(due.len() as u64)
+    }
+
+    /// Puts a sealed notice in its inbox, unless the inbox holds `max` entries.
+    /// Returns false when full.
+    pub fn put_sealed(&self, notice: &SealedNotice, max: usize) -> Result<bool> {
+        let info = notice.receipt.info;
+        let (kind, inbox) = (notice.kind, &notice.inbox);
+        let key = sealed_key(kind, inbox, (info.created_at, info.packet_id));
+        let tx = self.db.begin_write()?;
+        let mut change = Change::default();
+        {
+            let mut t = tx.open_table(SEALED_INBOX)?;
+            if t.get(key.as_slice())?.is_none() {
+                let lo = sealed_key(kind, inbox, (0, [0; 32]));
+                let hi = sealed_key(kind, inbox, (u64::MAX, [0xff; 32]));
+                if t.range(lo.as_slice()..=hi.as_slice())?.count() >= max {
+                    return Ok(false);
+                }
+                let bytes = notice.to_bytes();
+                t.insert(key.as_slice(), bytes.as_slice())?;
+                change.directory_bytes = bytes.len() as i64;
+                let expiry = [&info.expires_at.to_be_bytes()[..], &key].concat();
+                tx.open_table(SEALED_EXPIRY)?
+                    .insert(expiry.as_slice(), ())?;
+                let by_packet = [&info.packet_id[..], &key].concat();
+                tx.open_table(SEALED_PACKETS)?
+                    .insert(by_packet.as_slice(), ())?;
+            }
+        }
+        self.commit(tx, change)?;
+        Ok(true)
+    }
+
+    /// As [`Self::inbox`], of a sealed inbox.
+    pub fn sealed_inbox(
+        &self,
+        kind: InboxKind,
+        inbox: &Digest32,
+        after: (u64, Digest32),
+        limit: usize,
+    ) -> Result<(Vec<Vec<u8>>, bool)> {
+        let tx = self.db.begin_read()?;
+        let t = tx.open_table(SEALED_INBOX)?;
+        let from = sealed_key(kind, inbox, after);
+        let hi = sealed_key(kind, inbox, (u64::MAX, [0xff; 32]));
+        page(&t, &from, &hi, limit)
+    }
+
+    /// Deletes the packet of `claim` and its notices, if the claim is theirs.
+    /// Returns whether there was any.
+    pub fn collect_sealed(&self, claim: &Claim) -> Result<bool> {
+        let id = &claim.packet_id;
+        let held = match self.receipt(id)? {
+            Some(AnyReceipt::Sealed(r)) if claim.matches(&r) => {
+                self.collect(id, r.info.expires_at)?;
+                true
+            }
+            _ => false,
+        };
+        let tx = self.db.begin_write()?;
+        let mut change = Change::default();
+        let mut mine = Vec::new();
+        {
+            let mut inbox = tx.open_table(SEALED_INBOX)?;
+            let lo = [&id[..], &[0; 73]].concat();
+            let hi = [&id[..], &[0xff; 73]].concat();
+            for item in tx
+                .open_table(SEALED_PACKETS)?
+                .range(lo.as_slice()..=hi.as_slice())?
+            {
+                let key = item?.0.value()[32..].to_vec();
+                let notice = inbox.get(key.as_slice())?;
+                let notice = notice.and_then(|v| SealedNotice::from_bytes(v.value()).ok());
+                if let Some(n) = notice.filter(|n| claim.matches(&n.receipt)) {
+                    mine.push((n.receipt.info.expires_at, key));
+                }
+            }
+            for (expires_at, key) in &mine {
+                Self::remove_notice(&tx, &mut inbox, *expires_at, key, &mut change)?;
+            }
+        }
+        self.commit(tx, change)?;
+        Ok(held || !mine.is_empty())
+    }
+
+    fn remove_notice(
+        tx: &redb::WriteTransaction,
+        inbox: &mut redb::Table<'_, &'static [u8], &'static [u8]>,
+        expires_at: u64,
+        key: &[u8],
+        change: &mut Change,
+    ) -> Result<()> {
+        if let Some(v) = inbox.remove(key)? {
+            change.directory_bytes -= v.value().len() as i64;
+        }
+        let expiry = [&expires_at.to_be_bytes()[..], key].concat();
+        tx.open_table(SEALED_EXPIRY)?.remove(expiry.as_slice())?;
+        let by_packet = [&key[41..], key].concat();
+        tx.open_table(SEALED_PACKETS)?
+            .remove(by_packet.as_slice())?;
+        Ok(())
+    }
+
+    /// Deletes sealed notices that expired at or before `now`.
+    fn sweep_sealed(tx: &redb::WriteTransaction, now: u64, change: &mut Change) -> Result<()> {
+        let mut due = Vec::new();
+        {
+            let t = tx.open_table(SEALED_EXPIRY)?;
+            let hi = [&now.to_be_bytes()[..], &[0xff; 73]].concat();
+            for item in t.range(..=hi.as_slice())? {
+                due.push(item?.0.value().to_vec());
+            }
+        }
+        let mut inbox = tx.open_table(SEALED_INBOX)?;
+        for k in &due {
+            let at = u64::from_be_bytes(k[..8].try_into().expect("8 bytes"));
+            Self::remove_notice(tx, &mut inbox, at, &k[8..], change)?;
+        }
+        Ok(())
+    }
+
+    /// Every stored value and its key, table by table, to check what this node
+    /// could tell about the people who use it.
+    pub fn dump(&self) -> Result<Vec<Item>> {
+        let tx = self.db.begin_read()?;
+        let mut out = Vec::new();
+        for (name, table) in [
+            ("receipts", RECEIPTS),
+            ("fragments", FRAGMENTS),
+            ("certificates", CERTIFICATES),
+            ("prekeys", PREKEYS),
+            ("inbox", INBOX),
+            ("sealed_inbox", SEALED_INBOX),
+        ] {
+            for item in tx.open_table(table)?.iter()? {
+                let (k, v) = item?;
+                out.push((name, k.value().to_vec(), v.value().to_vec()));
+            }
+        }
+        Ok(out)
     }
 
     /// Totals.

@@ -2,6 +2,18 @@
 
 A dated summary of where the project stands: what is done, how it was checked, and what comes next. It complements the [changelog](../CHANGELOG.md) (what changed), the [decision log](decision-log.md) and [ADRs](adr/README.md) (why), and the [milestones](milestones.md) (the plan). Newest report first.
 
+## 2027-01-01: sealed delivery
+
+Written, not released ([ADR 0028](adr/0028-sealed-delivery.md)): step 2 of [PRP-0003](proposals/PRP-0003-metadata-privacy.md).
+
+| Check | Result |
+|---|---|
+| The gate of step 2: nothing that three nodes store about messages has an address, key or fingerprint of the two people who write (`crates/client-core/tests/sealed.rs`) | Passed |
+| Accounts and nodes of app 0.9.0 and of this version, in twelve combinations, updating each side in the middle of a chat | Passed, by hand |
+| Formal models: who can deliver and delete, and that nodes cannot tell who writes to whom | Proven; with signed receipts, the model finds the difference |
+
+Not checked yet: real phones.
+
 ## 2027-01-01: late and expired messages
 
 Written, not released ([ADR 0025](adr/0025-late-and-expired-messages.md)). A packet whose nodes are off does not hold back the others, and a message that nobody confirmed in 72 hours can be sent again. A test with the earlier code received none of the nine messages that came after a missing one; now all arrive. Not checked yet: real phones, and nodes that really go off and come back.

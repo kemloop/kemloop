@@ -69,7 +69,7 @@ Size **[V]**: with 100 validators and 6-second blocks, ML-DSA signatures add up 
 | Observability | **Prometheus** + **Grafana** (CometBFT already exports metrics) | Apache/AGPL | Dashboards | |
 | Block explorer | **Own page, `kemloop.com/scan`** | Apache-2.0 | Static page and one script | Replaces the plan of adapting Ping.pub ([ADR 0015](docs/adr/0015-network-explorer.md)) |
 | Anchoring on another chain | **OpenTimestamps** (Bitcoin) | LGPL-3.0 | Publish a state digest every N blocks | |
-| Metadata privacy | **iroh** without direct connections, **ohttp** (Oblivious HTTP, X-Wing); Tor as a function the user turns on | MIT/Apache-2.0 (iroh, ohttp) | Sealed receipts, changing inboxes, requests in two hops | Accepted into the plan, [PRP-0003](docs/proposals/PRP-0003-metadata-privacy.md) |
+| Metadata privacy | **iroh** without direct connections, **ohttp** (Oblivious HTTP, X-Wing); Tor as a function the user turns on | MIT/Apache-2.0 (iroh, ohttp) | Sealed receipts, changing inboxes, requests in two hops | Accepted into the plan; bridge only and sealed receipts are built, [PRP-0003](docs/proposals/PRP-0003-metadata-privacy.md) |
 | Documentation | **GitBook** (hosted service, synced from `gitbook/`) | Content: Apache-2.0 | Guides and project overview; the specification stays in `spec/` | |
 | CI | **GitHub Actions** | — | Workflows | |
 
@@ -250,7 +250,7 @@ Protection against someone who watches the whole network (mixnet), bridges, exch
 | AGPL license of SPQR **[A]** | Conflict with MIT/Apache | OpenMLS as the base |
 | No real demand (the Filecoin lesson) | Nodes without income | Phase 2 without a token, with measured usage before scaling |
 | Roots has no appeals and can be wrong | Legitimate users penalized | Slow changes, many signals, decay, simulation before launch |
-| Visible metadata | Who talks to whom is observable | State it openly; PRP-0003 step by step |
+| Visible metadata | Times, sizes and connections are observable; up to app 0.9.0, who talks to whom too | State it openly; PRP-0003 step by step |
 | Regulation: token, payments, nodes | Blocking or sanctions | No public sale |
 | Recovery for ordinary people | Loss of account and funds | Layers 1–2 from phase 2, guardians in phase 3 |
 | Small team | Long timelines | Phases usable without a token; seek development-fund financing |

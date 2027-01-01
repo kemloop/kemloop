@@ -23,14 +23,16 @@ This page describes how the software works. It is not a legal privacy policy.
 | Data | Who can read it | Kept until |
 |---|---|---|
 | Encrypted pieces of messages and files | Only the recipient can decrypt them | Collected, or 72 hours |
-| Receipts: sender address, recipient address, time and size | The nodes that hold the packet or the inbox | 72 hours at most |
+| Receipts: time and size. Up to version 0.9.0, also sender and recipient address | The nodes that hold the packet or the inbox | 72 hours at most |
 | Your one-time **public** keys | Anyone who wants to write to you | Used, or up to 60 days |
 | Two **public** keys that stand in when those run out | Anyone who wants to write to you | Up to 30 days |
 
 A node on your own Wi-Fi also sees the IP address of your device there. From version 0.7.0, other nodes do not see your IP address.
 
 {% hint style="warning" %}
-**Metadata is visible to nodes.** They cannot read messages, but the nodes involved can learn that one address wrote to another and when. An address is not a name, but it stays the same over time.
+**Up to version 0.9.0, nodes can see who writes to whom.** They cannot read messages, but the nodes involved can learn that one address wrote to another and when. An address is not a name, but it stays the same over time.
+
+The next version stops this. Nodes will store messages in boxes that only the people in the chat recognise and that change every day. Both people and a node need it. They will still see that an address exists, that someone new wrote to it, and when and how much is sent. While your app is connected, a node can also relate your address to the boxes that it asks for.
 {% endhint %}
 
 Anyone on the same Wi-Fi can find out that a computer runs a Kemloop node: devices look for nodes with a short question on the local network, and nodes answer it.

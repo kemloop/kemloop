@@ -2,7 +2,7 @@
 //!
 //! Post-quantum building blocks for Kemloop, behind a crypto-agile interface.
 //!
-//! It implements two algorithm suites:
+//! It implements three algorithm suites:
 //!
 //! * `0x0101`, **ML-DSA-65** (FIPS 204) signatures for identities, receipts and
 //!   attestations (module [`sign`]), and account [addresses](address);
@@ -11,7 +11,9 @@
 //!
 //! * **ML-KEM-768** (FIPS 203) to agree on a fresh shared secret with the recipient,
 //! * **HKDF-SHA256** (RFC 5869) to derive an AES key and nonce from that secret,
-//! * **AES-256-GCM** (NIST SP 800-38D) to encrypt and authenticate the content.
+//! * **AES-256-GCM** (NIST SP 800-38D) to encrypt and authenticate the content;
+//! * `0x0003`, envelopes between people who already share a secret
+//!   ([`envelope::seal_shared`]): the same without ML-KEM.
 //!
 //! Every encoded object (envelope, public key, secret key) starts with a magic value,
 //! a format version and a suite identifier, so that new algorithms can be added later
@@ -50,6 +52,11 @@ pub use error::Error;
 pub use keys::{PublicKey, SecretKey};
 pub use sign::{IdentityKey, Signature, VerifyingKey};
 pub use suite::Suite;
+
+/// 32 random bytes, for a secret.
+pub fn random_secret() -> Result<zeroize::Zeroizing<[u8; 32]>, Error> {
+    random_bytes().map(zeroize::Zeroizing::new)
+}
 
 /// Fills `buf` with bytes from the operating system's secure random number generator.
 pub(crate) fn random_bytes<const N: usize>() -> Result<[u8; N], Error> {

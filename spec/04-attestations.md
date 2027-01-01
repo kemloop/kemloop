@@ -4,6 +4,8 @@ Status: **v0.1** (2026-12-14). Encoding implemented by `crates/packet`; on-chain
 
 An **attestation** is a signed record that an event happened: a packet was collected, a packet expired, a release was published. It never contains content, only digests.
 
+> Sealed packets ([05 §12](05-mailbox-protocol.md#12-sealed-delivery)) are collected with a claim instead of an attestation.
+
 ## 1. Encoding (`KLAT`, suite `0x0101`)
 
 | Field | Size | Meaning |

@@ -76,6 +76,8 @@ jobs:
       - run: python3 spec/test-vectors/tools/check_device.py spec/test-vectors/kemloop/device-v1.json spec/test-vectors/kemloop/identity-v1.json
       # Directory objects for automatic delivery (KLPR keys, KLIQ queries; signatures in the Go job).
       - run: python3 spec/test-vectors/tools/check_directory.py spec/test-vectors/kemloop/directory-v1.json spec/test-vectors/kemloop/device-v1.json
+      # Sealed delivery (derived secrets, padding, envelopes, notices, claims; the hello's signature in the Go job).
+      - run: python3 spec/test-vectors/tools/check_sealed.py spec/test-vectors/kemloop/sealed-v1.json
       # Recovery vectors (passphrase backups with Argon2id, threshold shares).
       - run: python3 spec/test-vectors/tools/check_recovery.py spec/test-vectors/kemloop/recovery-v1.json
       # Conversation vectors (KLCM frames, MLS key packages and identity binding, transcript structure).

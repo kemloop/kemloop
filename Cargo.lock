@@ -713,6 +713,7 @@ name = "client-core"
 version = "0.0.1"
 dependencies = [
  "conversations",
+ "futures",
  "hex",
  "libp2p",
  "mailbox-node",

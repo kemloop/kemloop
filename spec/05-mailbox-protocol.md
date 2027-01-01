@@ -1,6 +1,6 @@
 # 05 — Mailbox protocol
 
-Status: **v0.1** (2026-12-14), §7 added 2026-12-19 (ADR 0011). Implemented by `crates/mailbox-node` (node and client) and `crates/packet` (formats, retention proofs). Test vectors: [`test-vectors/kemloop/mailbox-v1.json`](test-vectors/kemloop/mailbox-v1.json) (code parameters for 1 to 20 nodes, placement keys, retention challenges and proofs, one frame of every message), checked by `crates/mailbox-node` and independently by `tools/check_mailbox.py`; the directory objects of §7 in [`test-vectors/kemloop/directory-v1.json`](test-vectors/kemloop/directory-v1.json), checked by `crates/packet`, by the chain with Cloudflare CIRCL (byte for byte) and by `tools/check_directory.py`.
+Status: **v0.1** (2026-12-14), §7 added 2026-12-19 (ADR 0011), §12 on 2027-01-01 (ADR 0028). Implemented by `crates/mailbox-node` (node and client) and `crates/packet` (formats, retention proofs). Test vectors: [`test-vectors/kemloop/mailbox-v1.json`](test-vectors/kemloop/mailbox-v1.json) (code parameters for 1 to 20 nodes, placement keys, retention challenges and proofs, one frame of every message), checked by `crates/mailbox-node` and independently by `tools/check_mailbox.py`; the directory objects of §7 in [`test-vectors/kemloop/directory-v1.json`](test-vectors/kemloop/directory-v1.json), checked by `crates/packet`, by the chain with Cloudflare CIRCL (byte for byte) and by `tools/check_directory.py`.
 
 ## 1. Roles
 
@@ -62,15 +62,15 @@ Request-response over libp2p streams. Each message is one frame `length u32 ‖ 
 
 | Request | Tag | Body | Answer |
 |---|---|---|---|
-| Store | `0x01` | `var(receipt) ‖ var(fragment)` | Ok or Error |
+| Store | `0x01` | `var(KLRC or KLSR receipt) ‖ var(fragment)` | Ok or Error |
 | Fetch | `0x02` | `packet_id(32) ‖ index u16` | Fragment or Error |
 | List | `0x03` | `packet_id(32)` | Indices |
 | Challenge | `0x04` | `var(challenge)` | Proof or Error |
-| Collected | `0x05` | `var(attestation)` | Ok or Error |
+| Collected | `0x05` | `var(KLAT attestation or KLSC claim)` | Ok or Error |
 | PublishPrekeys | `0x06` | `var(KLDC certificate or empty) ‖ list(KLPR key)` | Ok or Error (§7.2) |
 | TakePrekeys | `0x07` | `account(20) ‖ kind u8` | Prekeys or Error (§7.2) |
-| Notify | `0x08` | `var(KLRC receipt)` | Ok or Error (§7.3) |
-| Inbox | `0x09` | `var(KLDC certificate or empty) ‖ var(KLIQ query)` | Inbox or Error (§7.3) |
+| Notify | `0x08` | `var(KLRC receipt or KLSN notice)` | Ok or Error (§7.3, §12.4) |
+| Inbox | `0x09` | `var(KLDC certificate or empty) ‖ var(KLIQ or KLSQ query)` | Inbox or Error (§7.3, §12.4) |
 | Meet | `0x0A` | `list(peer_id)` | Ok (§9) |
 | Chain | `0x0B` | `var(question)` | Chain or Error (§11) |
 
@@ -81,7 +81,7 @@ Request-response over libp2p streams. Each message is one frame `length u32 ‖ 
 | Indices | `0x82` | `count u16 ‖ index u16 × count` |
 | Proof | `0x83` | `var(retention proof)` |
 | Prekeys | `0x84` | `count u16 ‖ (var(certificate or empty) ‖ var(KLPR key)) × count` |
-| Inbox | `0x85` | `list(KLRC receipt) ‖ more u8 (0 or 1) ‖ count u8 ‖ keys_left u16 × count` (one count per prekey kind, in kind order, for the asking device) |
+| Inbox | `0x85` | `list(KLRC receipt or KLSN notice) ‖ more u8 (0 or 1) ‖ count u8 ‖ keys_left u16 × count` (one count per prekey kind, in kind order, for the asking device; none for a `KLSQ`) |
 | Chain | `0x86` | `var(answer)` |
 | Error | `0xFF` | `code u8 ‖ var(UTF-8 message)`; codes: 1 malformed, 2 invalid, 3 not found, 4 gone, 5 limit, 6 internal |
 
@@ -218,6 +218,106 @@ Any of them can be answered with `{"refused": {"code", "reason"}}`, when the cha
 - The node sees which device asks about which wallet, but not its IP address when it connects through a bridge. It must not write either down.
 - **[O]** The answers are not proven: the computer that keeps the chain could lie. That is acceptable only while the coins have no value.
 
+## 12. Sealed delivery
+
+Status: **v0.1** (2027-01-01, [ADR 0028](../docs/adr/0028-sealed-delivery.md)). Test vectors: [`test-vectors/kemloop/sealed-v1.json`](test-vectors/kemloop/sealed-v1.json), checked by `crates/packet`, by `tools/check_sealed.py` and, for the signature of the hello, by the chain with Cloudflare CIRCL.
+
+With §7, every receipt tells the nodes who wrote to whom. Here a receipt names nobody. Fragments, placement, lifetimes and proofs of retention (§2 to §4) do not change. `derive` is defined in [02](02-envelope.md) §8.
+
+### 12.1 Packet description
+
+```text
+info = packet_id(32) ‖ fragment_root(32) ‖ envelope_len u64 ‖ k u8 ‖ n u8 ‖ created_at u64 ‖ expires_at u64      (90 bytes)
+```
+
+The fields and their rules are those of the receipt ([03](03-packets-and-receipts.md) §3).
+
+### 12.2 Receipt and notice
+
+```text
+claim_hash = SHA3-256("kemloop/claim/v1" ‖ claim(32))
+KLSR = "KLSR" ‖ 0x01 ‖ 0x0601 ‖ claim_hash(32) ‖ info(90)                                     (129 bytes)
+KLSN = "KLSN" ‖ 0x01 ‖ 0x0601 ‖ kind u8 ‖ inbox(32) ‖ receive_key(32) ‖ KLSR                  (201 bytes)
+```
+
+The **receipt** goes with each fragment. The **notice** goes only to the nodes that keep the inbox, so those that only hold fragments do not learn which inbox they are for. The **claim** is a secret of the recipient, which shows it to delete the packet.
+
+| `kind` | Inbox | `receive_key` |
+|---|---|---|
+| `0x01` Conversation | §12.3 | Zeros; anything else MUST be refused |
+| `0x02` Account | `SHA3-256("kemloop/sealed/account/v1" ‖ address(20))` | Fingerprint of the receive key of the envelope |
+
+The receipt has no signature. A node cannot tell whether it is true, and does not need to: a fragment has to fit `fragment_root`, and the recipient checks the rest.
+
+**Content.** Before it is encrypted, a content is padded with zeros: `len u32 ‖ data ‖ zeros`, up to the first of 8, 32, 128 and 512 KiB that fits it, or else up to a multiple of 1 MiB.
+
+### 12.3 Messages in a conversation
+
+`S` is the delivery secret of one device in one conversation ([06](06-conversations.md) §4.1). All members can derive it. With `period = created_at / 86400`:
+
+```text
+inbox           = derive(S, "kemloop/sealed/inbox/v1", period u64)
+envelope_secret = derive(S, "kemloop/sealed/envelope/v1", period u64)
+claim           = derive(S, "kemloop/sealed/claim/v1", info)
+```
+
+The sender makes one packet for each device: an envelope of suite `0x0003` ([02](02-envelope.md) §8) under `envelope_secret`, with empty associated data. It sends the notice to the `R = 3` nodes closest to `inbox`, which is used directly as the key of the lookup of §2. It takes no one-time key.
+
+The recipient computes the claim from `info` and MUST ignore a notice whose `inbox` or `claim_hash` does not fit, before it asks for the packet. Only a member can make one that fits.
+
+**First contact.** Who is not in a conversation with the device yet (a welcome, [06](06-conversations.md) §4) takes a receive key as in §7.2, and sends the notice to the directory nodes of the account. The envelope has suite `0x0001`, associated data `"kemloop/sealed/account/v1"`, and this content, before padding, with a random claim:
+
+```text
+claim(32) ‖ created_at u64 ‖ data
+```
+
+The recipient MUST refuse it if `created_at` or the hash of the claim is not that of the receipt.
+
+### 12.4 Requests
+
+The requests are those of §5, with other objects inside. Nodes of app 0.9.0 and earlier answer them with Error 2 (invalid).
+
+| Request | What changes |
+|---|---|
+| Store | `receipt` is a `KLSR` |
+| Notify | `receipt` is a `KLSN`. The limits of §7.3 apply to each inbox |
+| Inbox | `certificate` is empty and `query` is a `KLSQ`. The answer has `KLSN` notices and no key counts |
+| Collected | `attestation` is a `KLSC` |
+
+```text
+KLSQ = "KLSQ" ‖ 0x01 ‖ 0x0601 ‖ count u16 ‖ (inbox(32) ‖ after_created u64 ‖ after_packet(32)) × count      1 ≤ count ≤ 256
+KLSC = "KLSC" ‖ 0x01 ‖ 0x0601 ‖ packet_id(32) ‖ claim(32)
+```
+
+- **Reading.** Whoever knows the id of a conversation's inbox may read it, so the query has no signature. An inbox of kind `0x02` is never given to a `KLSQ`: its notices come in the answer to the signed `KLIQ` of the account, among the receipts and in the same order. Devices of app 0.9.0 and earlier cannot read them, and senders do not use them for those devices.
+- **Collecting.** A node that holds a packet with a sealed receipt deletes it, and its notices, when it gets a claim whose hash is in the receipt. It keeps a tombstone, as in §3. A node that has only the notice deletes it in the same way.
+- The device sends the claim to the nodes of the inbox and to those of the fragments. If a node that was off shows the notice later, the device sends the claim again.
+
+The reference client reads the inbox of the day, and that of the day before or after when it is near. Every 10 minutes, and when something was left, it reads those of the last 72 hours. When the members change, it goes on reading the inboxes of the secret before for 72 hours.
+
+### 12.5 Who can receive it
+
+A device that reads its sealed inboxes lists the MLS extension type `0xf4b1` in the capabilities of its leaf ([06](06-conversations.md) §4.1). In conversations where it did not, because they began with an earlier version, it says so with a **hello**, sent as in §12.3 to each other device, once:
+
+```text
+KLHI = "KLHI" ‖ 0x01 ‖ 0x0101 ‖ device(32) ‖ knows_you u8 (0 or 1) ‖ signature(3309)
+signature = ML-DSA-65(device key, everything before it ‖ conversation id, context "kemloop/hello/v1")
+```
+
+`device` is the fingerprint of the key with which the device signs in the conversation. `knows_you` says whether the sender already knows that the recipient reads its sealed inbox; if not, the recipient sends its own hello again. The reference client sends hellos only together with something that its user sends.
+
+A sender uses §12.3 for an account if all its devices in the conversation support it, and §7 otherwise. In a first contact it looks at the capabilities in each key package.
+
+### 12.6 Earlier nodes
+
+A client that gets Error 2 for a sealed object treats the node as one of an earlier version for 10 minutes, and uses others. If it finds none, it delivers as in §7. This fallback is for the transition and will be removed.
+
+### 12.7 What nodes can still tell
+
+- Which accounts have one-time keys (§7.2), and that an account got a first contact.
+- On a live connection, which inboxes a device asks for and, if it also asks for that of its account, whose they are. Nodes SHOULD NOT write it down.
+- When a packet is sent and collected, its padded size, and how many an inbox gets in a day.
+
 ## Open points
 
 - **[O]** Who runs the bridges when the network is public (open decision 17).
@@ -225,6 +325,6 @@ Any of them can be answered with `{"refused": {"code", "reason"}}`, when the cha
 - **[O]** Requiring X25519MLKEM768 (refusing classical-only peers) needs a hook in `libp2p-quic`; today it is preferred, not enforced.
 - **[O]** Challenge frequency, deadlines, and what a failed challenge costs (phase 4, `x/mailbox`).
 - **[O]** Who challenges: the sender's client, other nodes chosen at random, or both.
-- **[O]** Directory nodes see which accounts receive packets and when and from whom, because receipts name both. Hiding this from the nodes (for example private information retrieval, or rotating directory keys) is future work.
+- **[O]** A node that answers both the signed query of an account and its sealed queries can link them while the device is connected (§12.7). Two hops are the next step ([PRP-0003](../docs/proposals/PRP-0003-metadata-privacy.md) §3).
 - **[O]** Taking keys is free, so a stranger can drain an account's one-time keys and force the use of the last-resort ones. Rate limits per requester, or the anti-spam deposit, will address this in phase 4.
 - **[O]** Nodes that missed a collection could delete earlier by reading collected attestations from the chain (`x/attestations`) when they come back (phase 4).
