@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../brand_icons.dart';
@@ -10,6 +12,7 @@ import 'add_contact.dart';
 import 'block.dart';
 import 'chats.dart';
 import 'contact.dart';
+import 'message_menu.dart';
 import 'pay.dart';
 import 'wallet_screen.dart';
 
@@ -46,6 +49,11 @@ class _ChatScreenState extends State<ChatScreen> {
   int _seen = 0;
   int _loads = 0;
   final _text = TextEditingController();
+  final _focus = FocusNode();
+
+  /// The message being edited, and what was written before starting.
+  ChatLine? _editing;
+  String _draft = '';
 
   /// Chat accounts, which have no wallet; null until they are known.
   Set<String>? _accounts;
@@ -67,6 +75,7 @@ class _ChatScreenState extends State<ChatScreen> {
     widget.messenger.removeListener(_messengerChanged);
     widget.messenger.chatClosed();
     _text.dispose();
+    _focus.dispose();
     super.dispose();
   }
 
@@ -88,14 +97,31 @@ class _ChatScreenState extends State<ChatScreen> {
           chats
               .where((c) => c.active && c.members.length == 1 && c.members.first == widget.address)
               .firstOrNull;
-      if (summary == null) return;
+      if (summary == null) {
+        // The only message, which had not been sent, was deleted.
+        if (mounted && load == _loads) {
+          setState(() {
+            _chat = null;
+            _lines = const [];
+          });
+        }
+        return;
+      }
       final lines = await widget.core.chatLines(summary.id);
       if (!mounted || load != _loads) return;
+      final editing = _editing;
       setState(() {
+        if (editing != null && _chat != summary.id) {
+          // The chat started meanwhile, and its lines have other numbers.
+          _editing = lines
+              .where((e) => e.canChange && e.at == editing.at && e.text == editing.text)
+              .firstOrNull;
+        }
         _chat = summary.id;
         _lines = lines;
         _active = summary.active;
       });
+      if (editing != null && _editing == null) _stopEditing();
       if (!widget.messenger.visible) return;
       await widget.core.markRead(summary.id);
       // Tells the other person that their messages were read.
@@ -144,6 +170,8 @@ class _ChatScreenState extends State<ChatScreen> {
     final l = AppLocalizations.of(context);
     final text = _text.text.trim();
     if (text.isEmpty) return;
+    final editing = _editing;
+    if (editing != null) return _edit(editing, text);
     _text.clear();
     try {
       _chat = await widget.core.queueText(widget.address, _chat, text);
@@ -155,6 +183,51 @@ class _ChatScreenState extends State<ChatScreen> {
       if (_text.text.isEmpty) _text.text = text;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.errorGeneric)));
     }
+  }
+
+  void _startEditing(ChatLine line) {
+    if (_editing == null) _draft = _text.text;
+    setState(() => _editing = line);
+    _text.text = line.text;
+    _focus.requestFocus();
+  }
+
+  void _stopEditing() {
+    setState(() => _editing = null);
+    _text.text = _draft;
+    _draft = '';
+  }
+
+  Future<void> _edit(ChatLine line, String text) async {
+    if (await _change(() => widget.core.editMessage(_chat!, line.seq, text)) && mounted) {
+      _stopEditing();
+    }
+  }
+
+  Future<void> _delete(ChatLine line) async {
+    final chat = _chat!;
+    if (!await confirmDelete(context, _name) || !mounted) return;
+    if (await _change(() => widget.core.deleteMessage(chat, line.seq)) &&
+        mounted &&
+        _editing?.seq == line.seq) {
+      _stopEditing();
+    }
+  }
+
+  /// Changes a message here, and lets it reach the other person by itself.
+  Future<bool> _change(Future<void> Function() change) async {
+    final l = AppLocalizations.of(context);
+    try {
+      await change();
+    } on CoreException {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.errorGeneric)));
+      }
+      return false;
+    }
+    widget.messenger.changed();
+    unawaited(widget.messenger.deliver());
+    return true;
   }
 
   Future<void> _retry() => _sendLater(() => widget.core.retryUnsent(_chat));
@@ -242,6 +315,11 @@ class _ChatScreenState extends State<ChatScreen> {
                         line: line,
                         name: _name,
                         onRetry: _retry,
+                        onAction: (action) => switch (action) {
+                          MessageAction.copy => null,
+                          MessageAction.edit => _startEditing(line),
+                          MessageAction.delete => _delete(line),
+                        },
                         // Once, below the last one: it is about all of them.
                         onSendAgain: line.seq == lastExpired ? _sendAgain : null,
                         wallets: _walletsIn(line),
@@ -250,6 +328,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     },
                   ),
           ),
+          if (_active && _editing != null) EditingBar(text: _editing!.text, onCancel: _stopEditing),
           if (_active)
             SafeArea(
               top: false,
@@ -261,6 +340,7 @@ class _ChatScreenState extends State<ChatScreen> {
                       child: TextField(
                         key: const Key('message'),
                         controller: _text,
+                        focusNode: _focus,
                         minLines: 1,
                         maxLines: 5,
                         textCapitalization: TextCapitalization.sentences,
@@ -273,8 +353,8 @@ class _ChatScreenState extends State<ChatScreen> {
                     const SizedBox(width: 8),
                     IconButton.filled(
                       key: const Key('send'),
-                      icon: const Icon(BrandIcons.send),
-                      tooltip: l.send,
+                      icon: Icon(_editing == null ? BrandIcons.send : BrandIcons.check),
+                      tooltip: _editing == null ? l.send : l.save,
                       onPressed: _send,
                     ),
                   ],
@@ -292,6 +372,7 @@ class _LineView extends StatelessWidget {
     required this.line,
     required this.name,
     required this.onRetry,
+    required this.onAction,
     required this.onSendAgain,
     required this.wallets,
     required this.onPay,
@@ -300,6 +381,7 @@ class _LineView extends StatelessWidget {
   final ChatLine line;
   final String name;
   final VoidCallback onRetry;
+  final void Function(MessageAction action) onAction;
 
   /// Given to the line that tells that messages were not confirmed.
   final VoidCallback? onSendAgain;
@@ -350,7 +432,7 @@ class _LineView extends StatelessWidget {
         ? theme.colorScheme.primaryContainer
         : theme.colorScheme.surfaceContainerHigh;
     final again = onSendAgain != null;
-    final bubble = Card(
+    final card = Card(
       color: color,
       margin: const EdgeInsets.symmetric(vertical: 3),
       child: Padding(
@@ -361,7 +443,15 @@ class _LineView extends StatelessWidget {
             Align(
               alignment: Alignment.centerLeft,
               widthFactor: 1,
-              child: SelectableText(line.text, style: theme.textTheme.bodyLarge),
+              child: line.deleted
+                  ? Text(
+                      l.messageDeleted,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: BrandColors.of(context).textMuted,
+                        fontStyle: FontStyle.italic,
+                      ),
+                    )
+                  : Text(line.text, style: theme.textTheme.bodyLarge),
             ),
             for (final w in wallets)
               Padding(
@@ -381,6 +471,10 @@ class _LineView extends StatelessWidget {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
+                if (line.edited) ...[
+                  Text(l.messageEdited, style: theme.textTheme.labelSmall),
+                  const SizedBox(width: 6),
+                ],
                 Text(formatTime(context, line.at), style: theme.textTheme.labelSmall),
                 if (line.state != null) ...[
                   const SizedBox(width: 4),
@@ -392,6 +486,7 @@ class _LineView extends StatelessWidget {
         ),
       ),
     );
+    final bubble = MessageMenu(line: line, onAction: onAction, child: card);
     return Align(
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
       child: ConstrainedBox(

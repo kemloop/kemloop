@@ -2,6 +2,10 @@
 
 A dated summary of where the project stands: what is done, how it was checked, and what comes next. It complements the [changelog](../CHANGELOG.md) (what changed), the [decision log](decision-log.md) and [ADRs](adr/README.md) (why), and the [milestones](milestones.md) (the plan). Newest report first.
 
+## 2027-01-01: editing and deleting messages
+
+Written, not released ([ADR 0027](adr/0027-editing-and-deleting-messages.md)). The author of a message can correct it or delete it, and it changes on the other device too. Checked with two devices and a node in a test, and the screens with an in-memory core. Not checked yet: real phones, and a chat with someone who has an earlier version.
+
 ## 2027-01-01: late and expired messages
 
 Written, not released ([ADR 0025](adr/0025-late-and-expired-messages.md)). A packet whose nodes are off does not hold back the others, and a message that nobody confirmed in 72 hours can be sent again. A test with the earlier code received none of the nine messages that came after a missing one; now all arrive. Not checked yet: real phones, and nodes that really go off and come back.
