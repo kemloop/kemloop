@@ -105,6 +105,7 @@ pub struct Collected {
 /// <dir>/receive/<fp>.klsk        ML-KEM-768 receive secret keys, one per fingerprint
 /// <dir>/last/                    last-resort keys (see `last_resort.rs`)
 /// <dir>/incoming/                packets that the app has not saved yet (see `incoming.rs`)
+/// <dir>/missing/                 announced packets that no node had yet (see `missing.rs`)
 /// <dir>/attestations/<id>.klat   collected attestations, kept for the chain
 /// <dir>/recovered                for a while after a recovery (see [`Account::restore`])
 /// ```

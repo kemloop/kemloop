@@ -247,6 +247,13 @@ impl OpenMlsProvider for Store {
     }
 }
 
+/// How many later messages of the same sender may be read before one that is
+/// late (MLS keeps 5 by itself). The key of a message that never comes stays as
+/// long.
+const LATE_MESSAGES: u32 = 200;
+/// How many messages of a sender may be missing in a row (as MLS by itself).
+const MOST_SKIPPED: u32 = 1000;
+
 /// Magic and version of the state encoding ([`Participant::state`]).
 const STATE_MAGIC: [u8; 5] = *b"KLCS\x01";
 
@@ -403,11 +410,25 @@ impl Participant {
     pub fn receive(&self, frame: &[u8]) -> Result<(Vec<u8>, Event)> {
         let id = Frame::parse_group(frame)?.group_id().as_slice().to_vec();
         let mut c = self.conversation(&id)?;
+        c.wait_for_late_messages(self)?;
         let event = c.receive(self, frame)?;
         if event == Event::Removed {
             self.forget(&mut c)?;
         }
         Ok((id, event))
+    }
+
+    /// Whether a frame that could not be processed may be later: it belongs to a
+    /// conversation that this participant is not in yet, or to a change of
+    /// members that it has not seen.
+    pub fn may_read_later(&self, frame: &[u8]) -> bool {
+        let Ok(msg) = Frame::parse_group(frame) else {
+            return false;
+        };
+        match self.conversation(msg.group_id().as_slice()) {
+            Ok(c) => msg.epoch() > c.group.epoch(),
+            Err(e) => matches!(e, Error::UnknownConversation(_)),
+        }
     }
 
     /// Deletes a conversation and its secrets from this participant's state.
@@ -551,6 +572,23 @@ impl Conversation {
     /// The conversation id (random, chosen by its creator).
     pub fn id(&self) -> Vec<u8> {
         self.group.group_id().as_slice().to_vec()
+    }
+
+    /// Keeps the keys of messages that were skipped for longer than MLS does by
+    /// itself. They are written in the order they were sent, but one whose nodes
+    /// were off arrives after many others.
+    fn wait_for_late_messages(&mut self, me: &Participant) -> Result<()> {
+        let keep = SenderRatchetConfiguration::new(LATE_MESSAGES, MOST_SKIPPED);
+        if self.group.configuration().sender_ratchet_configuration() == &keep {
+            return Ok(());
+        }
+        let config = MlsGroupJoinConfig::builder()
+            .use_ratchet_tree_extension(true)
+            .sender_ratchet_configuration(keep)
+            .build();
+        self.group
+            .set_configuration(&me.provider.storage, &config)
+            .map_err(mls)
     }
 
     /// Whether this participant is still a member.

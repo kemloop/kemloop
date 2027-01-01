@@ -49,7 +49,7 @@ class BlockedPerson {
 enum ChatLineKind { text, started, added, removed, removedMe, devicesChanged, renewed }
 
 /// How far a sent message got. The Rust core explains each one.
-enum LineState { queued, failed, unreachable, sent, delivered, read }
+enum LineState { queued, failed, unreachable, sent, expired, delivered, read }
 
 /// What [Core.sendNext] did.
 enum SendStep { idle, sent, failed, quiet, waiting }
@@ -457,6 +457,9 @@ abstract class Core {
 
   /// Queues again what was not sent, in one chat or in all.
   Future<void> retryUnsent([String? chat]);
+
+  /// Queues again the messages of [chat] that nobody confirmed in three days.
+  Future<void> sendAgain(String chat);
   Future<List<ChatSummary>> chats();
   Future<List<ChatLine>> chatLines(String chat);
   Future<void> markRead(String chat);
@@ -687,6 +690,7 @@ class FfiCore implements Core {
       rchat.LineState.failed => LineState.failed,
       rchat.LineState.unreachable => LineState.unreachable,
       rchat.LineState.sent => LineState.sent,
+      rchat.LineState.expired => LineState.expired,
       rchat.LineState.delivered => LineState.delivered,
       rchat.LineState.read => LineState.read,
     },
@@ -728,6 +732,10 @@ class FfiCore implements Core {
   @override
   Future<void> retryUnsent([String? chat]) =>
       _guard(() => rchat.retryUnsent(dir: dir, conversation: chat));
+
+  @override
+  Future<void> sendAgain(String chat) =>
+      _guard(() => rchat.sendAgain(dir: dir, conversation: chat));
 
   @override
   Future<List<ChatSummary>> chats() => _guard(() async {
