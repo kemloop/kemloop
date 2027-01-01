@@ -34,6 +34,7 @@ use openmls::prelude::*;
 use openmls_libcrux_crypto::CryptoProvider;
 use openmls_memory_storage::MemoryStorage;
 use openmls_traits::signatures::{Signer, SignerError};
+use openmls_traits::storage::StorageProvider as _;
 use openmls_traits::OpenMlsProvider;
 use pq_crypto::{Address, DeviceCertificate, IdentityKey, VerifyingKey};
 
@@ -449,6 +450,36 @@ impl Participant {
             .map_err(mls)?;
         let msg = MlsMessageOut::from(bundle.key_package().clone());
         Frame::out(FrameKind::KeyPackage, &msg)
+    }
+
+    /// A key package frame that can be used more than once, for when there is no
+    /// other left (ADR 0022). Its secrets stay until [`Self::forget_key_package`].
+    pub fn last_key_package(&self) -> Result<Vec<u8>> {
+        let bundle = KeyPackage::builder()
+            .mark_as_last_resort()
+            .build(
+                CIPHERSUITE,
+                &self.provider,
+                &self.signer(),
+                self.credential.clone(),
+            )
+            .map_err(mls)?;
+        let msg = MlsMessageOut::from(bundle.key_package().clone());
+        Frame::out(FrameKind::KeyPackage, &msg)
+    }
+
+    /// Deletes the secrets of a key package frame made by this participant.
+    pub fn forget_key_package(&self, frame: &[u8]) -> Result<()> {
+        let MlsMessageBodyIn::KeyPackage(kp) =
+            Frame::parse(frame, FrameKind::KeyPackage)?.extract()
+        else {
+            return Err(Error::BadFrame);
+        };
+        let kp = kp
+            .validate(self.provider.crypto(), ProtocolVersion::Mls10)
+            .map_err(mls)?;
+        let id = kp.hash_ref(self.provider.crypto()).map_err(mls)?;
+        self.provider.storage.delete_key_package(&id).map_err(mls)
     }
 
     /// Starts a conversation with only this participant in it.

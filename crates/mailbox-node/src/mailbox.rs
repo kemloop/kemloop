@@ -234,10 +234,13 @@ impl Mailbox {
     }
 
     fn take_prekeys(&self, account: &[u8; 20], kind: u8) -> Response {
-        if PrekeyKind::from_u8(kind).is_err() {
-            return Response::error(ErrorCode::Malformed, "unknown key kind");
-        }
-        match self.store.take_prekeys(account, kind, (self.clock)()) {
+        let Some(last) = PrekeyKind::from_u8(kind).ok().and_then(|k| k.last_resort()) else {
+            return Response::error(ErrorCode::Malformed, "no such key kind to take");
+        };
+        match self
+            .store
+            .take_prekeys(account, kind, last as u8, (self.clock)())
+        {
             Ok(v) if v.is_empty() => Response::error(ErrorCode::NotFound, "no keys left"),
             Ok(v) => Response::Prekeys(v),
             Err(e) => internal(e),
@@ -576,11 +579,13 @@ mod tests {
         (0..n)
             .map(|i| {
                 let payload = match kind {
-                    PrekeyKind::ReceiveKey => pq_crypto::SecretKey::generate()
-                        .unwrap()
-                        .public_key()
-                        .to_bytes(),
-                    PrekeyKind::KeyPackage => vec![i as u8 + 1; 100],
+                    PrekeyKind::ReceiveKey | PrekeyKind::LastReceiveKey => {
+                        pq_crypto::SecretKey::generate()
+                            .unwrap()
+                            .public_key()
+                            .to_bytes()
+                    }
+                    PrekeyKind::KeyPackage | PrekeyKind::LastKeyPackage => vec![i as u8 + 1; 100],
                 };
                 packet::Prekey {
                     kind,
@@ -697,6 +702,48 @@ mod tests {
     }
 
     #[test]
+    fn the_last_resort_key_is_never_used_up() {
+        let fx = fixture();
+        let now = fx.now.load(Ordering::SeqCst);
+        let account = fx.bob.verifying_key().address();
+        let key = |kind, at| prekeys(&fx.bob, account, kind, 1, at).remove(0);
+        let once = key(PrekeyKind::ReceiveKey, now);
+        let last = key(PrekeyKind::LastReceiveKey, now);
+        let both = vec![last.clone(), once.clone()];
+        assert_eq!(publish(&fx, vec![], both), Response::Ok);
+        let given = || match take(&fx, &account, PrekeyKind::ReceiveKey) {
+            Response::Prekeys(keys) => keys.into_iter().map(|(_, k)| k).collect::<Vec<_>>(),
+            other => panic!("no keys: {other:?}"),
+        };
+        assert_eq!(given(), vec![once]);
+        for _ in 0..3 {
+            assert_eq!(given(), vec![last.clone()]);
+        }
+        // It stands in only for its own kind, and nobody asks for it directly.
+        for (kind, code) in [
+            (PrekeyKind::KeyPackage, ErrorCode::NotFound),
+            (PrekeyKind::LastReceiveKey, ErrorCode::Malformed),
+        ] {
+            assert!(
+                matches!(take(&fx, &account, kind), Response::Error { code: c, .. } if c == code)
+            );
+        }
+
+        // A device has one: a newer one takes its place, and an older one that
+        // somebody sends again does not.
+        let newer = key(PrekeyKind::LastReceiveKey, now + 1);
+        let one = fx.mb.store().held();
+        for k in [&newer, &last] {
+            assert_eq!(publish(&fx, vec![], vec![k.clone()]), Response::Ok);
+            assert_eq!(given(), vec![newer.clone()]);
+        }
+        assert_eq!(fx.mb.store().held(), one);
+        fx.now.fetch_add(8 * 86400, Ordering::SeqCst);
+        fx.mb.sweep_directory().unwrap();
+        assert_eq!(fx.mb.store().held(), crate::store::Held::default());
+    }
+
+    #[test]
     fn inbox_needs_the_account_and_pages() {
         let fx = fixture();
         let now = fx.now.load(Ordering::SeqCst);
@@ -736,7 +783,7 @@ mod tests {
             Response::Inbox {
                 receipts: vec![fx.receipt.to_bytes()],
                 more: false,
-                prekeys_left: vec![3, 0],
+                prekeys_left: vec![3, 0, 0, 0],
             }
         );
         // After the last entry, nothing.
@@ -746,7 +793,7 @@ mod tests {
             Response::Inbox {
                 receipts: vec![],
                 more: false,
-                prekeys_left: vec![3, 0],
+                prekeys_left: vec![3, 0, 0, 0],
             }
         );
         // Only the account reads its inbox, and only with a fresh query.

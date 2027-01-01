@@ -15,7 +15,7 @@ use std::time::Duration;
 
 use client_core::{
     message_id, Account, AccountError, AckStatus, ChatEvent, MailboxClient, MessageId, Multiaddr,
-    MAX_ACKS,
+    Received, MAX_ACKS,
 };
 use pq_crypto::Address;
 use serde::{Deserialize, Serialize};
@@ -368,27 +368,25 @@ fn others(members: &[Address], me: &Address) -> Vec<String> {
         .collect()
 }
 
-fn device_list(account: &Account, id: &[u8]) -> Result<Vec<String>, CoreError> {
-    let mut list: Vec<String> = account
-        .conversation_devices(id)
-        .map_err(map)?
+fn device_list(devices: Vec<(Address, [u8; 32])>) -> Vec<String> {
+    let mut list: Vec<String> = devices
         .into_iter()
         .map(|(a, fp)| format!("{a}:{}", hex::encode(fp)))
         .collect();
     list.sort();
-    Ok(list)
+    list
 }
 
 /// Adds a notice for each member (other than this account) whose devices changed.
 fn note_device_changes(
-    account: &Account,
-    id: &[u8],
+    devices: Vec<(Address, [u8; 32])>,
+    me: &Address,
     thread: &mut Thread,
     at: u64,
-) -> Result<(), CoreError> {
-    let now_list = device_list(account, id)?;
+) {
+    let now_list = device_list(devices);
     if !thread.devices.is_empty() && thread.devices != now_list {
-        let me = account.address().to_string();
+        let me = me.to_string();
         let owner = |d: &String| d.split(':').next().unwrap_or_default().to_owned();
         let mut changed: Vec<String> = thread
             .devices
@@ -408,7 +406,6 @@ fn note_device_changes(
         }
     }
     thread.devices = now_list;
-    Ok(())
 }
 
 /// Reads new messages from the network and stores them. Also publishes this
@@ -441,22 +438,37 @@ fn sync(dir: &str, background: bool) -> Result<SyncSummary, CoreError> {
     let account = Account::open(dir).map_err(map)?;
     let c = client()?;
     let at = now();
-    let run = if background {
-        RUNTIME.block_on(account.sync_in_background(&c, at))
-    } else {
-        RUNTIME.block_on(account.sync(&c, at))
-    }
-    .map_err(map)?;
+    let mut run = RUNTIME
+        .block_on(account.receive(&c, at, background))
+        .map_err(map)?;
+    let summary = store(dir, &account.address(), &mut run, at)?;
+    // Only now that the messages are stored may the core forget them.
+    RUNTIME
+        .block_on(account.received(&c, run, at))
+        .map_err(map)?;
     // The node may have been opened to the outside since this device connected.
     remember_home(dir)?;
-    let me = account.address();
+    Ok(summary)
+}
+
+/// Stores in the history what arrived.
+fn store(dir: &Path, me: &Address, run: &mut Received, at: u64) -> Result<SyncSummary, CoreError> {
+    let me = *me;
     let _history = HISTORY.lock().map_err(CoreError::storage)?;
     let mut history = History::load(dir)?;
     let mut summary = SyncSummary {
         new_messages: 0,
         changed: Vec::new(),
     };
-    for event in run.events {
+    let events = std::mem::take(&mut run.events);
+    if events.is_empty() {
+        return Ok(summary);
+    }
+    let packets: Vec<String> = events.iter().map(|(p, _)| hex::encode(p)).collect();
+    for ((_, event), packet) in events.into_iter().zip(&packets) {
+        if history.stored.contains(packet) {
+            continue;
+        }
         let id = match &event {
             ChatEvent::Joined { conversation, .. }
             | ChatEvent::Message { conversation, .. }
@@ -524,12 +536,17 @@ fn sync(dir: &str, background: bool) -> Result<SyncSummary, CoreError> {
             }
         }
         if thread.active && thread.group(&key) == group {
-            note_device_changes(&account, &id, thread, at)?;
+            // None if a later event of this run ended the conversation. It must
+            // not fail: the same events would come back every time.
+            if let Ok(devices) = run.conversation_devices(&id) {
+                note_device_changes(devices, &me, thread, at);
+            }
         }
         if !summary.changed.contains(&key) {
             summary.changed.push(key);
         }
     }
+    history.stored = packets;
     history.save(dir)?;
     Ok(summary)
 }
@@ -923,7 +940,7 @@ fn run(dir: &Path, job: &Job) -> Result<(), CoreError> {
                 .map_err(map)?;
             let mut thread = Thread {
                 members: vec![contact.to_string()],
-                devices: device_list(&account, &id)?,
+                devices: device_list(account.conversation_devices(&id).map_err(map)?),
                 active: true,
                 welcome: Some(hex::encode(welcome)),
                 ..Thread::default()

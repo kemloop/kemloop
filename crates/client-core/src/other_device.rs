@@ -4,7 +4,7 @@
 //! holds the identity key. If it went on publishing one-time keys while nobody
 //! uses it, contacts would take them, and their messages would not reach the
 //! device in use. With the app open it is the user who uses that device, so this
-//! only limits [`Account::sync_in_background`].
+//! only limits [`Account::receive`] in the background.
 
 use std::fs;
 

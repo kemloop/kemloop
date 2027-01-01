@@ -46,7 +46,7 @@ The same lines are kept in `data\node1\node.log` and so on, until the next start
 | The script picks the wrong network (VPN, virtual machine) | Run `.\start-local-nodes.cmd -Address 192.168.1.20` with the computer's Wi-Fi address |
 | The app says it is not connected after the computer restarts | The router may have given the computer another address: open the page again and copy the new addresses |
 | Port in use | `-BasePort 4200` for the nodes, `-PagePort 8090` for the page |
-| The app says the contact has not opened Kemloop yet | Open the app on the other phone once with the nodes set, then try again |
+| The app says the contact cannot receive messages right now | Open the app on the other phone once with the nodes set, then try again |
 | Requests refused as too old | Set date and time to automatic on both phones |
 
 ## Stop and clean up

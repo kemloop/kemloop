@@ -2,6 +2,18 @@
 
 A dated summary of where the project stands: what is done, how it was checked, and what comes next. It complements the [changelog](../CHANGELOG.md) (what changed), the [decision log](decision-log.md) and [ADRs](adr/README.md) (why), and the [milestones](milestones.md) (the plan). Newest report first.
 
+## 2027-01-01: two ways to lose messages, fixed
+
+A review of the project found that messages were lost if the app closed while reading them, and that a contact who was off could receive only 9 messages in a network with one node. Both were reproduced with tests, and corrected for app 0.9.0 ([ADR 0022](adr/0022-no-message-lost-on-the-device.md)).
+
+| Check | Result |
+|---|---|
+| The app stops after reading and before storing, twice, and another message arrives: everything comes back in order, once (`crates/client-core/tests/offline.rs`) | Passed |
+| The app stops after storing and before the core notes it: nothing shows twice, and the chat goes on (`app/rust/tests/chat.rs`) | Passed |
+| One node, a device that is off: 6 chats and 15 messages arrive when it returns (`offline.rs`) | Passed |
+
+Not checked yet: real phones, and a network that mixes versions.
+
 ## 2027-01-01: notifications with the app closed
 
 Written, not released ([ADR 0019](adr/0019-message-notifications.md)). The checks are listed there; they run in CI, on an Android 14 emulator and on Windows.

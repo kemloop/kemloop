@@ -10,11 +10,12 @@
 use std::fs;
 
 use mailbox_node::client::{ClientError, TakenKey};
-use mailbox_node::Client;
+use mailbox_node::{Client, PeerId};
 use packet::{Digest32, Prekey, PrekeyKind, SignedPrekey};
 use pq_crypto::{Address, PublicKey};
 
 use crate::account::{io_err, Account, AccountError, Collected, Result, Sent};
+use crate::incoming;
 use crate::messenger::KEY_PACKAGES_LOW;
 
 /// How long a published key stays usable.
@@ -54,8 +55,10 @@ pub struct InboxRun {
     pub pending: usize,
     /// The fewest MLS key packages this device has left on any directory node.
     pub key_packages_left: u16,
-    /// Whether this run may publish keys (see [`Account::sync_in_background`]).
+    /// Whether this run may publish keys (see [`Account::receive`] in the background).
     pub(crate) may_publish: bool,
+    /// The directory nodes that need this device's last-resort keys.
+    pub(crate) without_last_keys: Vec<PeerId>,
 }
 
 impl Account {
@@ -186,15 +189,17 @@ impl Account {
     /// nodes that run low. The position only moves past a packet once it is
     /// collected or known not to be for this device.
     pub async fn check_inbox(&self, client: &Client, now: u64) -> Result<InboxRun> {
-        self.read_inbox(client, now, false).await
+        self.read_inbox(client, now, false, false).await
     }
 
-    /// [`Account::check_inbox`], also without the user (`background`).
+    /// [`Account::check_inbox`], also without the user (`background`). With
+    /// `keep`, every packet stays in `incoming/` until it is forgotten there.
     pub(crate) async fn read_inbox(
         &self,
         client: &Client,
         now: u64,
         background: bool,
+        keep: bool,
     ) -> Result<InboxRun> {
         let mut run = InboxRun::default();
         let saved = self.inbox_position();
@@ -227,6 +232,7 @@ impl Account {
                     .map(|(peer, _)| *peer)
                     .collect();
                 let peers: Vec<_> = page.prekeys_left.iter().map(|(peer, _)| *peer).collect();
+                run.without_last_keys = self.without_last_keys(&page.prekeys_left, now);
                 let cleaned = self.clean_old_keys(client, &peers, now).await?;
                 if !cleaned.is_empty() {
                     run.key_packages_left = 0;
@@ -238,15 +244,23 @@ impl Account {
             for (i, receipt) in page.receipts.iter().enumerate() {
                 let r = &receipt.receipt;
                 let at = (r.created_at, r.packet_id);
-                if !self.holds_receive_key(&r.receive_key) {
+                if self.has_collected(&r.packet_id) {
+                    // Read again from the look-back window.
+                } else if !self.holds_receive_key(&r.receive_key) {
                     // Entries re-read from the look-back window were counted before.
                     if at > saved {
                         run.skipped += 1;
                         self.saw_other_device()?;
                     }
                 } else {
-                    match self.collect(client, receipt, now).await {
+                    let save = |data: &[u8]| match keep {
+                        true => incoming::keep(self.dir(), r.created_at, &r.packet_id, data),
+                        false => Ok(()),
+                    };
+                    match self.collect_and(client, receipt, now, save).await {
                         Ok(c) => run.collected.push(c),
+                        // Nothing was deleted: it is tried again.
+                        Err(e @ AccountError::Io(..)) => return Err(e),
                         Err(AccountError::Network(_)) => {
                             run.pending = page.receipts.len() - i;
                             break 'pages;
@@ -265,7 +279,9 @@ impl Account {
                 break;
             }
         }
-        let low = !low_nodes.is_empty() || run.key_packages_left < KEY_PACKAGES_LOW;
+        let low = !low_nodes.is_empty()
+            || !run.without_last_keys.is_empty()
+            || run.key_packages_left < KEY_PACKAGES_LOW;
         run.may_publish = !background || self.may_top_up(low, now)?;
         if !run.may_publish {
             return Ok(run);

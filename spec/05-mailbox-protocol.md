@@ -105,7 +105,7 @@ The **directory key** of an account is `SHA3-256("kemloop/directory/v1" ‖ addr
 
 ### 7.2 One-time keys (`KLPR`)
 
-A device publishes keys that others take, once each:
+A device publishes keys that others take, once each, and two that stand in when those run out:
 
 ```text
 KLPR = "KLPR" ‖ 0x01 ‖ 0x0101 ‖ kind u8 ‖ account(20) ‖ device_key(1952) ‖
@@ -117,12 +117,14 @@ signature = ML-DSA-65(device key, everything before it, context "kemloop/prekey/
 |---|---|---|
 | Receive key | `0x01` | A `KLPK` ML-KEM-768 public key; the device keeps its secret part until it collects the one packet encrypted to it |
 | Key package | `0x02` | A `KLCM` frame of kind 1 (an MLS key package, [06](06-conversations.md)), to add the device to one conversation |
+| Last-resort receive key | `0x03` | As `0x01`, but for any number of packets |
+| Last-resort key package | `0x04` | As `0x02`, with the MLS `last_resort` extension, for any number of conversations |
 
-The **device key** is the account's identity key on the device that holds it, or a linked device's own key; in that case `PublishPrekeys` carries the device's `KLDC` certificate ([01](01-identities-and-addresses.md) §6). A node accepts `PublishPrekeys` only if: every key parses and its signature verifies; all keys belong to the same account and device key; that key speaks for the account (it is the identity key, whose address is the account, or the certificate certifies it for the account); `expires_at` is in the future and at most 60 days after `created_at`; `created_at` is at most 5 minutes in the future; the payload is at most 32 KiB (a key package whose credential is a device certificate is about 18 KiB); and the request holds 1 to 100 keys. A node keeps at most 100 keys of each kind per device, and deletes them at `expires_at`.
+The **device key** is the account's identity key on the device that holds it, or a linked device's own key; in that case `PublishPrekeys` carries the device's `KLDC` certificate ([01](01-identities-and-addresses.md) §6). A node accepts `PublishPrekeys` only if: every key parses and its signature verifies; all keys belong to the same account and device key; that key speaks for the account (it is the identity key, whose address is the account, or the certificate certifies it for the account); `expires_at` is in the future and at most 60 days after `created_at`; `created_at` is at most 5 minutes in the future; the payload is at most 32 KiB (a key package whose credential is a device certificate is about 18 KiB); and the request holds 1 to 100 keys. A node keeps at most 100 keys of each one-time kind per device and **one of each last-resort kind**, the one with the latest `expires_at` (of two with the same, the one that came last), and deletes them at `expires_at`. Keeping the latest means that nobody can bring back an earlier one by sending it again.
 
-`TakePrekeys(account, kind)` returns **one key per device** of the account and deletes it, so the same key is never handed out twice by that node. Each device spreads different keys over the three nodes, so a key taken from one node is not also held by another. The sender verifies every key and its certificate again and drops any that fail.
+`TakePrekeys(account, kind)`, where `kind` is `0x01` or `0x02`, returns **one key per device** of the account and deletes it, so the same key is never handed out twice by that node. For a device that has none left it returns its last-resort key (`0x03` or `0x04`), which stays. A sender asks the next directory node before it uses a last-resort key. Each device spreads different keys over the three nodes, so a key taken from one node is not also held by another. The sender verifies every key and its certificate again and drops any that fail.
 
-The reference client publishes 10 receive keys per node, valid 30 days, and publishes 10 more on a node whose count falls below 4 (the `keys_left` that `Inbox` returns).
+The reference client publishes 10 receive keys per node, valid 30 days, and publishes 10 more on a node whose count falls below 4 (the `keys_left` that `Inbox` returns). It publishes the same two last-resort keys on every directory node, valid 30 days, makes new ones every 7 days, and deletes the secrets of the earlier ones 34 days after making them (ADR 0022). Nodes of version 0.8 and earlier return only two counts in `keys_left`, and refuse the last-resort kinds.
 
 ### 7.3 Inbox (`Notify`, `KLIQ`)
 
@@ -138,7 +140,9 @@ signature = ML-DSA-65(device key, everything before it, context "kemloop/inbox/v
 
 The node checks the signature, that `time` is within 5 minutes of its clock, and that the device key speaks for the account (with the certificate as in §7.2). It answers with up to 100 receipts after the position `(after_created, after_packet)` (all zeros: from the start), whether more follow, and how many keys of each kind the device has left on that node. Only devices of the account can list its inbox, so a stranger cannot learn when and how much an account receives from these nodes.
 
-The device asks all its directory nodes, merges and deduplicates the receipts, and handles them in order. A receipt names the receive key it was encrypted to (its `receive_key` fingerprint, [03](03-packets-and-receipts.md)); the device collects the packet if it holds that key's secret part and skips it otherwise (it is for another device of the account). It saves the position of the last receipt handled, and only moves past a packet once it has been collected or skipped, so a network failure never loses a message. Entries are ordered by the sender's `created_at`, so an entry can appear before the saved position after it was read (another sender's clock, or the same second with a smaller packet id); a device therefore lists from 30 minutes before its saved position, twice the 15-minute limit of `Notify`, and recognises packets it already collected because their receive keys are gone.
+The device asks all its directory nodes, merges and deduplicates the receipts, and handles them in order. A receipt names the receive key it was encrypted to (its `receive_key` fingerprint, [03](03-packets-and-receipts.md)); the device collects the packet if it holds that key's secret part and skips it otherwise (it is for another device of the account). It saves the position of the last receipt handled, and only moves past a packet once it has been collected or skipped, so a network failure never loses a message. Entries are ordered by the sender's `created_at`, so an entry can appear before the saved position after it was read (another sender's clock, or the same second with a smaller packet id); a device therefore lists from 30 minutes before its saved position, twice the 15-minute limit of `Notify`, and recognises packets it already collected by the `collected` attestation that it keeps (§3); a last-resort key is still there after it was used.
+
+Collecting deletes the packet from the nodes, so a device first writes what it held to its own disk, and keeps it until the message is stored.
 
 ## 8. Finding nodes on the local network
 
@@ -222,6 +226,5 @@ Any of them can be answered with `{"refused": {"code", "reason"}}`, when the cha
 - **[O]** Challenge frequency, deadlines, and what a failed challenge costs (phase 4, `x/mailbox`).
 - **[O]** Who challenges: the sender's client, other nodes chosen at random, or both.
 - **[O]** Directory nodes see which accounts receive packets and when and from whom, because receipts name both. Hiding this from the nodes (for example private information retrieval, or rotating directory keys) is future work.
-- **[O]** When an account runs out of receive keys on all its directory nodes, senders cannot reach it until one of its devices comes online. A last-resort key that may be used more than once, as in Signal, is a possible fallback.
-- **[O]** Taking keys is free, so a stranger can drain an account's keys. Rate limits per requester, or the anti-spam deposit, will address this in phase 4.
+- **[O]** Taking keys is free, so a stranger can drain an account's one-time keys and force the use of the last-resort ones. Rate limits per requester, or the anti-spam deposit, will address this in phase 4.
 - **[O]** Nodes that missed a collection could delete earlier by reading collected attestations from the chain (`x/attestations`) when they come back (phase 4).

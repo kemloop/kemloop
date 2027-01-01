@@ -110,6 +110,20 @@ fn generate() -> Value {
             Vec::new(),
             false,
         ),
+        (
+            "last-resort receive key",
+            &identity,
+            Prekey {
+                kind: PrekeyKind::LastReceiveKey,
+                account,
+                device_key: identity.verifying_key(),
+                created_at: CREATED,
+                expires_at: EXPIRES,
+                payload: receive.to_bytes(),
+            },
+            Vec::new(),
+            true,
+        ),
     ];
     let prekeys: Vec<Value> = cases
         .into_iter()
@@ -196,7 +210,7 @@ fn generate() -> Value {
     b[8] ^= 1;
     bad("KLPR", "account changed after signing", b);
     let mut b = good_key.clone();
-    b[7] = 3;
+    b[7] = 5;
     bad("KLPR", "unknown kind", b);
     let mut b = good_key.clone();
     b[4] = 2;
@@ -229,7 +243,7 @@ fn generate() -> Value {
     );
 
     json!({
-        "description": "Kemloop directory objects v1 (spec/05-mailbox-protocol.md §7). KLPR = \"KLPR\" || 0x01 || 0x0101 || kind u8 || account (20) || device key (1952) || created_at u64 || expires_at u64 || var(payload) || ML-DSA-65 signature (3309) by the device key over all preceding bytes, context \"kemloop/prekey/v1\"; kind 1 = receive key (payload KLPK), 2 = MLS key package (payload KLCM). KLIQ = \"KLIQ\" || 0x01 || 0x0101 || account (20) || device key (1952) || after_created u64 || after_packet (32) || time u64 || signature (3309), context \"kemloop/inbox/v1\". var is length u32 || bytes; integers are big endian. Keys come from the seeds of device-v1.json (account a1.., device d1..) and the receive key from ML-KEM-768 seed 5e.. (64 bytes); signatures use the deterministic variant (all-zero randomness). A key or query speaks for the account when the device key's address is the account, or the certificate (device-v1.json) certifies the device key for the account. id = SHA3-256(klpr). Invalid encodings must be refused.",
+        "description": "Kemloop directory objects v1 (spec/05-mailbox-protocol.md §7). KLPR = \"KLPR\" || 0x01 || 0x0101 || kind u8 || account (20) || device key (1952) || created_at u64 || expires_at u64 || var(payload) || ML-DSA-65 signature (3309) by the device key over all preceding bytes, context \"kemloop/prekey/v1\"; kind 1 = receive key (payload KLPK), 2 = MLS key package (payload KLCM), 3 = last-resort receive key (payload KLPK), 4 = last-resort key package (payload KLCM). KLIQ = \"KLIQ\" || 0x01 || 0x0101 || account (20) || device key (1952) || after_created u64 || after_packet (32) || time u64 || signature (3309), context \"kemloop/inbox/v1\". var is length u32 || bytes; integers are big endian. Keys come from the seeds of device-v1.json (account a1.., device d1..) and the receive key from ML-KEM-768 seed 5e.. (64 bytes); signatures use the deterministic variant (all-zero randomness). A key or query speaks for the account when the device key's address is the account, or the certificate (device-v1.json) certifies the device key for the account. id = SHA3-256(klpr). Invalid encodings must be refused.",
         "generator": "crates/packet/tests/directory_vectors.rs",
         "prekey_context": String::from_utf8(PREKEY_CONTEXT.to_vec()).unwrap(),
         "inbox_context": String::from_utf8(INBOX_QUERY_CONTEXT.to_vec()).unwrap(),

@@ -48,11 +48,11 @@ func checkKLPR(b, ctx []byte) bool {
 	}
 	payload := b[head+4 : head+4+n]
 	switch kind {
-	case 1:
+	case 1, 3:
 		if n != klpkLen || !bytes.HasPrefix(payload, klpkPrefix) {
 			return false
 		}
-	case 2:
+	case 2, 4:
 	default:
 		return false
 	}

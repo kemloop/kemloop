@@ -24,3 +24,4 @@ Each important technical decision has a file `NNNN-title.md` with: context, deci
 | [0018](0018-message-queue-and-acknowledgements.md) | Messages wait in a queue, and the other side acknowledges them | Accepted |
 | [0019](0019-message-notifications.md) | The device itself looks for new messages, without a push service | Proposed |
 | [0020](0020-account-backup-in-the-app.md) | One file with a password brings the account to another device | Accepted |
+| [0022](0022-no-message-lost-on-the-device.md) | Messages are stored before they are forgotten, and last-resort keys | Proposed |

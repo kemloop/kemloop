@@ -89,7 +89,7 @@ impl Account {
                 continue;
             }
             let mut done = true;
-            for kind in PrekeyKind::ALL {
+            for kind in PrekeyKind::ONE_TIME {
                 done &= client
                     .withdraw_prekeys(*peer, &self.address(), &me, kind)
                     .await

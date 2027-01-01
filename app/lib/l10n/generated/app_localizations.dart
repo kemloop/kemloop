@@ -518,7 +518,7 @@ abstract class AppLocalizations {
   /// No description provided for @errorUnreachable.
   ///
   /// In en, this message translates to:
-  /// **'{name} has not opened Kemloop yet, so the message cannot be delivered. Try again later.'**
+  /// **'{name} cannot receive messages right now. They may not have opened Kemloop yet, or not for a month. Try again later.'**
   String errorUnreachable(String name);
 
   /// No description provided for @notSent.

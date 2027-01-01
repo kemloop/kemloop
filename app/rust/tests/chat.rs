@@ -129,6 +129,40 @@ async fn two_phones_chat() {
         SendStep::Idle
     );
 
+    // The app stops after storing a message and before the core notes it: the
+    // message is not shown twice, and the chat goes on.
+    let say = |text: &str| {
+        queue_text(a.clone(), bob.address.clone(), None, text.into()).unwrap();
+    };
+    say("once");
+    send(&a).await;
+    let state = phones[1].path().join("conversations.klcs");
+    let incoming = phones[1].path().join("incoming");
+    let before = std::fs::read(&state).unwrap();
+    let account = client_core::Account::open(phones[1].path()).unwrap();
+    let boot = nodes[0].addresses().to_vec();
+    let client = client_core::MailboxClient::connect(&boot).await.unwrap();
+    let at = std::time::UNIX_EPOCH.elapsed().unwrap().as_secs();
+    drop(account.receive(&client, at, false).await.unwrap());
+    let kept: Vec<_> = std::fs::read_dir(&incoming)
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .map(|p| (std::fs::read(&p).unwrap(), p))
+        .collect();
+    assert!(!kept.is_empty());
+    assert_eq!(sync(&b).await.new_messages, 1);
+    std::fs::write(&state, before).unwrap();
+    for (data, path) in &kept {
+        std::fs::write(path, data).unwrap();
+    }
+    let shown = texts(&b);
+    assert_eq!(sync(&b).await.new_messages, 0);
+    assert_eq!(texts(&b), shown);
+    assert_eq!(std::fs::read_dir(&incoming).unwrap().count(), 0);
+    say("twice");
+    send(&a).await;
+    assert_eq!(sync(&b).await.new_messages, 1);
+
     // Someone who never opened the app cannot get messages yet, and that does
     // not hold back the others.
     let carol = tempfile::tempdir().unwrap();

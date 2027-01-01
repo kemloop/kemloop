@@ -204,6 +204,10 @@ pub(crate) struct History {
     /// The time given to the last frame sent (see [`Self::stamp`]).
     #[serde(default)]
     pub last_sent: u64,
+    /// The packets (hex) of the last events stored here. The core brings them
+    /// again if the app stopped before telling it that they were stored.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub stored: Vec<String>,
 }
 
 fn storage(e: impl std::fmt::Display) -> CoreError {
