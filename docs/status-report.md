@@ -4,7 +4,7 @@ A dated summary of where the project stands: what is done, how it was checked, a
 
 ## 2027-01-01: a node that stays on
 
-Written, not released ([ADR 0024](adr/0024-node-always-on.md), proposed). The Windows app can open by itself when the user signs in and keep the computer awake, if the user chooses it. The checks are listed there.
+Written, not released ([ADR 0024](adr/0024-node-always-on.md)). The Windows app can open by itself when the user signs in and keep the computer awake, if the user chooses it. The checks are listed there.
 
 Not checked yet: a real restart, a real computer left alone for hours, and how much power it uses.
 

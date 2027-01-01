@@ -1,6 +1,6 @@
 # ADR 0024: The node stays on if the user chooses it
 
-Status: **proposed** (2027-01-01). The project lead has to approve it before it is merged.
+Status: **accepted** (2027-01-01). The maintainers proposed the design, and the project lead approved it.
 
 ## Context
 
