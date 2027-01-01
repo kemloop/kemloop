@@ -60,6 +60,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool dco_decode_box_autoadd_bool(dynamic raw);
 
   @protected
+  ChatFile dco_decode_box_autoadd_chat_file(dynamic raw);
+
+  @protected
   ChatLine dco_decode_box_autoadd_chat_line(dynamic raw);
 
   @protected
@@ -78,6 +81,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   UpdateFile dco_decode_box_autoadd_update_file(dynamic raw);
 
   @protected
+  ChatFile dco_decode_chat_file(dynamic raw);
+
+  @protected
   ChatLine dco_decode_chat_line(dynamic raw);
 
   @protected
@@ -91,6 +97,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ErrorCode dco_decode_error_code(dynamic raw);
+
+  @protected
+  FileKind dco_decode_file_kind(dynamic raw);
 
   @protected
   int dco_decode_i_32(dynamic raw);
@@ -159,6 +168,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool? dco_decode_opt_box_autoadd_bool(dynamic raw);
 
   @protected
+  ChatFile? dco_decode_opt_box_autoadd_chat_file(dynamic raw);
+
+  @protected
   ChatLine? dco_decode_opt_box_autoadd_chat_line(dynamic raw);
 
   @protected
@@ -190,6 +202,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TestChainStatus dco_decode_test_chain_status(dynamic raw);
+
+  @protected
+  int dco_decode_u_16(dynamic raw);
 
   @protected
   int dco_decode_u_32(dynamic raw);
@@ -246,6 +261,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool sse_decode_box_autoadd_bool(SseDeserializer deserializer);
 
   @protected
+  ChatFile sse_decode_box_autoadd_chat_file(SseDeserializer deserializer);
+
+  @protected
   ChatLine sse_decode_box_autoadd_chat_line(SseDeserializer deserializer);
 
   @protected
@@ -266,6 +284,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   UpdateFile sse_decode_box_autoadd_update_file(SseDeserializer deserializer);
 
   @protected
+  ChatFile sse_decode_chat_file(SseDeserializer deserializer);
+
+  @protected
   ChatLine sse_decode_chat_line(SseDeserializer deserializer);
 
   @protected
@@ -279,6 +300,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ErrorCode sse_decode_error_code(SseDeserializer deserializer);
+
+  @protected
+  FileKind sse_decode_file_kind(SseDeserializer deserializer);
 
   @protected
   int sse_decode_i_32(SseDeserializer deserializer);
@@ -357,6 +381,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool? sse_decode_opt_box_autoadd_bool(SseDeserializer deserializer);
 
   @protected
+  ChatFile? sse_decode_opt_box_autoadd_chat_file(SseDeserializer deserializer);
+
+  @protected
   ChatLine? sse_decode_opt_box_autoadd_chat_line(SseDeserializer deserializer);
 
   @protected
@@ -396,6 +423,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TestChainStatus sse_decode_test_chain_status(SseDeserializer deserializer);
+
+  @protected
+  int sse_decode_u_16(SseDeserializer deserializer);
 
   @protected
   int sse_decode_u_32(SseDeserializer deserializer);
@@ -455,6 +485,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_bool(bool self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_chat_file(
+    ChatFile self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_chat_line(
     ChatLine self,
     SseSerializer serializer,
@@ -488,6 +524,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_chat_file(ChatFile self, SseSerializer serializer);
+
+  @protected
   void sse_encode_chat_line(ChatLine self, SseSerializer serializer);
 
   @protected
@@ -501,6 +540,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_error_code(ErrorCode self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_file_kind(FileKind self, SseSerializer serializer);
 
   @protected
   void sse_encode_i_32(int self, SseSerializer serializer);
@@ -599,6 +641,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_box_autoadd_bool(bool? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_chat_file(
+    ChatFile? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_chat_line(
     ChatLine? self,
     SseSerializer serializer,
@@ -654,6 +702,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     TestChainStatus self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_u_16(int self, SseSerializer serializer);
 
   @protected
   void sse_encode_u_32(int self, SseSerializer serializer);

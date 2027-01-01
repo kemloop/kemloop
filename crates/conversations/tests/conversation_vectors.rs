@@ -69,6 +69,7 @@ fn frame_cases() -> Vec<Value> {
         ("welcome", 2),
         ("message", 3),
         ("acknowledgements", 4),
+        ("file", 5),
     ] {
         let mut b = b"KLCM\x01\x04\x01".to_vec();
         b.push(kind);
@@ -80,7 +81,7 @@ fn frame_cases() -> Vec<Value> {
         ("unknown version", b"KLCM\x02\x04\x01\x03\x00"),
         ("unknown suite", b"KLCM\x01\x00\x01\x03\x00"),
         ("kind 0", b"KLCM\x01\x04\x01\x00\x00"),
-        ("unknown kind", b"KLCM\x01\x04\x01\x05\x00"),
+        ("unknown kind", b"KLCM\x01\x04\x01\x7f\x00"),
         ("no kind", b"KLCM\x01\x04\x01"),
         ("empty", b""),
     ];

@@ -39,6 +39,8 @@ pub enum ErrorCode {
     UnknownChat,
     /// A message cannot be empty.
     EmptyMessage,
+    /// The file has more bytes than can be sent.
+    FileTooLarge,
     /// This computer's node could not start or answer.
     Node,
     /// No node that keeps the test chain answers.

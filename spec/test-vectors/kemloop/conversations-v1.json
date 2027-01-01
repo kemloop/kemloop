@@ -26,6 +26,12 @@
       "valid": true
     },
     {
+      "bytes": "4b4c434d01040105000102",
+      "kind": 5,
+      "name": "file",
+      "valid": true
+    },
+    {
       "bytes": "4b4c43580104010300",
       "kind": null,
       "name": "wrong magic",
@@ -50,7 +56,7 @@
       "valid": false
     },
     {
-      "bytes": "4b4c434d0104010500",
+      "bytes": "4b4c434d0104017f00",
       "kind": null,
       "name": "unknown kind",
       "valid": false

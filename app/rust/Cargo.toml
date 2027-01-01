@@ -21,6 +21,8 @@ recovery.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 hex.workspace = true
+getrandom.workspace = true
+jpeg-encoder.workspace = true
 ring.workspace = true
 tokio.workspace = true
 
