@@ -27,5 +27,5 @@ Each important technical decision has a file `NNNN-title.md` with: context, deci
 | [0021](0021-blocking-people.md) | Blocking happens on the user's device, and nobody is told | Accepted |
 | [0022](0022-no-message-lost-on-the-device.md) | Messages are stored before they are forgotten, and last-resort keys | Accepted |
 | [0025](0025-late-and-expired-messages.md) | A late message does not hold back the others, and an expired one can be sent again | Accepted |
-| [0026](0026-photos-and-files-in-chats.md) | Photos are drawn again before they are sent, and files go as they are | Proposed |
+| [0026](0026-photos-and-files-in-chats.md) | Photos are drawn again before they are sent, and files go as they are | Accepted |
 | [0027](0027-editing-and-deleting-messages.md) | The author of a message can edit or delete it on both sides | Accepted |

@@ -1,6 +1,6 @@
 # ADR 0026: Photos are drawn again before they are sent, and files go as they are
 
-Status: **proposed** (2027-01-01). The project lead asked for photos and files in chats (#103); the design is the maintainers'.
+Status: **accepted** (2027-01-01). The project lead asked for photos and files in chats (#103) and approved the change; the design is the maintainers'.
 
 ## Context
 
