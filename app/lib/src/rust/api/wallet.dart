@@ -10,7 +10,28 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `current`, `find_chain`, `log`, `look`, `parse`, `pay_error`, `send_payment`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Link`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `ask`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `ask`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
+
+/// The addresses in a text, such as a message or a QR code, each one once. The
+/// checksum has to be right. A contact's link holds a chat account, which has no
+/// wallet, so it does not count.
+List<String> walletsIn({required String text}) =>
+    RustLib.instance.api.crateApiWalletWalletsIn(text: text);
+
+/// The names the user gave to other people's wallets.
+Future<List<WalletName>> walletNames({required String dir}) =>
+    RustLib.instance.api.crateApiWalletWalletNames(dir: dir);
+
+/// Names someone else's wallet, only on this device; an empty name takes it away.
+Future<void> nameWallet({
+  required String dir,
+  required String address,
+  required String name,
+}) => RustLib.instance.api.crateApiWalletNameWallet(
+  dir: dir,
+  address: address,
+  name: name,
+);
 
 /// The wallets of this device, oldest first.
 Future<List<WalletInfo>> listWallets({required String dir}) =>
@@ -155,6 +176,28 @@ class WalletInfo {
           link == other.link &&
           current == other.current &&
           rewards == other.rewards;
+}
+
+/// The name the user gave to someone else's wallet.
+class WalletName {
+  /// The wallet's address.
+  final String address;
+
+  /// The name.
+  final String name;
+
+  const WalletName({required this.address, required this.name});
+
+  @override
+  int get hashCode => address.hashCode ^ name.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is WalletName &&
+          runtimeType == other.runtimeType &&
+          address == other.address &&
+          name == other.name;
 }
 
 /// A payment that the wallet made or received.

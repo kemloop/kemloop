@@ -86,6 +86,7 @@ fn generate() -> Value {
     });
     contents.chats = vec![bob.verifying_key().address().to_string()];
     contents.wallets = Some(account::Wallets {
+        names: Default::default(),
         current: 1,
         chain: Some("kemloop-test".into()),
         keys: vec![account::WalletKey {

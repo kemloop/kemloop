@@ -1,6 +1,7 @@
 //! Wallets kept on this device. Each has a random key of its own: nothing links
 //! it to the chat account or to the other wallets, until coins move between them.
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::io::{self, Write};
 use std::path::Path;
@@ -9,6 +10,8 @@ use pq_crypto::{Address, IdentityKey};
 use serde::{Deserialize, Serialize};
 
 const FILE: &str = "wallets.json";
+/// The longest name of someone else's wallet, in characters.
+pub const MAX_NAME: usize = 40;
 
 /// Errors of the wallet file.
 #[derive(Debug, thiserror::Error)]
@@ -45,6 +48,10 @@ struct File {
     /// The number of the one that collects the rewards of this computer's node.
     #[serde(default)]
     rewards: Option<u32>,
+    /// The names the user gave to other people's wallets, by address. They never
+    /// leave the device, except in the user's own backup.
+    #[serde(default)]
+    names: BTreeMap<String, String>,
 }
 
 /// A wallet of this device.
@@ -204,6 +211,22 @@ impl<'a> Wallets<'a> {
         self.save()
     }
 
+    /// The names the user gave to other people's wallets, by address.
+    pub fn names(&self) -> &BTreeMap<String, String> {
+        &self.file.names
+    }
+
+    /// Names someone else's wallet on this device; an empty name takes it away.
+    pub fn set_name(&mut self, address: &Address, name: &str) -> Result<(), WalletError> {
+        let name: String = name.trim().chars().take(MAX_NAME).collect();
+        if name.is_empty() {
+            self.file.names.remove(&address.to_string());
+        } else {
+            self.file.names.insert(address.to_string(), name);
+        }
+        self.save()
+    }
+
     /// The chain these wallets are used on, if any yet.
     pub fn chain(&self) -> Option<&str> {
         self.file.chain.as_deref()
@@ -244,6 +267,16 @@ mod tests {
         assert_eq!(again.chain(), Some("c"));
         let key = again.key(&list[1].address).unwrap();
         assert_eq!(key.verifying_key().address(), list[1].address);
+
+        let mut named = Wallets::open(&dir).unwrap();
+        named.set_name(&list[0].address, " Ana ").unwrap();
+        named.set_name(&list[1].address, &"ñ".repeat(50)).unwrap();
+        let names = Wallets::open(&dir).unwrap().names().clone();
+        assert_eq!(names[&list[0].address.to_string()], "Ana");
+        let long = &names[&list[1].address.to_string()];
+        assert_eq!(long.chars().count(), MAX_NAME);
+        named.set_name(&list[1].address, " ").unwrap();
+        assert_eq!(Wallets::open(&dir).unwrap().names().len(), 1);
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
