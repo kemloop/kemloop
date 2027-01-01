@@ -9,6 +9,7 @@ use std::fs;
 use std::io::Write;
 use std::path::Path;
 
+use client_core::DEFAULT_TTL_SECS;
 use serde::{Deserialize, Serialize};
 
 use crate::api::chats::LineState;
@@ -64,12 +65,24 @@ pub(crate) struct Entry {
     /// Every try sends the same one, so that nothing arrives twice.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub frame: Option<String>,
+    /// When it was put on the network.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sent: Option<u64>,
 }
 
 impl Entry {
     /// A sent text that has not left this device.
     pub fn unsent(&self) -> bool {
         self.outgoing && self.state.is_some_and(|s| s < LineState::Sent)
+    }
+
+    /// A sent text that the other side never acknowledged, and that the network
+    /// does not keep any more. It may have arrived: acknowledgements can get
+    /// lost too, and people who do not know the user do not send them.
+    pub fn expired(&self, now: u64) -> bool {
+        self.outgoing
+            && self.state == Some(LineState::Sent)
+            && self.sent.unwrap_or(self.at) + DEFAULT_TTL_SECS <= now
     }
 
     /// Moves the state forward, never back; from [`LineState::Sent`] on there
@@ -100,6 +113,11 @@ pub(crate) struct Thread {
     /// The frame (hex) that adds the others to the chat, until it is sent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub welcome: Option<String>,
+    /// That frame after it was sent, until something comes back from the
+    /// others. Without it they cannot read anything, so it goes out again with
+    /// what is written once the network no longer keeps it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub opening: Option<Opening>,
     /// The conversations (hex) that continued this chat after the one it is
     /// named for, because the other person started it again: the last one is in
     /// use, and messages of the others still belong here.
@@ -111,7 +129,22 @@ pub(crate) struct Thread {
     pub greet: bool,
 }
 
+/// A welcome that was sent.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub(crate) struct Opening {
+    /// The frame (hex).
+    pub frame: String,
+    pub sent: u64,
+}
+
 impl Thread {
+    /// The welcome to send again before anything else, if the others may have
+    /// missed it.
+    pub fn opening_expired(&self, now: u64) -> Option<&str> {
+        let o = self.opening.as_ref()?;
+        (o.sent + DEFAULT_TTL_SECS <= now).then_some(&o.frame)
+    }
+
     /// Adds the lines of a chat that had not started yet after those here.
     pub fn absorb(&mut self, other: Thread) {
         for mut e in other.entries {
@@ -133,6 +166,7 @@ impl Thread {
     pub fn continue_in(&mut self, group: &str, who: &str, at: u64) {
         self.groups.push(group.to_owned());
         self.welcome = None;
+        self.opening = None;
         self.devices.clear();
         let heard = self.entries.iter().rposition(|e| {
             e.kind == Kind::Text && (!e.outgoing || e.state >= Some(LineState::Delivered))
@@ -180,6 +214,7 @@ impl Thread {
             state: None,
             queued: None,
             frame: None,
+            sent: None,
         });
         if self.entries.len() > MAX_MESSAGES {
             let extra = self.entries.len() - MAX_MESSAGES;

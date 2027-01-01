@@ -61,6 +61,14 @@ Future<void> retryUnsent({required String dir, String? conversation}) => RustLib
     .api
     .crateApiChatsRetryUnsent(dir: dir, conversation: conversation);
 
+/// Queues again the messages of a chat that the network no longer keeps and
+/// that the contact did not say they received. If they did, they get them twice.
+Future<void> sendAgain({required String dir, required String conversation}) =>
+    RustLib.instance.api.crateApiChatsSendAgain(
+      dir: dir,
+      conversation: conversation,
+    );
+
 /// Sends the next thing that waits: a message, or acknowledgements. Call it
 /// again until it returns [`SendStep::Idle`] or [`SendStep::Waiting`].
 ///
@@ -237,6 +245,10 @@ enum LineState {
 
   /// On the network, waiting for the contact.
   sent,
+
+  /// It was on the network for as long as nodes keep it, and the contact did
+  /// not say that it arrived. Only shown: the history says [`Self::Sent`].
+  expired,
 
   /// On the contact's device.
   delivered,

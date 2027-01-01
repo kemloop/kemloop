@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 661137565;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1853855849;
 
 // Section: executor
 
@@ -1504,6 +1504,40 @@ fn wire__crate__api__chats__retry_unsent_impl(
         },
     )
 }
+fn wire__crate__api__chats__send_again_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "send_again",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_dir = <String>::sse_decode(&mut deserializer);
+            let api_conversation = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, crate::api::contacts::CoreError>((move || {
+                    let output_ok = crate::api::chats::send_again(api_dir, api_conversation)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__chats__send_next_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -2280,8 +2314,9 @@ impl SseDecode for crate::api::chats::LineState {
             1 => crate::api::chats::LineState::Failed,
             2 => crate::api::chats::LineState::Unreachable,
             3 => crate::api::chats::LineState::Sent,
-            4 => crate::api::chats::LineState::Delivered,
-            5 => crate::api::chats::LineState::Read,
+            4 => crate::api::chats::LineState::Expired,
+            5 => crate::api::chats::LineState::Delivered,
+            6 => crate::api::chats::LineState::Read,
             _ => unreachable!("Invalid variant for LineState: {}", inner),
         };
     }
@@ -2833,27 +2868,28 @@ fn pde_ffi_dispatcher_primary_impl(
         41 => wire__crate__api__contacts__rename_contact_impl(port, ptr, rust_vec_len, data_len),
         42 => wire__crate__api__backup__restore_account_impl(port, ptr, rust_vec_len, data_len),
         43 => wire__crate__api__chats__retry_unsent_impl(port, ptr, rust_vec_len, data_len),
-        44 => wire__crate__api__chats__send_next_impl(port, ptr, rust_vec_len, data_len),
-        45 => wire__crate__api__chats__set_network_impl(port, ptr, rust_vec_len, data_len),
-        46 => {
+        44 => wire__crate__api__chats__send_again_impl(port, ptr, rust_vec_len, data_len),
+        45 => wire__crate__api__chats__send_next_impl(port, ptr, rust_vec_len, data_len),
+        46 => wire__crate__api__chats__set_network_impl(port, ptr, rust_vec_len, data_len),
+        47 => {
             wire__crate__api__test_chain__set_wanted_nodes_impl(port, ptr, rust_vec_len, data_len)
         }
-        47 => wire__crate__api__node__start_node_impl(port, ptr, rust_vec_len, data_len),
-        48 => {
+        48 => wire__crate__api__node__start_node_impl(port, ptr, rust_vec_len, data_len),
+        49 => {
             wire__crate__api__test_chain__start_test_chain_impl(port, ptr, rust_vec_len, data_len)
         }
-        49 => wire__crate__api__node__stop_node_impl(port, ptr, rust_vec_len, data_len),
-        50 => wire__crate__api__test_chain__stop_test_chain_impl(port, ptr, rust_vec_len, data_len),
-        51 => wire__crate__api__backup__suggest_password_impl(port, ptr, rust_vec_len, data_len),
-        52 => wire__crate__api__chats__sync_chats_impl(port, ptr, rust_vec_len, data_len),
-        53 => {
+        50 => wire__crate__api__node__stop_node_impl(port, ptr, rust_vec_len, data_len),
+        51 => wire__crate__api__test_chain__stop_test_chain_impl(port, ptr, rust_vec_len, data_len),
+        52 => wire__crate__api__backup__suggest_password_impl(port, ptr, rust_vec_len, data_len),
+        53 => wire__crate__api__chats__sync_chats_impl(port, ptr, rust_vec_len, data_len),
+        54 => {
             wire__crate__api__test_chain__test_chain_status_impl(port, ptr, rust_vec_len, data_len)
         }
-        54 => wire__crate__api__contacts__unblock_person_impl(port, ptr, rust_vec_len, data_len),
-        55 => wire__crate__api__update__update_file_matches_impl(port, ptr, rust_vec_len, data_len),
-        56 => wire__crate__api__wallet__use_new_chain_impl(port, ptr, rust_vec_len, data_len),
-        57 => wire__crate__api__wallet__wallet_names_impl(port, ptr, rust_vec_len, data_len),
-        58 => wire__crate__api__wallet__wallet_view_impl(port, ptr, rust_vec_len, data_len),
+        55 => wire__crate__api__contacts__unblock_person_impl(port, ptr, rust_vec_len, data_len),
+        56 => wire__crate__api__update__update_file_matches_impl(port, ptr, rust_vec_len, data_len),
+        57 => wire__crate__api__wallet__use_new_chain_impl(port, ptr, rust_vec_len, data_len),
+        58 => wire__crate__api__wallet__wallet_names_impl(port, ptr, rust_vec_len, data_len),
+        59 => wire__crate__api__wallet__wallet_view_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -2871,7 +2907,7 @@ fn pde_ffi_dispatcher_sync_impl(
         18 => wire__crate__api__account__has_account_impl(ptr, rust_vec_len, data_len),
         30 => wire__crate__api__chats__network_ready_impl(ptr, rust_vec_len, data_len),
         35 => wire__crate__api__contacts__parse_contact_link_impl(ptr, rust_vec_len, data_len),
-        59 => wire__crate__api__wallet__wallets_in_impl(ptr, rust_vec_len, data_len),
+        60 => wire__crate__api__wallet__wallets_in_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -3171,8 +3207,9 @@ impl flutter_rust_bridge::IntoDart for crate::api::chats::LineState {
             Self::Failed => 1.into_dart(),
             Self::Unreachable => 2.into_dart(),
             Self::Sent => 3.into_dart(),
-            Self::Delivered => 4.into_dart(),
-            Self::Read => 5.into_dart(),
+            Self::Expired => 4.into_dart(),
+            Self::Delivered => 5.into_dart(),
+            Self::Read => 6.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -3692,8 +3729,9 @@ impl SseEncode for crate::api::chats::LineState {
                 crate::api::chats::LineState::Failed => 1,
                 crate::api::chats::LineState::Unreachable => 2,
                 crate::api::chats::LineState::Sent => 3,
-                crate::api::chats::LineState::Delivered => 4,
-                crate::api::chats::LineState::Read => 5,
+                crate::api::chats::LineState::Expired => 4,
+                crate::api::chats::LineState::Delivered => 5,
+                crate::api::chats::LineState::Read => 6,
                 _ => {
                     unimplemented!("");
                 }

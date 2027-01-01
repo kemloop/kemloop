@@ -2,6 +2,10 @@
 
 A dated summary of where the project stands: what is done, how it was checked, and what comes next. It complements the [changelog](../CHANGELOG.md) (what changed), the [decision log](decision-log.md) and [ADRs](adr/README.md) (why), and the [milestones](milestones.md) (the plan). Newest report first.
 
+## 2027-01-01: late and expired messages
+
+Written, not released ([ADR 0025](adr/0025-late-and-expired-messages.md)). A packet whose nodes are off does not hold back the others, and a message that nobody confirmed in 72 hours can be sent again. A test with the earlier code received none of the nine messages that came after a missing one; now all arrive. Not checked yet: real phones, and nodes that really go off and come back.
+
 ## 2027-01-01: two ways to lose messages, fixed
 
 A review of the project found that messages were lost if the app closed while reading them, and that a contact who was off could receive only 9 messages in a network with one node. Both were reproduced with tests, and corrected for app 0.9.0 ([ADR 0022](adr/0022-no-message-lost-on-the-device.md)).

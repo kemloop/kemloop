@@ -309,6 +309,17 @@ class AppLocalizationsEs extends AppLocalizations {
   String get stateSent => 'Enviado';
 
   @override
+  String get stateExpired => 'Sin confirmar';
+
+  @override
+  String expiredNotice(String name) {
+    return '$name no confirmó en 3 días los mensajes marcados, y la red ya no los guarda. Si los envías de nuevo y ya habían llegado, los verá dos veces.';
+  }
+
+  @override
+  String get sendAgain => 'Enviar de nuevo';
+
+  @override
   String get stateDelivered => 'Recibido';
 
   @override
