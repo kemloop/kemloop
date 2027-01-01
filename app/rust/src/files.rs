@@ -143,7 +143,7 @@ fn write(path: &Path, data: &[u8]) -> Result<(), CoreError> {
 }
 
 /// Deletes the files that no message of `history` has, and the frames of those
-/// that were sent. Call it after saving the history, with its lock still held.
+/// that were sent. Call it with the lock of the history held.
 /// What cannot be deleted now is tried again the next time.
 pub(crate) fn sweep(dir: &Path, history: &History) {
     let Ok(found) = fs::read_dir(folder(dir)) else {

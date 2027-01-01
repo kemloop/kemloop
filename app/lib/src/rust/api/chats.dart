@@ -8,7 +8,7 @@ import 'contacts.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `apply_acks`, `change`, `chat_with`, `chat`, `client`, `connect`, `conversation_id`, `device_list`, `give_up`, `known`, `line`, `log`, `map`, `network_error`, `next_job`, `note_device_changes`, `others`, `owed`, `peer_id`, `people`, `queue`, `remember_home`, `requeue`, `rest`, `run`, `start_again`, `start`, `store`, `sync_as`, `sync_in_background`, `sync`, `thread_mut`, `unhex`, `unusable`, `welcome`, `with_blocked`
+// These functions are ignored because they are not marked as `pub`: `apply_acks`, `change_message`, `change_of`, `change`, `chat_with`, `chat`, `client`, `connect`, `conversation_id`, `device_list`, `give_up`, `known`, `line`, `log`, `map`, `network_error`, `next_job`, `note_device_changes`, `others`, `owed`, `peer_id`, `people`, `queue`, `remember_home`, `requeue`, `rest`, `run`, `start_again`, `start`, `store`, `sync_as`, `sync_in_background`, `sync`, `thread_mut`, `unhex`, `unusable`, `welcome`, `with_blocked`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Job`, `Network`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `cmp`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `partial_cmp`
 
@@ -104,6 +104,32 @@ Future<String> queueVoice({
   data: data,
   durationMs: durationMs,
   levels: levels,
+);
+
+/// Changes the text of a message that the user sent, also for the other person.
+/// [`send_next`] tells them. Does not use the network.
+Future<void> editMessage({
+  required String dir,
+  required String conversation,
+  required BigInt seq,
+  required String text,
+}) => RustLib.instance.api.crateApiChatsEditMessage(
+  dir: dir,
+  conversation: conversation,
+  seq: seq,
+  text: text,
+);
+
+/// Deletes a message that the user sent, also for the other person, as
+/// [`edit_message`] does. One that never left this device just goes away.
+Future<void> deleteMessage({
+  required String dir,
+  required String conversation,
+  required BigInt seq,
+}) => RustLib.instance.api.crateApiChatsDeleteMessage(
+  dir: dir,
+  conversation: conversation,
+  seq: seq,
 );
 
 /// Queues again the messages that were not sent, of one chat or of all.
@@ -234,8 +260,18 @@ class ChatLine {
   /// Unix seconds.
   final BigInt at;
 
-  /// How far a sent text got; `None` for anything else.
+  /// How far a sent text got; `None` for anything else. Of one that was edited
+  /// or deleted, how far that change got.
   final LineState? state;
+
+  /// Its author changed the text after sending it.
+  final bool edited;
+
+  /// Its author deleted it; `text` is empty.
+  final bool deleted;
+
+  /// The user can delete it and, if it is a text, edit it.
+  final bool canChange;
 
   const ChatLine({
     required this.seq,
@@ -246,6 +282,9 @@ class ChatLine {
     this.file,
     required this.at,
     this.state,
+    required this.edited,
+    required this.deleted,
+    required this.canChange,
   });
 
   @override
@@ -257,7 +296,10 @@ class ChatLine {
       text.hashCode ^
       file.hashCode ^
       at.hashCode ^
-      state.hashCode;
+      state.hashCode ^
+      edited.hashCode ^
+      deleted.hashCode ^
+      canChange.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -271,7 +313,10 @@ class ChatLine {
           text == other.text &&
           file == other.file &&
           at == other.at &&
-          state == other.state;
+          state == other.state &&
+          edited == other.edited &&
+          deleted == other.deleted &&
+          canChange == other.canChange;
 }
 
 /// A chat in the list.
