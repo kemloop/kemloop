@@ -168,9 +168,13 @@ class FakeCore implements Core {
     state: state,
   );
 
-  /// Someone else starts a chat with this phone and says [text]; delivered by the next sync.
-  String receiveFrom(String address, String text) {
-    final chat = 'chat${_next++}';
+  /// Someone else says [text], in [chat] or in a new one; delivered by the next sync.
+  String receiveFrom(String address, String text, {String? chat}) {
+    if (chat != null) {
+      incoming.add((chat, _line(chat, ChatLineKind.text, address, false, text)));
+      return chat;
+    }
+    chat = 'chat${_next++}';
     _members[chat] = [address];
     _lines[chat] = [];
     incoming.add((chat, _line(chat, ChatLineKind.started, '', false, '')));
@@ -433,6 +437,26 @@ class FakeCore implements Core {
         rewards: n == _collects,
       ),
   ];
+
+  final Map<String, String> _walletNames = {};
+
+  @override
+  List<String> walletsIn(String text) => {
+    for (final m in RegExp(r'(?<![\w#])kem1\w{37}\b|(?<=/pay#)kem1\w{37}\b').allMatches(text))
+      m[0]!,
+  }.toList();
+
+  @override
+  Future<Map<String, String>> walletNames() async => {..._walletNames};
+
+  @override
+  Future<void> nameWallet(String address, String name) async {
+    if (name.trim().isEmpty) {
+      _walletNames.remove(address);
+    } else {
+      _walletNames[address] = name.trim();
+    }
+  }
 
   @override
   Future<void> createWallet() async {

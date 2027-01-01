@@ -11,8 +11,8 @@ use kemloop_bridge::api::contacts::ErrorCode;
 use kemloop_bridge::api::node::{start_node, stop_node};
 use kemloop_bridge::api::test_chain;
 use kemloop_bridge::api::wallet::{
-    choose_wallet, collect_rewards, create_wallet, get_test_coins, list_wallets, node_rewards, pay,
-    use_new_chain, wallet_view,
+    choose_wallet, collect_rewards, create_wallet, get_test_coins, list_wallets, name_wallet,
+    node_rewards, pay, use_new_chain, wallet_names, wallet_view,
 };
 use mailbox_node::{Node, NodeConfig};
 use payments::host::Host;
@@ -26,7 +26,17 @@ fn the_first_wallet_of_a_new_installation() {
     let d = root.path().join("wallets").to_string_lossy().into_owned();
     assert!(list_wallets(d.clone()).unwrap().is_empty());
     create_wallet(d.clone()).unwrap();
-    assert!(list_wallets(d).unwrap()[0].current);
+    let first = &list_wallets(d.clone()).unwrap()[0];
+    assert!(first.current);
+
+    name_wallet(d.clone(), first.link.clone(), "Ana".into()).unwrap();
+    let names = wallet_names(d.clone()).unwrap();
+    assert_eq!(
+        (&names[0].address, &*names[0].name),
+        (&first.address, "Ana")
+    );
+    let wrong = name_wallet(d, "kem1nope".into(), "Ana".into()).unwrap_err();
+    assert_eq!(wrong.code, ErrorCode::InvalidWallet);
 
     // A failure says why in the recent activity.
     let file = root.path().join("file");

@@ -34,7 +34,8 @@ Use test messages only. Kemloop has not been independently audited.
 | 10. Rewards for a node | Pending |
 | 11. The marks of a message | Pending |
 | 12. Recover an account on another device | Pending |
-| 13. Block someone | Pending |
+| 13. Scan, pay from a chat and name a wallet | Pending |
+| 14. Block someone | Pending |
 
 ## The tests
 
@@ -123,7 +124,7 @@ Use Kemloop with another person for a few days and note what fails, when, and on
 
 **Expected:** each payment arrives in a few seconds, and the balances are the same after opening the app again.
 
-**So far:** passes in the automatic tests, on Windows too. Not tried on a phone.
+**So far:** payments work on a Windows computer with 0.8.2. Closing and opening the app again, and a phone on mobile data, are not confirmed.
 
 ### 10. Rewards for a node
 
@@ -161,7 +162,17 @@ Every device needs version 0.9.0. Use a test account, and two people or devices 
 
 **So far:** passes in the automatic tests.
 
-### 13. Block someone
+### 13. Scan, pay from a chat and name a wallet
+
+1. On an Android phone, open **Wallet › Send** and touch the button next to **Wallet to pay**. Scan the code that another device shows in **Receive**.
+2. Send the address of a wallet in a chat. On the other device, choose **Send TKEM** below the message and pay.
+3. Tap that payment and give the wallet a name.
+
+**Expected:** the scanner asks for the camera only the first time and fills in the wallet. The button in the chat opens the payment ready for the amount. The name shows in the payments and in **Send**.
+
+**So far:** passes in the automatic tests, without a real camera. It needs the version after 0.8.2.
+
+### 14. Block someone
 
 The person who blocks needs version 0.9.0. Use two devices that have already written to each other.
 
@@ -193,5 +204,6 @@ Leave out addresses, keys, IP addresses and private messages: these pages are pu
 | The node turns off, on and reconnects on Windows | 0.6.1 | Passed |
 | A phone on mobile data and a computer at home write to each other through the global network | 0.7.0 | Passed. Messages from the phone were slow to leave; 0.8.0 sends them faster |
 | Make a wallet on a phone | 0.8.1 | **Failed**: wallets could not be saved. 0.8.2 corrects it |
+| Get test coins, pay and be paid on a Windows computer | 0.8.2 | Passed |
 
 The [status report](https://github.com/kemloop/kemloop/blob/main/docs/status-report.md) has the details.

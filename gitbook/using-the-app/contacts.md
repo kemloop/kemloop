@@ -30,7 +30,7 @@ The link looks like `https://kemloop.com/add#kem1…`. It may also name up to tw
 The name stays on your device. The other person is not told which name you chose, or that you added them.
 
 {% hint style="info" %}
-**About QR codes.** The app has no scanner yet. You can scan the code with your phone's camera app, but depending on the phone the link may open in the browser instead of in Kemloop. If so, copy the link and paste it in **Add contact**. On Windows, always paste it.
+**About QR codes.** The app has no scanner for contacts yet. You can scan the code with your phone's camera app, but depending on the phone the link may open in the browser instead of in Kemloop. If so, copy the link and paste it in **Add contact**. On Windows, always paste it.
 {% endhint %}
 
 ## Someone wrote to you first

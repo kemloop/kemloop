@@ -481,6 +481,16 @@ abstract class Core {
   /// The wallets of this device, oldest first.
   Future<List<Wallet>> wallets();
 
+  /// The addresses in a text, each one once; a contact's link has none.
+  List<String> walletsIn(String text);
+
+  /// The names the user gave to other people's wallets, by address. They stay
+  /// on this device.
+  Future<Map<String, String>> walletNames();
+
+  /// An empty name takes it away.
+  Future<void> nameWallet(String address, String name);
+
   /// Makes a wallet and starts using it.
   Future<void> createWallet();
   Future<void> chooseWallet(int number);
@@ -791,6 +801,17 @@ class FfiCore implements Core {
         ),
     ],
   );
+
+  @override
+  List<String> walletsIn(String text) => rw.walletsIn(text: text);
+
+  @override
+  Future<Map<String, String>> walletNames() =>
+      _guard(() async => {for (final n in await rw.walletNames(dir: walletDir)) n.address: n.name});
+
+  @override
+  Future<void> nameWallet(String address, String name) =>
+      _guard(() => rw.nameWallet(dir: walletDir, address: address, name: name));
 
   @override
   Future<void> createWallet() => _guard(() => rw.createWallet(dir: walletDir));

@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kemloop/app.dart';
+import 'package:kemloop/core.dart';
 import 'package:kemloop/settings.dart';
+import 'package:kemloop/wallet.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'fake_core.dart';
@@ -97,6 +99,19 @@ void main() {
     await tap(tester, find.byKey(const Key('block')));
     await tap(tester, find.widgetWithText(FilledButton, 'Block'));
     expect(find.text('No contacts yet'), findsOneWidget);
+  });
+
+  test('coins cannot be sent to the chat account of someone blocked', () async {
+    final core = FakeCore(withAccount: true)..chainAnswers = true;
+    final wallet = WalletController(core, interval: null);
+    await wallet.create();
+    await wallet.getTestCoins();
+    await core.addContact('Bob', FakeCore.bob);
+    await core.block(FakeCore.bob);
+    await expectLater(
+      wallet.pay(FakeCore.bob, coin),
+      throwsA(isA<CoreException>().having((e) => e.failure, 'why', CoreFailure.invalidWallet)),
+    );
   });
 
   testWidgets('everything fits a small phone with the largest text', (tester) async {

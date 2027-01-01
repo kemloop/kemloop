@@ -746,12 +746,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get walletReceiveBody =>
-      'Muestra este código o comparte el enlace para que te paguen con monedas de prueba.';
-
-  @override
-  String walletShareText(String link) {
-    return 'Paga a mi billetera de Kemloop con monedas de prueba: $link';
-  }
+      'Muestra este código o comparte la dirección para que te paguen con monedas de prueba.';
 
   @override
   String get walletGift => 'Pedir 100 monedas de prueba';
@@ -790,7 +785,7 @@ class AppLocalizationsEs extends AppLocalizations {
       'Pasar monedas entre tus propias billeteras también es público: cualquiera puede ver que están relacionadas.';
 
   @override
-  String get walletPayTo => 'Enlace o dirección de la billetera';
+  String get walletPayTo => 'Billetera de destino';
 
   @override
   String get walletAmount => 'Monto';
@@ -801,7 +796,7 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get walletInvalid => 'Ese no es el enlace de otra billetera.';
+  String get walletInvalid => 'Esa no es la dirección de otra billetera.';
 
   @override
   String get walletNotEnough => 'Esta billetera no tiene suficientes monedas.';
@@ -828,6 +823,47 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get walletStorage =>
       'No se pudieron leer o guardar las billeteras en este dispositivo. Actividad reciente dice por qué.';
+
+  @override
+  String get walletShare => 'Compartir';
+
+  @override
+  String get walletCopy => 'Copiar dirección';
+
+  @override
+  String get walletCopied => 'Dirección copiada';
+
+  @override
+  String get walletNameTitle => 'Ponle nombre a esta billetera';
+
+  @override
+  String get walletNameHelp =>
+      'Solo lo ves tú, en este dispositivo. Déjalo vacío para quitarlo.';
+
+  @override
+  String get walletPayFromChat => 'Enviar TKEM';
+
+  @override
+  String walletPayFromChatTo(String wallet) {
+    return 'Enviar TKEM a $wallet';
+  }
+
+  @override
+  String get scanTitle => 'Escanear un código';
+
+  @override
+  String get scanWalletBody =>
+      'Apunta la cámara al código de la billetera que vas a pagar.';
+
+  @override
+  String get scanNotWallet => 'Ese código no es de una billetera.';
+
+  @override
+  String get scanNoCamera => 'No se pudo encender la cámara.';
+
+  @override
+  String get scanNoPermission =>
+      'Kemloop necesita permiso para usar la cámara. Puedes darlo en los ajustes del teléfono, o pegar la dirección.';
 
   @override
   String get rewardsTitle => 'Recompensas (prueba)';

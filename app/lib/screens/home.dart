@@ -128,6 +128,7 @@ class _HomeScreenState extends State<HomeScreen> {
             key: _chatsKey,
             core: widget.core,
             messenger: widget.messenger,
+            wallet: widget.wallet,
             node: widget.node,
             updates: widget.updates,
             onOpenNode: () => setState(() => _tab = 2),

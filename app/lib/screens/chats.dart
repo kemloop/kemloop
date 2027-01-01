@@ -11,6 +11,7 @@ import '../messenger.dart';
 import '../node.dart';
 import '../theme.dart';
 import '../update.dart';
+import '../wallet.dart' show WalletController;
 import 'add_contact.dart';
 import 'chat.dart';
 import 'global.dart';
@@ -33,6 +34,7 @@ class ChatsScreen extends StatefulWidget {
     super.key,
     required this.core,
     required this.messenger,
+    required this.wallet,
     required this.node,
     required this.updates,
     required this.onOpenNode,
@@ -41,6 +43,7 @@ class ChatsScreen extends StatefulWidget {
 
   final Core core;
   final Messenger messenger;
+  final WalletController wallet;
   final NodeController node;
   final UpdateController updates;
 
@@ -150,6 +153,7 @@ class ChatsScreenState extends State<ChatsScreen> {
         builder: (_) => ChatScreen(
           core: widget.core,
           messenger: widget.messenger,
+          wallet: widget.wallet,
           address: r.address,
           contact: r.contact,
           chatId: r.chat?.id,

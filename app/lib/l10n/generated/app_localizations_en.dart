@@ -741,12 +741,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get walletReceiveBody =>
-      'Show this code or share the link to be paid with test coins.';
-
-  @override
-  String walletShareText(String link) {
-    return 'Pay my Kemloop wallet with test coins: $link';
-  }
+      'Show this code or share the address to be paid with test coins.';
 
   @override
   String get walletGift => 'Get 100 test coins';
@@ -785,7 +780,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Moving coins between your own wallets is public too: anyone can see that they are related.';
 
   @override
-  String get walletPayTo => 'Link or address of the wallet';
+  String get walletPayTo => 'Wallet to pay';
 
   @override
   String get walletAmount => 'Amount';
@@ -796,7 +791,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get walletInvalid => 'That is not the link of another wallet.';
+  String get walletInvalid => 'That is not the address of another wallet.';
 
   @override
   String get walletNotEnough => 'This wallet does not have enough coins.';
@@ -823,6 +818,47 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get walletStorage =>
       'The wallets could not be read or saved on this device. Recent activity says why.';
+
+  @override
+  String get walletShare => 'Share';
+
+  @override
+  String get walletCopy => 'Copy address';
+
+  @override
+  String get walletCopied => 'Address copied';
+
+  @override
+  String get walletNameTitle => 'Name this wallet';
+
+  @override
+  String get walletNameHelp =>
+      'Only you see it, on this device. Leave it empty to remove it.';
+
+  @override
+  String get walletPayFromChat => 'Send TKEM';
+
+  @override
+  String walletPayFromChatTo(String wallet) {
+    return 'Send TKEM to $wallet';
+  }
+
+  @override
+  String get scanTitle => 'Scan a code';
+
+  @override
+  String get scanWalletBody =>
+      'Point the camera at the code of the wallet to pay.';
+
+  @override
+  String get scanNotWallet => 'That code is not of a wallet.';
+
+  @override
+  String get scanNoCamera => 'The camera could not start.';
+
+  @override
+  String get scanNoPermission =>
+      'Kemloop needs permission to use the camera. You can give it in the phone\'s settings, or paste the address instead.';
 
   @override
   String get rewardsTitle => 'Rewards (test)';

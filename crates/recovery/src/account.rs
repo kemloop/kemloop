@@ -13,6 +13,8 @@
 //! Nothing in clear tells whose account it is, and the padding hides how many
 //! contacts it has.
 
+use std::collections::BTreeMap;
+
 use pq_crypto::{Address, IdentityKey};
 use serde::{Deserialize, Serialize};
 use unicode_normalization::UnicodeNormalization;
@@ -85,6 +87,9 @@ pub struct Wallets {
     pub chain: Option<String>,
     /// Their keys.
     pub keys: Vec<WalletKey>,
+    /// The names the user gave to other people's wallets, by address.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub names: BTreeMap<String, String>,
 }
 
 /// The key of a wallet.
