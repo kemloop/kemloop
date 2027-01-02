@@ -15,7 +15,7 @@ description: "Short definitions of the terms used in Kemloop: address, mailbox n
 | **Fragment** | One piece of an encrypted packet, stored on a node |
 | **Harvest now, decrypt later** | Recording encrypted traffic today to decrypt it with a future quantum computer |
 | **Identity key** | The secret key that is your account |
-| **Inbox** | The list of receipts that tells your devices what is waiting |
+| **Inbox** | The list of notices that tells your devices what is waiting. From version 0.10.0, each chat has its own, and it changes every day |
 | **Key package** | A one-time file that lets others add a device to a conversation |
 | **Mailbox node** | A computer that holds encrypted fragments until they are collected or expire |
 | **Metadata** | Data about a message that is not its content: who, when and how much |
@@ -24,7 +24,7 @@ description: "Short definitions of the terms used in Kemloop: address, mailbox n
 | **MLS** | Messaging Layer Security, the standard for encrypted chats, RFC 9420 |
 | **Packet** | An encrypted envelope sent to one device |
 | **Post-quantum** | Designed to resist attacks by quantum computers |
-| **Receipt** | The sender's signed statement of what was sent and to whom, without content |
+| **Receipt** | The sender's statement of what was sent, without content. In app chats, from version 0.10.0, it names nobody |
 | **Receive key** | A public key used once to encrypt something for you |
 | **Reed-Solomon** | A code that adds spare pieces, so that data can be rebuilt if some are lost |
 | **Roots** | The planned reputation system, computed on each person's device |

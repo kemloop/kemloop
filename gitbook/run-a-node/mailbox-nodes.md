@@ -12,16 +12,19 @@ A mailbox node is a computer that holds encrypted pieces of messages and files u
 * **Serves** them to the recipient.
 * **Proves**, when asked, that it still holds a piece.
 * **Deletes** the pieces when the recipient confirms collection, or when they expire.
-* **Keeps the one-time keys** that let people write to someone who is offline, and an inbox of receipts for each account.
+* **Keeps the one-time keys** that let people write to someone who is offline, and the inboxes that say what is waiting.
 
 ## What the operator can see
 
 | Can see | Cannot see |
 |---|---|
 | Encrypted pieces and their size | The content of messages and files |
-| Which address a packet is for, and when | Names, phone numbers or emails |
-| The address that signed the packet's receipt as sender | Whether the packet is a message, a file or a group update |
+| When something is sent and collected | Who writes to whom, from version 0.10.0 |
+| That an address exists, and that someone new wrote to it | Names, phone numbers or emails |
+| Which inboxes a connected device asks for | Whether the packet is a message, a file or a group update |
 | The IP addresses of the devices on the same local network | The secret keys of any account |
+
+If the node or either person has an earlier version, the operator can also see which address writes to which.
 
 More in [Privacy: what is stored where](../security/privacy.md).
 
