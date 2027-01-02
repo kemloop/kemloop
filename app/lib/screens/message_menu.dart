@@ -102,7 +102,7 @@ class EditingBar extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 8, 0),
+      padding: const EdgeInsets.fromLTRB(16, 0, 0, 4),
       child: Row(
         children: [
           Icon(BrandIcons.pencil, size: 18, color: theme.colorScheme.primary),

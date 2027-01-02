@@ -302,7 +302,7 @@ void main() {
     await tap(tester, 'share-${FakeCore.bob}');
     expect(await core.chats(), isEmpty);
     expect(find.widgetWithText(TextField, address), findsOneWidget);
-    await tester.tap(find.byIcon(BrandIcons.send));
+    await tester.tap(find.byIcon(BrandIcons.arrowUp));
     await tester.pumpAndSettle();
     expect((await core.chats()).single.last!.text, address);
     await tester.pageBack();

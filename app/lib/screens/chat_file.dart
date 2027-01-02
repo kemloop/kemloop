@@ -7,6 +7,7 @@ import '../brand_icons.dart';
 import '../core.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../theme.dart';
+import 'voice_note.dart';
 
 /// `3.4 MB`, with the decimal mark of the language.
 String formatSize(BuildContext context, int bytes) {
@@ -22,8 +23,11 @@ String formatSize(BuildContext context, int bytes) {
 }
 
 /// What the list of chats says of a message with [file].
-String fileSummary(AppLocalizations l, ChatFile file) =>
-    file.kind == ChatFileKind.photo ? l.attachPhoto : _fileName(file);
+String fileSummary(AppLocalizations l, ChatFile file) => switch (file.kind) {
+  ChatFileKind.photo => l.attachPhoto,
+  ChatFileKind.voice => '${l.voiceNote} (${formatClock(file.duration)})',
+  ChatFileKind.file => file.name,
+};
 
 String _fileName(ChatFile file) => file.kind == ChatFileKind.voice ? 'voice.aac' : file.name;
 
@@ -88,7 +92,8 @@ class _ChatFileViewState extends State<ChatFileView> {
       child: AspectRatio(
         aspectRatio: shape,
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(10),
+          // Parallel to the corners of the message.
+          borderRadius: BorderRadius.circular(14),
           child: hidden
               ? Material(
                   color: brand.surfaceRaised,

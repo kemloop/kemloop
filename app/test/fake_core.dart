@@ -284,6 +284,9 @@ class FakeCore implements Core {
     return _queue(address, chat, '', file: file);
   }
 
+  /// The sound of each voice note, by its path.
+  final Map<String, Uint8List> sounds = {};
+
   @override
   Future<String> queueVoice(
     String address,
@@ -292,8 +295,9 @@ class FakeCore implements Core {
     Duration duration,
     Uint8List levels,
   ) async {
-    final kind = ChatFileKind.voice;
-    final file = ChatFile(kind: kind, path: '', duration: duration, levels: levels);
+    final path = 'voice${sounds.length}.aac';
+    sounds[path] = bytes;
+    final file = ChatFile(kind: ChatFileKind.voice, path: path, duration: duration, levels: levels);
     return _queue(address, chat, '', file: file);
   }
 

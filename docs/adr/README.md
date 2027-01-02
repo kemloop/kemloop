@@ -31,3 +31,4 @@ Each important technical decision has a file `NNNN-title.md` with: context, deci
 | [0026](0026-photos-and-files-in-chats.md) | Photos are drawn again before they are sent, and files go as they are | Accepted |
 | [0027](0027-editing-and-deleting-messages.md) | The author of a message can edit or delete it on both sides | Accepted |
 | [0028](0028-sealed-delivery.md) | Nodes deliver a message without knowing whose it is | Accepted |
+| [0029](0029-voice-notes-and-chat-design.md) | Voice notes are sound without a container, and the chat gets one writing box | Accepted |

@@ -279,13 +279,7 @@ class ChatsScreenState extends State<ChatsScreen> {
                       final unread = r.chat?.unread ?? 0;
                       final at = r.chat?.last?.at;
                       return ListTile(
-                        leading: CircleAvatar(
-                          backgroundColor: theme.colorScheme.tertiaryContainer,
-                          foregroundColor: theme.colorScheme.tertiary,
-                          child: r.contact == null
-                              ? const Icon(BrandIcons.user)
-                              : Text(name.characters.first.toUpperCase()),
-                        ),
+                        leading: PersonAvatar(name: r.contact?.name, radius: 24),
                         title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
                         subtitle: Row(
                           children: [
@@ -329,6 +323,30 @@ class ChatsScreenState extends State<ChatsScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The initial of a contact, or a person without a name.
+class PersonAvatar extends StatelessWidget {
+  const PersonAvatar({super.key, required this.name, required this.radius});
+
+  final String? name;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return CircleAvatar(
+      radius: radius,
+      backgroundColor: colors.tertiaryContainer,
+      foregroundColor: colors.tertiary,
+      child: name == null
+          ? Icon(BrandIcons.user, size: radius)
+          : Text(
+              name!.characters.first.toUpperCase(),
+              style: TextStyle(fontSize: radius * 0.8, fontWeight: FontWeight.w700),
+            ),
     );
   }
 }
