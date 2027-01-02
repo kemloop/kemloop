@@ -187,6 +187,9 @@ enum ErrorCode {
   /// A message cannot be empty.
   emptyMessage,
 
+  /// The file has more bytes than can be sent.
+  fileTooLarge,
+
   /// This computer's node could not start or answer.
   node,
 

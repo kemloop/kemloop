@@ -212,6 +212,7 @@ ThemeData brandTheme(BrandColors c) {
     ),
     actionIconTheme: ActionIconThemeData(
       backButtonIconBuilder: (_) => const Icon(BrandIcons.arrowLeft),
+      closeButtonIconBuilder: (_) => const Icon(BrandIcons.x),
     ),
     cardTheme: CardThemeData(elevation: 0, color: c.surface, shape: card),
     dialogTheme: DialogThemeData(
@@ -312,15 +313,16 @@ ButtonStyle destructiveButtonStyle(BuildContext context) {
   );
 }
 
-/// Adds the licenses of the bundled fonts to the app's license page.
+/// Adds the licenses of the bundled fonts and of the photo encoder to the app's license page.
 void registerBrandLicenses() {
   LicenseRegistry.addLicense(() async* {
     for (final (name, file) in const [
-      ('Plus Jakarta Sans', 'PlusJakartaSans-OFL.txt'),
-      ('IBM Plex Mono', 'IBMPlexMono-OFL.txt'),
-      ('Lucide', 'Lucide-LICENSE.txt'),
+      ('Plus Jakarta Sans', 'fonts/PlusJakartaSans-OFL.txt'),
+      ('IBM Plex Mono', 'fonts/IBMPlexMono-OFL.txt'),
+      ('Lucide', 'fonts/Lucide-LICENSE.txt'),
+      ('jpeg-encoder', 'licenses/IJG.txt'),
     ]) {
-      yield LicenseEntryWithLineBreaks([name], await rootBundle.loadString('assets/fonts/$file'));
+      yield LicenseEntryWithLineBreaks([name], await rootBundle.loadString('assets/$file'));
     }
   });
 }

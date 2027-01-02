@@ -10,6 +10,7 @@
 pub mod api;
 pub mod background;
 mod contacts;
+mod files;
 mod firewall;
 #[allow(clippy::all, missing_docs, unused_qualifications)]
 mod frb_generated;

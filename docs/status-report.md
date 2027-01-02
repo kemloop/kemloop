@@ -2,6 +2,10 @@
 
 A dated summary of where the project stands: what is done, how it was checked, and what comes next. It complements the [changelog](../CHANGELOG.md) (what changed), the [decision log](decision-log.md) and [ADRs](adr/README.md) (why), and the [milestones](milestones.md) (the plan). Newest report first.
 
+## 2027-01-01: photos and files in chats
+
+Written, not released ([ADR 0026](adr/0026-photos-and-files-in-chats.md)). A chat carries photos and files of up to 10 MB, and photos leave without the place where they were taken. Checked with two devices and a node on one computer: a file of 10 MB was sent in 2.6 seconds and had arrived 2.9 seconds after the start. The screens were checked with an in-memory core. Not checked yet: a real phone with a real computer, and a slow connection.
+
 ## 2027-01-01: editing and deleting messages
 
 Written, not released ([ADR 0027](adr/0027-editing-and-deleting-messages.md)). The author of a message can correct it or delete it, and it changes on the other device too. Checked with two devices and a node in a test, and the screens with an in-memory core. Not checked yet: real phones, and a chat with someone who has an earlier version.

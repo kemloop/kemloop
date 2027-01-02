@@ -14,6 +14,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::api::chats::LineState;
 use crate::api::contacts::CoreError;
+use crate::files::StoredFile;
 
 const FILE: &str = "history.json";
 /// Messages kept per conversation; older ones are dropped.
@@ -23,7 +24,7 @@ pub(crate) const MAX_MESSAGES: usize = 5000;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum Kind {
-    /// A text message.
+    /// A message: text, or a photo, file or voice message ([`Entry::file`]).
     Text,
     /// The conversation started (someone added this account, or this account started it).
     Started,
@@ -68,6 +69,9 @@ pub(crate) struct Entry {
     /// When it was put on the network.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sent: Option<u64>,
+    /// The photo, file or voice message, whose bytes are in `files/`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub file: Option<StoredFile>,
     /// Once its author edited or deleted it: the message id (hex) that it had
     /// before. `id`, `frame` and `state` are then those of the last change.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -93,7 +97,7 @@ impl Entry {
         self.target.as_ref().or(self.id.as_ref())
     }
 
-    /// The user can edit or delete it: they wrote it, and there is a way to
+    /// The user can delete it or, if it is a text, edit it: they wrote it, and there is a way to
     /// name it. Versions before acknowledgements stored no id.
     pub fn can_change(&self) -> bool {
         self.outgoing
@@ -113,6 +117,8 @@ impl Entry {
     fn erase(&mut self) {
         self.deleted = true;
         self.text.clear();
+        // Its bytes go with the next `files::sweep`.
+        self.file = None;
     }
 
     /// A sent text that has not left this device.
@@ -260,6 +266,7 @@ impl Thread {
             queued: None,
             frame: None,
             sent: None,
+            file: None,
             target: None,
             revision: 0,
             deleted: false,
@@ -278,7 +285,7 @@ impl Thread {
         let Some(i) = self
             .entries
             .iter()
-            .position(|e| e.seq == seq && e.can_change())
+            .position(|e| e.seq == seq && e.can_change() && (text.is_none() || e.file.is_none()))
         else {
             return false;
         };

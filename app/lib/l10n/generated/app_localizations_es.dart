@@ -272,6 +272,33 @@ class AppLocalizationsEs extends AppLocalizations {
   String get send => 'Enviar';
 
   @override
+  String get attach => 'Agregar una foto o un archivo';
+
+  @override
+  String get attachPhoto => 'Foto';
+
+  @override
+  String get attachFile => 'Archivo';
+
+  @override
+  String get photoPrivate => 'Se envía sin la ubicación ni otros datos.';
+
+  @override
+  String get videoPlace => 'Un video puede llevar la ubicación donde se grabó.';
+
+  @override
+  String get photoUnreadable => 'Esta foto no se puede abrir aquí.';
+
+  @override
+  String get photoShow => 'Ver foto';
+
+  @override
+  String get fileTooLarge => 'Los archivos pueden tener hasta 10 MB.';
+
+  @override
+  String get fileSaved => 'Guardado';
+
+  @override
   String get noticeStarted =>
       'Chat iniciado. Los mensajes están cifrados de extremo a extremo.';
 

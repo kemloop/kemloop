@@ -10,12 +10,12 @@
 
 use std::collections::BTreeMap;
 use std::path::Path;
-use std::sync::Mutex;
+use std::sync::{Mutex, MutexGuard};
 use std::time::Duration;
 
 use client_core::{
-    message_id, Account, AccountError, AckStatus, Change, ChatEvent, MailboxClient, MessageId,
-    Multiaddr, Received, MAX_ACKS,
+    message_id, Account, AccountError, AckStatus, Change, ChatEvent, FileError, MailboxClient,
+    MessageId, Multiaddr, Received, SharedFile, MAX_ACKS,
 };
 use pq_crypto::Address;
 use serde::{Deserialize, Serialize};
@@ -23,6 +23,7 @@ use serde::{Deserialize, Serialize};
 use crate::api::contacts::{CoreError, ErrorCode};
 use crate::api::node::own_peer_id;
 use crate::contacts::{now, Book, StoredContact};
+use crate::files::{self, StoredFile};
 use crate::history::{Entry, History, Kind, Opening, Thread};
 use crate::journal::{self, ActivityKind};
 use crate::outside;
@@ -38,6 +39,9 @@ struct Network {
 static NETWORK: Mutex<Option<Network>> = Mutex::new(None);
 /// One operation on the network or the keys at a time. It can take seconds.
 static BUSY: Mutex<()> = Mutex::new(());
+/// One [`send_next`] at a time. Taken before [`BUSY`], which it leaves free while
+/// a message travels: a large file takes long, and others must keep arriving.
+static SENDING: Mutex<()> = Mutex::new(());
 /// Held while `history.json` is read, changed and saved, and never while waiting
 /// for the network: the screen must be able to add a message at any time.
 /// Taken after [`BUSY`] when both are needed.
@@ -47,6 +51,8 @@ static HISTORY: Mutex<()> = Mutex::new(());
 static RESTING: Mutex<BTreeMap<(String, String), u64>> = Mutex::new(BTreeMap::new());
 /// How long [`send_next`] keeps trying a message before showing it as not sent.
 const GIVE_UP: u64 = 60;
+/// The quality of the photos that are sent, of 100.
+const PHOTO_QUALITY: u8 = 82;
 /// How long the acknowledgements of a chat wait after failing.
 const ACK_REST: u64 = 60;
 /// How long until a contact without keys published is told again that this
@@ -66,7 +72,7 @@ const NO_MORE_NODES: Duration = Duration::from_secs(2);
 /// What a history line is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LineKind {
-    /// A text message.
+    /// A message: text, or what [`ChatLine::file`] says.
     Text,
     /// The chat started.
     Started,
@@ -134,6 +140,38 @@ pub enum SendStep {
     Waiting,
 }
 
+/// What a [`ChatFile`] is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FileKind {
+    /// A JPEG image.
+    Photo,
+    /// Any file.
+    File,
+    /// A voice message.
+    Voice,
+}
+
+/// A photo, file or voice message, already on this device.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ChatFile {
+    /// What it is.
+    pub kind: FileKind,
+    /// The name of a file, safe to show; empty for the rest.
+    pub name: String,
+    /// Its bytes.
+    pub size: u64,
+    /// Where its bytes are. The name there is not the one to show.
+    pub path: String,
+    /// Of a photo, in pixels.
+    pub width: u32,
+    /// Of a photo, in pixels.
+    pub height: u32,
+    /// Of a voice message.
+    pub duration_ms: u32,
+    /// Of a voice message, how loud it is along its length.
+    pub levels: Vec<u8>,
+}
+
 /// One line of a chat.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ChatLine {
@@ -147,6 +185,8 @@ pub struct ChatLine {
     pub outgoing: bool,
     /// The text of a message.
     pub text: String,
+    /// The photo, file or voice message that it is, instead of a text.
+    pub file: Option<ChatFile>,
     /// Unix seconds.
     pub at: u64,
     /// How far a sent text got; `None` for anything else. Of one that was edited
@@ -156,7 +196,7 @@ pub struct ChatLine {
     pub edited: bool,
     /// Its author deleted it; `text` is empty.
     pub deleted: bool,
-    /// The user can edit and delete it.
+    /// The user can delete it and, if it is a text, edit it.
     pub can_change: bool,
 }
 
@@ -473,6 +513,7 @@ fn store(dir: &Path, me: &Address, run: &mut Received, at: u64) -> Result<SyncSu
         new_messages: 0,
         changed: Vec::new(),
     };
+    let mut sweep = false;
     let events = std::mem::take(&mut run.events);
     if events.is_empty() {
         return Ok(summary);
@@ -485,6 +526,7 @@ fn store(dir: &Path, me: &Address, run: &mut Received, at: u64) -> Result<SyncSu
         let id = match &event {
             ChatEvent::Joined { conversation, .. }
             | ChatEvent::Message { conversation, .. }
+            | ChatEvent::File { conversation, .. }
             | ChatEvent::Acks { conversation, .. }
             | ChatEvent::Changed { conversation, .. }
             | ChatEvent::Membership { conversation, .. }
@@ -522,7 +564,9 @@ fn store(dir: &Path, me: &Address, run: &mut Received, at: u64) -> Result<SyncSu
                 thread.push(Kind::Started, "", false, "", at);
             }
             // Opened, because the keys of the chat move on, and discarded.
-            ChatEvent::Message { from, .. } | ChatEvent::Changed { from, .. }
+            ChatEvent::Message { from, .. }
+            | ChatEvent::File { from, .. }
+            | ChatEvent::Changed { from, .. }
                 if book.blocks(&from.to_string()) => {}
             ChatEvent::Message { from, body, id, .. } => {
                 thread.opening = None;
@@ -534,6 +578,19 @@ fn store(dir: &Path, me: &Address, run: &mut Received, at: u64) -> Result<SyncSu
                 thread.push(Kind::Text, &from, false, &text, at).id = Some(id);
                 summary.new_messages += 1;
             }
+            ChatEvent::File { from, file, id, .. } => {
+                thread.opening = None;
+                let (from, id) = (from.to_string(), hex::encode(id));
+                if thread.superseded(&from, &id) {
+                    continue;
+                }
+                let stored = StoredFile::write(dir, &id, &file)?;
+                let entry = thread.push(Kind::Text, &from, false, "", at);
+                entry.id = Some(id);
+                entry.file = Some(stored);
+                summary.new_messages += 1;
+                sweep = true;
+            }
             ChatEvent::Changed {
                 from, change, id, ..
             } => {
@@ -541,6 +598,7 @@ fn store(dir: &Path, me: &Address, run: &mut Received, at: u64) -> Result<SyncSu
                 if thread.change_received(&from.to_string(), &change, &hex::encode(id), at) {
                     summary.new_messages += 1;
                 }
+                sweep = true;
             }
             ChatEvent::Acks { from, acks, .. } => {
                 // Only the other person can say that they have a message.
@@ -580,6 +638,9 @@ fn store(dir: &Path, me: &Address, run: &mut Received, at: u64) -> Result<SyncSu
     }
     history.stored = packets;
     history.save(dir)?;
+    if sweep {
+        files::sweep(dir, &history);
+    }
     Ok(summary)
 }
 
@@ -637,10 +698,75 @@ pub fn queue_text(
     if text.is_empty() {
         return Err(ErrorCode::EmptyMessage.into());
     }
+    queue(&dir, &address, conversation, text, None)
+}
+
+/// Like [`queue_text`], for a photo: `pixels` are its `width` × `height` pixels,
+/// in RGBA without transparency. Only the image leaves the device, in a new
+/// JPEG file, so nothing that the camera noted in the original goes with it.
+pub fn queue_photo(
+    dir: String,
+    address: String,
+    conversation: Option<String>,
+    pixels: Vec<u8>,
+    width: u16,
+    height: u16,
+) -> Result<String, CoreError> {
+    if pixels.len() != usize::from(width) * usize::from(height) * 4 {
+        return Err(CoreError::storage("wrong number of pixels"));
+    }
+    let mut jpeg = Vec::new();
+    jpeg_encoder::Encoder::new(&mut jpeg, PHOTO_QUALITY)
+        .encode(&pixels, width, height, jpeg_encoder::ColorType::Rgba)
+        .map_err(CoreError::storage)?;
+    let photo = SharedFile::photo(jpeg).map_err(unusable)?;
+    queue(&dir, &address, conversation, "", Some(&photo))
+}
+
+/// Like [`queue_text`], for a file, which is sent as it is.
+pub fn queue_file(
+    dir: String,
+    address: String,
+    conversation: Option<String>,
+    name: String,
+    data: Vec<u8>,
+) -> Result<String, CoreError> {
+    let file = SharedFile::file(&name, data).map_err(unusable)?;
+    queue(&dir, &address, conversation, "", Some(&file))
+}
+
+/// Like [`queue_text`], for a voice message, with at most 64 `levels` to draw it.
+pub fn queue_voice(
+    dir: String,
+    address: String,
+    conversation: Option<String>,
+    data: Vec<u8>,
+    duration_ms: u32,
+    levels: Vec<u8>,
+) -> Result<String, CoreError> {
+    let voice = SharedFile::voice(duration_ms, levels, data).map_err(unusable)?;
+    queue(&dir, &address, conversation, "", Some(&voice))
+}
+
+fn unusable(e: FileError) -> CoreError {
+    match e {
+        FileError::Empty => ErrorCode::EmptyMessage.into(),
+        FileError::TooLarge => ErrorCode::FileTooLarge.into(),
+        other => CoreError::storage(other),
+    }
+}
+
+fn queue(
+    dir: &str,
+    address: &str,
+    conversation: Option<String>,
+    text: &str,
+    file: Option<&SharedFile>,
+) -> Result<String, CoreError> {
     let contact: Address = address
         .parse()
         .map_err(|_| CoreError::from(ErrorCode::InvalidContact))?;
-    let dir = Path::new(&dir);
+    let dir = Path::new(dir);
     let me = Account::open(dir).map_err(map)?.address();
     if contact == me {
         return Err(ErrorCode::OwnAddress.into());
@@ -651,6 +777,14 @@ pub fn queue_text(
     }
     let _history = HISTORY.lock().map_err(CoreError::storage)?;
     let mut history = History::load(dir)?;
+    let file = match file {
+        Some(f) => {
+            let mut name = [0u8; 16];
+            getrandom::fill(&mut name).map_err(CoreError::storage)?;
+            Some(StoredFile::write(dir, &hex::encode(name), f)?)
+        }
+        None => None,
+    };
     let id = conversation
         .filter(|id| history.threads.get(id).is_some_and(|t| t.active))
         .or_else(|| chat_with(&history, &contact))
@@ -667,6 +801,7 @@ pub fn queue_text(
     let entry = thread.push(Kind::Text, &me.to_string(), true, text, at);
     entry.state = Some(LineState::Queued);
     entry.queued = Some(at);
+    entry.file = file;
     history.save(dir)?;
     Ok(id)
 }
@@ -706,6 +841,7 @@ fn change_message(dir: &Path, chat: &str, seq: u64, text: Option<&str>) -> Resul
         if thread.entries.is_empty() && chat.starts_with(NOT_STARTED) && !thread.greet {
             history.threads.remove(chat);
         }
+        files::sweep(dir, history);
         Ok(())
     })
 }
@@ -767,6 +903,8 @@ enum Job {
         group: String,
         seq: u64,
         text: String,
+        /// What goes instead of the text.
+        file: Option<StoredFile>,
         /// How many times it was changed, and what to send if it was.
         revision: u32,
         change: Option<Change>,
@@ -859,13 +997,19 @@ fn next_job(dir: &Path, history: &History) -> Result<Option<Job>, CoreError> {
             group: thread.group(id).to_owned(),
             seq: entry.seq,
             text: entry.text.clone(),
+            file: entry.file.clone(),
             revision: entry.revision,
             change: entry
                 .target
                 .as_deref()
                 .map(|t| change_of(entry, t))
                 .transpose()?,
-            frame: entry.frame.as_deref().map(unhex).transpose()?,
+            // That of a file is next to it. Without an id, it is of a
+            // conversation that ended.
+            frame: match &entry.file {
+                Some(f) => entry.id.as_ref().and_then(|_| f.frame(dir)),
+                None => entry.frame.as_deref().map(unhex).transpose()?,
+            },
         }));
     }
     let resting = RESTING.lock().map_err(CoreError::storage)?;
@@ -951,7 +1095,8 @@ fn thread_mut<'a>(history: &'a mut History, chat: &str) -> Result<&'a mut Thread
 /// A message that fails is tried again by later calls, during a minute; then,
 /// or at once if trying again cannot help, it is marked as not sent.
 pub fn send_next(dir: String) -> Result<SendStep, CoreError> {
-    let _busy = BUSY.lock().map_err(CoreError::storage)?;
+    let _sending = SENDING.lock().map_err(CoreError::storage)?;
+    let busy = BUSY.lock().map_err(CoreError::storage)?;
     let path = Path::new(&dir);
     let job = {
         let _history = HISTORY.lock().map_err(CoreError::storage)?;
@@ -960,7 +1105,7 @@ pub fn send_next(dir: String) -> Result<SendStep, CoreError> {
     let Some(job) = job else {
         return Ok(SendStep::Idle);
     };
-    let result = run(path, &job);
+    let result = run(path, &job, busy);
     match &result {
         // Being offline is not a failure of its own: the connection logs it.
         Err(e) if e.code == ErrorCode::NoNetwork => {}
@@ -1030,7 +1175,8 @@ fn give_up(dir: &Path, chat: &str, e: &CoreError) -> Result<SendStep, CoreError>
     })
 }
 
-fn run(dir: &Path, job: &Job) -> Result<(), CoreError> {
+/// Does `job`. `busy` is the lock of [`BUSY`].
+fn run(dir: &Path, job: &Job, busy: MutexGuard<'_, ()>) -> Result<(), CoreError> {
     let c = client()?;
     let account = Account::open(dir).map_err(map)?;
     let send = |chat: &str, frame: &[u8], at: u64| {
@@ -1095,6 +1241,7 @@ fn run(dir: &Path, job: &Job) -> Result<(), CoreError> {
             group,
             seq,
             text,
+            file,
             revision,
             change: changed,
             frame,
@@ -1106,11 +1253,15 @@ fn run(dir: &Path, job: &Job) -> Result<(), CoreError> {
             };
             let frame = match frame {
                 Some(f) if current => f.clone(),
-                _ => match changed {
-                    Some(c) => account.encrypt_change(&id, c),
-                    None => account.encrypt_message(&id, text.as_bytes()),
-                }
-                .map_err(map)?,
+                _ => match (changed, file) {
+                    (Some(c), _) => account.encrypt_change(&id, c).map_err(map)?,
+                    (None, Some(f)) => {
+                        let frame = account.encrypt_file(&id, &f.read(dir)?).map_err(map)?;
+                        f.keep_frame(dir, &frame)?;
+                        frame
+                    }
+                    (None, None) => account.encrypt_message(&id, text.as_bytes()).map_err(map)?,
+                },
             };
             let sent_id = hex::encode(message_id(&frame));
             // Saved before sending: the next try, even after closing the app,
@@ -1124,19 +1275,26 @@ fn run(dir: &Path, job: &Job) -> Result<(), CoreError> {
                     return Ok(None);
                 };
                 e.id = Some(sent_id.clone());
-                e.frame = Some(hex::encode(&frame));
+                e.frame = file.is_none().then(|| hex::encode(&frame));
                 Ok(Some(h.stamp(now())))
             })?;
             let Some(at) = at else { return Ok(()) };
+            // From here on only the network is used: others can go ahead.
+            drop(busy);
             send(group, &frame, at)?;
             change(dir, |h| {
                 let entries = &mut thread_mut(h, chat)?.entries;
-                // Another id if it changed while it was being sent: that goes next.
+                // Another id if it changed while it was being sent, or if the
+                // other person started the chat again and cannot open this one:
+                // that goes next.
                 let this = |e: &&mut Entry| e.seq == *seq && e.id.as_ref() == Some(&sent_id);
                 if let Some(e) = entries.iter_mut().find(this) {
                     if e.advance(LineState::Sent) {
                         e.sent = Some(at);
                     }
+                }
+                if file.is_some() {
+                    files::sweep(dir, h);
                 }
                 Ok(())
             })
@@ -1166,13 +1324,14 @@ fn run(dir: &Path, job: &Job) -> Result<(), CoreError> {
     }
 }
 
-fn line(e: &crate::history::Entry) -> ChatLine {
+fn line(dir: &Path, e: &Entry) -> ChatLine {
     ChatLine {
         seq: e.seq,
         kind: e.kind.into(),
         from: e.from.clone(),
         outgoing: e.outgoing,
         text: e.text.clone(),
+        file: e.file.as_ref().map(|f| f.shown(dir)),
         at: e.at,
         // Messages from versions without states were sent before being stored.
         state: (e.outgoing && e.kind == Kind::Text).then(|| match e.state {
@@ -1199,7 +1358,7 @@ pub fn list_chats(dir: String) -> Result<Vec<ChatSummary>, CoreError> {
             ChatSummary {
                 id: id.clone(),
                 members: t.members.clone(),
-                last: t.entries.last().map(line),
+                last: t.entries.last().map(|e| line(dir, e)),
                 unread: if blocked { 0 } else { t.unread() },
                 active: t.active,
                 blocked,
@@ -1247,12 +1406,13 @@ pub(crate) fn start_again(dir: &Path, people: &[String]) -> Result<(), CoreError
 /// The lines of one chat, oldest first.
 pub fn chat_lines(dir: String, conversation: String) -> Result<Vec<ChatLine>, CoreError> {
     let _history = HISTORY.lock().map_err(CoreError::storage)?;
-    let history = History::load(Path::new(&dir))?;
+    let dir = Path::new(&dir);
+    let history = History::load(dir)?;
     let thread = history
         .threads
         .get(&conversation)
         .ok_or(CoreError::from(ErrorCode::UnknownChat))?;
-    Ok(thread.entries.iter().map(line).collect())
+    Ok(thread.entries.iter().map(|e| line(dir, e)).collect())
 }
 
 /// Marks every line of a chat as seen. The next [`send_next`] tells the contact.

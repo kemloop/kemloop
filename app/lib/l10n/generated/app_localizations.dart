@@ -539,6 +539,60 @@ abstract class AppLocalizations {
   /// **'Send'**
   String get send;
 
+  /// No description provided for @attach.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a photo or a file'**
+  String get attach;
+
+  /// No description provided for @attachPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo'**
+  String get attachPhoto;
+
+  /// No description provided for @attachFile.
+  ///
+  /// In en, this message translates to:
+  /// **'File'**
+  String get attachFile;
+
+  /// No description provided for @photoPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent without its location or other data.'**
+  String get photoPrivate;
+
+  /// No description provided for @videoPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'A video can carry the location where it was recorded.'**
+  String get videoPlace;
+
+  /// No description provided for @photoUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'This photo cannot be opened here.'**
+  String get photoUnreadable;
+
+  /// No description provided for @photoShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show photo'**
+  String get photoShow;
+
+  /// No description provided for @fileTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Files can be up to 10 MB.'**
+  String get fileTooLarge;
+
+  /// No description provided for @fileSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get fileSaved;
+
   /// No description provided for @noticeStarted.
   ///
   /// In en, this message translates to:

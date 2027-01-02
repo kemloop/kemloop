@@ -26,6 +26,12 @@
       "valid": true
     },
     {
+      "bytes": "4b4c434d01040105000102",
+      "kind": 5,
+      "name": "file",
+      "valid": true
+    },
+    {
       "bytes": "4b4c434d01040106000102",
       "kind": 6,
       "name": "change",

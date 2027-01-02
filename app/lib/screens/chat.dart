@@ -9,7 +9,9 @@ import '../messenger.dart';
 import '../theme.dart';
 import '../wallet.dart' show WalletController;
 import 'add_contact.dart';
+import 'attach.dart';
 import 'block.dart';
+import 'chat_file.dart';
 import 'chats.dart';
 import 'contact.dart';
 import 'message_menu.dart';
@@ -189,6 +191,20 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
+  Future<void> _attach() async {
+    final chat = await attachTo(
+      context,
+      core: widget.core,
+      address: widget.address,
+      name: _name,
+      chat: _chat,
+    );
+    if (chat == null || !mounted) return;
+    _chat = chat;
+    widget.messenger.changed();
+    await widget.messenger.deliver();
+  }
+
   void _startEditing(ChatLine line) {
     if (_editing == null) _draft = _text.text;
     setState(() => _editing = line);
@@ -318,6 +334,7 @@ class _ChatScreenState extends State<ChatScreen> {
                       return _LineView(
                         line: line,
                         name: _name,
+                        stranger: _contact == null,
                         onRetry: _retry,
                         onAction: (action) => switch (action) {
                           MessageAction.copy => null,
@@ -340,6 +357,13 @@ class _ChatScreenState extends State<ChatScreen> {
                 padding: const EdgeInsets.fromLTRB(12, 4, 8, 8),
                 child: Row(
                   children: [
+                    if (_editing == null)
+                      IconButton(
+                        key: const Key('attach'),
+                        icon: const Icon(BrandIcons.plus),
+                        tooltip: l.attach,
+                        onPressed: _attach,
+                      ),
                     Expanded(
                       child: TextField(
                         key: const Key('message'),
@@ -375,6 +399,7 @@ class _LineView extends StatelessWidget {
   const _LineView({
     required this.line,
     required this.name,
+    required this.stranger,
     required this.onRetry,
     required this.onAction,
     required this.onSendAgain,
@@ -384,6 +409,9 @@ class _LineView extends StatelessWidget {
 
   final ChatLine line;
   final String name;
+
+  /// [name] is not a contact.
+  final bool stranger;
   final VoidCallback onRetry;
   final void Function(MessageAction action) onAction;
 
@@ -454,6 +482,13 @@ class _LineView extends StatelessWidget {
                         color: BrandColors.of(context).textMuted,
                         fontStyle: FontStyle.italic,
                       ),
+                    )
+                  : line.file != null
+                  ? ChatFileView(
+                      file: line.file!,
+                      at: line.at,
+                      sender: mine ? l.attachPhoto : name,
+                      hidden: stranger && !mine,
                     )
                   : Text(line.text, style: theme.textTheme.bodyLarge),
             ),

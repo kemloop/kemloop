@@ -124,6 +124,8 @@ pub enum FrameKind {
     /// Acknowledgements: which messages arrived or were read (spec/06 §3.1).
     /// Versions that do not know this kind refuse the frame and show nothing.
     Ack = 4,
+    /// A photo, file or voice message (spec/06 §3.3).
+    File = 5,
     /// Its author edits or deletes a message sent before (spec/06 §3.2).
     /// Versions that do not know this kind go on showing it as it was.
     Change = 6,
@@ -161,6 +163,7 @@ impl Frame {
             2 => FrameKind::Welcome,
             3 => FrameKind::Message,
             4 => FrameKind::Ack,
+            5 => FrameKind::File,
             6 => FrameKind::Change,
             _ => return Err(Error::BadFrame),
         };
@@ -182,10 +185,15 @@ impl Frame {
         Self::parse_any(bytes, &[kind])
     }
 
-    /// A message of the group: chat, membership change, acknowledgements or a
-    /// change of a message.
+    /// A message of the group: chat, membership change, acknowledgements, file or
+    /// a change of a message.
     fn parse_group(bytes: &[u8]) -> Result<ProtocolMessage> {
-        const KINDS: [FrameKind; 3] = [FrameKind::Message, FrameKind::Ack, FrameKind::Change];
+        const KINDS: [FrameKind; 4] = [
+            FrameKind::Message,
+            FrameKind::Ack,
+            FrameKind::File,
+            FrameKind::Change,
+        ];
         Self::parse_any(bytes, &KINDS)?
             .try_into_protocol_message()
             .map_err(mls)
@@ -767,6 +775,11 @@ impl Conversation {
     /// Encrypts acknowledgements for the current members.
     pub fn send_ack(&mut self, me: &Participant, body: &[u8]) -> Result<Vec<u8>> {
         self.send_as(me, FrameKind::Ack, body)
+    }
+
+    /// Encrypts a photo, file or voice message for the current members.
+    pub fn send_file(&mut self, me: &Participant, body: &[u8]) -> Result<Vec<u8>> {
+        self.send_as(me, FrameKind::File, body)
     }
 
     /// Encrypts the change of a message for the current members.

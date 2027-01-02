@@ -70,7 +70,7 @@ The network runs on computers of volunteers, without rented servers (decision lo
    - [x] A late message does not hold back the others, and an expired one can be sent again ([ADR 0025](adr/0025-late-and-expired-messages.md)). Still to be tried on real phones
    - [x] Account recovery in the app, from a file with a password ([ADR 0020](adr/0020-account-backup-in-the-app.md)). Still to be tried on real phones
    - [ ] Linked devices in the app: the same account on several devices at once, and moving it with a QR code (#102; they exist only in the command line)
-   - [ ] Photos and files in the app (#103; the command line already sends files), without the place stored inside photos
+   - [x] Photos and files in the app (#103, [ADR 0026](adr/0026-photos-and-files-in-chats.md)), without the place stored inside photos. Still to be tried on real phones
    - [ ] Group chats in the app (#104; they exist only in the command line). Whoever is invited accepts before receiving messages
    - [x] Block a person ([ADR 0021](adr/0021-blocking-people.md)). Still to be tried on real phones
    - [ ] Report a person (#105), once the content policy says where reports go (#52); the content goes with the report only if the user attaches it

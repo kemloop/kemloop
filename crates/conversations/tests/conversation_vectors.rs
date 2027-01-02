@@ -69,6 +69,7 @@ fn frame_cases() -> Vec<Value> {
         ("welcome", 2),
         ("message", 3),
         ("acknowledgements", 4),
+        ("file", 5),
         ("change", 6),
     ] {
         let mut b = b"KLCM\x01\x04\x01".to_vec();

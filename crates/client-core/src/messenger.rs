@@ -27,6 +27,7 @@ use crate::account::{io_err, Account, AccountError, Result};
 use crate::ack::{self, message_id, AckStatus, MessageId};
 use crate::change::{self, Change};
 use crate::delivery::{earlier_nodes, network, InboxRun};
+use crate::file::SharedFile;
 use crate::incoming::{self, Kept};
 use crate::missing;
 
@@ -67,6 +68,17 @@ pub enum ChatEvent {
         from: Address,
         /// The message bytes (UTF-8 text for the app's chats).
         body: Vec<u8>,
+        /// Its id, to acknowledge it.
+        id: MessageId,
+    },
+    /// A photo, file or voice message arrived.
+    File {
+        /// The conversation id.
+        conversation: Vec<u8>,
+        /// The sender, checked against its signature key.
+        from: Address,
+        /// What it is and its bytes.
+        file: SharedFile,
         /// Its id, to acknowledge it.
         id: MessageId,
     },
@@ -268,6 +280,17 @@ impl Account {
     pub fn encrypt_message(&self, conversation: &[u8], body: &[u8]) -> Result<Vec<u8>> {
         let me = self.participant()?;
         let frame = me.conversation(conversation)?.send(&me, body)?;
+        self.save_participant(&me)?;
+        Ok(frame)
+    }
+
+    /// Encrypts a photo, file or voice message without sending it. It travels
+    /// like a message, in one packet per device.
+    pub fn encrypt_file(&self, conversation: &[u8], file: &SharedFile) -> Result<Vec<u8>> {
+        let me = self.participant()?;
+        let frame = me
+            .conversation(conversation)?
+            .send_file(&me, &file.encode())?;
         self.save_participant(&me)?;
         Ok(frame)
     }
@@ -595,13 +618,19 @@ fn apply(me: &Participant, data: &[u8]) -> Option<ChatEvent> {
                 members: c.members().into_iter().collect(),
             })
         }
-        FrameKind::Message | FrameKind::Ack | FrameKind::Change => {
+        FrameKind::Message | FrameKind::Ack | FrameKind::File | FrameKind::Change => {
             let (conversation, event) = me.receive(data).ok()?;
             Some(match event {
                 Event::Message { from, body } if frame.kind == FrameKind::Ack => ChatEvent::Acks {
                     conversation,
                     from,
                     acks: ack::decode(&body)?,
+                },
+                Event::Message { from, body } if frame.kind == FrameKind::File => ChatEvent::File {
+                    conversation,
+                    from,
+                    file: SharedFile::decode(&body)?,
+                    id: message_id(data),
                 },
                 Event::Message { from, body } if frame.kind == FrameKind::Change => {
                     ChatEvent::Changed {
