@@ -61,5 +61,5 @@ Limits:
 - **No list of blocks and no reason of each failure.** The app does not answer that yet. A question that returns a summary of the chain can come in a later version. The errors of the chain are in My node, on its computer.
 - The app gives the latest 50 payments of each wallet. Each run adds to the previous file, so a payment is missed only if its two wallets make more than 50 others before the next run.
 - At most 500 wallets are asked about each time. Rewards are not payments and do not appear.
-- GitHub may run the task late, and stops it after 60 days without changes in the repository.
+- GitHub may run the task late or not at all, and stops it after 60 days without changes in the repository. On the first day it ran no scheduled task in 6 hours, so the task also runs with every change in `main`, and can be started by hand.
 - The time of a payment is the one that the payer's device wrote.
