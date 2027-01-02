@@ -2,6 +2,18 @@
 
 A dated summary of where the project stands: what is done, how it was checked, and what comes next. It complements the [changelog](../CHANGELOG.md) (what changed), the [decision log](decision-log.md) and [ADRs](adr/README.md) (why), and the [milestones](milestones.md) (the plan). Newest report first.
 
+## 2027-01-01: sealed delivery
+
+Written, not released ([ADR 0028](adr/0028-sealed-delivery.md)): step 2 of [PRP-0003](proposals/PRP-0003-metadata-privacy.md).
+
+| Check | Result |
+|---|---|
+| The gate of step 2: nothing that three nodes store about messages has an address, key or fingerprint of the two people who write (`crates/client-core/tests/sealed.rs`) | Passed |
+| Accounts and nodes of app 0.9.0 and of this version, in twelve combinations, updating each side in the middle of a chat | Passed, by hand |
+| Formal models: who can deliver and delete, and that nodes cannot tell who writes to whom | Proven; with signed receipts, the model finds the difference |
+
+Not checked yet: real phones.
+
 ## 2027-01-01: a node that stays on
 
 Written, not released ([ADR 0024](adr/0024-node-always-on.md)). The Windows app can open by itself when the user signs in and keep the computer awake, if the user chooses it. The checks are listed there.

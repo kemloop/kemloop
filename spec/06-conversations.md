@@ -1,6 +1,6 @@
 # 06 — Conversations
 
-Status: **v0.3** (2026-12-26: acknowledgements, §3.1; v0.2 on 2026-12-17 with devices); §4 gained key packages on directory nodes on 2026-12-19 ([ADR 0011](../docs/adr/0011-automatic-delivery.md)). Implemented by `crates/conversations` ([ADR 0002](../docs/adr/0002-chat-openmls.md), [ADR 0008](../docs/adr/0008-mls-suite-and-identity-binding.md)). Test vectors: [`test-vectors/kemloop/conversations-v1.json`](test-vectors/kemloop/conversations-v1.json), checked by `crates/conversations/tests/conversation_vectors.rs` (OpenMLS), by the chain (`chain/x/identity/types/keypackage_vectors_test.go`: key package signatures with Cloudflare CIRCL) and by `tools/check_conversations.py` (structure and identity binding, from this chapter and RFC 9420 alone).
+Status: **v0.4** (2027-01-01: sealed delivery, §4.1; v0.3 on 2026-12-26 with acknowledgements, §3.1; v0.2 on 2026-12-17 with devices); §4 gained key packages on directory nodes on 2026-12-19 ([ADR 0011](../docs/adr/0011-automatic-delivery.md)). Implemented by `crates/conversations` ([ADR 0002](../docs/adr/0002-chat-openmls.md), [ADR 0008](../docs/adr/0008-mls-suite-and-identity-binding.md)). Test vectors: [`test-vectors/kemloop/conversations-v1.json`](test-vectors/kemloop/conversations-v1.json), checked by `crates/conversations/tests/conversation_vectors.rs` (OpenMLS), by the chain (`chain/x/identity/types/keypackage_vectors_test.go`: key package signatures with Cloudflare CIRCL) and by `tools/check_conversations.py` (structure and identity binding, from this chapter and RFC 9420 alone).
 
 A **conversation** is a chat between two or more accounts. Kemloop does not define its own group protocol: a conversation is an MLS group ([RFC 9420](https://www.rfc-editor.org/rfc/rfc9420)). This chapter fixes the MLS profile Kemloop uses, how a member is tied to its Kemloop identity, and how MLS messages travel through mailboxes. A two-person chat is a group of two.
 
@@ -76,9 +76,24 @@ A receiver accepts an acknowledgement only from another member, ignores ids it d
 
 A frame is the content of an ordinary mailbox packet ([03](03-packets-and-receipts.md), [05](05-mailbox-protocol.md)). Each recipient gets its own packet, encrypted with the envelope of [02](02-envelope.md) to one of that recipient's one-time receive keys, so a mailbox node sees neither the conversation nor the group size. A message to a group of *n* therefore costs *n − 1* packets; the MLS ciphertext inside is the same for everyone.
 
+Between devices that support it, a frame travels sealed instead (§4.1), and nodes do not learn whose it is.
+
 With automatic delivery ([05](05-mailbox-protocol.md) §7), a client starts a conversation by taking one key package (`KLPR` of kind 2) per device of each contact from their directory nodes, and sends the welcome and every later frame with one packet per device of each other member, through the recipient's inbox. A device keeps `3` key packages on each of its directory nodes and publishes more when fewer than `2` are left on any of them. The reference client (`client-core`, module `messenger`) does this; it does not yet send frames to the account's own other devices (open point below).
 
 MLS needs group messages to be processed in epoch order. A client that collects a message for a later epoch before the commit that starts that epoch keeps it and retries after the next commit; it does the same with a message of a conversation whose welcome has not arrived (at most for 72 hours). Within an epoch, the reference implementation reads a message up to 200 generations older than the last one it read from the same sender (ADR 0025). The reference implementation keeps no keys of past epochs, so a message that arrives after a later commit was processed cannot be decrypted (see the open points).
+
+### 4.1 Sealed delivery
+
+Each device of a conversation has a **delivery secret**, from which the members derive its inboxes and the keys of its envelopes ([05](05-mailbox-protocol.md) §12.3). It is an MLS exported secret (RFC 9420 §8.5) of the current epoch:
+
+```text
+S = MLS-Exporter("kemloop/sealed-delivery/v1", fingerprint(32) of the device's signature key, 32)
+```
+
+- It changes with each commit. A device goes on reading the inboxes of the secret before for 72 hours.
+- Linked devices of one account have different secrets, so each has its own inboxes.
+- A device that reads its sealed inboxes lists the extension type `0xf4b1` (private use) in the `capabilities.extensions` of its leaf. No message carries an extension of that type. Devices whose leaf does not list it may say so later with a hello ([05](05-mailbox-protocol.md) §12.5).
+- Welcomes, and frames for an account with a device that does not support it, go through the inbox of the account.
 
 ## 5. Group operations
 

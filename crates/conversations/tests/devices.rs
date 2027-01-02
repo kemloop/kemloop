@@ -172,3 +172,32 @@ fn a_device_state_survives_a_restart() {
         (id, message(&phone, b"note to self"))
     );
 }
+
+/// What sealed delivery needs of a conversation (spec/06 §4.1).
+#[test]
+fn members_agree_on_delivery_secrets_and_outsiders_do_not() {
+    let people: Vec<_> = (1..=3u8)
+        .map(|n| Participant::new(&IdentityKey::from_seed(&[n; 32])).unwrap())
+        .collect();
+    let (alice, bob, carol) = (&people[0], &people[1], &people[2]);
+    let mut a = alice.create().unwrap();
+    let (_, welcome) = a.add(alice, &[bob.last_key_package().unwrap()]).unwrap();
+    let mut b = bob.join(&welcome).unwrap();
+    let (to_alice, to_bob) = (alice.device().fingerprint, bob.device().fingerprint);
+
+    let both = [to_alice, to_bob].into_iter().collect();
+    assert_eq!(a.sealed_devices(), both);
+    assert_eq!(b.sealed_devices(), both);
+    let before = a.delivery_secret(alice, &to_bob).unwrap();
+    assert_eq!(before, b.delivery_secret(bob, &to_bob).unwrap());
+    assert_ne!(before, a.delivery_secret(alice, &to_alice).unwrap());
+
+    // A new member learns the secrets from then on, not the earlier ones.
+    let (commit, welcome) = a.add(alice, &[carol.key_package().unwrap()]).unwrap();
+    let c = carol.join(&welcome).unwrap();
+    let after = c.delivery_secret(carol, &to_bob).unwrap();
+    assert_ne!(before, after);
+    assert_eq!(after, a.delivery_secret(alice, &to_bob).unwrap());
+    b.receive(bob, &commit).unwrap();
+    assert_eq!(after, b.delivery_secret(bob, &to_bob).unwrap());
+}

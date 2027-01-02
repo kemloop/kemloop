@@ -280,3 +280,29 @@ func Directory(t testing.TB) DirectoryObjects {
 	}
 	return d
 }
+
+// Hello is one hello of sealed-v1.json (spec/05 §12.5).
+type Hello struct {
+	DeviceSeed, DeviceKey, Conversation, KLHI []byte
+}
+
+// Hellos returns the hellos of sealed-v1.json.
+func Hellos(t testing.TB) []Hello {
+	var v struct {
+		Hellos []struct {
+			DeviceSeed   string `json:"device_seed"`
+			DeviceKey    string `json:"device_key"`
+			Conversation string `json:"conversation"`
+			KLHI         string `json:"klhi"`
+		} `json:"hellos"`
+	}
+	load(t, "sealed-v1.json", &v)
+	var out []Hello
+	for _, h := range v.Hellos {
+		out = append(out, Hello{
+			DeviceSeed: unhex(t, h.DeviceSeed), DeviceKey: unhex(t, h.DeviceKey),
+			Conversation: unhex(t, h.Conversation), KLHI: unhex(t, h.KLHI),
+		})
+	}
+	return out
+}

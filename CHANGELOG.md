@@ -5,6 +5,9 @@ All notable changes to this repository are documented here. The format follows [
 ## [Unreleased]
 
 ### Added
+- After app 0.9.0: **nodes no longer store who writes to whom** (#108, ADR 0028). After the first contact, messages go to inboxes that only the people in the chat can recognise and that change every day; a first contact shows that an account got something, not from whom. It needs the new version on both sides and on a node. With earlier ones messages go as before.
+- Protocol: sealed delivery (spec/05 §12), suite `0x0601`, with the objects `KLSR`, `KLSN`, `KLSQ`, `KLSC` and `KLHI`; envelopes under a shared secret, suite `0x0003` (spec/02 §8); the MLS capability `0xf4b1` and exporter label (spec/06 §4.1). New vectors, `sealed-v1.json`; the others did not change.
+- Formal models of sealed delivery: who can deliver and delete, and that nodes cannot tell the people apart (`formal/tamarin/sealed_delivery.spthy`, `sealed_who.spthy`).
 - **The node of a Windows computer can stay on** (ADR 0024). "My node" has two switches, off at first: **Open with Windows**, which starts Kemloop next to the clock when the user signs in, and **Keep the computer awake**, which applies while the node is on and the computer is plugged in. Uninstalling removes the first one from Windows.
 - The app starts its node and its connection without waiting for its first screen.
 - After app 0.9.0: **Settings › Language** chooses between English and Spanish. The app starts in English and no longer follows the language of the device, so whoever used it in Spanish has to choose it once. Notifications, also with the app closed, use the chosen language.

@@ -8,7 +8,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use common::bridges;
 use mailbox_node::client::{params_for, Client};
 use mailbox_node::{outside, Bridges, Node, NodeConfig};
-use packet::{fragment, Receipt};
+use packet::{fragment, PacketReceipt, Receipt};
 use pq_crypto::{envelope, IdentityKey, SecretKey};
 
 async fn home(dir: &tempfile::TempDir, bridges: &Bridges) -> Node {
@@ -97,7 +97,7 @@ async fn homes_join_one_network() {
     .unwrap();
     let placement = two.send(&receipt, &set.fragments).await.unwrap();
     assert_eq!(placement.nodes().len(), 3);
-    assert_eq!(three.fetch(&receipt).await.unwrap().0, env);
+    assert_eq!(three.fetch(&receipt.info()).await.unwrap().0, env);
 
     // One home turns its computer off. Nobody waits for it more than once.
     let off = nodes.pop().unwrap();
@@ -113,7 +113,7 @@ async fn homes_join_one_network() {
         began.elapsed()
     );
     assert_eq!(four.connected_nodes().await.unwrap(), 2);
-    assert_eq!(four.fetch(&receipt).await.unwrap().0, env);
+    assert_eq!(four.fetch(&receipt.info()).await.unwrap().0, env);
     assert!(
         began.elapsed() < Duration::from_secs(15),
         "{:?}",

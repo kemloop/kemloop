@@ -1,13 +1,16 @@
 //! A local account: keys on disk, and the send and collect flows.
 
+use std::collections::BTreeSet;
 use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
+use crate::arrival::{Arrival, Opener};
 use crate::recovered::Recovered;
 use mailbox_node::client::{params_for, ClientError, Placement};
 use mailbox_node::Client;
-use packet::{fragment, Attestation, AttestationKind, Receipt, SignedReceipt};
+use packet::sealed::InboxKind;
+use packet::{fragment, Attestation, AttestationKind, Claim, Receipt, SignedReceipt};
 use pq_crypto::{
     envelope, Address, DeviceCertificate, IdentityKey, PublicKey, SecretKey, VerifyingKey,
 };
@@ -92,9 +95,10 @@ pub struct Sent {
 pub struct Collected {
     /// The decrypted file.
     pub data: Vec<u8>,
-    /// The `collected` attestation (kept for the chain).
-    pub attestation: Attestation,
-    /// How many nodes accepted the attestation and deleted their fragments.
+    /// The `collected` attestation (kept for the chain). None for a sealed
+    /// packet: it would say whose it was.
+    pub attestation: Option<Attestation>,
+    /// How many nodes deleted what they had of it.
     pub nodes_confirmed: usize,
 }
 
@@ -107,6 +111,8 @@ pub struct Collected {
 /// <dir>/incoming/                packets that the app has not saved yet (see `incoming.rs`)
 /// <dir>/missing/                 announced packets that no node had yet (see `missing.rs`)
 /// <dir>/attestations/<id>.klat   collected attestations, kept for the chain
+/// <dir>/collected/<id>           sealed packets collected, until they expire
+/// <dir>/sealed.klss              the secrets of sealed inboxes (see `inboxes.rs`)
 /// <dir>/recovered                for a while after a recovery (see [`Account::restore`])
 /// ```
 ///
@@ -290,10 +296,10 @@ impl Account {
     /// Whether this device already collected a packet. A last-resort key stays
     /// after that, so holding the key does not tell.
     pub(crate) fn has_collected(&self, packet_id: &[u8; 32]) -> bool {
-        self.attestation_path(packet_id).exists()
+        self.attestation_path(packet_id).exists() || self.collected_claim(packet_id).is_some()
     }
 
-    fn receive_key_path(&self, fingerprint: &[u8; 32]) -> PathBuf {
+    pub(crate) fn receive_key_path(&self, fingerprint: &[u8; 32]) -> PathBuf {
         self.dir
             .join("receive")
             .join(format!("{}.klsk", hex::encode(fingerprint)))
@@ -334,7 +340,8 @@ impl Account {
         receipt: &SignedReceipt,
         now: u64,
     ) -> Result<Collected> {
-        self.collect_and(client, receipt, now, |_| Ok(())).await
+        let arrival = Arrival::Signed(Box::new(receipt.clone()));
+        self.collect_and(client, &arrival, now, |_| Ok(())).await
     }
 
     /// [`Account::collect`], calling `save` with the data before anything that
@@ -342,42 +349,55 @@ impl Account {
     pub(crate) async fn collect_and(
         &self,
         client: &Client,
-        receipt: &SignedReceipt,
+        arrival: &Arrival,
         now: u64,
         save: impl FnOnce(&[u8]) -> Result<()>,
     ) -> Result<Collected> {
-        receipt.verify()?;
-        let r = &receipt.receipt;
-        if r.recipient != self.address() {
-            return Err(AccountError::NotForMe(r.recipient));
-        }
-        let key_path = self.receive_key_path(&r.receive_key);
-        let sk = match fs::read(&key_path) {
-            Ok(bytes) => SecretKey::from_bytes(&bytes)?,
-            Err(_) => self
-                .last_receive_key(&r.receive_key)
-                .ok_or_else(|| AccountError::UnknownReceiveKey(hex::encode(r.receive_key)))?,
-        };
-
-        let (env, holders) = client.fetch(receipt).await?;
-        let data = envelope::open(&sk, &env, b"")?;
+        let opener = self.opener(arrival)?;
+        let info = arrival.info();
+        let (env, holders) = client.fetch(&info).await?;
+        let (data, claim) = Self::open_arrival(arrival, &opener, &env)?;
         save(&data)?;
         // Forward secrecy: the receive key is used once. A last-resort key is
-        // not here, and stays.
-        if key_path.exists() {
-            fs::remove_file(&key_path).map_err(io_err(&key_path))?;
+        // not in that file, and stays.
+        if let Opener::Key(_, path) = &opener {
+            if path.exists() {
+                fs::remove_file(path).map_err(io_err(path))?;
+            }
         }
-
-        let attestation = Attestation::sign(
-            &self.identity,
-            AttestationKind::Collected,
-            r.packet_id,
-            receipt.digest(),
-            now,
-        )?;
-        let path = self.attestation_path(&r.packet_id);
-        fs::write(&path, attestation.to_bytes()).map_err(io_err(&path))?;
-        let nodes_confirmed = client.confirm(&attestation, holders).await;
+        let (attestation, nodes_confirmed) = match (arrival, claim) {
+            (Arrival::Signed(receipt), _) => {
+                let attestation = Attestation::sign(
+                    &self.identity,
+                    AttestationKind::Collected,
+                    info.packet_id,
+                    receipt.digest(),
+                    now,
+                )?;
+                let path = self.attestation_path(&info.packet_id);
+                fs::write(&path, attestation.to_bytes()).map_err(io_err(&path))?;
+                let nodes = client.confirm(&attestation, holders).await;
+                (Some(attestation), nodes)
+            }
+            (Arrival::FirstContact(n) | Arrival::Conversation(_, n), claim) => {
+                let claim = claim.unwrap_or_default();
+                self.note_collected(&info, &claim)?;
+                // The nodes that have the notice, too.
+                let inbox = match n.kind {
+                    InboxKind::Account => client.directory_nodes(&self.address()).await,
+                    InboxKind::Conversation => client.inbox_nodes(&n.inbox).await,
+                };
+                let nodes: BTreeSet<_> = holders
+                    .into_iter()
+                    .chain(inbox.unwrap_or_default())
+                    .collect();
+                let claim = Claim {
+                    packet_id: info.packet_id,
+                    claim,
+                };
+                (None, client.claim(&claim, nodes).await)
+            }
+        };
         Ok(Collected {
             data,
             attestation,

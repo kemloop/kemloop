@@ -45,7 +45,7 @@ Some of it has only been tried on a few devices. [Help test it](../project/help-
 |---|---|
 | Nodes and bridges that are always on | Next |
 | Linked devices, group chats, photos and files in the app | Next |
-| Nodes do not see who writes to whom | Before the network is offered to the general public |
+| Nodes do not store who writes to whom | The version after 0.9.0 |
 | Vouches between people and anti-spam | Phase 3 |
 | Payments with real value | After external audits. Nothing to buy or use today |
 | iPhone app | After the Android launch |

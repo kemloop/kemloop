@@ -54,6 +54,16 @@ pub fn seal_derandomized(
     crate::envelope::seal_derandomized(recipient, plaintext, associated_data, m)
 }
 
+/// [`envelope::seal_shared`](crate::envelope::seal_shared) with an explicit salt.
+pub fn seal_shared_derandomized(
+    secret: &[u8; 32],
+    plaintext: &[u8],
+    associated_data: &[u8],
+    salt: [u8; 32],
+) -> Result<Vec<u8>, Error> {
+    crate::envelope::seal_shared_derandomized(secret, plaintext, associated_data, salt)
+}
+
 /// ML-DSA-65 signing with explicit randomness `rnd` (all zeros: deterministic variant).
 pub fn mldsa65_sign_derandomized(
     key: &IdentityKey,

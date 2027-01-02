@@ -10,9 +10,11 @@ use libp2p::kad::{self, QueryId, QueryResult};
 use libp2p::request_response::{self, Message, OutboundRequestId};
 use libp2p::swarm::{DialError, SwarmEvent};
 use libp2p::{identify, identity, Multiaddr, PeerId};
+use packet::sealed::{InboxKind, SealedQuery, MAX_QUERY_INBOXES};
 use packet::{
-    device_authorized, reassemble, Attestation, Challenge, Digest32, Fragment, FragmentParams,
-    InboxQuery, PrekeyKind, RetentionProof, SignedPrekey, SignedReceipt,
+    device_authorized, reassemble, AnyReceipt, Attestation, Challenge, Claim, Digest32, Fragment,
+    FragmentParams, InboxEntry, InboxQuery, PacketInfo, PacketReceipt, PrekeyKind, RetentionProof,
+    SealedNotice, SignedPrekey, SignedReceipt,
 };
 use pq_crypto::{Address, DeviceCertificate, IdentityKey, VerifyingKey};
 use sha3::{Digest, Sha3_256};
@@ -48,6 +50,10 @@ pub enum ClientError {
     /// A request failed at the network level.
     #[error("request failed: {0}")]
     Network(String),
+    /// The nodes that should keep a sealed packet are of a version that does not
+    /// know them.
+    #[error("the nodes do not know sealed packets")]
+    EarlierNodes,
     /// The client task stopped.
     #[error("client stopped")]
     Stopped,
@@ -68,6 +74,13 @@ const LOOK_EVERY: Duration = Duration::from_secs(4);
 /// How long the nodes found for an account's directory are used again without a
 /// new lookup, unless one of them fails: a chat asks for the same ones each time.
 const DIRECTORY_FRESH: Duration = Duration::from_secs(60);
+
+/// How long a node that does not know sealed packets is taken for one of an
+/// earlier version: its computer may update it meanwhile.
+const EARLIER_FOR: Duration = Duration::from_secs(600);
+
+/// Pages read at most of the sealed inboxes of one node.
+const MAX_PAGES: usize = 100;
 
 /// How many points of the network [`Client::survey`] asks about.
 const SURVEY_POINTS: usize = 4;
@@ -110,8 +123,8 @@ pub struct TakenKey {
 /// What an account's inbox holds after a position, merged from its directory nodes.
 #[derive(Clone, Debug, Default)]
 pub struct InboxPage {
-    /// Receipts, oldest first, each once.
-    pub receipts: Vec<SignedReceipt>,
+    /// Entries, oldest first, each once.
+    pub receipts: Vec<InboxEntry>,
     /// Some node has more entries after the last one.
     pub more: bool,
     /// For each node that answered: the keys it still holds for the asking device,
@@ -169,8 +182,8 @@ enum Cmd {
     Connected(oneshot::Sender<Vec<PeerId>>),
 }
 
-/// The directory nodes of some accounts, and when they were looked up.
-type Directories = HashMap<Address, (Instant, Vec<PeerId>)>;
+/// The nodes near some directory keys and inboxes, and when they were looked up.
+type Directories = HashMap<Vec<u8>, (Instant, Vec<PeerId>)>;
 
 /// A connection to the mailbox network. Cheap to clone.
 #[derive(Clone)]
@@ -179,6 +192,8 @@ pub struct Client {
     cmd: mpsc::Sender<Cmd>,
     /// The directory nodes looked up lately ([`DIRECTORY_FRESH`]).
     directories: Arc<Mutex<Directories>>,
+    /// Nodes that refused something sealed as not valid, and when.
+    earlier: Arc<Mutex<HashMap<PeerId, Instant>>>,
 }
 
 impl Client {
@@ -415,6 +430,7 @@ impl Client {
             peer_id,
             cmd: tx,
             directories: Arc::default(),
+            earlier: Arc::default(),
         })
     }
 
@@ -534,8 +550,34 @@ impl Client {
     /// answer takes long, and waiting for them one by one took many seconds.
     pub async fn send(
         &self,
-        receipt: &SignedReceipt,
+        receipt: &impl PacketReceipt,
         fragments: &[Fragment],
+    ) -> Result<Placement, ClientError> {
+        self.place(receipt.encode(), fragments, HashSet::new())
+            .await
+    }
+
+    /// [`Client::send`] for a sealed receipt: only to nodes that know them.
+    pub async fn send_sealed(
+        &self,
+        notice: &SealedNotice,
+        fragments: &[Fragment],
+    ) -> Result<Placement, ClientError> {
+        let skip = self.earlier_nodes();
+        match self.place(notice.receipt.encode(), fragments, skip).await {
+            Err(ClientError::Placement(..)) if !self.earlier_nodes().is_empty() => {
+                Err(ClientError::EarlierNodes)
+            }
+            other => other,
+        }
+    }
+
+    /// `gone` are nodes not to use.
+    async fn place(
+        &self,
+        rbytes: Vec<u8>,
+        fragments: &[Fragment],
+        mut gone: HashSet<PeerId>,
     ) -> Result<Placement, ClientError> {
         let nodes = self.nodes().await?.len();
         let Some(first) = fragments.first() else {
@@ -548,13 +590,12 @@ impl Client {
         let cap = n.div_ceil(nodes.min(n).max(1));
         let indexes = fragments.iter().map(|f| f.index);
         let near = self.lookups(&first.packet_id, indexes).await?;
-        let rbytes = receipt.to_bytes();
+        let sealed = AnyReceipt::is_sealed(&rbytes);
         let width = at_once(first.data.len());
         let mut load: HashMap<PeerId, usize> = HashMap::new();
         let mut placement = Placement::default();
-        // Nodes that did not answer: a home computer may be off, and waiting for
-        // it again for every fragment would take minutes.
-        let mut gone: HashSet<PeerId> = HashSet::new();
+        // `gone` gets the nodes that do not answer: a home computer may be off,
+        // and waiting for it again for every fragment would take minutes.
         let mut refused: HashSet<(usize, PeerId)> = HashSet::new();
         let mut last = "no candidate node".to_string();
         let mut pending: Vec<usize> = (0..n).collect();
@@ -592,6 +633,9 @@ impl Client {
                     }
                     Ok(other) => {
                         refused.insert((i, peer));
+                        if sealed && self.is_earlier(peer, &other) {
+                            gone.insert(peer);
+                        }
                         last = format!("{other:?}");
                     }
                     Err(e) => {
@@ -609,15 +653,11 @@ impl Client {
         Ok(placement)
     }
 
-    /// Fetches any `k` fragments of the packet described by `receipt`, rebuilds the
+    /// Fetches any `k` fragments of a packet (its receipt's [`PacketReceipt::info`]), rebuilds the
     /// envelope and checks it against `packet_id`. Also returns every reachable node
     /// that holds fragments of the packet, including nodes it did not need to fetch
     /// from, to confirm collection to all of them afterwards.
-    pub async fn fetch(
-        &self,
-        receipt: &SignedReceipt,
-    ) -> Result<(Vec<u8>, BTreeSet<PeerId>), ClientError> {
-        let r = &receipt.receipt;
+    pub async fn fetch(&self, r: &PacketInfo) -> Result<(Vec<u8>, BTreeSet<PeerId>), ClientError> {
         let (k, n) = (usize::from(r.params.k), usize::from(r.params.n));
         let near = self.lookups(&r.packet_id, 0..n as u16).await?;
         let width = at_once(r.envelope_len as usize / k.max(1));
@@ -723,20 +763,47 @@ impl Client {
             .unwrap_or_else(PoisonError::into_inner)
     }
 
+    fn earlier(&self) -> MutexGuard<'_, HashMap<PeerId, Instant>> {
+        self.earlier.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn earlier_nodes(&self) -> HashSet<PeerId> {
+        let mut nodes = self.earlier();
+        nodes.retain(|_, at| at.elapsed() < EARLIER_FOR);
+        nodes.keys().copied().collect()
+    }
+
+    /// Whether this answer to something sealed is that of a node which does not
+    /// know it. Remembers it.
+    fn is_earlier(&self, peer: PeerId, answer: &Response) -> bool {
+        let code = ErrorCode::Invalid;
+        let earlier = matches!(answer, Response::Error { code: c, .. } if *c == code);
+        if earlier {
+            self.earlier().insert(peer, Instant::now());
+        }
+        earlier
+    }
+
     /// The nodes that keep `account`'s directory, nearest first.
     pub async fn directory_nodes(&self, account: &Address) -> Result<Vec<PeerId>, ClientError> {
-        if let Some((at, nodes)) = self.known_directories().get(account) {
+        self.nodes_near(directory_key(account)).await
+    }
+
+    /// The [`DIRECTORY_REPLICAS`] nodes that keep what goes near `key`.
+    async fn nodes_near(&self, key: Vec<u8>) -> Result<Vec<PeerId>, ClientError> {
+        if let Some((at, nodes)) = self.known_directories().get(&key) {
             if at.elapsed() < DIRECTORY_FRESH {
                 return Ok(nodes.clone());
             }
         }
-        let mut nodes = self.closest(directory_key(account)).await?;
+        let mut nodes = self.closest(key.clone()).await?;
         nodes.truncate(DIRECTORY_REPLICAS);
         if nodes.is_empty() {
             return Err(ClientError::NoNodes);
         }
-        self.known_directories()
-            .insert(*account, (Instant::now(), nodes.clone()));
+        let mut known = self.known_directories();
+        known.retain(|_, (at, _)| at.elapsed() < DIRECTORY_FRESH);
+        known.insert(key, (Instant::now(), nodes.clone()));
         Ok(nodes)
     }
 
@@ -875,6 +942,137 @@ impl Client {
         Ok(self.accepted(nodes, &req).await)
     }
 
+    /// The nodes that keep a sealed inbox of a conversation.
+    pub async fn inbox_nodes(&self, inbox: &Digest32) -> Result<Vec<PeerId>, ClientError> {
+        self.nodes_near(inbox.to_vec()).await
+    }
+
+    /// Puts a sealed notice in its inbox: that of `account` for a first contact,
+    /// or that of a conversation. Returns how many nodes accepted it.
+    pub async fn notify_sealed(
+        &self,
+        notice: &SealedNotice,
+        account: Option<&Address>,
+    ) -> Result<usize, ClientError> {
+        let nodes = match account {
+            Some(a) => self.directory_nodes(a).await?,
+            None => self.inbox_nodes(&notice.inbox).await?,
+        };
+        let asks = nodes.into_iter().map(|p| {
+            let receipt = notice.to_bytes();
+            async move { (p, self.request(p, Request::Notify { receipt }).await) }
+        });
+        let (mut accepted, mut earlier) = (0, false);
+        for (peer, answer) in futures::future::join_all(asks).await {
+            match answer {
+                Ok(Response::Ok) => accepted += 1,
+                Ok(other) => earlier |= self.is_earlier(peer, &other),
+                Err(_) => {}
+            }
+        }
+        if accepted == 0 && earlier {
+            return Err(ClientError::EarlierNodes);
+        }
+        Ok(accepted)
+    }
+
+    /// Reads inboxes of conversations, from the start, on the nodes that keep
+    /// each. Returns every notice once, oldest first, and the nodes that gave it.
+    /// Nodes that do not answer, or do not know sealed inboxes, are skipped; an
+    /// error if none answered.
+    pub async fn sealed_inboxes(
+        &self,
+        inboxes: &[Digest32],
+    ) -> Result<Vec<(SealedNotice, Vec<PeerId>)>, ClientError> {
+        let near = inboxes.iter().map(|i| self.nodes_near(i.to_vec()));
+        let near = futures::future::join_all(near).await;
+        let mut by_node: HashMap<PeerId, Vec<Digest32>> = HashMap::new();
+        for (inbox, nodes) in inboxes.iter().zip(near) {
+            for node in nodes? {
+                by_node.entry(node).or_default().push(*inbox);
+            }
+        }
+        let asks = by_node.iter().flat_map(|(peer, inboxes)| {
+            inboxes
+                .chunks(MAX_QUERY_INBOXES)
+                .map(move |some| async move { (*peer, self.read_sealed(*peer, some).await) })
+        });
+        let mut found: HashMap<Vec<u8>, (SealedNotice, Vec<PeerId>)> = HashMap::new();
+        let (mut answered, mut failed) = (inboxes.is_empty(), None);
+        for (peer, answer) in futures::future::join_all(asks).await {
+            match answer {
+                Ok(notices) => {
+                    answered = true;
+                    for n in notices {
+                        let entry = found.entry(n.to_bytes()).or_insert((n, Vec::new()));
+                        entry.1.push(peer);
+                    }
+                }
+                Err(e) => failed = Some(e),
+            }
+        }
+        match failed {
+            Some(e) if !answered => return Err(e),
+            _ => {}
+        }
+        let mut all: Vec<_> = found.into_values().collect();
+        all.sort_by_key(|(n, _)| (n.receipt.info.created_at, n.receipt.info.packet_id));
+        Ok(all)
+    }
+
+    /// Everything that one node has in these inboxes.
+    async fn read_sealed(
+        &self,
+        peer: PeerId,
+        inboxes: &[Digest32],
+    ) -> Result<Vec<SealedNotice>, ClientError> {
+        let mut query = SealedQuery {
+            inboxes: inboxes.iter().map(|i| (*i, (0, [0; 32]))).collect(),
+        };
+        let mut out = Vec::new();
+        for _ in 0..MAX_PAGES {
+            let req = Request::Inbox {
+                certificate: Vec::new(),
+                query: query.to_bytes(),
+            };
+            let (page, more) = match self.request(peer, req).await? {
+                Response::Inbox { receipts, more, .. } => (receipts, more),
+                other => {
+                    self.is_earlier(peer, &other);
+                    return Ok(out);
+                }
+            };
+            let before = out.len();
+            for bytes in page {
+                let Ok(n) = SealedNotice::from_bytes(&bytes) else {
+                    continue;
+                };
+                let at = (n.receipt.info.created_at, n.receipt.info.packet_id);
+                let asked = query.inboxes.iter_mut().find(|(i, _)| *i == n.inbox);
+                match asked {
+                    Some((_, after)) if n.kind == InboxKind::Conversation && at > *after => {
+                        *after = at;
+                        out.push(n);
+                    }
+                    _ => {}
+                }
+            }
+            if !more || out.len() == before {
+                break;
+            }
+        }
+        Ok(out)
+    }
+
+    /// Tells `nodes` that a sealed packet was collected, so they delete it and
+    /// its notice. Returns how many had it.
+    pub async fn claim(&self, claim: &Claim, nodes: impl IntoIterator<Item = PeerId>) -> usize {
+        let req = Request::Collected {
+            attestation: claim.to_bytes(),
+        };
+        self.accepted(nodes, &req).await
+    }
+
     /// Reads `account`'s inbox after `after` from every directory node, signing
     /// one query per node with `device` (and its certificate on a linked device).
     pub async fn inbox(
@@ -911,11 +1109,11 @@ impl Client {
             page.more |= more;
             page.prekeys_left.push((peer, prekeys_left));
             for bytes in receipts {
-                let Ok(r) = SignedReceipt::from_bytes(&bytes) else {
+                let Ok(r) = InboxEntry::from_bytes(&bytes) else {
                     continue;
                 };
-                let pos = (r.receipt.created_at, r.receipt.packet_id);
-                if r.receipt.recipient == *account && pos > after && seen.insert(pos) {
+                let pos = r.position();
+                if r.is_for(account) && pos > after && seen.insert(pos) {
                     page.receipts.push(r);
                 }
             }
@@ -923,8 +1121,7 @@ impl Client {
         if answered == 0 {
             return Err(ClientError::NoNodes);
         }
-        page.receipts
-            .sort_by_key(|r| (r.receipt.created_at, r.receipt.packet_id));
+        page.receipts.sort_by_key(InboxEntry::position);
         Ok(page)
     }
 
