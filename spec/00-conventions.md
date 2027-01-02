@@ -39,6 +39,11 @@ A reader MUST reject an object whose magic it does not expect, and MUST report (
 | `KLPR` | One-time key published by a device (a receive key or an MLS key package) | [05](05-mailbox-protocol.md) §7.2 |
 | `KLIQ` | Signed inbox query of a device | [05](05-mailbox-protocol.md) §7.3 |
 | `KLCM` | Conversation frame (an MLS message: key package, welcome, group message or acknowledgements) | [06](06-conversations.md) |
+| `KLSR` | Sealed receipt | [05](05-mailbox-protocol.md) §12.2 |
+| `KLSN` | Sealed notice | [05](05-mailbox-protocol.md) §12.2 |
+| `KLSQ` | Query of sealed inboxes | [05](05-mailbox-protocol.md) §12.4 |
+| `KLSC` | Claim: deletes a sealed packet | [05](05-mailbox-protocol.md) §12.4 |
+| `KLHI` | Hello: a device says that it reads its sealed inbox | [05](05-mailbox-protocol.md) §12.5 |
 | `KLAK` | Acknowledgements of messages, the content of a `KLCM` frame of kind 4 | [06](06-conversations.md) §3.1 |
 
 ## Algorithm suite registry
@@ -48,12 +53,14 @@ A reader MUST reject an object whose magic it does not expect, and MUST report (
 | `0x0000` | Reserved, never valid | — |
 | `0x0001` | ML-KEM-768 + HKDF-SHA256 + AES-256-GCM, single-shot | Stable, implemented |
 | `0x0002` | ML-KEM-768 + HKDF-SHA256 + AES-256-GCM, chunked streaming (large files) | Reserved, not specified |
+| `0x0003` | HKDF-SHA256 + AES-256-GCM under a shared secret | v0.1, implemented ([02](02-envelope.md) §8) |
 | `0x0101` | ML-DSA-65 signatures (FIPS 204), pure mode | Stable, implemented |
 | `0x0201` | SLH-DSA-SHA2-128s signatures (FIPS 205), long-lived (releases, genesis) | Reserved, phase 1 [O] parameter set |
 | `0x0301` | Reed-Solomon over GF(2^16) (Leopard, systematic) + BLAKE3 Merkle tree over 1 KiB blocks | v0.1, implemented |
 | `0x0401` | MLS cipher suite `MLS_192_MLKEM768_AES256GCM_SHA384_MLDSA65` (draft-ietf-mls-pq-ciphersuites, OpenMLS code point `0x0021`) | Draft suite, specified in [06](06-conversations.md) v0.1 |
 | `0x0501` | Argon2id (RFC 9106) + AES-256-GCM, passphrase backups | v0.1, specified in [09](09-recovery.md) |
 | `0x0502` | Shamir's secret sharing over GF(2^8) | v0.1, specified in [09](09-recovery.md) |
+| `0x0601` | Sealed delivery: HKDF-SHA256 + SHA3-256 commitments | v0.1, specified in [05](05-mailbox-protocol.md) §12 |
 
 Identifiers are never reused for different algorithms. New entries are added through a PRP.
 

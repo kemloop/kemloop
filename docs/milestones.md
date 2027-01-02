@@ -61,7 +61,7 @@ The network runs on computers of volunteers, without rented servers (decision lo
 
 **Next, in this order**
 1. A network that does not depend on one computer
-   - [ ] Three or more nodes in different homes, some always on (#48). Today there is one, and while it is off nobody can send or receive
+   - [ ] Three or more nodes in different homes, some always on (#48). Today there is one, and while it is off nobody can send or receive. The app can keep it on ([ADR 0024](adr/0024-node-always-on.md)), still to be tried on a real computer
    - [ ] Test between two homes and with two phones (#41)
    - [ ] Who runs the bridges for a public launch (#109, [open decision 17](open-decisions.md))
 2. What the app still lacks for a family
@@ -78,7 +78,7 @@ The network runs on computers of volunteers, without rented servers (decision lo
    - [ ] Open the app with fingerprint or face (#107)
    - [ ] Keys and history encrypted with the phone's Keystore (#107)
 3. Privacy and rules, before the network is offered to the general public
-   - [ ] Sealed delivery: nodes do not see who writes to whom (#108, [PRP-0003](proposals/PRP-0003-metadata-privacy.md))
+   - [x] Sealed delivery: nodes do not see who writes to whom (#108, [ADR 0028](adr/0028-sealed-delivery.md)). Not released; still to be tried on real phones
    - [ ] Content and node-operator liability policy (#52)
    - [ ] Load tests with Shadow (#50)
 4. Distribution
@@ -90,7 +90,8 @@ The network runs on computers of volunteers, without rented servers (decision lo
 
 **When there is a reason**
 - [ ] Public test chain, at first with one validator on a computer of the project ([open decision 19](open-decisions.md)); `networks/kemloop-testnet-1/` with several validators when there are people to run them (#48)
-- [ ] Live data in the explorer (its page, kemloop.com/scan, is done), status page, public metrics, faucet (#49): with the public test chain
+- [x] Real payments of the test chain in the explorer, kemloop.com/scan
+- [ ] Status page, public metrics, faucet (#49): with the public test chain
 - [ ] Prometheus/Grafana dashboards (#51) and infrastructure as code in `infra/` (#47): only if the project comes to run servers
 - [ ] Two hops for every request (PRP-0003): when there are several independent operators
 - [ ] Measure phones as mini nodes, opt-in and without rewards ([PRP-0002](proposals/PRP-0002-mini-node.md) §7)

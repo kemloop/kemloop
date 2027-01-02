@@ -3,13 +3,15 @@
 //!
 //! The conversation state ([`Participant`], format `KLCS`) lives in
 //! `conversations.klcs` next to the account and is loaded and saved around
-//! each operation. Every MLS frame travels as one packet per device through
-//! [`Account::send_to`]; [`Account::sync`] reads the inbox and applies what
-//! arrived, in order.
+//! each operation. Every MLS frame travels as one packet per device:
+//! [`Account::send_frame`] seals it (spec/05 §12) for the devices that read
+//! sealed inboxes and uses the inbox of the account for the others;
+//! [`Account::sync`] reads both and applies what arrived, in order.
 //!
 //! Known limit of this first version: frames are not sent to this account's own
 //! other devices, so a linked device only sees conversations it was added to.
 
+use std::collections::BTreeSet;
 use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
 use std::path::PathBuf;
@@ -17,14 +19,16 @@ use std::path::PathBuf;
 use conversations::{Event, Frame, FrameKind, Participant};
 use mailbox_node::Client;
 use packet::receipt::DEFAULT_TTL_SECS;
+use packet::sealed::{ConversationSecret, Hello};
 use packet::{Digest32, PrekeyKind};
 use pq_crypto::Address;
 
 use crate::account::{io_err, Account, AccountError, Result};
 use crate::ack::{self, message_id, AckStatus, MessageId};
 use crate::change::{self, Change};
-use crate::delivery::InboxRun;
+use crate::delivery::{earlier_nodes, network, InboxRun};
 use crate::incoming::{self, Kept};
+use crate::missing;
 
 /// Where the conversation state is kept, next to the identity key.
 pub const CONVERSATION_STATE: &str = "conversations.klcs";
@@ -35,6 +39,15 @@ pub const KEY_PACKAGES_LOW: u16 = 2;
 
 /// Frames kept at most while what they need to be read has not arrived.
 const MAX_WAITING: usize = 500;
+
+/// Times that one run reads the inboxes of conversations it has just joined.
+const MAX_ROUNDS: usize = 4;
+
+/// A device of another member, and the secret of its inbox.
+struct Peer {
+    device: Digest32,
+    secret: ConversationSecret,
+}
 
 /// Something that happened in a conversation, for the app to show.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -291,6 +304,11 @@ impl Account {
 
     /// Sends a frame to every other member of a conversation. Returns how many
     /// devices it was sent to.
+    ///
+    /// A member whose devices all read sealed inboxes gets it there, and the
+    /// nodes do not learn who writes to whom. The start of a conversation goes to
+    /// the inbox of the account, sealed if it can be; and so does everything for
+    /// a member with a device of an earlier version, or if the nodes are.
     pub async fn send_frame(
         &self,
         client: &Client,
@@ -298,19 +316,99 @@ impl Account {
         frame: &[u8],
         now: u64,
     ) -> Result<usize> {
-        let members = self.participant()?.conversation(conversation)?.members();
-        let mut devices = 0;
-        for member in members {
-            if member == self.address() {
-                continue;
+        let (members, sealed, own) = {
+            let me = self.participant()?;
+            let c = me.conversation(conversation)?;
+            let mut members: Vec<(Address, Vec<Peer>)> = Vec::new();
+            // Ordered by account.
+            for d in c.devices() {
+                if d.account == self.address() {
+                    continue;
+                }
+                let secret = ConversationSecret(c.delivery_secret(&me, &d.fingerprint)?);
+                let peer = Peer {
+                    device: d.fingerprint,
+                    secret,
+                };
+                match members.last_mut() {
+                    Some((account, peers)) if *account == d.account => peers.push(peer),
+                    _ => members.push((d.account, vec![peer])),
+                }
             }
-            let sent = self.send_to(client, member, frame, now).await?.len();
+            (members, c.sealed_devices(), me.device().fingerprint)
+        };
+        let heard = self.devices_that_read(conversation)?;
+        let reads: BTreeSet<Digest32> = sealed.union(&heard).copied().collect();
+        let first = Frame::from_bytes(frame).is_ok_and(|f| f.kind == FrameKind::Welcome);
+        let mut devices = 0;
+        for (member, peers) in &members {
+            let all_read = peers.iter().all(|p| reads.contains(&p.device));
+            if all_read && !first {
+                match self.send_sealed(client, peers, frame, now).await {
+                    Err(e) if earlier_nodes(&e) => {}
+                    other => {
+                        other?;
+                        devices += peers.len();
+                        continue;
+                    }
+                }
+            }
+            let sent = self
+                .send_to_account(client, *member, &reads, frame, now)
+                .await?;
             if sent == 0 {
-                return Err(AccountError::Unreachable(member));
+                return Err(AccountError::Unreachable(*member));
             }
             devices += sent;
         }
+        // The others see in the conversation itself that this device reads its
+        // sealed inbox, unless it joined with an earlier version.
+        if !sealed.contains(&own) {
+            let peers = members.iter().flat_map(|(_, peers)| peers);
+            // The frame was sent: a failure here is not one of it. The next one
+            // tries again.
+            let _ = self
+                .say_hello(client, conversation, peers, &reads, now)
+                .await;
+        }
         Ok(devices)
+    }
+
+    async fn send_sealed(
+        &self,
+        client: &Client,
+        peers: &[Peer],
+        data: &[u8],
+        now: u64,
+    ) -> Result<()> {
+        for p in peers {
+            self.send_in_conversation(client, &p.secret, data, now)
+                .await?;
+        }
+        Ok(())
+    }
+
+    /// Tells each device once that this one reads its sealed inbox. Those of
+    /// earlier versions never see it.
+    async fn say_hello(
+        &self,
+        client: &Client,
+        conversation: &[u8],
+        peers: impl Iterator<Item = &Peer>,
+        reads: &BTreeSet<Digest32>,
+        now: u64,
+    ) -> Result<()> {
+        let peers: Vec<&Peer> = peers.collect();
+        let devices = peers.iter().map(|p| p.device).collect();
+        let untold = self.untold(conversation, &devices)?;
+        for p in peers.into_iter().filter(|p| untold.contains(&p.device)) {
+            let knows = reads.contains(&p.device);
+            let hello = Hello::sign(self.identity_key(), knows, conversation)?;
+            self.send_in_conversation(client, &p.secret, &hello, now)
+                .await?;
+            self.told(conversation, p.device)?;
+        }
+        Ok(())
     }
 
     /// Reads the inbox, applies every conversation frame that arrived (welcomes
@@ -339,10 +437,22 @@ impl Account {
     /// they were already low a minute before, and never once a message came for
     /// another device that has this account.
     pub async fn receive(&self, client: &Client, now: u64, background: bool) -> Result<Received> {
+        let watched = self.watched(&self.participant()?, &[], now)?;
         // Boxed, like the other large futures here: signatures need much stack, and
         // the threads of a phone have little.
-        let inbox = Box::pin(self.read_inbox(client, now, background, true)).await;
-        let kept = incoming::kept(self.dir())?;
+        let (inbox, sealed) = futures::future::join(
+            Box::pin(self.read_inbox(client, now, background, true)),
+            Box::pin(self.read_conversations(client, &watched, now)),
+        )
+        .await;
+        let mut seen: BTreeSet<Digest32> = watched.into_iter().flat_map(|w| w.inboxes).collect();
+        let mut pending = match sealed {
+            Ok(pending) => pending,
+            // The inbox of the account says whether there is a network.
+            Err(e) if network(&e) => 0,
+            Err(e) => return Err(e),
+        };
+        let mut kept = incoming::kept(self.dir())?;
         let inbox = match inbox {
             // What was collected before the failure is shown now.
             Err(AccountError::Network(_)) if !kept.is_empty() => InboxRun {
@@ -353,23 +463,64 @@ impl Account {
         };
         let me = self.participant()?;
         let mut events = Vec::new();
-        // The inbox orders by the sender's time in seconds, so the first message
-        // of a conversation can come before its welcome. What cannot be applied
-        // yet is tried again as long as something else in this run was.
-        let mut left: Vec<&Kept> = kept.iter().collect();
-        loop {
-            let before = left.len();
-            left.retain(|k| match apply(&me, &k.data) {
-                Some(event) => {
-                    events.push((k.id, event));
+        let mut done: BTreeSet<Digest32> = BTreeSet::new();
+        let mut left: Vec<&Kept>;
+        for round in 1.. {
+            // The inbox orders by the sender's time in seconds, so the first message
+            // of a conversation can come before its welcome. What cannot be applied
+            // yet is tried again as long as something else in this run was.
+            let mut changed: Vec<Vec<u8>> = Vec::new();
+            left = kept.iter().filter(|k| !done.contains(&k.id)).collect();
+            loop {
+                let before = left.len();
+                let mut failed = None;
+                left.retain(|k| {
+                    if Hello::is_hello(&k.data) {
+                        match self.heard(&me, &k.data) {
+                            Ok(false) => return true,
+                            Ok(true) => {}
+                            Err(e) => failed = Some(e),
+                        }
+                    } else {
+                        let Some(event) = apply(&me, &k.data) else {
+                            return true;
+                        };
+                        if let ChatEvent::Joined { conversation, .. }
+                        | ChatEvent::Membership { conversation, .. } = &event
+                        {
+                            changed.push(conversation.clone());
+                        }
+                        events.push((k.id, event));
+                    }
+                    done.insert(k.id);
                     false
+                });
+                if let Some(e) = failed {
+                    return Err(e);
                 }
-                None => true,
-            });
-            if left.is_empty() || left.len() == before {
+                if left.is_empty() || left.len() == before {
+                    break;
+                }
+            }
+            if changed.is_empty() || round == MAX_ROUNDS {
                 break;
             }
+            // What was sent after the start of a conversation is already waiting
+            // in its inbox.
+            let mut new = self.watched(&me, &changed, now)?;
+            new.retain(|w| w.inboxes.iter().any(|i| !seen.contains(i)));
+            if new.is_empty() {
+                break;
+            }
+            seen.extend(new.iter().flat_map(|w| w.inboxes.iter().copied()));
+            match Box::pin(self.read_conversations(client, &new, now)).await {
+                Ok(more) => pending += more,
+                Err(e) if network(&e) => break,
+                Err(e) => return Err(e),
+            }
+            kept = incoming::kept(self.dir())?;
         }
+        let left: Vec<&Kept> = kept.iter().filter(|k| !done.contains(&k.id)).collect();
         // The start of the conversation, or a change of its members, may be in a
         // packet that is missing: what came after waits for it as long as the
         // nodes would have kept it.
@@ -382,8 +533,8 @@ impl Account {
         Ok(Received {
             events,
             ignored: left.len() - waiting.len(),
-            pending: inbox.pending,
-            missing: inbox.missing,
+            pending: inbox.pending + pending,
+            missing: missing::due(self.dir(), now)?.0,
             files: kept
                 .into_iter()
                 .map(|k| k.path)

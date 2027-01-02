@@ -1,3 +1,5 @@
+import 'dart:ui' show Locale;
+
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart' show ThemeMode;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -10,6 +12,20 @@ enum TextSize {
 
   const TextSize(this.scale);
   final double scale;
+}
+
+/// Languages of the app. English unless the user chooses another, whatever the
+/// device uses.
+enum AppLanguage {
+  en('English'),
+  es('Español');
+
+  const AppLanguage(this.ownName);
+
+  /// Its name in the language itself, so that whoever speaks it finds it.
+  final String ownName;
+
+  Locale get locale => Locale(name);
 }
 
 /// How the app tells about new messages while it is not on screen.
@@ -67,12 +83,18 @@ class AppSettings extends ChangeNotifier {
       _themeMode = ThemeMode.values.firstWhere(
         (m) => m.name == _prefs.getString(_themeModeKey),
         orElse: () => ThemeMode.system,
+      ),
+      _language = AppLanguage.values.firstWhere(
+        (l) => l.name == _prefs.getString(_languageKey),
+        orElse: () => AppLanguage.en,
       );
 
   static const _textSizeKey = 'text_size';
   static const _themeModeKey = 'theme_mode';
+  static const _languageKey = 'language';
   static const _nodesKey = 'network_nodes';
   static const _nodeOnKey = 'node_on';
+  static const _keepAwakeKey = 'keep_awake';
   static const _chainOnKey = 'test_chain_on';
   static const _noticesKey = 'notices';
   static const _globalKey = 'global_network';
@@ -84,6 +106,7 @@ class AppSettings extends ChangeNotifier {
   final PreferenceStore _prefs;
   TextSize _textSize;
   ThemeMode _themeMode;
+  AppLanguage _language;
 
   TextSize get textSize => _textSize;
 
@@ -97,10 +120,28 @@ class AppSettings extends ChangeNotifier {
     notifyListeners();
   }
 
+  AppLanguage get language => _language;
+
+  set language(AppLanguage value) {
+    if (value == _language) return;
+    _language = value;
+    _prefs.setString(_languageKey, value.name);
+    notifyListeners();
+  }
+
   /// Whether this computer's node starts with the app.
   bool get nodeOn => _prefs.getString(_nodeOnKey) == 'true';
 
   set nodeOn(bool value) => _prefs.setString(_nodeOnKey, '$value');
+
+  /// Whether this computer stays awake while its node is on.
+  bool get keepAwake => _prefs.getString(_keepAwakeKey) == 'true';
+
+  set keepAwake(bool value) {
+    if (value == keepAwake) return;
+    _prefs.setString(_keepAwakeKey, '$value');
+    notifyListeners();
+  }
 
   /// Whether this computer's test chain starts with the app.
   bool get chainOn => _prefs.getString(_chainOnKey) == 'true';

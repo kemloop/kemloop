@@ -36,6 +36,7 @@ Some of it has only been tried on a few devices. [Help test it](../project/help-
 
 | Feature | State |
 |---|---|
+| [Node that stays on](../run-a-node/turn-on-my-node.md#keep-it-on): opens with Windows and keeps the computer awake | Ready for the version after 0.9.0 |
 | Chain for identities and delivery records | Prototype. It runs on a developer's computer only, and the app does not use it |
 
 ## Planned
@@ -44,7 +45,7 @@ Some of it has only been tried on a few devices. [Help test it](../project/help-
 |---|---|
 | Nodes and bridges that are always on | Next |
 | Linked devices, group chats, photos and files in the app | Next |
-| Nodes do not see who writes to whom | Before the network is offered to the general public |
+| Nodes do not store who writes to whom | The version after 0.9.0 |
 | Vouches between people and anti-spam | Phase 3 |
 | Payments with real value | After external audits. Nothing to buy or use today |
 | iPhone app | After the Android launch |

@@ -70,3 +70,25 @@ ML-KEM decapsulation does not fail on a bad ciphertext: it returns a pseudorando
 ## 7. Compatibility with the original encryption tool
 
 The original tool used the same algorithms (ML-KEM-768 + AES-256-GCM, key derived with HKDF-SHA256). Its byte format was not compared with this one, and its files are **not supported**: there are none that have to be opened (decision log, 2026-12-26). An implementation MUST NOT guess: input without the `KLPE` header is rejected (§5).
+
+## 8. Envelopes under a shared secret (suite `0x0003`)
+
+Status: **v0.1** (2027-01-01). Test vectors: [`test-vectors/kemloop/sealed-v1.json`](test-vectors/kemloop/sealed-v1.json).
+
+For two sides that already share a 32-byte secret `S`, such as the members of a conversation ([05](05-mailbox-protocol.md) §12):
+
+| Offset | Length | Field |
+|---|---|---|
+| 0 | 7 | `"KLPE" || 0x01 || 0x0003` |
+| 7 | 32 | `salt`, random and new for each envelope |
+| 39 | n + 16 | AES-256-GCM ciphertext and tag |
+
+```text
+okm  = HKDF-SHA256(salt, IKM = S, info = "kemloop/pq-crypto/shared-envelope/v1", L = 44)
+key  = okm[0..32], nonce = okm[32..44]
+body = AES-256-GCM-Encrypt(key, nonce, P, aad = header || AD)        header = bytes 0–38
+```
+
+The limits and the single error of §4 and §5 apply. A reader that expects one suite MUST refuse the other. The envelope shows that someone with `S` made it, not who. It gives no forward secrecy by itself: whoever gets `S` opens every envelope made with it.
+
+**Deriving secrets.** Where a chapter says `derive(secret, label, context)`, it is `HKDF-SHA256(salt = empty, IKM = secret, info = label || 0x00 || context, L = 32)`.

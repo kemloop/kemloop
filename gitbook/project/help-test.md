@@ -37,6 +37,7 @@ Use test messages only. Kemloop has not been independently audited.
 | 13. Scan, pay from a chat and name a wallet | Pending |
 | 14. Block someone | Pending |
 | 15. Notifications with the app closed | Pending |
+| 16. A node that stays on | Pending |
 
 ## The tests
 
@@ -199,6 +200,19 @@ Needs version 0.9.0.
 
 **So far:** passes on an Android 14 emulator and in the automatic tests on Windows.
 
+### 16. A node that stays on
+
+Needs a version later than 0.9.0, on a Windows computer that is plugged in.
+
+1. In **My node**, turn on the node, **Open with Windows** and **Keep the computer awake**.
+2. Restart the computer and sign in, without opening Kemloop. Look for its icon next to the clock.
+3. Leave the computer alone for longer than it usually takes to go to sleep.
+4. From a phone on mobile data, write to another device.
+
+**Expected:** Kemloop opens by itself without a window, the screen turns off but the computer does not go to sleep, and the message arrives.
+
+**So far:** passes in the automatic tests on Windows, without a real restart or a long wait.
+
 ## Tell us the result
 
 Success is useful too. Write in [GitHub Discussions](https://github.com/kemloop/kemloop/discussions), or [open an issue](https://github.com/kemloop/kemloop/issues/new/choose) if something fails, with:
@@ -219,5 +233,6 @@ Leave out addresses, keys, IP addresses and private messages: these pages are pu
 | A phone on mobile data and a computer at home write to each other through the global network | 0.7.0 | Passed. Messages from the phone were slow to leave; 0.8.0 sends them faster |
 | Make a wallet on a phone | 0.8.1 | **Failed**: wallets could not be saved. 0.8.2 corrects it |
 | Get test coins, pay and be paid on a Windows computer | 0.8.2 | Passed |
+| Pay and be paid on a Windows computer, after updating | 0.9.0 | Passed. The coins and payments from 0.8.2 were still there |
 
 The [status report](https://github.com/kemloop/kemloop/blob/main/docs/status-report.md) has the details.

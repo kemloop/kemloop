@@ -39,6 +39,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get chatsEmptyTitle => 'Todavía no tienes contactos';
 
   @override
+  String get moreOptions => 'Más opciones';
+
+  @override
   String get chatsEmptyBody =>
       'Invita a alguien a chatear contigo, o agrégalo con su enlace o código de Kemloop.';
 
@@ -107,9 +110,6 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get invite => 'Invitar';
-
-  @override
   String get inviteFriends => 'Invitar amigos';
 
   @override
@@ -146,6 +146,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get textSizePreview => 'Así se verán los mensajes.';
+
+  @override
+  String get language => 'Idioma';
 
   @override
   String get appearance => 'Apariencia';
@@ -479,6 +482,32 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get nodeKeepOpenBody =>
       'El nodo se detiene si cierras la app o la computadora se suspende. Los mensajes en espera se guardan, hasta 72 horas.';
+
+  @override
+  String get startup => 'Abrir con Windows';
+
+  @override
+  String get startupOff =>
+      'Si reinicias la computadora o cierras Kemloop del todo, tu nodo queda apagado hasta que la abras otra vez.';
+
+  @override
+  String get startupOn =>
+      'Cuando inicias sesión en Windows, Kemloop se abre junto al reloj y activa tu nodo. Cerrar su ventana no lo apaga.';
+
+  @override
+  String get startupRefused =>
+      'Windows no permitió el cambio. Busca Kemloop en Configuración de Windows › Aplicaciones › Inicio.';
+
+  @override
+  String get keepAwake => 'Mantener la computadora despierta';
+
+  @override
+  String get keepAwakeOff =>
+      'Tu nodo se detiene cuando la computadora se suspende. Los mensajes en espera se guardan, hasta 72 horas.';
+
+  @override
+  String get keepAwakeOn =>
+      'Mientras tu nodo esté activo y la computadora enchufada, no se suspende sola. La pantalla sí se apaga. Gasta más energía y datos. Si cierras la tapa, se suspende igual.';
 
   @override
   String get nodeAdvanced => 'Dirección del nodo';
@@ -874,7 +903,14 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudieron leer o guardar las billeteras en este dispositivo. Actividad reciente dice por qué.';
 
   @override
-  String get walletShare => 'Compartir';
+  String get walletShare => 'Otras apps';
+
+  @override
+  String get shareInChat => 'Enviar por un chat';
+
+  @override
+  String get shareNoContacts =>
+      'Primero agrega un contacto en Chats, y después podrás enviarlo por aquí.';
 
   @override
   String get walletCopy => 'Copiar dirección';

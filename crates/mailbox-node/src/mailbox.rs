@@ -6,9 +6,12 @@
 use std::path::Path;
 use std::sync::Arc;
 
+use packet::sealed::{
+    account_inbox, InboxKind, SealedQuery, CLAIM_MAGIC, SEALED_NOTICE_MAGIC, SEALED_QUERY_MAGIC,
+};
 use packet::{
-    device_authorized, Attestation, AttestationKind, Challenge, Fragment, InboxQuery, PrekeyKind,
-    RetentionProof, SignedPrekey, SignedReceipt,
+    device_authorized, AnyReceipt, Attestation, AttestationKind, Challenge, Claim, Fragment,
+    InboxEntry, InboxQuery, PacketInfo, PacketReceipt, PrekeyKind, RetentionProof, SignedPrekey,
 };
 use pq_crypto::DeviceCertificate;
 
@@ -60,6 +63,9 @@ pub struct Limits {
     pub max_requests_per_minute: u32,
     /// Devices and nodes connected from outside at the same time.
     pub max_connections: u32,
+    /// Whether to take sealed packets. Nodes up to version 0.9.0 do not know
+    /// them; tests use this to play one.
+    pub sealed: bool,
 }
 
 impl Default for Limits {
@@ -78,6 +84,7 @@ impl Default for Limits {
             max_directory_bytes: 1 << 30,
             max_requests_per_minute: 1200,
             max_connections: 512,
+            sealed: true,
         }
     }
 }
@@ -92,6 +99,17 @@ pub struct Mailbox {
 /// The answer of a node that does not keep the test chain.
 pub(crate) fn no_chain() -> Response {
     Response::error(ErrorCode::NotFound, "no test chain here")
+}
+
+/// Whether a request carries one of the objects of spec/05 §12.
+fn is_sealed(req: &Request) -> bool {
+    match req {
+        Request::Store { receipt, .. } => AnyReceipt::is_sealed(receipt),
+        Request::Notify { receipt } => receipt.starts_with(&SEALED_NOTICE_MAGIC),
+        Request::Collected { attestation } => attestation.starts_with(&CLAIM_MAGIC),
+        Request::Inbox { query, .. } => query.starts_with(&SEALED_QUERY_MAGIC),
+        _ => false,
+    }
 }
 
 fn internal(e: StoreError) -> Response {
@@ -138,6 +156,9 @@ impl Mailbox {
 
     /// Handles one request.
     pub fn handle(&self, req: Request) -> Response {
+        if !self.limits.sealed && is_sealed(&req) {
+            return Response::error(ErrorCode::Invalid, "does not parse or verify");
+        }
         match req {
             Request::Store { receipt, fragment } => self.store_fragment(&receipt, &fragment),
             Request::Fetch { packet_id, index } => match self.store.fragment(&packet_id, index) {
@@ -252,32 +273,107 @@ impl Mailbox {
         if self.directory_full(receipt.len()) {
             return Response::error(ErrorCode::Limit, "node full");
         }
-        let Ok(receipt) = SignedReceipt::from_bytes(receipt) else {
+        let Ok(entry) = InboxEntry::from_bytes(receipt) else {
             return Response::error(ErrorCode::Invalid, "receipt does not parse or verify");
         };
-        let r = &receipt.receipt;
-        if r.expires_at <= now {
-            return Response::error(ErrorCode::Gone, "receipt expired");
+        let info = entry.info();
+        if let Err(refusal) = self.check_times(&info, now) {
+            return refusal;
         }
-        if r.expires_at - r.created_at > self.limits.max_ttl_secs
-            || r.created_at > now + self.limits.max_clock_skew_secs
-        {
-            return Response::error(ErrorCode::Limit, "retention time out of range");
-        }
-        if r.created_at + self.limits.max_notify_age_secs < now {
+        if info.created_at + self.limits.max_notify_age_secs < now {
             return Response::error(ErrorCode::Limit, "receipt too old to notify");
         }
-        match self
-            .store
-            .put_inbox(&receipt, self.limits.max_inbox_entries)
-        {
+        let max = self.limits.max_inbox_entries;
+        let put = match &entry {
+            InboxEntry::Signed(receipt) => self.store.put_inbox(receipt, max),
+            InboxEntry::Sealed(notice) => self.store.put_sealed(notice, max),
+        };
+        match put {
             Ok(true) => Response::Ok,
             Ok(false) => Response::error(ErrorCode::Limit, "inbox full"),
             Err(e) => internal(e),
         }
     }
 
+    /// Whether a receipt is in force and asks for no more than this node gives.
+    fn check_times(&self, r: &PacketInfo, now: u64) -> Result<(), Response> {
+        if r.expires_at <= now {
+            return Err(Response::error(ErrorCode::Gone, "receipt expired"));
+        }
+        if r.expires_at - r.created_at > self.limits.max_ttl_secs
+            || r.created_at > now + self.limits.max_clock_skew_secs
+        {
+            return Err(Response::error(
+                ErrorCode::Limit,
+                "retention time out of range",
+            ));
+        }
+        Ok(())
+    }
+
+    /// The entries of several inboxes of conversations. Whoever knows their ids
+    /// may read them.
+    fn sealed_inboxes(&self, query: &[u8]) -> Response {
+        let Ok(q) = SealedQuery::from_bytes(query) else {
+            return Response::error(ErrorCode::Invalid, "query does not parse");
+        };
+        let mut receipts = Vec::new();
+        for (inbox, after) in &q.inboxes {
+            let room = self.limits.inbox_page - receipts.len();
+            let page = self
+                .store
+                .sealed_inbox(InboxKind::Conversation, inbox, *after, room);
+            match page {
+                Ok((found, more)) => {
+                    receipts.extend(found);
+                    if more {
+                        return Response::Inbox {
+                            receipts,
+                            more,
+                            prekeys_left: Vec::new(),
+                        };
+                    }
+                }
+                Err(e) => return internal(e),
+            }
+        }
+        Response::Inbox {
+            receipts,
+            more: false,
+            prekeys_left: Vec::new(),
+        }
+    }
+
+    /// Both kinds of entries of an account's inbox, in order.
+    fn account_entries(
+        &self,
+        account: &pq_crypto::Address,
+        after: (u64, packet::Digest32),
+    ) -> Result<(Vec<Vec<u8>>, bool), StoreError> {
+        let limit = self.limits.inbox_page;
+        let (signed, more) = self.store.inbox(account.as_bytes(), after, limit)?;
+        let inbox = account_inbox(account);
+        let (sealed, more_sealed) =
+            self.store
+                .sealed_inbox(InboxKind::Account, &inbox, after, limit)?;
+        if sealed.is_empty() {
+            return Ok((signed, more));
+        }
+        let mut all: Vec<_> = signed
+            .into_iter()
+            .chain(sealed)
+            .filter_map(|b| Some((InboxEntry::from_bytes(&b).ok()?.position(), b)))
+            .collect();
+        all.sort();
+        let more = more || more_sealed || all.len() > limit;
+        all.truncate(limit);
+        Ok((all.into_iter().map(|(_, b)| b).collect(), more))
+    }
+
     fn inbox(&self, certificate: &[u8], query: &[u8]) -> Response {
+        if query.starts_with(&SEALED_QUERY_MAGIC) {
+            return self.sealed_inboxes(query);
+        }
         let now = (self.clock)();
         let cert = match Self::certificate(certificate) {
             Ok(c) => c,
@@ -304,7 +400,7 @@ impl Mailbox {
             Ok(v) => v,
             Err(e) => return internal(e),
         };
-        match self.store.inbox(account, q.after, self.limits.inbox_page) {
+        match self.account_entries(&q.account, q.after) {
             Ok((receipts, more)) => Response::Inbox {
                 receipts,
                 more,
@@ -316,20 +412,15 @@ impl Mailbox {
 
     fn store_fragment(&self, receipt: &[u8], fragment: &[u8]) -> Response {
         let now = (self.clock)();
-        let Ok(receipt) = SignedReceipt::from_bytes(receipt) else {
+        let Ok(receipt) = AnyReceipt::from_bytes(receipt) else {
             return Response::error(ErrorCode::Invalid, "receipt does not parse or verify");
         };
         let Ok(fragment) = Fragment::from_bytes(fragment) else {
             return Response::error(ErrorCode::Malformed, "fragment does not parse");
         };
-        let r = &receipt.receipt;
-        if r.expires_at <= now {
-            return Response::error(ErrorCode::Gone, "receipt expired");
-        }
-        if r.expires_at - r.created_at > self.limits.max_ttl_secs
-            || r.created_at > now + self.limits.max_clock_skew_secs
-        {
-            return Response::error(ErrorCode::Limit, "retention time out of range");
+        let r = receipt.info();
+        if let Err(refusal) = self.check_times(&r, now) {
+            return refusal;
         }
         if fragment.data.len() > self.limits.max_fragment_len {
             return Response::error(ErrorCode::Limit, "fragment too large");
@@ -371,6 +462,16 @@ impl Mailbox {
     }
 
     fn collected(&self, attestation: &[u8]) -> Response {
+        if attestation.starts_with(&CLAIM_MAGIC) {
+            let Ok(claim) = Claim::from_bytes(attestation) else {
+                return Response::error(ErrorCode::Invalid, "claim does not parse");
+            };
+            return match self.store.collect_sealed(&claim) {
+                Ok(true) => Response::Ok,
+                Ok(false) => Response::error(ErrorCode::NotFound, "no such packet here"),
+                Err(e) => internal(e),
+            };
+        }
         let Ok(a) = Attestation::from_bytes(attestation) else {
             return Response::error(ErrorCode::Invalid, "attestation does not parse or verify");
         };
@@ -378,8 +479,8 @@ impl Mailbox {
             return Response::error(ErrorCode::Invalid, "not a collected attestation");
         }
         let receipt = match self.store.receipt(&a.subject) {
-            Ok(Some(r)) => r,
-            Ok(None) => return Response::error(ErrorCode::NotFound, "packet not held"),
+            Ok(Some(AnyReceipt::Signed(r))) => r,
+            Ok(_) => return Response::error(ErrorCode::NotFound, "packet not held"),
             Err(e) => return internal(e),
         };
         if a.receipt != receipt.digest() || a.signer() != receipt.receipt.recipient {
@@ -398,7 +499,9 @@ impl Mailbox {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use packet::{fragment, FragmentParams, Receipt};
+    use crate::store::Held;
+    use packet::sealed::{claim_hash, SealedReceipt};
+    use packet::{fragment, FragmentParams, Receipt, SealedNotice, SignedReceipt};
     use pq_crypto::IdentityKey;
     use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -533,6 +636,160 @@ mod tests {
                 ..
             }
         ));
+    }
+
+    /// Puts a sealed packet in a fixture: its notice and the claim that deletes it.
+    fn sealed(fx: &Fixture, kind: InboxKind, inbox: [u8; 32]) -> (SealedNotice, Claim) {
+        let info = fx.receipt.info();
+        let claim = Claim {
+            packet_id: info.packet_id,
+            claim: [5; 32],
+        };
+        let notice = SealedNotice {
+            kind,
+            inbox,
+            receive_key: [0; 32],
+            receipt: SealedReceipt {
+                claim_hash: claim_hash(&claim.claim),
+                info,
+            },
+        };
+        let stored = fx.mb.handle(Request::Store {
+            receipt: notice.receipt.to_bytes(),
+            fragment: fx.frags[0].to_bytes(),
+        });
+        assert_eq!(stored, Response::Ok);
+        let notified = fx.mb.handle(Request::Notify {
+            receipt: notice.to_bytes(),
+        });
+        assert_eq!(notified, Response::Ok);
+        (notice, claim)
+    }
+
+    fn read(fx: &Fixture, query: Vec<u8>) -> (Vec<Vec<u8>>, bool) {
+        let certificate = Vec::new();
+        match fx.mb.handle(Request::Inbox { certificate, query }) {
+            Response::Inbox { receipts, more, .. } => (receipts, more),
+            other => panic!("{other:?}"),
+        }
+    }
+
+    fn ask(inboxes: &[[u8; 32]]) -> Vec<u8> {
+        let from_start = |i: &[u8; 32]| (*i, (0, [0; 32]));
+        SealedQuery {
+            inboxes: inboxes.iter().map(from_start).collect(),
+        }
+        .to_bytes()
+    }
+
+    #[test]
+    fn a_sealed_packet_is_kept_read_and_collected() {
+        let fx = fixture();
+        let inbox = [7; 32];
+        let (notice, claim) = sealed(&fx, InboxKind::Conversation, inbox);
+        let held = fx.mb.store().held();
+        assert_eq!(held.directory_bytes, notice.to_bytes().len() as u64);
+        let (found, more) = read(&fx, ask(&[[1; 32], inbox]));
+        assert_eq!((found, more), (vec![notice.to_bytes()], false));
+
+        let collect = |claim: &Claim| {
+            fx.mb.handle(Request::Collected {
+                attestation: claim.to_bytes(),
+            })
+        };
+        let refused =
+            |r: Response, why: ErrorCode| matches!(r, Response::Error { code, .. } if code == why);
+        let wrong = Claim {
+            claim: [6; 32],
+            ..claim
+        };
+        assert!(refused(collect(&wrong), ErrorCode::NotFound));
+        assert_eq!(fx.mb.store().held().fragments, 1);
+        // Nor is it deleted with a signature, which would say whose it was.
+        let signed = Attestation::sign(
+            &fx.bob,
+            AttestationKind::Collected,
+            claim.packet_id,
+            [0; 32],
+            1,
+        );
+        let attestation = signed.unwrap().to_bytes();
+        let answer = fx.mb.handle(Request::Collected { attestation });
+        assert!(refused(answer, ErrorCode::NotFound));
+
+        assert_eq!(collect(&claim), Response::Ok);
+        assert_eq!(fx.mb.store().held(), Held::default());
+        assert!(read(&fx, ask(&[inbox])).0.is_empty());
+        assert!(refused(collect(&claim), ErrorCode::NotFound));
+        let again = fx.mb.handle(Request::Store {
+            receipt: notice.receipt.to_bytes(),
+            fragment: fx.frags[1].to_bytes(),
+        });
+        assert!(refused(again, ErrorCode::Gone));
+    }
+
+    #[test]
+    fn only_its_devices_read_the_inbox_of_an_account() {
+        let fx = fixture();
+        let bob = fx.bob.verifying_key().address();
+        let inbox = account_inbox(&bob);
+        let (notice, _) = sealed(&fx, InboxKind::Account, inbox);
+        // Anyone can compute the id of this inbox.
+        assert!(read(&fx, ask(&[inbox])).0.is_empty());
+        // A signed receipt of an earlier version is in the same list, in order.
+        let mut earlier = fx.receipt.receipt.clone();
+        earlier.created_at -= 1;
+        earlier.expires_at -= 1;
+        let earlier = earlier.sign(&IdentityKey::from_seed(&[1; 32])).unwrap();
+        let receipt = earlier.to_bytes();
+        assert_eq!(fx.mb.handle(Request::Notify { receipt }), Response::Ok);
+        let query = |after| {
+            let now = fx.now.load(Ordering::SeqCst);
+            InboxQuery::sign(&fx.bob, bob, after, now)
+                .unwrap()
+                .to_bytes()
+        };
+        let both = vec![earlier.to_bytes(), notice.to_bytes()];
+        assert_eq!(read(&fx, query((0, [0; 32]))), (both, false));
+        let r = &earlier.receipt;
+        let rest = read(&fx, query((r.created_at, r.packet_id)));
+        assert_eq!(rest, (vec![notice.to_bytes()], false));
+    }
+
+    #[test]
+    fn sealed_notices_have_pages_limits_and_an_end() {
+        let fx = fixture();
+        let (notice, _) = sealed(&fx, InboxKind::Conversation, [7; 32]);
+        for n in 1..=150u8 {
+            let mut other = notice;
+            other.inbox = [n % 2; 32];
+            other.receipt.info.packet_id = [n; 32];
+            let receipt = other.to_bytes();
+            assert_eq!(fx.mb.handle(Request::Notify { receipt }), Response::Ok);
+        }
+        let (first, more) = read(&fx, ask(&[[0; 32], [1; 32]]));
+        assert_eq!((first.len(), more), (100, true));
+        let last = SealedNotice::from_bytes(&first[99]).unwrap();
+        assert_eq!(last.inbox, [1; 32], "75 of the first inbox come before");
+        let after = (last.receipt.info.created_at, last.receipt.info.packet_id);
+        let query = SealedQuery {
+            inboxes: vec![([1; 32], after)],
+        };
+        let (rest, more) = read(&fx, query.to_bytes());
+        assert_eq!((rest.len(), more), (50, false));
+
+        let old = |secs| {
+            let mut n = notice;
+            n.receipt.info.created_at -= secs;
+            n.receipt.info.expires_at -= secs;
+            let receipt = n.to_bytes();
+            fx.mb.handle(Request::Notify { receipt })
+        };
+        assert_eq!(old(899), Response::Ok);
+        assert!(matches!(old(901), Response::Error { .. }));
+        fx.now.fetch_add(72 * 3600, Ordering::SeqCst);
+        fx.mb.sweep().unwrap();
+        assert_eq!(fx.mb.store().held(), Held::default());
     }
 
     #[test]

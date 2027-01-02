@@ -43,6 +43,23 @@ use pq_crypto::{Address, DeviceCertificate, IdentityKey, VerifyingKey};
 /// 0.10, until IANA assigns the final one).
 pub const CIPHERSUITE: Ciphersuite = Ciphersuite::MLS_192_MLKEM768_AES256GCM_SHA384_MLDSA65;
 
+/// What a device lists among the MLS extensions it supports to say that it reads
+/// the sealed inboxes of its conversations (spec/06 §4.1). In the private-use
+/// range of RFC 9420; no message carries the extension.
+pub const SEALED_DELIVERY: u16 = 0xf4b1;
+/// Label of the MLS exporter for [`Conversation::delivery_secret`].
+const DELIVERY_LABEL: &str = "kemloop/sealed-delivery/v1";
+
+fn capabilities() -> Capabilities {
+    Capabilities::new(
+        None,
+        None,
+        Some(&[ExtensionType::Unknown(SEALED_DELIVERY)]),
+        None,
+        None,
+    )
+}
+
 /// Errors of this crate.
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
@@ -468,6 +485,8 @@ impl Participant {
     /// conversation; each one can be used once.
     pub fn key_package(&self) -> Result<Vec<u8>> {
         let bundle = KeyPackage::builder()
+            .leaf_node_capabilities(capabilities())
+            .capabilities_policy(CapabilitiesPolicy::Widen)
             .build(
                 CIPHERSUITE,
                 &self.provider,
@@ -483,6 +502,8 @@ impl Participant {
     /// other left (ADR 0022). Its secrets stay until [`Self::forget_key_package`].
     pub fn last_key_package(&self) -> Result<Vec<u8>> {
         let bundle = KeyPackage::builder()
+            .leaf_node_capabilities(capabilities())
+            .capabilities_policy(CapabilitiesPolicy::Widen)
             .mark_as_last_resort()
             .build(
                 CIPHERSUITE,
@@ -512,6 +533,8 @@ impl Participant {
     /// Starts a conversation with only this participant in it.
     pub fn create(&self) -> Result<Conversation> {
         let config = MlsGroupCreateConfig::builder()
+            .capabilities(capabilities())
+            .capabilities_policy(CapabilitiesPolicy::Widen)
             .ciphersuite(CIPHERSUITE)
             .use_ratchet_tree_extension(true)
             .build();
@@ -616,6 +639,42 @@ impl Conversation {
             .members()
             .filter_map(|m| device_of(&m.credential, &m.signature_key).ok())
             .collect()
+    }
+
+    /// The keys with which the devices of the conversation sign.
+    pub fn device_keys(&self) -> Vec<VerifyingKey> {
+        self.group
+            .members()
+            .filter_map(|m| VerifyingKey::from_raw(&m.signature_key).ok())
+            .collect()
+    }
+
+    /// The fingerprints of the devices that said, when they joined, that they
+    /// read sealed inboxes.
+    pub fn sealed_devices(&self) -> BTreeSet<[u8; 32]> {
+        let says = |m: &Member| {
+            let leaf = self.group.public_group().leaf(m.index)?;
+            let known = leaf.capabilities().extensions();
+            known
+                .contains(&ExtensionType::Unknown(SEALED_DELIVERY))
+                .then(|| VerifyingKey::from_raw(&m.signature_key).ok())?
+                .map(|k| k.fingerprint())
+        };
+        self.group.members().filter_map(|m| says(&m)).collect()
+    }
+
+    /// The secret for delivering to one device of the conversation without the
+    /// nodes knowing whose it is. Every member can derive it. It changes when
+    /// members do.
+    pub fn delivery_secret(&self, me: &Participant, device: &[u8; 32]) -> Result<[u8; 32]> {
+        let secret = self
+            .group
+            .export_secret(me.provider.crypto(), DELIVERY_LABEL, device, 32)
+            .map_err(mls)?;
+        secret
+            .as_slice()
+            .try_into()
+            .map_err(|_| Error::Mls("exported secret of another length".into()))
     }
 
     /// Removes one device (for example a lost phone) while the account's other

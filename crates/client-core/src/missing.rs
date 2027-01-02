@@ -9,9 +9,10 @@ use std::fs::{self, File};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 
-use packet::{Digest32, SignedReceipt};
+use packet::Digest32;
 
 use crate::account::{io_err, Result};
+use crate::arrival::Arrival;
 
 /// Receipts kept at most. Past it, the one that waited longest is dropped.
 const MAX: usize = 500;
@@ -21,7 +22,7 @@ pub(crate) const PER_RUN: usize = 8;
 const WAIT_SECS: (u64, u64) = (10, 900);
 
 /// `<dir>/missing/<packet id>.klrc`:
-/// `first try (u64) ‖ last try (u64) ‖ expiry (u64) ‖ receipt`, big endian.
+/// `first try (u64) ‖ last try (u64) ‖ expiry (u64) ‖ receipt or notice`, big endian.
 fn path(dir: &Path, id: &Digest32) -> PathBuf {
     dir.join("missing")
         .join(format!("{}.klrc", hex::encode(id)))
@@ -57,14 +58,14 @@ impl Entry {
     }
 }
 
-fn save(dir: &Path, receipt: &SignedReceipt, first: u64, last: u64) -> Result<()> {
-    let path = path(dir, &receipt.receipt.packet_id);
+fn save(dir: &Path, receipt: &Arrival, first: u64, last: u64) -> Result<()> {
+    let path = path(dir, &receipt.info().packet_id);
     let tmp = path.with_extension("tmp");
     let mut b = Vec::new();
-    for n in [first, last, receipt.receipt.expires_at] {
+    for n in [first, last, receipt.info().expires_at] {
         b.extend_from_slice(&n.to_be_bytes());
     }
-    b.extend_from_slice(&receipt.to_bytes());
+    b.extend_from_slice(&receipt.encode());
     File::create(&tmp)
         .and_then(|mut f| {
             f.write_all(&b)?;
@@ -77,7 +78,7 @@ fn save(dir: &Path, receipt: &SignedReceipt, first: u64, last: u64) -> Result<()
 /// A packet to look for again.
 pub(crate) struct Missing {
     first: u64,
-    pub receipt: SignedReceipt,
+    pub receipt: Arrival,
 }
 
 impl Missing {
@@ -88,7 +89,7 @@ impl Missing {
 }
 
 /// Keeps the receipt of a packet that could not be fetched.
-pub(crate) fn add(dir: &Path, receipt: &SignedReceipt, now: u64) -> Result<()> {
+pub(crate) fn add(dir: &Path, receipt: &Arrival, now: u64) -> Result<()> {
     let folder = dir.join("missing");
     fs::create_dir_all(&folder).map_err(io_err(&folder))?;
     let mut all = list(dir, now)?;
@@ -142,12 +143,12 @@ pub(crate) fn due(dir: &Path, now: u64) -> Result<(usize, Vec<Missing>)> {
     let mut out = Vec::new();
     for e in all.into_iter().take(PER_RUN) {
         let b = fs::read(&e.path).map_err(io_err(&e.path))?;
-        match SignedReceipt::from_bytes(&b[24..]) {
-            Ok(receipt) => out.push(Missing {
+        match Arrival::decode(&b[24..]) {
+            Some(receipt) => out.push(Missing {
                 first: e.first,
                 receipt,
             }),
-            Err(_) => delete(&e.path)?,
+            None => delete(&e.path)?,
         }
     }
     Ok((count, out))
@@ -159,14 +160,15 @@ mod tests {
     use packet::{fragment, FragmentParams, Receipt};
     use pq_crypto::IdentityKey;
 
-    fn receipt(key: &IdentityKey, n: u8, now: u64) -> SignedReceipt {
+    fn receipt(key: &IdentityKey, n: u8, now: u64) -> Arrival {
         let params = FragmentParams::default();
         let f = fragment(&[n; 300], params).unwrap();
         let me = key.verifying_key();
         let to = me.address();
-        Receipt::for_packet(me, to, [0; 32], &f, params, 300, now)
+        let receipt = Receipt::for_packet(me, to, [0; 32], &f, params, 300, now)
             .sign(key)
-            .unwrap()
+            .unwrap();
+        Arrival::Signed(Box::new(receipt))
     }
 
     #[test]
@@ -195,6 +197,32 @@ mod tests {
     }
 
     #[test]
+    fn sealed_packets_wait_with_what_opens_them() {
+        use packet::sealed::{ConversationSecret, InboxKind};
+        let home = tempfile::tempdir().unwrap();
+        let key = IdentityKey::generate().unwrap();
+        let info = receipt(&key, 0, 1000).info();
+        let secret = ConversationSecret([4; 32]);
+        let notice = secret.notice(info);
+        add(
+            home.path(),
+            &Arrival::Conversation(secret.clone(), notice),
+            1000,
+        )
+        .unwrap();
+        let (_, found) = due(home.path(), 1010).unwrap();
+        assert!(matches!(
+            &found[0].receipt,
+            Arrival::Conversation(s, n) if *s == secret && *n == notice
+        ));
+        let mut first = notice;
+        first.kind = InboxKind::Account;
+        add(home.path(), &Arrival::FirstContact(first), 1010).unwrap();
+        let (_, found) = due(home.path(), 1020).unwrap();
+        assert!(matches!(&found[0].receipt, Arrival::FirstContact(n) if *n == first));
+    }
+
+    #[test]
     fn they_are_limited_and_the_oldest_goes_first() {
         let home = tempfile::tempdir().unwrap();
         let dir = home.path();
@@ -204,13 +232,13 @@ mod tests {
         // Copies under other names: signing each would take long.
         for n in 1..MAX {
             let copy = dir.join("missing").join(format!("{n}.klrc"));
-            fs::copy(path(dir, &first.receipt.packet_id), copy).unwrap();
+            fs::copy(path(dir, &first.info().packet_id), copy).unwrap();
         }
         save(dir, &first, 1000, 1000).unwrap();
         let last = receipt(&key, 1, 3000);
         add(dir, &last, 3000).unwrap();
-        assert!(!has(dir, &first.receipt.packet_id));
-        assert!(has(dir, &last.receipt.packet_id));
+        assert!(!has(dir, &first.info().packet_id));
+        assert!(has(dir, &last.info().packet_id));
         let (count, now) = due(dir, 4000).unwrap();
         assert_eq!((count, now.len()), (MAX, PER_RUN));
     }

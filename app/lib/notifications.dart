@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -22,11 +21,13 @@ abstract class NotificationSystem {
   set onArrived(void Function() callback);
 
   /// Starts or stops looking for messages with the app closed. It lasts after a
-  /// restart of the phone. [open] and [quit] are the menu of the icon on Windows.
+  /// restart of the phone. [open] and [quit] are the menu of the icon on Windows,
+  /// and [language] is for what Android shows while Flutter is not running.
   Future<void> configure({
     required NoticeMode mode,
     required List<String> nodes,
     required bool outside,
+    required String language,
     required String open,
     required String quit,
   });
@@ -59,6 +60,7 @@ class NoNotifications implements NotificationSystem {
     required NoticeMode mode,
     required List<String> nodes,
     required bool outside,
+    required String language,
     required String open,
     required String quit,
   }) async {}
@@ -106,6 +108,7 @@ class DeviceNotifications implements NotificationSystem {
     required NoticeMode mode,
     required List<String> nodes,
     required bool outside,
+    required String language,
     required String open,
     required String quit,
   }) => _channel.invokeMethod('configure', {
@@ -113,6 +116,7 @@ class DeviceNotifications implements NotificationSystem {
     'root': _root,
     'nodes': nodes.join('\n'),
     'outside': outside,
+    'language': language,
     'open': open,
     'quit': quit,
   });
@@ -151,7 +155,7 @@ class NotificationController extends ChangeNotifier with WidgetsBindingObserver 
   final AppSettings _settings;
   final Messenger _messenger;
 
-  /// Fixed language for tests; the device's otherwise.
+  /// Fixed language for tests; the one chosen in Settings otherwise.
   final Locale? locale;
 
   bool get available => _system.available;
@@ -171,13 +175,8 @@ class NotificationController extends ChangeNotifier with WidgetsBindingObserver 
 
   bool _disposed = false;
 
-  AppLocalizations get _l => lookupAppLocalizations(
-    locale ??
-        basicLocaleListResolution(
-          PlatformDispatcher.instance.locales,
-          AppLocalizations.supportedLocales,
-        ),
-  );
+  Locale get _locale => locale ?? _settings.language.locale;
+  AppLocalizations get _l => lookupAppLocalizations(_locale);
 
   Future<void> start() async {
     if (!available) return;
@@ -190,13 +189,14 @@ class NotificationController extends ChangeNotifier with WidgetsBindingObserver 
   }
 
   /// What was last sent to the system.
-  (NoticeMode, String, bool)? _sent;
+  (NoticeMode, String, bool, String)? _sent;
 
   Future<void> _configure() async {
     final now = (
       mode ?? NoticeMode.off,
       _settings.networkNodes.join('\n'),
       _settings.global ?? false,
+      _locale.languageCode,
     );
     if (now == _sent) return;
     _sent = now;
@@ -206,6 +206,7 @@ class NotificationController extends ChangeNotifier with WidgetsBindingObserver 
         mode: now.$1,
         nodes: _settings.networkNodes,
         outside: now.$3,
+        language: now.$4,
         open: l.trayOpen,
         quit: l.trayQuit,
       );

@@ -34,7 +34,7 @@ Payments work while that computer is on, with Kemloop open. Coins and wallets ar
 
 1. Open the **Wallet** tab and choose **Create a wallet**. It is separate from your chat account.
 2. Choose **Get 100 test coins**. The button appears while the wallet has less than 10.
-3. To be paid, choose **Receive** and show the code or share the address.
+3. To be paid, choose **Receive** and show the code or share the address. From the version after 0.9.0, **Send in a chat** writes it to a contact.
 4. To pay, choose **Send**, write the wallet to pay and the amount. On Android, the button next to the wallet scans the other person's code. On Windows, paste the address.
 
 Tap the name of the wallet to change to another one, or to make a new one.
@@ -52,7 +52,7 @@ The address of a chat account looks like the address of a wallet, and coins sent
 Tap a payment and write a name for the other wallet. From then on you see it in your payments, and you can choose it in **Send**. Only you see the names: they stay on your device and, if you include your wallets, in your [account backup](protect-your-account.md#make-a-backup).
 
 {% hint style="info" %}
-**Payments are public**: which wallet paid which, when and how much. They never say who or where you are. If you move coins between your own wallets, anyone can see that they are related.
+**Payments are public**: which wallet paid which, when and how much. [kemloop.com/scan](https://kemloop.com/scan) shows those of the project's test chain. They never say who or where you are. If you move coins between your own wallets, anyone can see that they are related.
 {% endhint %}
 
 If you delete the app's data, its wallets are lost, unless they are in your [account backup](protect-your-account.md#make-a-backup).

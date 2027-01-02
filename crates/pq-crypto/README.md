@@ -9,6 +9,7 @@ Post-quantum cryptography for Kemloop, behind a crypto-agile interface (ADR 0003
 | Feature | Algorithms | Spec |
 |---|---|---|
 | Encrypt content to a recipient (envelope v1, suite `0x0001`) | ML-KEM-768 + HKDF-SHA256 + AES-256-GCM | [spec/02-envelope.md](../../spec/02-envelope.md) |
+| Encrypt content under a shared secret (suite `0x0003`), and derive secrets from it | HKDF-SHA256 + AES-256-GCM | [spec/02 §8](../../spec/02-envelope.md) |
 | Key pairs and their encodings (`KLPK`, `KLSK`) | ML-KEM-768, seed-based secret keys | same |
 | Key fingerprints | SHA3-256 | same |
 | Identity keys and signatures (`KLVK`, `KLIK`, suite `0x0101`) | ML-DSA-65 (FIPS 204, pure mode, per-object context strings) via `libcrux-ml-dsa` | [spec/01](../../spec/01-identities-and-addresses.md) |
