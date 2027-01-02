@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -10,7 +11,15 @@ import 'fake_core.dart';
 
 /// Updates in memory: [next] is the newest version, or null.
 class FakeUpdates implements UpdateSource {
-  AppUpdate? next = const AppUpdate(version: '0.6.0', name: 'k', size: 10, sha256: 'x');
+  AppUpdate? next = const AppUpdate(
+    version: '0.6.0',
+    name: 'k',
+    size: 10,
+    sha256: 'x',
+    news: {
+      'en': ['Messages with photos.'],
+    },
+  );
   bool online = true;
   bool mayInstall = true;
   bool goodFile = true;
@@ -74,6 +83,38 @@ void main() {
   test('the version shown is the one that is built', () {
     final pubspec = File('pubspec.yaml').readAsStringSync();
     expect(pubspec, contains('\nversion: $appVersion+'));
+  });
+
+  test('each version says what is new, briefly and in every language', () {
+    final file = jsonDecode(File('whats_new.json').readAsStringSync()) as Map;
+    expect(file.remove('version'), appVersion);
+    expect(file.keys, unorderedEquals(['en', 'es']));
+    for (final lines in file.values.cast<List>()) {
+      expect(lines.length, inInclusiveRange(1, 5));
+      expect(lines.cast<String>().every((l) => l.isNotEmpty && l.length <= 80), isTrue);
+    }
+  });
+
+  test('what is new is read from the signed list, if it is there', () {
+    Map<String, List<String>> read(String text) => readNews(utf8.encode(text));
+    expect(read('{"news": {"es": ["Hola"]}}'), {
+      'es': ['Hola'],
+    });
+    for (final bad in ['{}', '[]', '{"news": 1}', '{"news": {"es": [1]}}', '{"news": {"es": 1}}']) {
+      expect(read(bad), isEmpty, reason: bad);
+    }
+  });
+
+  testWidgets('the notice is short, and opens to say what is new', (tester) async {
+    await start(tester, FakeUpdates());
+    expect(find.text('Messages with photos.'), findsNothing);
+    await tester.tap(find.byTooltip('More details'));
+    await tester.pumpAndSettle();
+    expect(find.text('Messages with photos.'), findsOneWidget);
+    expect(find.textContaining('closes for a moment'), findsOneWidget);
+    await tester.tap(find.text('New version 0.6.0'));
+    await tester.pumpAndSettle();
+    expect(find.text('Messages with photos.'), findsNothing);
   });
 
   test('the newest complete release is chosen', () {
