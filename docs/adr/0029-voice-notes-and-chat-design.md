@@ -1,6 +1,6 @@
 # ADR 0029: Voice notes are sound without a container, and the chat gets one writing box
 
-Status: **proposed** (2027-01-01; voice notes and the look of the chat were requested by the project lead, and the technical choices wait for their review)
+Status: **accepted** (2027-01-01, project lead)
 
 ## Context
 
