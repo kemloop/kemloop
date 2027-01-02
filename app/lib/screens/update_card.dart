@@ -4,6 +4,7 @@ import '../brand_icons.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../settings.dart';
 import '../update.dart';
+import 'notice.dart';
 
 /// Offers the new version above the chats and in the node tab, with one button. Nothing otherwise.
 class UpdateCard extends StatelessWidget {
@@ -19,54 +20,36 @@ class UpdateCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final theme = Theme.of(context);
     return ListenableBuilder(
       listenable: updates,
       builder: (context, _) {
         final update = updates.update;
         if (update == null) return const SizedBox.shrink();
         final state = updates.state;
-        final working = state == UpdateState.downloading || state == UpdateState.installing;
-        return Card(
+        final news = update.newsIn(Localizations.localeOf(context).languageCode);
+        return Notice(
           margin: margin,
-          color: theme.colorScheme.secondaryContainer,
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    const Icon(BrandIcons.download),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        l.updateTitle(update.version),
-                        style: theme.textTheme.titleMedium,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Text(switch (state) {
-                  UpdateState.downloading => l.updateDownloading(updates.percent),
-                  UpdateState.installing => l.updateInstalling,
-                  UpdateState.needsPermission => l.updateAllowBody,
-                  UpdateState.failed => l.updateFailed,
-                  _ => l.updateBody,
-                }),
-                const SizedBox(height: 16),
-                if (working)
-                  LinearProgressIndicator(
-                    value: state == UpdateState.downloading ? updates.percent / 100 : null,
-                  )
-                else if (state == UpdateState.needsPermission)
-                  FilledButton(onPressed: updates.askToAllow, child: Text(l.updateAllow))
-                else
-                  FilledButton(onPressed: updates.install, child: Text(l.updateNow)),
-              ],
-            ),
-          ),
+          icon: BrandIcons.download,
+          title: l.updateTitle(update.version),
+          line: switch (state) {
+            UpdateState.downloading => l.updateDownloading(updates.percent),
+            UpdateState.installing => l.updateInstalling,
+            UpdateState.needsPermission => l.updateAllowBody,
+            UpdateState.failed => l.updateFailed,
+            _ => l.updateLine,
+          },
+          details: [
+            if (news.isNotEmpty) NoticeList(title: l.updateNews, items: news),
+            Text(l.updateBody),
+          ],
+          working: state == UpdateState.downloading || state == UpdateState.installing,
+          progress: state == UpdateState.downloading ? updates.percent / 100 : null,
+          actions: [
+            if (state == UpdateState.needsPermission)
+              NoticeAction(l.updateAllow, updates.askToAllow)
+            else
+              NoticeAction(l.updateNow, updates.install),
+          ],
         );
       },
     );
