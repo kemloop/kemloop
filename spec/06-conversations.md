@@ -1,6 +1,6 @@
 # 06 — Conversations
 
-Status: **v0.4** (2027-01-01: sealed delivery, §4.1; v0.3 on 2026-12-26 with acknowledgements, §3.1; v0.2 on 2026-12-17 with devices); §4 gained key packages on directory nodes on 2026-12-19 ([ADR 0011](../docs/adr/0011-automatic-delivery.md)). Implemented by `crates/conversations` ([ADR 0002](../docs/adr/0002-chat-openmls.md), [ADR 0008](../docs/adr/0008-mls-suite-and-identity-binding.md)). Test vectors: [`test-vectors/kemloop/conversations-v1.json`](test-vectors/kemloop/conversations-v1.json), checked by `crates/conversations/tests/conversation_vectors.rs` (OpenMLS), by the chain (`chain/x/identity/types/keypackage_vectors_test.go`: key package signatures with Cloudflare CIRCL) and by `tools/check_conversations.py` (structure and identity binding, from this chapter and RFC 9420 alone).
+Status: **v0.4** (2027-01-01: changes of a message, §3.2, and sealed delivery, §4.1; v0.3 on 2026-12-26 with acknowledgements, §3.1; v0.2 on 2026-12-17 with devices); §4 gained key packages on directory nodes on 2026-12-19 ([ADR 0011](../docs/adr/0011-automatic-delivery.md)). Implemented by `crates/conversations` ([ADR 0002](../docs/adr/0002-chat-openmls.md), [ADR 0008](../docs/adr/0008-mls-suite-and-identity-binding.md)). Test vectors: [`test-vectors/kemloop/conversations-v1.json`](test-vectors/kemloop/conversations-v1.json), checked by `crates/conversations/tests/conversation_vectors.rs` (OpenMLS), by the chain (`chain/x/identity/types/keypackage_vectors_test.go`: key package signatures with Cloudflare CIRCL) and by `tools/check_conversations.py` (structure and identity binding, from this chapter and RFC 9420 alone).
 
 A **conversation** is a chat between two or more accounts. Kemloop does not define its own group protocol: a conversation is an MLS group ([RFC 9420](https://www.rfc-editor.org/rfc/rfc9420)). This chapter fixes the MLS profile Kemloop uses, how a member is tied to its Kemloop identity, and how MLS messages travel through mailboxes. A two-person chat is a group of two.
 
@@ -42,7 +42,7 @@ Every MLS message that Kemloop sends is wrapped in a frame:
 | Field | Size | Meaning |
 |---|---|---|
 | prefix | 7 | `"KLCM" ‖ 0x01 ‖ 0x0401` (magic, format version, suite) |
-| `kind` | 1 | `0x01` key package, `0x02` welcome, `0x03` group message, `0x04` acknowledgements |
+| `kind` | 1 | `0x01` key package, `0x02` welcome, `0x03` group message, `0x04` acknowledgements, `0x06` change. `0x05` is reserved for files (#103) |
 | `mls` | rest | The TLS-encoded `MLSMessage` (RFC 9420 §6) |
 
 A frame with another magic, version or suite, an unknown kind, fewer than 8 bytes, an MLS message of a different type than `kind` states, or bytes after the MLS message MUST be refused.
@@ -53,6 +53,7 @@ A frame with another magic, version or suite, an unknown kind, fewer than 8 byte
 | welcome | `mls_welcome` (3) | Each new member |
 | group message | `mls_private_message` (2), content type application or commit | Every current member except the sender; for a commit that removes members, also the removed members |
 | acknowledgements | `mls_private_message` (2), content type application | Every current member except the sender |
+| change | `mls_private_message` (2), content type application | Every current member except the sender |
 
 ### 3.1 Acknowledgements (`KLAK`)
 
@@ -71,6 +72,29 @@ message_id = SHA3-256(KLCM frame of the message)[0..16]
 The id is never sent with the message: both sides compute it from the frame, so messages keep their format. A sender that tries again MUST send the same frame, which keeps its id and which MLS refuses if it had already arrived, unless the epoch changed in between.
 
 A receiver accepts an acknowledgement only from another member, ignores ids it does not know and statuses it does not know, and never moves a message back (read to delivered). A content of another length or version is ignored. Acknowledgements are not acknowledged. A client SHOULD NOT send them to accounts that its user has neither added nor written to: they show that the account is in use. A client that does not know kind `0x04` refuses the frame, as §3 says, and loses nothing else.
+
+### 3.2 Changes of a message (`KLED`)
+
+The author of a message edits or deletes it with a frame of kind `0x06` ([ADR 0027](../docs/adr/0027-editing-and-deleting-messages.md)). Inside the MLS message:
+
+```text
+KLED = "KLED" ‖ 0x01 ‖ op u8 ‖ revision u32 ‖ message_id(16) ‖ text
+```
+
+| `op` | Meaning | `text` |
+|---|---|---|
+| `0x01` | Edit | The whole new text, UTF-8, not empty |
+| `0x02` | Delete | Empty |
+
+`message_id` is that of the first frame of the message (§3.1), also in later changes of the same message. `revision` is 1 in the first change of a message and increases by one in each.
+
+- A receiver MUST ignore a change unless its sender is the author of the message it names.
+- It applies a change only if its `revision` is greater than the last one applied, and none after a deletion. When it deletes a message it MUST also delete what it stored of its content.
+- If it does not have the message, which may be late, it shows the change in its place, and discards the message if it arrives afterwards.
+- It acknowledges a change like a message (§3.1), by the id of the change's own frame, also one it had already applied. It says "read" only once the user had the chat open with the change in it.
+- A content of another length or version, or with an unknown `op`, is ignored. A client that does not know kind `0x06` refuses the frame and goes on showing the message as it was.
+
+A deletion is a request to the other devices: nothing proves that they kept no copy, and a client MUST NOT tell its user otherwise.
 
 ## 4. Transport over mailboxes
 

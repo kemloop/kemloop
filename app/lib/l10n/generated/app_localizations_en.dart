@@ -317,6 +317,32 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get messageCopy => 'Copy';
+
+  @override
+  String get messageEdit => 'Edit';
+
+  @override
+  String get messageDelete => 'Delete';
+
+  @override
+  String get messageEdited => 'Edited';
+
+  @override
+  String get messageDeleted => 'Message deleted';
+
+  @override
+  String get editing => 'Editing message';
+
+  @override
+  String get deleteQuestion => 'Delete this message?';
+
+  @override
+  String deleteExplanation(String name) {
+    return 'It is deleted for $name too. Copies they already made cannot be removed.';
+  }
+
+  @override
   String get sendAgain => 'Send again';
 
   @override

@@ -74,7 +74,7 @@ The network runs on computers of volunteers, without rented servers (decision lo
    - [ ] Group chats in the app (#104; they exist only in the command line). Whoever is invited accepts before receiving messages
    - [x] Block a person ([ADR 0021](adr/0021-blocking-people.md)). Still to be tried on real phones
    - [ ] Report a person (#105), once the content policy says where reports go (#52); the content goes with the report only if the user attaches it
-   - [ ] Edit and delete own messages (#106). The app says that this cannot remove copies already made
+   - [x] Edit and delete own messages (#106, [ADR 0027](adr/0027-editing-and-deleting-messages.md)) in one-to-one chats; groups in the app come with #104. The app says that this cannot remove copies already made. Still to be tried on real phones
    - [ ] Open the app with fingerprint or face (#107)
    - [ ] Keys and history encrypted with the phone's Keystore (#107)
 3. Privacy and rules, before the network is offered to the general public

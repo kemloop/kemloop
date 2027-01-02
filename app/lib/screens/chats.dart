@@ -190,6 +190,7 @@ class ChatsScreenState extends State<ChatsScreen> {
     final last = r.chat?.last;
     if (last == null) return l.noMessagesYet;
     return switch (last.kind) {
+      ChatLineKind.text when last.deleted => l.messageDeleted,
       ChatLineKind.text => last.outgoing ? l.youSaid(last.text) : last.text,
       ChatLineKind.devicesChanged || ChatLineKind.renewed => l.noticeDevicesShort,
       ChatLineKind.removedMe => l.noticeRemovedMe,

@@ -64,6 +64,9 @@ class ChatLine {
     required this.text,
     required this.at,
     this.state,
+    this.edited = false,
+    this.deleted = false,
+    this.canChange = false,
   });
 
   final int seq;
@@ -75,8 +78,18 @@ class ChatLine {
   final String text;
   final DateTime at;
 
-  /// How far a sent message got; null for anything else.
+  /// How far a sent message got; null for anything else. Of one that was edited
+  /// or deleted, how far that change got.
   final LineState? state;
+
+  /// Its author changed the text after sending it.
+  final bool edited;
+
+  /// Its author deleted it; [text] is empty.
+  final bool deleted;
+
+  /// The user can edit and delete it.
+  final bool canChange;
 
   /// It did not go out, and the app is not trying any more.
   bool get notSent => state == LineState.failed || state == LineState.unreachable;
@@ -460,6 +473,11 @@ abstract class Core {
 
   /// Queues again the messages of [chat] that nobody confirmed in three days.
   Future<void> sendAgain(String chat);
+
+  /// Changes or deletes a message of the user, also for the other person.
+  /// [sendNext] tells them.
+  Future<void> editMessage(String chat, int seq, String text);
+  Future<void> deleteMessage(String chat, int seq);
   Future<List<ChatSummary>> chats();
   Future<List<ChatLine>> chatLines(String chat);
   Future<void> markRead(String chat);
@@ -694,6 +712,9 @@ class FfiCore implements Core {
       rchat.LineState.delivered => LineState.delivered,
       rchat.LineState.read => LineState.read,
     },
+    edited: l.edited,
+    deleted: l.deleted,
+    canChange: l.canChange,
   );
 
   @override
@@ -736,6 +757,15 @@ class FfiCore implements Core {
   @override
   Future<void> sendAgain(String chat) =>
       _guard(() => rchat.sendAgain(dir: dir, conversation: chat));
+
+  @override
+  Future<void> editMessage(String chat, int seq, String text) => _guard(
+    () => rchat.editMessage(dir: dir, conversation: chat, seq: BigInt.from(seq), text: text),
+  );
+
+  @override
+  Future<void> deleteMessage(String chat, int seq) =>
+      _guard(() => rchat.deleteMessage(dir: dir, conversation: chat, seq: BigInt.from(seq)));
 
   @override
   Future<List<ChatSummary>> chats() => _guard(() async {

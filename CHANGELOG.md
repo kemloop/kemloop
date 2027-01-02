@@ -5,6 +5,8 @@ All notable changes to this repository are documented here. The format follows [
 ## [Unreleased]
 
 ### Added
+- After app 0.9.0: **own messages can be edited and deleted, also for the other person** (#106, ADR 0027). A long press on a message, or a right click, opens a menu: copy, edit, delete. Both sides see "Edited" or "Message deleted", and the marks tell whether the change arrived. Before deleting, the app says that copies already made cannot be removed. It needs the new version on both sides.
+- Protocol (spec/06 §3.2): `KLCM` frames of kind `0x06`, changes of a message (`KLED`). `conversations-v1.json` gains a valid header of that kind, and its "unknown kind" is now `0x07`. `client-core` gains `Change`, `encrypt_change` and `ChatEvent::Changed`; the bridge, `edit_message` and `delete_message`.
 - After app 0.9.0: **nodes no longer store who writes to whom** (#108, ADR 0028). After the first contact, messages go to inboxes that only the people in the chat can recognise and that change every day; a first contact shows that an account got something, not from whom. It needs the new version on both sides and on a node. With earlier ones messages go as before.
 - Protocol: sealed delivery (spec/05 §12), suite `0x0601`, with the objects `KLSR`, `KLSN`, `KLSQ`, `KLSC` and `KLHI`; envelopes under a shared secret, suite `0x0003` (spec/02 §8); the MLS capability `0xf4b1` and exporter label (spec/06 §4.1). New vectors, `sealed-v1.json`; the others did not change.
 - Formal models of sealed delivery: who can deliver and delete, and that nodes cannot tell the people apart (`formal/tamarin/sealed_delivery.spthy`, `sealed_who.spthy`).

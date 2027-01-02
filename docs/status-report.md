@@ -2,6 +2,10 @@
 
 A dated summary of where the project stands: what is done, how it was checked, and what comes next. It complements the [changelog](../CHANGELOG.md) (what changed), the [decision log](decision-log.md) and [ADRs](adr/README.md) (why), and the [milestones](milestones.md) (the plan). Newest report first.
 
+## 2027-01-01: editing and deleting messages
+
+Written, not released ([ADR 0027](adr/0027-editing-and-deleting-messages.md)). The author of a message can correct it or delete it, and it changes on the other device too. Checked with two devices and a node in a test, and the screens with an in-memory core. Not checked yet: real phones, and a chat with someone who has an earlier version.
+
 ## 2027-01-01: sealed delivery
 
 Written, not released ([ADR 0028](adr/0028-sealed-delivery.md)): step 2 of [PRP-0003](proposals/PRP-0003-metadata-privacy.md).

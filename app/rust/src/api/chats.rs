@@ -14,8 +14,8 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 use client_core::{
-    message_id, Account, AccountError, AckStatus, ChatEvent, MailboxClient, MessageId, Multiaddr,
-    Received, MAX_ACKS,
+    message_id, Account, AccountError, AckStatus, Change, ChatEvent, MailboxClient, MessageId,
+    Multiaddr, Received, MAX_ACKS,
 };
 use pq_crypto::Address;
 use serde::{Deserialize, Serialize};
@@ -149,8 +149,15 @@ pub struct ChatLine {
     pub text: String,
     /// Unix seconds.
     pub at: u64,
-    /// How far a sent text got; `None` for anything else.
+    /// How far a sent text got; `None` for anything else. Of one that was edited
+    /// or deleted, how far that change got.
     pub state: Option<LineState>,
+    /// Its author changed the text after sending it.
+    pub edited: bool,
+    /// Its author deleted it; `text` is empty.
+    pub deleted: bool,
+    /// The user can edit and delete it.
+    pub can_change: bool,
 }
 
 /// A chat in the list.
@@ -479,6 +486,7 @@ fn store(dir: &Path, me: &Address, run: &mut Received, at: u64) -> Result<SyncSu
             ChatEvent::Joined { conversation, .. }
             | ChatEvent::Message { conversation, .. }
             | ChatEvent::Acks { conversation, .. }
+            | ChatEvent::Changed { conversation, .. }
             | ChatEvent::Membership { conversation, .. }
             | ChatEvent::Removed { conversation } => conversation.clone(),
         };
@@ -514,14 +522,25 @@ fn store(dir: &Path, me: &Address, run: &mut Received, at: u64) -> Result<SyncSu
                 thread.push(Kind::Started, "", false, "", at);
             }
             // Opened, because the keys of the chat move on, and discarded.
-            ChatEvent::Message { from, .. } if book.blocks(&from.to_string()) => {}
+            ChatEvent::Message { from, .. } | ChatEvent::Changed { from, .. }
+                if book.blocks(&from.to_string()) => {}
             ChatEvent::Message { from, body, id, .. } => {
                 thread.opening = None;
+                let (from, id) = (from.to_string(), hex::encode(id));
+                if thread.superseded(&from, &id) {
+                    continue;
+                }
                 let text = String::from_utf8_lossy(&body);
-                thread
-                    .push(Kind::Text, &from.to_string(), false, &text, at)
-                    .id = Some(hex::encode(id));
+                thread.push(Kind::Text, &from, false, &text, at).id = Some(id);
                 summary.new_messages += 1;
+            }
+            ChatEvent::Changed {
+                from, change, id, ..
+            } => {
+                thread.opening = None;
+                if thread.change_received(&from.to_string(), &change, &hex::encode(id), at) {
+                    summary.new_messages += 1;
+                }
             }
             ChatEvent::Acks { from, acks, .. } => {
                 // Only the other person can say that they have a message.
@@ -652,6 +671,45 @@ pub fn queue_text(
     Ok(id)
 }
 
+/// Changes the text of a message that the user sent, also for the other person.
+/// [`send_next`] tells them. Does not use the network.
+pub fn edit_message(
+    dir: String,
+    conversation: String,
+    seq: u64,
+    text: String,
+) -> Result<(), CoreError> {
+    let text = text.trim();
+    if text.is_empty() {
+        return Err(ErrorCode::EmptyMessage.into());
+    }
+    change_message(Path::new(&dir), &conversation, seq, Some(text))
+}
+
+/// Deletes a message that the user sent, also for the other person, as
+/// [`edit_message`] does. One that never left this device just goes away.
+pub fn delete_message(dir: String, conversation: String, seq: u64) -> Result<(), CoreError> {
+    change_message(Path::new(&dir), &conversation, seq, None)
+}
+
+fn change_message(dir: &Path, chat: &str, seq: u64, text: Option<&str>) -> Result<(), CoreError> {
+    change(dir, |history| {
+        let thread = thread_mut(history, chat)?;
+        let at = now();
+        if !thread.active || !thread.change_own(seq, text, at) {
+            return Err(ErrorCode::UnknownChat.into());
+        }
+        if text.is_some() {
+            // As when writing: what failed before goes out with it, in order.
+            requeue(thread, at);
+        }
+        if thread.entries.is_empty() && chat.starts_with(NOT_STARTED) && !thread.greet {
+            history.threads.remove(chat);
+        }
+        Ok(())
+    })
+}
+
 fn requeue(thread: &mut Thread, at: u64) {
     for e in thread.entries.iter_mut().filter(|e| e.unsent()) {
         if e.state != Some(LineState::Queued) {
@@ -688,7 +746,6 @@ pub fn send_again(dir: String, conversation: String) -> Result<(), CoreError> {
             e.state = Some(LineState::Queued);
             e.queued = Some(at);
             e.sent = None;
-            e.id = None;
         }
         Ok(())
     })
@@ -710,6 +767,9 @@ enum Job {
         group: String,
         seq: u64,
         text: String,
+        /// How many times it was changed, and what to send if it was.
+        revision: u32,
+        change: Option<Change>,
         frame: Option<Vec<u8>>,
     },
     /// Tell the contact what arrived and what was read.
@@ -727,6 +787,17 @@ impl Job {
             Self::Welcome { chat, .. } | Self::Text { chat, .. } | Self::Acks { chat, .. } => chat,
         }
     }
+}
+
+/// What tells the others how `entry`, which they know as `target`, is now.
+fn change_of(entry: &Entry, target: &str) -> Result<Change, CoreError> {
+    Ok(Change {
+        target: unhex(target)?
+            .try_into()
+            .map_err(|_| CoreError::storage("a message id of another length"))?,
+        revision: entry.revision,
+        text: (!entry.deleted).then(|| entry.text.clone()),
+    })
 }
 
 fn unhex(text: &str) -> Result<Vec<u8>, CoreError> {
@@ -788,6 +859,12 @@ fn next_job(dir: &Path, history: &History) -> Result<Option<Job>, CoreError> {
             group: thread.group(id).to_owned(),
             seq: entry.seq,
             text: entry.text.clone(),
+            revision: entry.revision,
+            change: entry
+                .target
+                .as_deref()
+                .map(|t| change_of(entry, t))
+                .transpose()?,
             frame: entry.frame.as_deref().map(unhex).transpose()?,
         }));
     }
@@ -837,7 +914,7 @@ fn owed(thread: &Thread) -> Vec<(MessageId, AckStatus)> {
         .iter()
         .filter(|e| !e.outgoing)
         .filter_map(|e| {
-            let (state, status) = if e.seq <= thread.read_upto {
+            let (state, status) = if e.seq <= thread.read_upto && !e.unseen {
                 (LineState::Read, AckStatus::Read)
             } else {
                 (LineState::Delivered, AckStatus::Delivered)
@@ -1018,6 +1095,8 @@ fn run(dir: &Path, job: &Job) -> Result<(), CoreError> {
             group,
             seq,
             text,
+            revision,
+            change: changed,
             frame,
         } => {
             let id = conversation_id(group)?;
@@ -1027,22 +1106,34 @@ fn run(dir: &Path, job: &Job) -> Result<(), CoreError> {
             };
             let frame = match frame {
                 Some(f) if current => f.clone(),
-                _ => account.encrypt_message(&id, text.as_bytes()).map_err(map)?,
+                _ => match changed {
+                    Some(c) => account.encrypt_change(&id, c),
+                    None => account.encrypt_message(&id, text.as_bytes()),
+                }
+                .map_err(map)?,
             };
+            let sent_id = hex::encode(message_id(&frame));
             // Saved before sending: the next try, even after closing the app,
             // sends this same frame.
             let at = change(dir, |h| {
                 let entries = &mut thread_mut(h, chat)?.entries;
-                if let Some(e) = entries.iter_mut().find(|e| e.seq == *seq) {
-                    e.id = Some(hex::encode(message_id(&frame)));
-                    e.frame = Some(hex::encode(&frame));
-                }
-                Ok(h.stamp(now()))
+                let Some(e) = entries.iter_mut().find(|e| {
+                    e.seq == *seq && e.unsent() && e.revision == *revision && e.text == *text
+                }) else {
+                    // The user changed or deleted it meanwhile.
+                    return Ok(None);
+                };
+                e.id = Some(sent_id.clone());
+                e.frame = Some(hex::encode(&frame));
+                Ok(Some(h.stamp(now())))
             })?;
+            let Some(at) = at else { return Ok(()) };
             send(group, &frame, at)?;
             change(dir, |h| {
                 let entries = &mut thread_mut(h, chat)?.entries;
-                if let Some(e) = entries.iter_mut().find(|e| e.seq == *seq) {
+                // Another id if it changed while it was being sent: that goes next.
+                let this = |e: &&mut Entry| e.seq == *seq && e.id.as_ref() == Some(&sent_id);
+                if let Some(e) = entries.iter_mut().find(this) {
                     if e.advance(LineState::Sent) {
                         e.sent = Some(at);
                     }
@@ -1088,6 +1179,9 @@ fn line(e: &crate::history::Entry) -> ChatLine {
             _ if e.expired(now()) => LineState::Expired,
             state => state.unwrap_or(LineState::Sent),
         }),
+        edited: e.target.is_some() && !e.deleted,
+        deleted: e.deleted,
+        can_change: e.can_change(),
     }
 }
 
@@ -1168,7 +1262,9 @@ pub fn mark_read(dir: String, conversation: String) -> Result<(), CoreError> {
     let mut history = History::load(dir)?;
     if let Some(t) = history.threads.get_mut(&conversation) {
         let last = t.entries.last().map(|e| e.seq).unwrap_or(0);
-        if t.read_upto != last {
+        let changes = t.entries.iter_mut().filter(|e| e.unseen);
+        let changes = changes.map(|e| e.unseen = false).count();
+        if t.read_upto != last || changes > 0 {
             t.read_upto = last;
             history.save(dir)?;
         }

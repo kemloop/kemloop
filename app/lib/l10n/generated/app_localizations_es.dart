@@ -320,6 +320,32 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get messageCopy => 'Copiar';
+
+  @override
+  String get messageEdit => 'Editar';
+
+  @override
+  String get messageDelete => 'Borrar';
+
+  @override
+  String get messageEdited => 'Editado';
+
+  @override
+  String get messageDeleted => 'Mensaje borrado';
+
+  @override
+  String get editing => 'Editando mensaje';
+
+  @override
+  String get deleteQuestion => '¿Borrar este mensaje?';
+
+  @override
+  String deleteExplanation(String name) {
+    return 'También se borra para $name. Las copias que ya haya hecho no se pueden quitar.';
+  }
+
+  @override
   String get sendAgain => 'Enviar de nuevo';
 
   @override

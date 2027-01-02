@@ -25,6 +25,7 @@ use pq_crypto::Address;
 
 use crate::account::{io_err, Account, AccountError, Result};
 use crate::ack::{self, message_id, AckStatus, MessageId};
+use crate::change::{self, Change};
 use crate::delivery::{earlier_nodes, network, InboxRun};
 use crate::incoming::{self, Kept};
 use crate::missing;
@@ -77,6 +78,18 @@ pub enum ChatEvent {
         from: Address,
         /// The messages, named by [`message_id`], and what happened to each.
         acks: Vec<(MessageId, AckStatus)>,
+    },
+    /// A member edited or deleted a message. It may have sent no message with
+    /// that id: whoever shows it must check whose it is.
+    Changed {
+        /// The conversation id.
+        conversation: Vec<u8>,
+        /// Who did it.
+        from: Address,
+        /// What was done, and to which message.
+        change: Change,
+        /// The id of the change itself, to acknowledge it.
+        id: MessageId,
     },
     /// Members were added or removed.
     Membership {
@@ -269,6 +282,16 @@ impl Account {
         let frame = me
             .conversation(conversation)?
             .send_ack(&me, &ack::encode(acks))?;
+        self.save_participant(&me)?;
+        Ok(frame)
+    }
+
+    /// Encrypts a change of a message of this device without sending it.
+    pub fn encrypt_change(&self, conversation: &[u8], change: &Change) -> Result<Vec<u8>> {
+        let me = self.participant()?;
+        let frame = me
+            .conversation(conversation)?
+            .send_change(&me, &change::encode(change))?;
         self.save_participant(&me)?;
         Ok(frame)
     }
@@ -572,7 +595,7 @@ fn apply(me: &Participant, data: &[u8]) -> Option<ChatEvent> {
                 members: c.members().into_iter().collect(),
             })
         }
-        FrameKind::Message | FrameKind::Ack => {
+        FrameKind::Message | FrameKind::Ack | FrameKind::Change => {
             let (conversation, event) = me.receive(data).ok()?;
             Some(match event {
                 Event::Message { from, body } if frame.kind == FrameKind::Ack => ChatEvent::Acks {
@@ -580,6 +603,14 @@ fn apply(me: &Participant, data: &[u8]) -> Option<ChatEvent> {
                     from,
                     acks: ack::decode(&body)?,
                 },
+                Event::Message { from, body } if frame.kind == FrameKind::Change => {
+                    ChatEvent::Changed {
+                        conversation,
+                        from,
+                        change: change::decode(&body)?,
+                        id: message_id(data),
+                    }
+                }
                 Event::Message { from, body } => ChatEvent::Message {
                     conversation,
                     from,
