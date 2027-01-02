@@ -30,6 +30,8 @@ Done:
 * A global network that the app enters by itself (version 0.7.0), tried with a phone on mobile data.
 * Messages that show at once, with marks for sent, delivered and read (version 0.8.0).
 * A first trial of payments and rewards for nodes, with [coins that have no value](../using-the-app/test-payments.md). It is a part of phase 4 tried early.
+* Account recovery on another device, blocking, and notifications with the app closed (version 0.9.0).
+* Photos, files and voice notes, editing and deleting messages, and nodes that do not store who writes to whom (version 0.10.0).
 
 Next:
 

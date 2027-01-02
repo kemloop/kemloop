@@ -43,7 +43,7 @@ From then on, the node starts with the app. To stop it, choose **Turn off my nod
 ## Keep it on
 
 {% hint style="info" %}
-Needs a version later than 0.9.0.
+Needs version 0.10.0 or later.
 {% endhint %}
 
 The more hours your node is on, the more it helps. Two switches in **My node** do it for you. Both start off, because they use more power and data.

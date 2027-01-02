@@ -1,15 +1,17 @@
 {
-  "version": "0.9.0",
+  "version": "0.10.0",
   "en": [
-    "Recover your account on another device from a file.",
-    "Notifications of new messages with Kemloop closed.",
-    "Block people.",
-    "Pay by scanning a code or from a chat."
+    "Photos, files and voice notes, in a new look for the chat.",
+    "Edit and delete your messages.",
+    "Nodes do not store who writes to whom, once both of you update.",
+    "Your computer's node can open with Windows.",
+    "English or Spanish, in Settings."
   ],
   "es": [
-    "Recupera tu cuenta en otro dispositivo con un archivo.",
-    "Avisos de mensajes nuevos con Kemloop cerrada.",
-    "Bloquea personas.",
-    "Paga escaneando un código o desde un chat."
+    "Fotos, archivos y notas de voz, con un chat renovado.",
+    "Edita y borra tus mensajes.",
+    "Los nodos no guardan quién le escribe a quién, si los dos actualizan.",
+    "El nodo de tu computadora puede abrirse con Windows.",
+    "Inglés o español, en Ajustes."
   ]
 }

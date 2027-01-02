@@ -38,7 +38,7 @@ A large quantum computer could break the public-key encryption most apps have re
 
 ### Can node operators read my messages?
 
-No. They hold encrypted pieces and have no keys. They can see some [metadata](../security/privacy.md), such as when an address receives something.
+No. They hold encrypted pieces and have no keys. They can see some [metadata](../security/privacy.md), such as when and how much is sent. From version 0.10.0, they do not store who writes to whom.
 
 ### Can I recover my account if I lose my phone?
 
@@ -53,6 +53,10 @@ On the nodes, until they are collected or for up to 72 hours. On your device, un
 ### Can I use it without internet?
 
 On your own Wi-Fi, yes, once the app is installed and a Windows computer has [its node turned on](../run-a-node/turn-on-my-node.md).
+
+### Can I send photos and voice notes?
+
+Yes, from version 0.10.0, and files too, of up to 10 MB. See [Send photos, files and voice notes](messages.md#send-photos-files-and-voice-notes).
 
 ### Can I chat with someone in another house?
 

@@ -16,7 +16,11 @@ This page describes how the software works. It is not a legal privacy policy.
 |---|---|
 | Your secret keys | You delete the app's data |
 | Contacts and the names you give them | You remove them |
-| Message history, up to 5,000 per chat | You delete the app's data |
+| Message history, up to 5,000 per chat, with its photos, files and voice notes | You delete the app's data |
+
+## In what you send
+
+From version 0.10.0 you can send photos, files and voice notes. When you send a photo, the app draws it again, so the place, the date and the phone that took it stay out. Voice notes carry none of that either, and the app uses the microphone only while you record. Other files, videos included, go with everything they have inside.
 
 ## On the mailbox nodes
 
@@ -30,9 +34,9 @@ This page describes how the software works. It is not a legal privacy policy.
 A node on your own Wi-Fi also sees the IP address of your device there. From version 0.7.0, other nodes do not see your IP address.
 
 {% hint style="warning" %}
-**Up to version 0.9.0, nodes can see who writes to whom.** They cannot read messages, but the nodes involved can learn that one address wrote to another and when. An address is not a name, but it stays the same over time.
+**From version 0.10.0, nodes do not store who writes to whom.** They keep messages in boxes that only the people in the chat recognise and that change every day. Both people and a node need that version. With an earlier one, the nodes involved can learn that one address wrote to another and when.
 
-The next version stops this. Nodes will store messages in boxes that only the people in the chat recognise and that change every day. Both people and a node need it. They will still see that an address exists, that someone new wrote to it, and when and how much is sent. While your app is connected, a node can also relate your address to the boxes that it asks for.
+Nodes never read messages, but they still see that an address exists, that someone new wrote to it, and when and how much is sent. While your app is connected, a node can also relate your address to the boxes that it asks for.
 {% endhint %}
 
 Anyone on the same Wi-Fi can find out that a computer runs a Kemloop node: devices look for nodes with a short question on the local network, and nodes answer it.

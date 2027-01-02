@@ -2,6 +2,12 @@
 
 A dated summary of where the project stands: what is done, how it was checked, and what comes next. It complements the [changelog](../CHANGELOG.md) (what changed), the [decision log](decision-log.md) and [ADRs](adr/README.md) (why), and the [milestones](milestones.md) (the plan). Newest report first.
 
+## 2027-01-02: app v0.10.0 prepared
+
+Version 0.10.0 gathers what was written after 0.9.0: photos, files and voice notes ([ADR 0026](adr/0026-photos-and-files-in-chats.md), [ADR 0029](adr/0029-voice-notes-and-chat-design.md)), editing and deleting ([ADR 0027](adr/0027-editing-and-deleting-messages.md)), sealed delivery ([ADR 0028](adr/0028-sealed-delivery.md)), late and expired messages ([ADR 0025](adr/0025-late-and-expired-messages.md)), a node that stays on ([ADR 0024](adr/0024-node-always-on.md)), short notices, the changes to payments and Chats, and the choice of language. It is published only with the project lead's approval.
+
+None of it has been tried on real phones. The [list of tests](../gitbook/project/help-test.md) has five new ones, 17 to 21.
+
 ## 2027-01-01: photos and files in chats
 
 Written, not released ([ADR 0026](adr/0026-photos-and-files-in-chats.md)). A chat carries photos and files of up to 10 MB, and photos leave without the place where they were taken. Checked with two devices and a node on one computer: a file of 10 MB was sent in 2.6 seconds and had arrived 2.9 seconds after the start. The screens were checked with an in-memory core. Not checked yet: a real phone with a real computer, and a slow connection.
