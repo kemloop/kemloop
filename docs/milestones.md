@@ -78,7 +78,7 @@ The network runs on computers of volunteers, without rented servers (decision lo
    - [ ] Open the app with fingerprint or face (#107)
    - [ ] Keys and history encrypted with the phone's Keystore (#107)
 3. Privacy and rules, before the network is offered to the general public
-   - [x] Sealed delivery: nodes do not see who writes to whom (#108, [ADR 0028](adr/0028-sealed-delivery.md)). Not released; still to be tried on real phones
+   - [x] Sealed delivery: nodes do not see who writes to whom (#108, [ADR 0028](adr/0028-sealed-delivery.md)). In app 0.10.0; still to be tried on real phones
    - [ ] Content and node-operator liability policy (#52)
    - [ ] Load tests with Shadow (#50)
 4. Distribution
