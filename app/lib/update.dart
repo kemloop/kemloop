@@ -21,6 +21,7 @@ class AppUpdate {
     required this.name,
     required this.size,
     required this.sha256,
+    this.news = const {},
   });
 
   final String version;
@@ -29,6 +30,12 @@ class AppUpdate {
   final String name;
   final int size;
   final String sha256;
+
+  /// What the version brings, a few short lines in each language.
+  final Map<String, List<String>> news;
+
+  /// The same in [language], or in English if it is not there.
+  List<String> newsIn(String language) => news[language] ?? news['en'] ?? const [];
 }
 
 /// Finds, downloads and installs new versions of the app (ADR 0013).
@@ -110,14 +117,21 @@ class DeviceUpdates implements UpdateSource {
   Future<AppUpdate?> find() async {
     final tag = newestRelease(jsonDecode(utf8.decode(await _read(_api, 4 << 20))));
     if (tag == null) return null;
+    final manifest = await _read('$_files/$tag/update.json', 1 << 16);
     final file = await rust.readUpdate(
-      manifest: await _read('$_files/$tag/update.json', 1 << 16),
+      manifest: manifest,
       signature: await _read('$_files/$tag/update.json.sig', 1 << 16),
       system: Platform.operatingSystem,
       current: appVersion,
     );
     if (file == null) return null;
-    return AppUpdate(version: file.version, name: file.name, size: file.size, sha256: file.sha256);
+    return AppUpdate(
+      version: file.version,
+      name: file.name,
+      size: file.size,
+      sha256: file.sha256,
+      news: readNews(manifest),
+    );
   }
 
   @override
@@ -172,6 +186,24 @@ class DeviceUpdates implements UpdateSource {
       if (call.method == 'failed') failed();
     });
     await _channel.invokeMethod('install', path);
+  }
+}
+
+/// What is new according to [manifest], an `update.json` whose signature is
+/// already checked. Empty if it does not say, or not as expected: a version is
+/// offered all the same.
+@visibleForTesting
+Map<String, List<String>> readNews(List<int> manifest) {
+  try {
+    final news = (jsonDecode(utf8.decode(manifest)) as Map)['news'] as Map? ?? const {};
+    return {
+      for (final MapEntry(:key, :value) in news.entries)
+        key as String: List<String>.from(value as List),
+    };
+  } on FormatException {
+    return const {};
+  } on TypeError {
+    return const {};
   }
 }
 

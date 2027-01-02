@@ -558,6 +558,8 @@ void main() {
     await start(tester, core: core, settings: AppSettings(store));
     expect(core.connectedOutside || core.nodeOutside, isFalse);
     expect(find.textContaining('sees your internet address (IP)'), findsOneWidget);
+    expect(find.textContaining('which account writes to which'), findsOneWidget);
+    expect(find.textContaining('carry messages for other people'), findsNothing);
     await tester.ensureVisible(find.byKey(const Key('global-connect')));
     await tester.tap(find.byKey(const Key('global-connect')));
     await tester.pumpAndSettle();
