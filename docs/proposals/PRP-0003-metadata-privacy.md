@@ -1,7 +1,7 @@
 # PRP-0003: Privacy of who, with whom and from where
 
 - Author: project lead (goal), maintainers (write-up)
-- Status: steps 1 to 4 accepted into the plan (2026-12-26), with step 4 as a function the user turns on; public payments, and wallets apart from the chat account, decided (§5)
+- Status: steps 1 to 4 accepted into the plan (2026-12-26), with step 4 as a function the user turns on; public payments, and wallets apart from the chat account, decided (§5). Step 1 is built ([ADR 0016](../adr/0016-open-network.md)); step 2 is built and not released ([ADR 0028](../adr/0028-sealed-delivery.md))
 - Type: protocol
 - Target: steps 1 and 2 in phase 2, before the network is offered to the general public; step 3 in phases 2 and 3; payments in phase 4 (see [PLAN.md](../../PLAN.md) §4)
 
@@ -44,6 +44,8 @@ One thing is already right and must stay: a client uses a new network key for ea
 The bridge still sees the IP address, the node at the other end, times and amounts of traffic. Its limits (ADR 0014) now apply to all traffic, which makes open decision 17 more urgent.
 
 ### 2. Sealed delivery
+
+**Built**, with one change: the receipt has no signature, because one made with a key that nobody knows proves nothing. [ADR 0028](../adr/0028-sealed-delivery.md) has the design and its limits, [spec/05 §12](../../spec/05-mailbox-protocol.md#12-sealed-delivery) the formats. What follows is the draft.
 
 - **Sealed receipt** (a new suite). Nodes get what they need to store and check a packet: `packet_id`, `fragment_root`, sizes and times, signed with a **key made for that packet**. The sender's address, key and signature move inside the envelope, where only the recipient reads them. The recipient's address is replaced by an inbox.
 - **An inbox per conversation that changes.** After the first contact, both sides derive inbox ids from a secret of the conversation and the date. Nodes cannot link the inboxes of a person to each other or to the account. Hiding only the sender is not enough: with one fixed inbox per person, researchers linked users of Signal's sealed sender in as few as 5 messages **[V]** 2026-12-26 ([NDSS 2021](https://www.ndss-symposium.org/ndss-paper/improving-signals-sealed-sender)).
@@ -183,6 +185,6 @@ Step 1 changes no format. Step 2 needs a new receipt suite, a new inbox and coll
 
 - **[O]** Who pays the fee for registering a chat identity.
 - **[O]** Abuse limits when nodes do not know the sender, and a post-quantum blind token.
-- **[O]** How often inboxes change, and how devices of one account share them.
+- Answered in ADR 0028: inboxes change every day, and devices of one account do not share them.
 - **[O]** How P nodes are found without trusting one directory, and whether they are rewarded. Paying by traffic invites people to send traffic to themselves.
 - **[A]** Padding sizes and the size limit for files through two hops, to be measured.

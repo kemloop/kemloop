@@ -40,6 +40,21 @@ Install Kemloop on each phone and open it. There is nothing to set up. On the ph
 
 From then on, the node starts with the app. To stop it, choose **Turn off my node**.
 
+## Keep it on
+
+{% hint style="info" %}
+Needs version 0.10.0 or later.
+{% endhint %}
+
+The more hours your node is on, the more it helps. Two switches in **My node** do it for you. Both start off, because they use more power and data.
+
+| Switch | What it does |
+|---|---|
+| **Open with Windows** | When you sign in to Windows, Kemloop opens next to the clock, without a window, and turns your node on. Closing its window does not turn the node off |
+| **Keep the computer awake** | The computer does not go to sleep by itself while your node is on and it is plugged in. The screen still turns off |
+
+After a restart, the node comes back when you sign in, not before. Closing the lid of a laptop still puts it to sleep. To close Kemloop completely, right-click its icon next to the clock and choose **Quit Kemloop**.
+
 ## What the screen shows
 
 | Line | Meaning |
@@ -74,7 +89,7 @@ The list stays on your device and keeps the last 500 events. It does not include
 
 ## What to keep in mind
 
-* **Keep Kemloop open.** The node stops when you close the app or the computer sleeps. Waiting messages stay on the disk, for up to 72 hours.
+* **The node needs Kemloop open and the computer awake.** Otherwise it stops. Waiting messages stay on the disk, for up to 72 hours. See [Keep it on](#keep-it-on).
 * **Strangers use it, and cannot see where you are.** Other people's nodes and devices reach yours through a public bridge, the only one that sees your IP address. See [who sees what](../using-the-app/connect-to-a-network.md#who-sees-what).
 * **One node is enough to chat, but it has no spare.** Nodes join by themselves. [More nodes](mailbox-nodes.md#how-many-nodes-are-needed) tolerate failures.
 * **Others on the network can notice it.** Anyone on the same Wi-Fi can find out that a computer runs a Kemloop node, but not read its messages.

@@ -26,7 +26,9 @@ Each installation of the app creates its own account. Using one account on sever
 
 ## Language, text size and appearance
 
-The app is in English and Spanish and follows your device's language. To make the text larger, go to **Settings › Text size** and choose **Normal**, **Large** or **Largest**.
+The app is in English. To use it in Spanish, go to **Settings › Language** and choose **Español**. Up to version 0.9.0, it followed your device's language instead.
+
+To make the text larger, go to **Settings › Text size** and choose **Normal**, **Large** or **Largest**.
 
 The app follows the light or dark mode of your device. To fix one, go to **Settings › Appearance** and choose **Light** or **Dark**.
 

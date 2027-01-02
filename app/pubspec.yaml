@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 0.9.0+12
+version: 0.10.0+13
 
 environment:
   sdk: ^3.14.3
@@ -47,6 +47,8 @@ dependencies:
   # Reads QR codes with ZXing, without Google services.
   qr_code_scanner_plus: ^2.5.0
   file_picker: ^13.6.3
+  record: ^7.2.0
+  audioplayers: ^6.8.1
 
 dev_dependencies:
   flutter_test:
@@ -77,6 +79,7 @@ flutter:
     - assets/fonts/PlusJakartaSans-OFL.txt
     - assets/fonts/IBMPlexMono-OFL.txt
     - assets/fonts/Lucide-LICENSE.txt
+    - assets/licenses/IJG.txt
   fonts:
     - family: Plus Jakarta Sans
       fonts:

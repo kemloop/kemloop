@@ -76,6 +76,8 @@ jobs:
       - run: python3 spec/test-vectors/tools/check_device.py spec/test-vectors/kemloop/device-v1.json spec/test-vectors/kemloop/identity-v1.json
       # Directory objects for automatic delivery (KLPR keys, KLIQ queries; signatures in the Go job).
       - run: python3 spec/test-vectors/tools/check_directory.py spec/test-vectors/kemloop/directory-v1.json spec/test-vectors/kemloop/device-v1.json
+      # Sealed delivery (derived secrets, padding, envelopes, notices, claims; the hello's signature in the Go job).
+      - run: python3 spec/test-vectors/tools/check_sealed.py spec/test-vectors/kemloop/sealed-v1.json
       # Recovery vectors (passphrase backups with Argon2id, threshold shares).
       - run: python3 spec/test-vectors/tools/check_recovery.py spec/test-vectors/kemloop/recovery-v1.json
       # Conversation vectors (KLCM frames, MLS key packages and identity binding, transcript structure).
@@ -295,5 +297,5 @@ jobs:
       - run: rustup show active-toolchain || rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: go build -C chain -o "$RUNNER_TEMP/kemloopd" ./cmd/kemloopd
-      # Without KEMLOOPD these two tests are skipped, as in the Rust job.
-      - run: KEMLOOPD="$RUNNER_TEMP/kemloopd" cargo test --locked -p payments -p kemloop_bridge --test chain --test wallet
+      # Without KEMLOOPD these tests are skipped, as in the Rust job.
+      - run: KEMLOOPD="$RUNNER_TEMP/kemloopd" cargo test --locked -p payments -p scan -p kemloop_bridge --test chain --test wallet

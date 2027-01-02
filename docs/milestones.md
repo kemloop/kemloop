@@ -61,23 +61,24 @@ The network runs on computers of volunteers, without rented servers (decision lo
 
 **Next, in this order**
 1. A network that does not depend on one computer
-   - [ ] Three or more nodes in different homes, some always on (#48). Today there is one, and while it is off nobody can send or receive
+   - [ ] Three or more nodes in different homes, some always on (#48). Today there is one, and while it is off nobody can send or receive. The app can keep it on ([ADR 0024](adr/0024-node-always-on.md)), still to be tried on a real computer
    - [ ] Test between two homes and with two phones (#41)
    - [ ] Who runs the bridges for a public launch (#109, [open decision 17](open-decisions.md))
 2. What the app still lacks for a family
    - [ ] Notifications while the app is closed (#101): built ([ADR 0019](adr/0019-message-notifications.md)), not tried on real devices yet
    - [x] No message lost when the app closes while reading, and no limit of messages for a contact who is off ([ADR 0022](adr/0022-no-message-lost-on-the-device.md)). Still to be tried on real phones
+   - [x] A late message does not hold back the others, and an expired one can be sent again ([ADR 0025](adr/0025-late-and-expired-messages.md)). Still to be tried on real phones
    - [x] Account recovery in the app, from a file with a password ([ADR 0020](adr/0020-account-backup-in-the-app.md)). Still to be tried on real phones
    - [ ] Linked devices in the app: the same account on several devices at once, and moving it with a QR code (#102; they exist only in the command line)
-   - [ ] Photos and files in the app (#103; the command line already sends files), without the place stored inside photos
+   - [x] Photos and files in the app (#103, [ADR 0026](adr/0026-photos-and-files-in-chats.md)), without the place stored inside photos. Still to be tried on real phones
    - [ ] Group chats in the app (#104; they exist only in the command line). Whoever is invited accepts before receiving messages
    - [x] Block a person ([ADR 0021](adr/0021-blocking-people.md)). Still to be tried on real phones
    - [ ] Report a person (#105), once the content policy says where reports go (#52); the content goes with the report only if the user attaches it
-   - [ ] Edit and delete own messages (#106). The app says that this cannot remove copies already made
+   - [x] Edit and delete own messages (#106, [ADR 0027](adr/0027-editing-and-deleting-messages.md)) in one-to-one chats; groups in the app come with #104. The app says that this cannot remove copies already made. Still to be tried on real phones
    - [ ] Open the app with fingerprint or face (#107)
    - [ ] Keys and history encrypted with the phone's Keystore (#107)
 3. Privacy and rules, before the network is offered to the general public
-   - [ ] Sealed delivery: nodes do not see who writes to whom (#108, [PRP-0003](proposals/PRP-0003-metadata-privacy.md))
+   - [x] Sealed delivery: nodes do not see who writes to whom (#108, [ADR 0028](adr/0028-sealed-delivery.md)). In app 0.10.0; still to be tried on real phones
    - [ ] Content and node-operator liability policy (#52)
    - [ ] Load tests with Shadow (#50)
 4. Distribution
@@ -89,7 +90,8 @@ The network runs on computers of volunteers, without rented servers (decision lo
 
 **When there is a reason**
 - [ ] Public test chain, at first with one validator on a computer of the project ([open decision 19](open-decisions.md)); `networks/kemloop-testnet-1/` with several validators when there are people to run them (#48)
-- [ ] Live data in the explorer (its page, kemloop.com/scan, is done), status page, public metrics, faucet (#49): with the public test chain
+- [x] Real payments of the test chain in the explorer, kemloop.com/scan
+- [ ] Status page, public metrics, faucet (#49): with the public test chain
 - [ ] Prometheus/Grafana dashboards (#51) and infrastructure as code in `infra/` (#47): only if the project comes to run servers
 - [ ] Two hops for every request (PRP-0003): when there are several independent operators
 - [ ] Measure phones as mini nodes, opt-in and without rewards ([PRP-0002](proposals/PRP-0002-mini-node.md) §7)

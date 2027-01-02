@@ -149,6 +149,12 @@ abstract class AppLocalizations {
   /// **'No contacts yet'**
   String get chatsEmptyTitle;
 
+  /// No description provided for @moreOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'More options'**
+  String get moreOptions;
+
   /// No description provided for @chatsEmptyBody.
   ///
   /// In en, this message translates to:
@@ -269,12 +275,6 @@ abstract class AppLocalizations {
   /// **'Add me on Kemloop: {link}'**
   String shareText(String link);
 
-  /// No description provided for @invite.
-  ///
-  /// In en, this message translates to:
-  /// **'Invite'**
-  String get invite;
-
   /// No description provided for @inviteFriends.
   ///
   /// In en, this message translates to:
@@ -340,6 +340,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This is how messages will look.'**
   String get textSizePreview;
+
+  /// No description provided for @language.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get language;
 
   /// No description provided for @appearance.
   ///
@@ -533,6 +539,126 @@ abstract class AppLocalizations {
   /// **'Send'**
   String get send;
 
+  /// No description provided for @attach.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a photo or a file'**
+  String get attach;
+
+  /// No description provided for @today.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get today;
+
+  /// No description provided for @yesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get yesterday;
+
+  /// No description provided for @voiceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice note'**
+  String get voiceNote;
+
+  /// No description provided for @voiceRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Record a voice note'**
+  String get voiceRecord;
+
+  /// No description provided for @voiceDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get voiceDiscard;
+
+  /// No description provided for @voicePlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get voicePlay;
+
+  /// No description provided for @voicePause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get voicePause;
+
+  /// No description provided for @voiceSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed'**
+  String get voiceSpeed;
+
+  /// No description provided for @voiceNoMicrophone.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow the microphone in your device\'s settings to record.'**
+  String get voiceNoMicrophone;
+
+  /// No description provided for @voiceFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The voice note could not be recorded.'**
+  String get voiceFailed;
+
+  /// No description provided for @voicePlayFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'This voice note cannot be played.'**
+  String get voicePlayFailed;
+
+  /// No description provided for @attachPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo'**
+  String get attachPhoto;
+
+  /// No description provided for @attachFile.
+  ///
+  /// In en, this message translates to:
+  /// **'File'**
+  String get attachFile;
+
+  /// No description provided for @photoPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent without its location or other data.'**
+  String get photoPrivate;
+
+  /// No description provided for @videoPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'A video can carry the location where it was recorded.'**
+  String get videoPlace;
+
+  /// No description provided for @photoUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'This photo cannot be opened here.'**
+  String get photoUnreadable;
+
+  /// No description provided for @photoShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show photo'**
+  String get photoShow;
+
+  /// No description provided for @fileTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Files can be up to 10 MB.'**
+  String get fileTooLarge;
+
+  /// No description provided for @fileSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get fileSaved;
+
   /// No description provided for @noticeStarted.
   ///
   /// In en, this message translates to:
@@ -592,6 +718,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sent'**
   String get stateSent;
+
+  /// No description provided for @stateExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Not confirmed'**
+  String get stateExpired;
+
+  /// No description provided for @expiredNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} has not confirmed the marked messages in 3 days, and the network no longer keeps them. If you send them again and they had arrived, they will show twice.'**
+  String expiredNotice(String name);
+
+  /// No description provided for @messageCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get messageCopy;
+
+  /// No description provided for @messageEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get messageEdit;
+
+  /// No description provided for @messageDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get messageDelete;
+
+  /// No description provided for @messageEdited.
+  ///
+  /// In en, this message translates to:
+  /// **'Edited'**
+  String get messageEdited;
+
+  /// No description provided for @messageDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Message deleted'**
+  String get messageDeleted;
+
+  /// No description provided for @editing.
+  ///
+  /// In en, this message translates to:
+  /// **'Editing message'**
+  String get editing;
+
+  /// No description provided for @deleteQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this message?'**
+  String get deleteQuestion;
+
+  /// No description provided for @deleteExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'It is deleted for {name} too. Copies they already made cannot be removed.'**
+  String deleteExplanation(String name);
+
+  /// No description provided for @sendAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Send again'**
+  String get sendAgain;
 
   /// No description provided for @stateDelivered.
   ///
@@ -659,10 +851,16 @@ abstract class AppLocalizations {
   /// **'Turn on your node to strengthen the network'**
   String get nodeOfferTitle;
 
+  /// No description provided for @nodeOfferLine.
+  ///
+  /// In en, this message translates to:
+  /// **'It carries other people\'s encrypted messages and keeps up to 5 GB of them.'**
+  String get nodeOfferLine;
+
   /// No description provided for @nodeOfferBody.
   ///
   /// In en, this message translates to:
-  /// **'No other node is answering now. Yours carries encrypted messages for you and for other people, and keeps up to 5 GB of them for a while. It is already in this app. Windows will ask you to allow it: answer Yes.'**
+  /// **'No other node is answering now, so you need yours to chat. It keeps messages only for a while. It is already in this app. Windows will ask you to allow it: answer Yes.'**
   String get nodeOfferBody;
 
   /// No description provided for @nodeTurnOn.
@@ -814,6 +1012,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The node stops when you close the app or the computer sleeps. Waiting messages are kept, for up to 72 hours.'**
   String get nodeKeepOpenBody;
+
+  /// No description provided for @startup.
+  ///
+  /// In en, this message translates to:
+  /// **'Open with Windows'**
+  String get startup;
+
+  /// No description provided for @startupOff.
+  ///
+  /// In en, this message translates to:
+  /// **'If you restart the computer or quit Kemloop, your node stays off until you open it again.'**
+  String get startupOff;
+
+  /// No description provided for @startupOn.
+  ///
+  /// In en, this message translates to:
+  /// **'When you sign in to Windows, Kemloop opens next to the clock and turns your node on. Closing its window does not turn the node off.'**
+  String get startupOn;
+
+  /// No description provided for @startupRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Windows did not allow the change. Look for Kemloop in Windows Settings › Apps › Startup.'**
+  String get startupRefused;
+
+  /// No description provided for @keepAwake.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the computer awake'**
+  String get keepAwake;
+
+  /// No description provided for @keepAwakeOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Your node stops when the computer goes to sleep. Waiting messages are kept, for up to 72 hours.'**
+  String get keepAwakeOff;
+
+  /// No description provided for @keepAwakeOn.
+  ///
+  /// In en, this message translates to:
+  /// **'While your node is on and the computer is plugged in, it does not go to sleep by itself. The screen does turn off. It uses more power and data. Closing the lid still puts it to sleep.'**
+  String get keepAwakeOn;
 
   /// No description provided for @nodeAdvanced.
   ///
@@ -1037,11 +1277,23 @@ abstract class AppLocalizations {
   /// **'New version {version}'**
   String updateTitle(String version);
 
+  /// No description provided for @updateLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account and messages stay.'**
+  String get updateLine;
+
   /// No description provided for @updateBody.
   ///
   /// In en, this message translates to:
-  /// **'Your account and messages stay as they are. Kemloop closes for a moment to update.'**
+  /// **'Kemloop closes for a moment to update.'**
   String get updateBody;
+
+  /// No description provided for @updateNews.
+  ///
+  /// In en, this message translates to:
+  /// **'What is new'**
+  String get updateNews;
 
   /// No description provided for @updateNow.
   ///
@@ -1052,7 +1304,7 @@ abstract class AppLocalizations {
   /// No description provided for @updateDownloading.
   ///
   /// In en, this message translates to:
-  /// **'Downloading the new version… {percent}%'**
+  /// **'Downloading… {percent}%'**
   String updateDownloading(int percent);
 
   /// No description provided for @updateInstalling.
@@ -1064,7 +1316,7 @@ abstract class AppLocalizations {
   /// No description provided for @updateAllowBody.
   ///
   /// In en, this message translates to:
-  /// **'Android needs your permission once for Kemloop to update itself. Turn it on for Kemloop, come back here and tap Update.'**
+  /// **'Android needs your permission, only once. Turn it on for Kemloop and come back here.'**
   String get updateAllowBody;
 
   /// No description provided for @updateAllow.
@@ -1076,7 +1328,7 @@ abstract class AppLocalizations {
   /// No description provided for @updateFailed.
   ///
   /// In en, this message translates to:
-  /// **'The new version could not be installed. Your Kemloop has not changed. Try again.'**
+  /// **'It could not be installed. Try again.'**
   String get updateFailed;
 
   /// No description provided for @updateCheck.
@@ -1139,10 +1391,16 @@ abstract class AppLocalizations {
   /// **'Connect to the global network'**
   String get globalTitle;
 
+  /// No description provided for @globalLine.
+  ///
+  /// In en, this message translates to:
+  /// **'A public bridge, run by another company, sees your internet address (IP). Nodes see which account writes to which.'**
+  String get globalLine;
+
   /// No description provided for @globalBody.
   ///
   /// In en, this message translates to:
-  /// **'Kemloop connects by itself to the nodes of the global network, from any internet connection. A public bridge, run by another company, sees your internet address (IP). Nodes and other people do not. Nobody but your contacts can read your messages, but the nodes that carry them can see which account writes to which. If you have a node, it will carry messages for other people.'**
+  /// **'Kemloop connects by itself to the nodes of the global network, from any internet connection. Nodes and other people do not see your IP. Nobody but your contacts can read your messages. If you have a node, it will carry messages for other people.'**
   String get globalBody;
 
   /// No description provided for @globalConnect.
@@ -1454,8 +1712,20 @@ abstract class AppLocalizations {
   /// No description provided for @walletShare.
   ///
   /// In en, this message translates to:
-  /// **'Share'**
+  /// **'Other apps'**
   String get walletShare;
+
+  /// No description provided for @shareInChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Send in a chat'**
+  String get shareInChat;
+
+  /// No description provided for @shareNoContacts.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a contact in Chats first, and then you can send it here.'**
+  String get shareNoContacts;
 
   /// No description provided for @walletCopy.
   ///
@@ -1817,22 +2087,28 @@ abstract class AppLocalizations {
   /// **'Message notifications'**
   String get notices;
 
-  /// No description provided for @noticesTitle.
+  /// No description provided for @noticesLinePhone.
   ///
   /// In en, this message translates to:
-  /// **'Know when a message arrives'**
-  String get noticesTitle;
+  /// **'Uses a fixed icon and some battery.'**
+  String get noticesLinePhone;
+
+  /// No description provided for @noticesLineComputer.
+  ///
+  /// In en, this message translates to:
+  /// **'When you close the window, Kemloop stays next to the clock.'**
+  String get noticesLineComputer;
 
   /// No description provided for @noticesBodyPhone.
   ///
   /// In en, this message translates to:
-  /// **'Kemloop can tell you about new messages while it is closed, without Google or any other company in between. To do that it stays running: you will see a small fixed icon, and it uses some battery. Android will ask for your permission.'**
+  /// **'Kemloop stays running to tell you about new messages while it is closed, so you will see a small fixed icon. It does it without Google or any other company in between. Android will ask for your permission.'**
   String get noticesBodyPhone;
 
   /// No description provided for @noticesBodyComputer.
   ///
   /// In en, this message translates to:
-  /// **'Kemloop can tell you about new messages while you do other things. When you close its window it will stay next to the clock, and your node will keep working. To close it completely, right-click its icon.'**
+  /// **'Kemloop tells you about new messages while you do other things, and your node keeps working. To close it completely, right-click its icon.'**
   String get noticesBodyComputer;
 
   /// No description provided for @noticesTurnOn.
@@ -1894,6 +2170,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Allow'**
   String get noticesAllow;
+
+  /// No description provided for @noticeMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More details'**
+  String get noticeMore;
+
+  /// No description provided for @noticeLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Fewer details'**
+  String get noticeLess;
 
   /// No description provided for @newMessages.
   ///

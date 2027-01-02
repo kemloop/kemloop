@@ -1,6 +1,6 @@
 # 06 — Conversations
 
-Status: **v0.3** (2026-12-26: acknowledgements, §3.1; v0.2 on 2026-12-17 with devices); §4 gained key packages on directory nodes on 2026-12-19 ([ADR 0011](../docs/adr/0011-automatic-delivery.md)). Implemented by `crates/conversations` ([ADR 0002](../docs/adr/0002-chat-openmls.md), [ADR 0008](../docs/adr/0008-mls-suite-and-identity-binding.md)). Test vectors: [`test-vectors/kemloop/conversations-v1.json`](test-vectors/kemloop/conversations-v1.json), checked by `crates/conversations/tests/conversation_vectors.rs` (OpenMLS), by the chain (`chain/x/identity/types/keypackage_vectors_test.go`: key package signatures with Cloudflare CIRCL) and by `tools/check_conversations.py` (structure and identity binding, from this chapter and RFC 9420 alone).
+Status: **v0.4** (2027-01-01: changes of a message, §3.2, photos, files and voice messages, §3.3, and sealed delivery, §4.1; v0.3 on 2026-12-26 with acknowledgements, §3.1; v0.2 on 2026-12-17 with devices); §4 gained key packages on directory nodes on 2026-12-19 ([ADR 0011](../docs/adr/0011-automatic-delivery.md)). Implemented by `crates/conversations` ([ADR 0002](../docs/adr/0002-chat-openmls.md), [ADR 0008](../docs/adr/0008-mls-suite-and-identity-binding.md)). Test vectors: [`test-vectors/kemloop/conversations-v1.json`](test-vectors/kemloop/conversations-v1.json), checked by `crates/conversations/tests/conversation_vectors.rs` (OpenMLS), by the chain (`chain/x/identity/types/keypackage_vectors_test.go`: key package signatures with Cloudflare CIRCL) and by `tools/check_conversations.py` (structure and identity binding, from this chapter and RFC 9420 alone).
 
 A **conversation** is a chat between two or more accounts. Kemloop does not define its own group protocol: a conversation is an MLS group ([RFC 9420](https://www.rfc-editor.org/rfc/rfc9420)). This chapter fixes the MLS profile Kemloop uses, how a member is tied to its Kemloop identity, and how MLS messages travel through mailboxes. A two-person chat is a group of two.
 
@@ -42,7 +42,7 @@ Every MLS message that Kemloop sends is wrapped in a frame:
 | Field | Size | Meaning |
 |---|---|---|
 | prefix | 7 | `"KLCM" ‖ 0x01 ‖ 0x0401` (magic, format version, suite) |
-| `kind` | 1 | `0x01` key package, `0x02` welcome, `0x03` group message, `0x04` acknowledgements |
+| `kind` | 1 | `0x01` key package, `0x02` welcome, `0x03` group message, `0x04` acknowledgements, `0x05` file, `0x06` change |
 | `mls` | rest | The TLS-encoded `MLSMessage` (RFC 9420 §6) |
 
 A frame with another magic, version or suite, an unknown kind, fewer than 8 bytes, an MLS message of a different type than `kind` states, or bytes after the MLS message MUST be refused.
@@ -53,6 +53,8 @@ A frame with another magic, version or suite, an unknown kind, fewer than 8 byte
 | welcome | `mls_welcome` (3) | Each new member |
 | group message | `mls_private_message` (2), content type application or commit | Every current member except the sender; for a commit that removes members, also the removed members |
 | acknowledgements | `mls_private_message` (2), content type application | Every current member except the sender |
+| file | `mls_private_message` (2), content type application | Every current member except the sender |
+| change | `mls_private_message` (2), content type application | Every current member except the sender |
 
 ### 3.1 Acknowledgements (`KLAK`)
 
@@ -72,13 +74,74 @@ The id is never sent with the message: both sides compute it from the frame, so 
 
 A receiver accepts an acknowledgement only from another member, ignores ids it does not know and statuses it does not know, and never moves a message back (read to delivered). A content of another length or version is ignored. Acknowledgements are not acknowledged. A client SHOULD NOT send them to accounts that its user has neither added nor written to: they show that the account is in use. A client that does not know kind `0x04` refuses the frame, as §3 says, and loses nothing else.
 
+### 3.2 Changes of a message (`KLED`)
+
+The author of a message edits or deletes it with a frame of kind `0x06` ([ADR 0027](../docs/adr/0027-editing-and-deleting-messages.md)). Inside the MLS message:
+
+```text
+KLED = "KLED" ‖ 0x01 ‖ op u8 ‖ revision u32 ‖ message_id(16) ‖ text
+```
+
+| `op` | Meaning | `text` |
+|---|---|---|
+| `0x01` | Edit | The whole new text, UTF-8, not empty |
+| `0x02` | Delete | Empty |
+
+`message_id` is that of the first frame of the message (§3.1), also in later changes of the same message. `revision` is 1 in the first change of a message and increases by one in each.
+
+- A receiver MUST ignore a change unless its sender is the author of the message it names.
+- It applies a change only if its `revision` is greater than the last one applied, and none after a deletion. When it deletes a message it MUST also delete what it stored of its content.
+- If it does not have the message, which may be late, it shows the change in its place, and discards the message if it arrives afterwards.
+- It acknowledges a change like a message (§3.1), by the id of the change's own frame, also one it had already applied. It says "read" only once the user had the chat open with the change in it.
+- A content of another length or version, or with an unknown `op`, is ignored. A client that does not know kind `0x06` refuses the frame and goes on showing the message as it was.
+
+A deletion is a request to the other devices: nothing proves that they kept no copy, and a client MUST NOT tell its user otherwise.
+
+### 3.3 Photos, files and voice messages (`KLFL`)
+
+A photo, a file or a voice message is a message with a frame of kind `0x05` ([ADR 0026](../docs/adr/0026-photos-and-files-in-chats.md)). Inside the MLS message:
+
+```text
+KLFL = "KLFL" ‖ 0x01 ‖ kind u8 ‖ meta_len u16 ‖ meta ‖ data        1 ≤ |data| ≤ 10 485 760
+```
+
+Integers are big-endian.
+
+| `kind` | What it is | `meta` | `data` |
+|---|---|---|---|
+| `0x01` | Photo | Empty | A JPEG image, with the restrictions below |
+| `0x02` | File | Its name, UTF-8 | Its bytes, unchanged |
+| `0x03` | Voice message | `duration_ms u32 ‖ levels`, 0 to 64 bytes of `levels` | The recording |
+
+- **Photos carry only the image.** Before the scan data, a photo MUST have no segments other than a 14-byte JFIF header without a thumbnail (`APP0`), tables (`DQT`, `DHT`, `DRI`) and one frame header (`SOF0`, `SOF1` or `SOF2`) with sides of 1 to 4096 pixels, and it MUST end with `EOI`. A client SHOULD make it from the pixels of the original instead of removing data from it. A receiver MUST discard any other photo. This check covers the header; it cannot stop a modified client from hiding data in the image itself.
+- **Names** are for showing and for suggesting where to save. Sender and receiver MUST reduce a name to its last part after `/` or `\`, remove control characters and invisible ones that change the direction of the text, and keep it within 200 bytes.
+- `levels` is how loud the recording is along its length, evenly spaced, from 0 to 255, to draw it. `duration_ms` comes from the sender and can be false.
+- It is acknowledged, and can be deleted (§3.2), like any message. It cannot be edited.
+- A content of another version, size or `kind` is ignored. A client that does not know kind `0x05` refuses the frame.
+- A client MUST NOT open a received file by itself, and SHOULD NOT decode a photo of someone who is not a contact before the user asks.
+
 ## 4. Transport over mailboxes
 
 A frame is the content of an ordinary mailbox packet ([03](03-packets-and-receipts.md), [05](05-mailbox-protocol.md)). Each recipient gets its own packet, encrypted with the envelope of [02](02-envelope.md) to one of that recipient's one-time receive keys, so a mailbox node sees neither the conversation nor the group size. A message to a group of *n* therefore costs *n − 1* packets; the MLS ciphertext inside is the same for everyone.
 
+Between devices that support it, a frame travels sealed instead (§4.1), and nodes do not learn whose it is.
+
 With automatic delivery ([05](05-mailbox-protocol.md) §7), a client starts a conversation by taking one key package (`KLPR` of kind 2) per device of each contact from their directory nodes, and sends the welcome and every later frame with one packet per device of each other member, through the recipient's inbox. A device keeps `3` key packages on each of its directory nodes and publishes more when fewer than `2` are left on any of them. The reference client (`client-core`, module `messenger`) does this; it does not yet send frames to the account's own other devices (open point below).
 
-MLS needs group messages to be processed in epoch order. A client that collects a message for a later epoch before the commit that starts that epoch keeps it and retries after the next commit. The reference implementation keeps no keys of past epochs, so a message that arrives after a later commit was processed cannot be decrypted (see the open points).
+MLS needs group messages to be processed in epoch order. A client that collects a message for a later epoch before the commit that starts that epoch keeps it and retries after the next commit; it does the same with a message of a conversation whose welcome has not arrived (at most for 72 hours). Within an epoch, the reference implementation reads a message up to 200 generations older than the last one it read from the same sender (ADR 0025). The reference implementation keeps no keys of past epochs, so a message that arrives after a later commit was processed cannot be decrypted (see the open points).
+
+### 4.1 Sealed delivery
+
+Each device of a conversation has a **delivery secret**, from which the members derive its inboxes and the keys of its envelopes ([05](05-mailbox-protocol.md) §12.3). It is an MLS exported secret (RFC 9420 §8.5) of the current epoch:
+
+```text
+S = MLS-Exporter("kemloop/sealed-delivery/v1", fingerprint(32) of the device's signature key, 32)
+```
+
+- It changes with each commit. A device goes on reading the inboxes of the secret before for 72 hours.
+- Linked devices of one account have different secrets, so each has its own inboxes.
+- A device that reads its sealed inboxes lists the extension type `0xf4b1` (private use) in the `capabilities.extensions` of its leaf. No message carries an extension of that type. Devices whose leaf does not list it may say so later with a hello ([05](05-mailbox-protocol.md) §12.5).
+- Welcomes, and frames for an account with a device that does not support it, go through the inbox of the account.
 
 ## 5. Group operations
 

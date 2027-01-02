@@ -1,0 +1,17 @@
+{
+  "version": "0.10.0",
+  "en": [
+    "Photos, files and voice notes, in a new look for the chat.",
+    "Edit and delete your messages.",
+    "Nodes do not store who writes to whom, once both of you update.",
+    "Your computer's node can open with Windows.",
+    "English or Spanish, in Settings."
+  ],
+  "es": [
+    "Fotos, archivos y notas de voz, con un chat renovado.",
+    "Edita y borra tus mensajes.",
+    "Los nodos no guardan quién le escribe a quién, si los dos actualizan.",
+    "El nodo de tu computadora puede abrirse con Windows.",
+    "Inglés o español, en Ajustes."
+  ]
+}

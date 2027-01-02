@@ -16,7 +16,7 @@ Finder mark(LineState state) =>
 Future<FakeCore> start(
   WidgetTester tester, {
   bool withAccount = false,
-  Locale locale = const Locale('en'),
+  Locale? locale = const Locale('en'),
   AppSettings? settings,
   FakeCore? core,
 }) async {
@@ -33,6 +33,13 @@ Future<FakeCore> start(
   return core;
 }
 
+/// Chooses something in the menu at the top of Chats.
+Future<void> chooseInChats(WidgetTester tester, String key) async {
+  await tester.tap(find.byKey(const Key('chats-menu')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(Key(key)));
+}
+
 void main() {
   testWidgets('first start creates the account and shows the chats', (tester) async {
     await start(tester);
@@ -42,7 +49,7 @@ void main() {
     await tester.tap(find.text('Create my account'));
     await tester.pumpAndSettle();
     expect(find.text('No contacts yet'), findsOneWidget);
-    expect(find.text('Add contact'), findsOneWidget);
+    expect(find.byKey(const Key('chats-menu')), findsOneWidget);
   });
 
   testWidgets('a failed account creation can be retried', (tester) async {
@@ -59,7 +66,7 @@ void main() {
 
   testWidgets('adding a contact checks the link and the name', (tester) async {
     await start(tester, withAccount: true);
-    await tester.tap(find.text('Add contact'));
+    await chooseInChats(tester, 'add-contact');
     await tester.pumpAndSettle();
 
     Future<void> save(String link, String name) async {
@@ -83,7 +90,7 @@ void main() {
 
   testWidgets('a contact can be renamed and removed', (tester) async {
     await start(tester, withAccount: true);
-    await tester.tap(find.text('Add contact'));
+    await chooseInChats(tester, 'add-contact');
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('contact-link')), FakeCore.bob);
     await tester.enterText(find.byKey(const Key('contact-name')), 'Bob');
@@ -111,7 +118,7 @@ void main() {
 
   testWidgets('my code shows the QR code, the link and the security code', (tester) async {
     await start(tester, withAccount: true);
-    await tester.tap(find.byTooltip('My code'));
+    await chooseInChats(tester, 'my-code');
     await tester.pumpAndSettle();
     final qr = tester.widget<QrImageView>(find.byKey(const Key('my-qr')));
     expect(find.byKey(const Key('my-qr')), findsOneWidget);
@@ -128,6 +135,8 @@ void main() {
     final store = MemoryPreferenceStore();
     await start(tester, withAccount: true, settings: AppSettings(store));
     await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Largest'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Largest'));
     await tester.pumpAndSettle();
@@ -149,6 +158,8 @@ void main() {
     await tester.tap(find.text('Crear mi cuenta'));
     await tester.pumpAndSettle();
     expect(find.text('Ajustes'), findsOneWidget);
+    await tester.tap(find.byTooltip('Más opciones'));
+    await tester.pumpAndSettle();
     expect(find.text('Agregar contacto'), findsOneWidget);
   });
 
@@ -160,7 +171,7 @@ void main() {
   }
 
   Future<void> addBob(WidgetTester tester, [String address = FakeCore.bob]) async {
-    await tester.tap(find.text('Add contact'));
+    await chooseInChats(tester, 'add-contact');
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('contact-link')), address);
     await tester.enterText(find.byKey(const Key('contact-name')), 'Bob');
@@ -185,6 +196,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Write your first message to Bob'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('message')), 'Hi Bob!');
+    await tester.pump();
     await tester.tap(find.byKey(const Key('send')));
     await tester.pumpAndSettle();
     expect(find.text('Hi Bob!'), findsOneWidget);
@@ -218,6 +230,7 @@ void main() {
     await tester.tap(find.widgetWithText(ListTile, 'Bob'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('message')), 'Hi');
+    await tester.pump();
     await tester.tap(find.byKey(const Key('send')));
     await tester.pumpAndSettle();
     expect(find.textContaining('cannot receive messages right now'), findsOneWidget);
@@ -233,6 +246,7 @@ void main() {
     await tester.pumpAndSettle();
     Future<void> write(String text) async {
       await tester.enterText(find.byKey(const Key('message')), text);
+      await tester.pump();
       await tester.tap(find.byKey(const Key('send')));
       await tester.pumpAndSettle();
     }
@@ -273,6 +287,108 @@ void main() {
     expect(mark(LineState.read), findsOneWidget, reason: 'the list shows it too');
   });
 
+  testWidgets('messages that nobody confirmed can be sent again', (tester) async {
+    final core = FakeCore(withAccount: true);
+    await start(tester, core: core, settings: online());
+    await addBob(tester);
+    await tester.tap(find.widgetWithText(ListTile, 'Bob'));
+    await tester.pumpAndSettle();
+    for (final text in ['one', 'two']) {
+      await tester.enterText(find.byKey(const Key('message')), text);
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('send')));
+      await tester.pumpAndSettle();
+    }
+    core.moveTexts('chat0', {LineState.sent}, LineState.expired);
+    tester.widget<ChatScreen>(find.byType(ChatScreen)).messenger.changed();
+    await tester.pumpAndSettle();
+    expect(mark(LineState.expired), findsNWidgets(2));
+    expect(find.textContaining('has not confirmed'), findsOneWidget, reason: 'told once');
+    await tester.tap(find.text('Send again'));
+    await tester.pumpAndSettle();
+    expect(mark(LineState.sent), findsNWidgets(2));
+    expect(find.textContaining('has not confirmed'), findsNothing);
+  });
+
+  testWidgets('own messages can be edited and deleted', (tester) async {
+    final core = FakeCore(withAccount: true);
+    await start(tester, core: core, settings: online());
+    await addBob(tester);
+    await tester.tap(find.widgetWithText(ListTile, 'Bob'));
+    await tester.pumpAndSettle();
+    final field = find.byKey(const Key('message'));
+    Future<void> send(String text) async {
+      await tester.enterText(field, text);
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('send')));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> pick(String message, String action) async {
+      await tester.longPress(find.text(message));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(action));
+      await tester.pumpAndSettle();
+    }
+
+    String written() => tester.widget<TextField>(field).controller!.text;
+
+    await send('see you at 5');
+    await tester.enterText(field, 'a draft');
+    await pick('see you at 5', 'Edit');
+    expect(find.text('Editing message'), findsOneWidget);
+    expect(written(), 'see you at 5');
+    await tester.tap(find.byTooltip('Cancel'));
+    await tester.pumpAndSettle();
+    expect(written(), 'a draft', reason: 'what was being written comes back');
+
+    await pick('see you at 5', 'Edit');
+    await send('see you at 6');
+    expect(find.text('see you at 5'), findsNothing);
+    expect(find.text('see you at 6'), findsOneWidget);
+    expect(find.text('Edited'), findsOneWidget);
+    expect(mark(LineState.sent), findsOneWidget);
+    expect((find.text('Editing message').evaluate().isEmpty, written()), (true, 'a draft'));
+
+    await pick('see you at 6', 'Delete');
+    expect(find.textContaining('Copies they already made cannot be removed'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('see you at 6'), findsOneWidget);
+    await pick('see you at 6', 'Delete');
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+    await tester.pumpAndSettle();
+    expect(find.text('see you at 6'), findsNothing);
+    expect(find.text('Message deleted'), findsOneWidget);
+    expect(find.text('Edited'), findsNothing);
+
+    // Only the text of others can be copied; their changes show too.
+    core.receiveFrom(FakeCore.bob, 'helo', chat: 'chat0');
+    final messenger = tester.widget<ChatScreen>(find.byType(ChatScreen)).messenger;
+    await messenger.refresh();
+    await tester.pumpAndSettle();
+    await tester.longPress(find.text('helo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Copy'), findsOneWidget);
+    expect(find.text('Edit'), findsNothing);
+    await tester.tap(find.text('Copy'));
+    await tester.pumpAndSettle();
+    core.changeFrom('chat0', 'helo', 'hello');
+    messenger.changed();
+    await tester.pumpAndSettle();
+    expect(find.text('hello'), findsOneWidget);
+    expect(find.text('Edited'), findsOneWidget);
+
+    // One that never left just goes away.
+    core.online = false;
+    await send('oops');
+    await pick('oops', 'Delete');
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+    await tester.pumpAndSettle();
+    expect(find.text('oops'), findsNothing);
+    expect(find.text('Message deleted'), findsOneWidget);
+  });
+
   testWidgets('what was not sent goes out when the connection is back', (tester) async {
     final core = FakeCore(withAccount: true)
       ..online = false
@@ -282,6 +398,7 @@ void main() {
     await tester.tap(find.widgetWithText(ListTile, 'Bob'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('message')), 'later');
+    await tester.pump();
     await tester.tap(find.byKey(const Key('send')));
     await tester.pumpAndSettle();
     expect(find.text('Not sent'), findsOneWidget);
@@ -452,6 +569,8 @@ void main() {
     await start(tester, core: core, settings: AppSettings(store));
     expect(core.connectedOutside || core.nodeOutside, isFalse);
     expect(find.textContaining('sees your internet address (IP)'), findsOneWidget);
+    expect(find.textContaining('which account writes to which'), findsOneWidget);
+    expect(find.textContaining('carry messages for other people'), findsNothing);
     await tester.ensureVisible(find.byKey(const Key('global-connect')));
     await tester.tap(find.byKey(const Key('global-connect')));
     await tester.pumpAndSettle();
@@ -470,7 +589,7 @@ void main() {
     expect(find.byKey(const Key('global-connect')), findsNothing);
     expect(store.values['global_network'], 'false');
     expect(core.connectedOutside, isFalse);
-    await tester.tap(find.byTooltip('My code'));
+    await chooseInChats(tester, 'my-code');
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('code-local')), findsOneWidget);
 
@@ -521,5 +640,31 @@ void main() {
     expect(shown(), Brightness.dark);
     expect(store.values['theme_mode'], 'dark');
     expect(AppSettings(store).themeMode, ThemeMode.dark);
+  });
+
+  testWidgets('English unless the user chooses Spanish, whatever the device uses', (tester) async {
+    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+    tester.platformDispatcher.localesTestValue = const [Locale('es', 'VE')];
+    final store = MemoryPreferenceStore();
+    await start(tester, withAccount: true, settings: AppSettings(store), locale: null);
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Español'),
+      100,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Text size'), findsOneWidget);
+    await tester.tap(find.text('Español'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tamaño del texto'), findsOneWidget);
+    expect(find.text('Ajustes'), findsWidgets);
+    expect(AppSettings(store).language, AppLanguage.es);
+
+    await tester.tap(find.text('English'));
+    await tester.pumpAndSettle();
+    expect(find.text('Text size'), findsOneWidget);
+    expect(AppSettings(store).language, AppLanguage.en);
   });
 }

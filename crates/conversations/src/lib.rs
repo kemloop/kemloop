@@ -43,6 +43,23 @@ use pq_crypto::{Address, DeviceCertificate, IdentityKey, VerifyingKey};
 /// 0.10, until IANA assigns the final one).
 pub const CIPHERSUITE: Ciphersuite = Ciphersuite::MLS_192_MLKEM768_AES256GCM_SHA384_MLDSA65;
 
+/// What a device lists among the MLS extensions it supports to say that it reads
+/// the sealed inboxes of its conversations (spec/06 §4.1). In the private-use
+/// range of RFC 9420; no message carries the extension.
+pub const SEALED_DELIVERY: u16 = 0xf4b1;
+/// Label of the MLS exporter for [`Conversation::delivery_secret`].
+const DELIVERY_LABEL: &str = "kemloop/sealed-delivery/v1";
+
+fn capabilities() -> Capabilities {
+    Capabilities::new(
+        None,
+        None,
+        Some(&[ExtensionType::Unknown(SEALED_DELIVERY)]),
+        None,
+        None,
+    )
+}
+
 /// Errors of this crate.
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
@@ -107,6 +124,11 @@ pub enum FrameKind {
     /// Acknowledgements: which messages arrived or were read (spec/06 §3.1).
     /// Versions that do not know this kind refuse the frame and show nothing.
     Ack = 4,
+    /// A photo, file or voice message (spec/06 §3.3).
+    File = 5,
+    /// Its author edits or deletes a message sent before (spec/06 §3.2).
+    /// Versions that do not know this kind go on showing it as it was.
+    Change = 6,
 }
 
 /// A conversation frame: `"KLCM" ‖ 0x01 ‖ 0x0401 ‖ kind u8 ‖ MLS message`
@@ -141,6 +163,8 @@ impl Frame {
             2 => FrameKind::Welcome,
             3 => FrameKind::Message,
             4 => FrameKind::Ack,
+            5 => FrameKind::File,
+            6 => FrameKind::Change,
             _ => return Err(Error::BadFrame),
         };
         Ok(Self {
@@ -161,9 +185,16 @@ impl Frame {
         Self::parse_any(bytes, &[kind])
     }
 
-    /// A message of the group: chat, membership change or acknowledgements.
+    /// A message of the group: chat, membership change, acknowledgements, file or
+    /// a change of a message.
     fn parse_group(bytes: &[u8]) -> Result<ProtocolMessage> {
-        Self::parse_any(bytes, &[FrameKind::Message, FrameKind::Ack])?
+        const KINDS: [FrameKind; 4] = [
+            FrameKind::Message,
+            FrameKind::Ack,
+            FrameKind::File,
+            FrameKind::Change,
+        ];
+        Self::parse_any(bytes, &KINDS)?
             .try_into_protocol_message()
             .map_err(mls)
     }
@@ -246,6 +277,13 @@ impl OpenMlsProvider for Store {
         &self.crypto
     }
 }
+
+/// How many later messages of the same sender may be read before one that is
+/// late (MLS keeps 5 by itself). The key of a message that never comes stays as
+/// long.
+const LATE_MESSAGES: u32 = 200;
+/// How many messages of a sender may be missing in a row (as MLS by itself).
+const MOST_SKIPPED: u32 = 1000;
 
 /// Magic and version of the state encoding ([`Participant::state`]).
 const STATE_MAGIC: [u8; 5] = *b"KLCS\x01";
@@ -403,11 +441,25 @@ impl Participant {
     pub fn receive(&self, frame: &[u8]) -> Result<(Vec<u8>, Event)> {
         let id = Frame::parse_group(frame)?.group_id().as_slice().to_vec();
         let mut c = self.conversation(&id)?;
+        c.wait_for_late_messages(self)?;
         let event = c.receive(self, frame)?;
         if event == Event::Removed {
             self.forget(&mut c)?;
         }
         Ok((id, event))
+    }
+
+    /// Whether a frame that could not be processed may be later: it belongs to a
+    /// conversation that this participant is not in yet, or to a change of
+    /// members that it has not seen.
+    pub fn may_read_later(&self, frame: &[u8]) -> bool {
+        let Ok(msg) = Frame::parse_group(frame) else {
+            return false;
+        };
+        match self.conversation(msg.group_id().as_slice()) {
+            Ok(c) => msg.epoch() > c.group.epoch(),
+            Err(e) => matches!(e, Error::UnknownConversation(_)),
+        }
     }
 
     /// Deletes a conversation and its secrets from this participant's state.
@@ -441,6 +493,8 @@ impl Participant {
     /// conversation; each one can be used once.
     pub fn key_package(&self) -> Result<Vec<u8>> {
         let bundle = KeyPackage::builder()
+            .leaf_node_capabilities(capabilities())
+            .capabilities_policy(CapabilitiesPolicy::Widen)
             .build(
                 CIPHERSUITE,
                 &self.provider,
@@ -456,6 +510,8 @@ impl Participant {
     /// other left (ADR 0022). Its secrets stay until [`Self::forget_key_package`].
     pub fn last_key_package(&self) -> Result<Vec<u8>> {
         let bundle = KeyPackage::builder()
+            .leaf_node_capabilities(capabilities())
+            .capabilities_policy(CapabilitiesPolicy::Widen)
             .mark_as_last_resort()
             .build(
                 CIPHERSUITE,
@@ -485,6 +541,8 @@ impl Participant {
     /// Starts a conversation with only this participant in it.
     pub fn create(&self) -> Result<Conversation> {
         let config = MlsGroupCreateConfig::builder()
+            .capabilities(capabilities())
+            .capabilities_policy(CapabilitiesPolicy::Widen)
             .ciphersuite(CIPHERSUITE)
             .use_ratchet_tree_extension(true)
             .build();
@@ -553,6 +611,23 @@ impl Conversation {
         self.group.group_id().as_slice().to_vec()
     }
 
+    /// Keeps the keys of messages that were skipped for longer than MLS does by
+    /// itself. They are written in the order they were sent, but one whose nodes
+    /// were off arrives after many others.
+    fn wait_for_late_messages(&mut self, me: &Participant) -> Result<()> {
+        let keep = SenderRatchetConfiguration::new(LATE_MESSAGES, MOST_SKIPPED);
+        if self.group.configuration().sender_ratchet_configuration() == &keep {
+            return Ok(());
+        }
+        let config = MlsGroupJoinConfig::builder()
+            .use_ratchet_tree_extension(true)
+            .sender_ratchet_configuration(keep)
+            .build();
+        self.group
+            .set_configuration(&me.provider.storage, &config)
+            .map_err(mls)
+    }
+
     /// Whether this participant is still a member.
     pub fn is_active(&self) -> bool {
         self.group.is_active()
@@ -572,6 +647,42 @@ impl Conversation {
             .members()
             .filter_map(|m| device_of(&m.credential, &m.signature_key).ok())
             .collect()
+    }
+
+    /// The keys with which the devices of the conversation sign.
+    pub fn device_keys(&self) -> Vec<VerifyingKey> {
+        self.group
+            .members()
+            .filter_map(|m| VerifyingKey::from_raw(&m.signature_key).ok())
+            .collect()
+    }
+
+    /// The fingerprints of the devices that said, when they joined, that they
+    /// read sealed inboxes.
+    pub fn sealed_devices(&self) -> BTreeSet<[u8; 32]> {
+        let says = |m: &Member| {
+            let leaf = self.group.public_group().leaf(m.index)?;
+            let known = leaf.capabilities().extensions();
+            known
+                .contains(&ExtensionType::Unknown(SEALED_DELIVERY))
+                .then(|| VerifyingKey::from_raw(&m.signature_key).ok())?
+                .map(|k| k.fingerprint())
+        };
+        self.group.members().filter_map(|m| says(&m)).collect()
+    }
+
+    /// The secret for delivering to one device of the conversation without the
+    /// nodes knowing whose it is. Every member can derive it. It changes when
+    /// members do.
+    pub fn delivery_secret(&self, me: &Participant, device: &[u8; 32]) -> Result<[u8; 32]> {
+        let secret = self
+            .group
+            .export_secret(me.provider.crypto(), DELIVERY_LABEL, device, 32)
+            .map_err(mls)?;
+        secret
+            .as_slice()
+            .try_into()
+            .map_err(|_| Error::Mls("exported secret of another length".into()))
     }
 
     /// Removes one device (for example a lost phone) while the account's other
@@ -664,6 +775,16 @@ impl Conversation {
     /// Encrypts acknowledgements for the current members.
     pub fn send_ack(&mut self, me: &Participant, body: &[u8]) -> Result<Vec<u8>> {
         self.send_as(me, FrameKind::Ack, body)
+    }
+
+    /// Encrypts a photo, file or voice message for the current members.
+    pub fn send_file(&mut self, me: &Participant, body: &[u8]) -> Result<Vec<u8>> {
+        self.send_as(me, FrameKind::File, body)
+    }
+
+    /// Encrypts the change of a message for the current members.
+    pub fn send_change(&mut self, me: &Participant, body: &[u8]) -> Result<Vec<u8>> {
+        self.send_as(me, FrameKind::Change, body)
     }
 
     /// Whether the members can still decrypt a frame that was encrypted before:

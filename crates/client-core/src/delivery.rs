@@ -6,17 +6,31 @@
 //! one packet per device, and puts each receipt in the recipient's inbox. A
 //! device reads the inbox after the position it saved (`inbox.pos`), collects
 //! the packets encrypted to its own keys, and tops its keys up.
+//!
+//! Within a conversation none of that is needed (spec/05 §12, ADR 0028): the
+//! members derive from it the inboxes of each device and the secrets of the
+//! envelopes, and the nodes do not learn whose they are.
 
+use std::collections::{BTreeSet, HashMap};
 use std::fs;
 
-use mailbox_node::client::{ClientError, TakenKey};
+use mailbox_node::client::{params_for, ClientError, TakenKey};
 use mailbox_node::{Client, PeerId};
-use packet::{Digest32, Prekey, PrekeyKind, SignedPrekey};
-use pq_crypto::{Address, PublicKey};
+use packet::sealed::{
+    account_inbox, claim_hash, first_contact, pad, period, ConversationSecret, InboxKind,
+    SealedReceipt, ACCOUNT_ENVELOPE_CONTEXT,
+};
+use packet::{
+    fragment, Claim, Digest32, PacketInfo, Prekey, PrekeyKind, SealedNotice, SignedPrekey,
+};
+use pq_crypto::{envelope, Address, PublicKey};
 
 use crate::account::{io_err, Account, AccountError, Collected, Result, Sent};
+use crate::arrival::Arrival;
+use crate::inboxes::Watched;
 use crate::incoming;
 use crate::messenger::KEY_PACKAGES_LOW;
+use crate::missing;
 
 /// How long a published key stays usable.
 pub const PREKEY_TTL_SECS: u64 = 30 * 86400;
@@ -45,7 +59,7 @@ pub struct Delivered {
 /// What a check of the inbox did.
 #[derive(Debug, Default)]
 pub struct InboxRun {
-    /// Packets collected, oldest first.
+    /// Packets collected: new ones, oldest first, and then those that were missing.
     pub collected: Vec<Collected>,
     /// Receipts for other devices of the account, skipped.
     pub skipped: usize,
@@ -53,12 +67,48 @@ pub struct InboxRun {
     pub published: usize,
     /// Receipts left for the next run because the network failed (at least this many).
     pub pending: usize,
+    /// Packets announced that no node has now. They are looked for again until
+    /// they expire, and do not hold back the others.
+    pub missing: usize,
     /// The fewest MLS key packages this device has left on any directory node.
     pub key_packages_left: u16,
     /// Whether this run may publish keys (see [`Account::receive`] in the background).
     pub(crate) may_publish: bool,
     /// The directory nodes that need this device's last-resort keys.
     pub(crate) without_last_keys: Vec<PeerId>,
+}
+
+/// Too few nodes answered with a piece of the packet.
+fn not_found(e: &AccountError) -> bool {
+    use ClientError::NotEnoughFragments;
+    matches!(e, AccountError::Network(NotEnoughFragments { .. }))
+}
+
+/// The network failed. A packet that was fetched and does not match its receipt
+/// is not that: it never will.
+pub(crate) fn network(e: &AccountError) -> bool {
+    matches!(e, AccountError::Network(n) if !matches!(n, ClientError::Packet(_)))
+}
+
+/// The nodes are of a version that does not know sealed packets.
+pub(crate) fn earlier_nodes(e: &AccountError) -> bool {
+    matches!(e, AccountError::Network(ClientError::EarlierNodes))
+}
+
+async fn online(client: &Client) -> bool {
+    client.connected_nodes().await.is_ok_and(|n| n > 0)
+}
+
+/// Without a receipt in the inbox nobody would ever collect the packet.
+fn accepted(nodes: usize) -> Result<()> {
+    match nodes {
+        0 => Err(ClientError::Network("no inbox took the receipt".into()).into()),
+        _ => Ok(()),
+    }
+}
+
+fn random() -> Result<[u8; 32]> {
+    Ok(*pq_crypto::random_secret()?)
 }
 
 impl Account {
@@ -153,13 +203,161 @@ impl Account {
             let pk = PublicKey::from_bytes(&key.prekey.payload)?;
             let sent = self.send(client, recipient, &pk, data, now).await?;
             let notified = client.notify(&sent.receipt).await?;
-            if notified == 0 {
-                // Without a receipt in the inbox nobody would ever collect it.
-                return Err(ClientError::Network("no inbox took the receipt".into()).into());
-            }
+            accepted(notified)?;
             out.push(Delivered { sent, notified });
         }
         Ok(out)
+    }
+
+    /// [`Self::send_to`] for the start of a conversation: sealed for those of
+    /// the recipient's devices that are in `sealed`. Their nodes learn that the
+    /// account received something, and not from whom. Returns how many devices
+    /// it was sent to.
+    pub(crate) async fn send_to_account(
+        &self,
+        client: &Client,
+        recipient: Address,
+        sealed: &BTreeSet<Digest32>,
+        data: &[u8],
+        now: u64,
+    ) -> Result<usize> {
+        let keys = client
+            .take_prekeys(&recipient, PrekeyKind::ReceiveKey, now)
+            .await?;
+        let count = keys.len();
+        for TakenKey { key, .. } in keys {
+            let pk = PublicKey::from_bytes(&key.prekey.payload)?;
+            if sealed.contains(&key.prekey.device_key.fingerprint()) {
+                match self.first_contact(client, recipient, &pk, data, now).await {
+                    Err(e) if earlier_nodes(&e) => {}
+                    other => {
+                        other?;
+                        continue;
+                    }
+                }
+            }
+            let sent = self.send(client, recipient, &pk, data, now).await?;
+            accepted(client.notify(&sent.receipt).await?)?;
+        }
+        Ok(count)
+    }
+
+    async fn first_contact(
+        &self,
+        client: &Client,
+        recipient: Address,
+        key: &PublicKey,
+        data: &[u8],
+        now: u64,
+    ) -> Result<()> {
+        let claim: [u8; 32] = random()?;
+        let content = pad(&first_contact(&claim, now, data))?;
+        let env = envelope::seal(key, &content, ACCOUNT_ENVELOPE_CONTEXT)?;
+        let notice = |info| SealedNotice {
+            kind: InboxKind::Account,
+            inbox: account_inbox(&recipient),
+            receive_key: key.fingerprint(),
+            receipt: SealedReceipt {
+                claim_hash: claim_hash(&claim),
+                info,
+            },
+        };
+        self.put(client, &env, notice, Some(&recipient), now).await
+    }
+
+    /// Sends `data` to the device of a conversation whose inboxes have `secret`.
+    /// Takes no key and names nobody.
+    pub(crate) async fn send_in_conversation(
+        &self,
+        client: &Client,
+        secret: &ConversationSecret,
+        data: &[u8],
+        now: u64,
+    ) -> Result<()> {
+        let key = secret.envelope_secret(period(now));
+        let env = envelope::seal_shared(&key, &pad(data)?, b"")?;
+        self.put(client, &env, |info| secret.notice(info), None, now)
+            .await
+    }
+
+    /// Stores a sealed envelope and puts its notice in the inbox.
+    async fn put(
+        &self,
+        client: &Client,
+        env: &[u8],
+        notice: impl FnOnce(PacketInfo) -> SealedNotice,
+        account: Option<&Address>,
+        now: u64,
+    ) -> Result<()> {
+        let params = params_for(client.nodes().await?.len());
+        let f = fragment(env, params)?;
+        let notice = notice(PacketInfo::for_packet(&f, params, env.len() as u64, now));
+        client.send_sealed(&notice, &f.fragments).await?;
+        accepted(client.notify_sealed(&notice, account).await?)
+    }
+
+    /// Reads the sealed inboxes of conversations and collects what is in them
+    /// into `incoming/`. Returns how many were left because the network failed.
+    pub(crate) async fn read_conversations(
+        &self,
+        client: &Client,
+        watched: &[Watched],
+        now: u64,
+    ) -> Result<usize> {
+        let mut pending = 0;
+        let secrets: HashMap<Digest32, &ConversationSecret> = watched
+            .iter()
+            .flat_map(|w| w.inboxes.iter().map(move |i| (*i, &w.secret)))
+            .collect();
+        let inboxes: Vec<Digest32> = secrets.keys().copied().collect();
+        let notices = client.sealed_inboxes(&inboxes).await?;
+        let count = notices.len();
+        for (i, (notice, nodes)) in notices.into_iter().enumerate() {
+            let info = notice.receipt.info;
+            let Some(secret) = secrets.get(&notice.inbox) else {
+                continue;
+            };
+            // Only a member can make one that fits, so nothing else is fetched.
+            if !secret.checks(&notice) || info.expires_at <= now {
+                continue;
+            }
+            if let Some(claim) = self.collected_claim(&info.packet_id) {
+                // This node was off when it was collected.
+                let packet_id = info.packet_id;
+                client.claim(&Claim { packet_id, claim }, nodes).await;
+                continue;
+            }
+            if missing::has(self.dir(), &info.packet_id) {
+                continue;
+            }
+            let arrival = Arrival::Conversation((*secret).clone(), notice);
+            let save =
+                |data: &[u8]| incoming::keep(self.dir(), info.created_at, &info.packet_id, data);
+            match self.collect_and(client, &arrival, now, save).await {
+                Ok(_) => {}
+                Err(e @ AccountError::Io(..)) => return Err(e),
+                Err(e) if not_found(&e) && online(client).await => {
+                    missing::add(self.dir(), &arrival, now)?;
+                }
+                Err(e) if network(&e) => {
+                    pending = count - i;
+                    break;
+                }
+                // It will never open.
+                Err(_) => self.note_collected(&info, &secret.claim(&info))?,
+            }
+        }
+        let full: Vec<ConversationSecret> = watched
+            .iter()
+            .filter(|w| w.full || pending > 0)
+            .map(|w| w.secret.clone())
+            .collect();
+        if !full.is_empty() {
+            // What was left pending may be of any day.
+            self.read_in_full(&full, if pending > 0 { 0 } else { now })?;
+            self.forget_collected(now);
+        }
+        Ok(pending)
     }
 
     /// The saved inbox position: the last receipt handled.
@@ -187,7 +385,8 @@ impl Account {
     /// holds (a collected packet's key is deleted, so nothing is collected
     /// twice), skips those for other devices, and tops up the receive keys on
     /// nodes that run low. The position only moves past a packet once it is
-    /// collected or known not to be for this device.
+    /// collected, known not to be for this device, or set aside because no node
+    /// has it now ([`InboxRun::missing`]).
     pub async fn check_inbox(&self, client: &Client, now: u64) -> Result<InboxRun> {
         self.read_inbox(client, now, false, false).await
     }
@@ -207,6 +406,10 @@ impl Account {
         let mut newest = saved;
         let mut low_nodes = Vec::new();
         let mut first_page = true;
+        let save = |r: &PacketInfo, data: &[u8]| match keep {
+            true => incoming::keep(self.dir(), r.created_at, &r.packet_id, data),
+            false => Ok(()),
+        };
         'pages: loop {
             let page = client
                 .inbox(
@@ -241,28 +444,32 @@ impl Account {
                     low_nodes.dedup();
                 }
             }
-            for (i, receipt) in page.receipts.iter().enumerate() {
-                let r = &receipt.receipt;
+            let count = page.receipts.len();
+            for (i, entry) in page.receipts.into_iter().enumerate() {
+                let arrival = Arrival::from(entry);
+                let r = &arrival.info();
                 let at = (r.created_at, r.packet_id);
-                if self.has_collected(&r.packet_id) {
+                if self.has_collected(&r.packet_id) || missing::has(self.dir(), &r.packet_id) {
                     // Read again from the look-back window.
-                } else if !self.holds_receive_key(&r.receive_key) {
+                } else if !self.can_open(&arrival) {
                     // Entries re-read from the look-back window were counted before.
                     if at > saved {
                         run.skipped += 1;
                         self.saw_other_device()?;
                     }
                 } else {
-                    let save = |data: &[u8]| match keep {
-                        true => incoming::keep(self.dir(), r.created_at, &r.packet_id, data),
-                        false => Ok(()),
-                    };
-                    match self.collect_and(client, receipt, now, save).await {
+                    match self
+                        .collect_and(client, &arrival, now, |data| save(r, data))
+                        .await
+                    {
                         Ok(c) => run.collected.push(c),
                         // Nothing was deleted: it is tried again.
                         Err(e @ AccountError::Io(..)) => return Err(e),
-                        Err(AccountError::Network(_)) => {
-                            run.pending = page.receipts.len() - i;
+                        Err(e) if not_found(&e) && online(client).await => {
+                            missing::add(self.dir(), &arrival, now)?;
+                        }
+                        Err(e) if network(&e) => {
+                            run.pending = count - i;
                             break 'pages;
                         }
                         // A packet that cannot be opened will never open: move on.
@@ -275,9 +482,33 @@ impl Account {
                     self.save_inbox_position(newest)?;
                 }
             }
-            if !page.more || page.receipts.is_empty() {
+            if !page.more || count == 0 {
                 break;
             }
+        }
+        let (missing, due) = missing::due(self.dir(), now)?;
+        run.missing = missing;
+        // After the new ones, so that they never wait for these.
+        let due = if run.pending == 0 { due } else { Vec::new() };
+        for m in due {
+            let r = &m.receipt.info();
+            if self.can_open(&m.receipt) && !self.has_collected(&r.packet_id) {
+                match self
+                    .collect_and(client, &m.receipt, now, |data| save(r, data))
+                    .await
+                {
+                    Ok(c) => run.collected.push(c),
+                    Err(e @ AccountError::Io(..)) => return Err(e),
+                    Err(e) if not_found(&e) => {
+                        m.tried(self.dir(), now)?;
+                        continue;
+                    }
+                    Err(e) if network(&e) => break,
+                    Err(_) => run.skipped += 1,
+                }
+            }
+            missing::remove(self.dir(), &r.packet_id)?;
+            run.missing -= 1;
         }
         let low = !low_nodes.is_empty()
             || !run.without_last_keys.is_empty()

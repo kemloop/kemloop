@@ -19,6 +19,7 @@ class FakeNotifications implements NotificationSystem {
   int settingsOpened = 0;
   final List<NoticeMode> modes = [];
   final List<String> shown = [];
+  final List<(String, String)> texts = [];
 
   @override
   bool get available => true;
@@ -29,9 +30,14 @@ class FakeNotifications implements NotificationSystem {
     required NoticeMode mode,
     required List<String> nodes,
     required bool outside,
+    required String language,
     required String open,
     required String quit,
-  }) async => modes.add(mode);
+  }) async {
+    modes.add(mode);
+    texts.add((language, open));
+  }
+
   @override
   Future<void> show(int unread, String text) async => shown.add(text);
   @override
@@ -77,6 +83,7 @@ void main() {
     FakeCore? core,
     NoticeMode? mode,
     Duration? every,
+    Locale? locale = const Locale('en'),
   }) async {
     final settings = AppSettings(MemoryPreferenceStore())
       ..global = true
@@ -85,7 +92,7 @@ void main() {
       KemloopApp(
         core: core ?? FakeCore(withAccount: true),
         settings: settings,
-        locale: const Locale('en'),
+        locale: locale,
         syncInterval: every,
         notifications: system,
       ),
@@ -109,7 +116,7 @@ void main() {
     expect(settings.notices, NoticeMode.instant);
     expect(system.modes.last, NoticeMode.instant);
     expect((system.permission, system.free), (true, true));
-    expect(find.text('Know when a message arrives'), findsNothing);
+    expect(find.byKey(const Key('notices-on')), findsNothing);
 
     await openSettings(tester);
     await tester.tap(find.byKey(const Key('notices-fast')));
@@ -121,6 +128,35 @@ void main() {
     expect(find.byKey(const Key('notices-fast')), findsNothing);
   });
 
+  testWidgets('notifications use the language chosen in Settings', (tester) async {
+    final system = FakeNotifications()..permission = true;
+    final core = Inbox();
+    final settings = await start(
+      tester,
+      system,
+      core: core,
+      mode: NoticeMode.instant,
+      every: const Duration(seconds: 5),
+      locale: null,
+    );
+    expect(system.texts.last.$1, 'en');
+    final english = system.texts.last.$2;
+    settings.language = AppLanguage.es;
+    await tester.pump();
+    expect(system.texts.last.$1, 'es');
+    expect(system.texts.last.$2, isNot(english));
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    core.texts = ['hola'];
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pump();
+    expect(system.shown, ['Tienes un mensaje nuevo']);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('"Not now" is remembered', (tester) async {
     final system = FakeNotifications();
     final settings = await start(tester, system);
@@ -128,7 +164,24 @@ void main() {
     await tester.pumpAndSettle();
     expect(settings.notices, NoticeMode.off);
     expect(system.permission, isFalse);
-    expect(find.text('Know when a message arrives'), findsNothing);
+    expect(find.byKey(const Key('notices-on')), findsNothing);
+  });
+
+  testWidgets('what it costs shows before the details, and all fits with the largest text', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 640);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    await start(tester, FakeNotifications());
+    expect(find.textContaining('some battery'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('notice-more')));
+    await tester.tap(find.byKey(const Key('notice-more')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('without Google'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('notices-on')));
   });
 
   testWidgets('Settings says when the phone does not show them', (tester) async {

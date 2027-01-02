@@ -85,7 +85,7 @@ Rules:
 
 Flat: layers are separated by tone and thin borders, without shadows or gradients.
 
-- Corners: 16 px cards and messages, 12 px buttons, 8 px fields.
+- Corners: 16 px cards, 18 px messages (6 px where they join others), 12 px buttons, 8 px fields.
 - Spacing: 4, 8, 12, 16, 24, 32, 48 px. Minimum touch target: 48 px.
 - Icons: see section 6.
 
@@ -93,11 +93,15 @@ Flat: layers are separated by tone and thin borders, without shadows or gradient
 |---|---|
 | Main button | `accent` background, white `button` text |
 | Secondary button | `surfaceRaised` background, `borderStrong`, `text` |
+| Two buttons together | Same width and height, side by side, centered under what they act on. Where the texts do not fit, one below the other, still the same width (`ButtonPair` in the app). Send and Receive always share the whole width of their card |
 | Download button (website) | Main or secondary button with the icon of the system above its name; version and size below, in IBM Plex Mono, `textMuted` |
 | Destructive button | `surfaceRaised` background, `error` text and border; asks for confirmation |
 | Sent message | `accentContainer`, on the right, `text` |
 | Received message | `surfaceRaised`, on the left, `text` |
+| Writing a message | One box: `surface`, `borderStrong`, 24 px corners; text on top, actions of 40 px below, only send in `accent` |
+| Voice note | Play, the volume in bars (`textMuted`; what was heard, `accentText` if sent and `info` if received), duration |
 | Unread counter | `accent` background, black number |
+| Notice above the content (`Notice` in the app) | `surface` card with `border`; icon on `accentContainer`; a `body` title in bold and one short line in `textMuted`. An arrow opens the details. Buttons of the same size, `accentText` on `accentContainer` for the one that accepts, so that the screen keeps a single full orange action. What a person must know before accepting, such as who sees what, is always in the line, never only in the details |
 | Node status | Colored dot, a word (On, Connecting, Off) and one line that explains it |
 
 ## 6. Icons
@@ -107,7 +111,7 @@ Flat: layers are separated by tone and thin borders, without shadows or gradient
 | Meaning | Icon | Meaning | Icon |
 |---|---|---|---|
 | Chats | `messages-square` | Sent | `check` |
-| Send | `send` | Delivered | `check-check` |
+| Sent message, in the activity | `send` | Delivered | `check-check` |
 | Add contact | `user-plus` | Waiting | `clock` |
 | Contact | `user` | Warning | `triangle-alert` |
 | My code | `qr-code` | Error | `circle-x` |
@@ -122,6 +126,8 @@ Flat: layers are separated by tone and thin borders, without shadows or gradient
 | Several people | `users` | Remove contact | `user-minus` |
 | Edit | `pencil` | Connecting | `refresh-cw` |
 | Network | `network` | Phone | `smartphone` |
+| Photo | `image` | File | `file` |
+| Close | `x` | | |
 | Computer | `laptop` | Connected devices | `monitor-smartphone` |
 | Space used | `hard-drive` | On since | `calendar-clock` |
 | Advanced options | `sliders-horizontal` | Wallet | `wallet` |
@@ -130,11 +136,13 @@ Flat: layers are separated by tone and thin borders, without shadows or gradient
 | Test coins from the chain | `gift` | Test chain | `boxes` |
 | Less | `minus` | Change wallet | `arrow-left-right` |
 | Scan a code | `scan-qr-code` | Block | `ban` |
-| Notifications | `bell` | | |
+| Notifications | `bell` | More options | `ellipsis-vertical` |
+| Send a message | `arrow-up` | Record a voice note | `mic` |
+| More or fewer details | `chevron-down` | Play, pause | `play`, `pause` |
 
 - Size: 24 px; 20 px next to text; 32 px on an empty screen. The touch target stays at 48 px.
 - Color: `text`, or `textMuted` when inactive. `accent` only for the active item, `info` for verified. State colors only for states.
-- Put a word next to the icon. An icon alone is fine for send, back and search, with a label for screen readers.
+- Put a word next to the icon. An icon alone is fine for send, back, search and more options, with a label for screen readers.
 - Need another one? Take it from Lucide and add it here. Do not mix icon families or use emoji as icons.
 
 ## 7. Images

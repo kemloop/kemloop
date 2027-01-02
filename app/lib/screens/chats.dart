@@ -11,11 +11,14 @@ import '../messenger.dart';
 import '../node.dart';
 import '../notifications.dart';
 import '../theme.dart';
+import 'chat_file.dart';
 import '../update.dart';
 import '../wallet.dart' show WalletController;
 import 'add_contact.dart';
+import 'button_pair.dart';
 import 'chat.dart';
 import 'global.dart';
+import 'notice.dart';
 import 'notices.dart';
 import 'my_code.dart';
 import 'update_card.dart';
@@ -151,6 +154,23 @@ class ChatsScreenState extends State<ChatsScreen> {
 
   void _invite() => inviteFriends(context, widget.account);
 
+  PopupMenuItem<VoidCallback> _menuItem(
+    String key,
+    IconData icon,
+    String text,
+    VoidCallback action,
+  ) => PopupMenuItem(
+    key: Key(key),
+    value: action,
+    child: Row(
+      children: [
+        Icon(icon),
+        const SizedBox(width: 16),
+        Flexible(child: Text(text)),
+      ],
+    ),
+  );
+
   Future<void> _open(_Row r) async {
     await Navigator.of(context).push(
       MaterialPageRoute(
@@ -171,7 +191,10 @@ class ChatsScreenState extends State<ChatsScreen> {
     final last = r.chat?.last;
     if (last == null) return l.noMessagesYet;
     return switch (last.kind) {
-      ChatLineKind.text => last.outgoing ? l.youSaid(last.text) : last.text,
+      ChatLineKind.text when last.deleted => l.messageDeleted,
+      ChatLineKind.text => switch (last.file == null ? last.text : fileSummary(l, last.file!)) {
+        final text => last.outgoing ? l.youSaid(text) : text,
+      },
       ChatLineKind.devicesChanged || ChatLineKind.renewed => l.noticeDevicesShort,
       ChatLineKind.removedMe => l.noticeRemovedMe,
       _ => l.noticeStarted,
@@ -186,19 +209,18 @@ class ChatsScreenState extends State<ChatsScreen> {
       appBar: AppBar(
         title: Text(l.tabChats),
         actions: [
-          TextButton.icon(
-            key: const Key('invite'),
-            onPressed: _invite,
-            icon: const Icon(BrandIcons.share2),
-            label: Text(l.invite),
+          PopupMenuButton<VoidCallback>(
+            key: const Key('chats-menu'),
+            icon: const Icon(BrandIcons.ellipsisVertical),
+            tooltip: l.moreOptions,
+            onSelected: (action) => action(),
+            itemBuilder: (_) => [
+              _menuItem('add-contact', BrandIcons.userPlus, l.addContact, _add),
+              _menuItem('my-code', BrandIcons.qrCode, l.myCode, _myCode),
+              _menuItem('invite', BrandIcons.share2, l.inviteFriends, _invite),
+            ],
           ),
-          IconButton(icon: const Icon(BrandIcons.qrCode), tooltip: l.myCode, onPressed: _myCode),
         ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _add,
-        icon: const Icon(BrandIcons.userPlus),
-        label: Text(l.addContact),
       ),
       body: Column(
         children: [
@@ -249,7 +271,6 @@ class ChatsScreenState extends State<ChatsScreen> {
                   }
                   return ListView.separated(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.only(bottom: 96),
                     itemCount: list.length,
                     separatorBuilder: (_, _) => const Divider(height: 1),
                     itemBuilder: (context, i) {
@@ -258,13 +279,7 @@ class ChatsScreenState extends State<ChatsScreen> {
                       final unread = r.chat?.unread ?? 0;
                       final at = r.chat?.last?.at;
                       return ListTile(
-                        leading: CircleAvatar(
-                          backgroundColor: theme.colorScheme.tertiaryContainer,
-                          foregroundColor: theme.colorScheme.tertiary,
-                          child: r.contact == null
-                              ? const Icon(BrandIcons.user)
-                              : Text(name.characters.first.toUpperCase()),
-                        ),
+                        leading: PersonAvatar(name: r.contact?.name, radius: 24),
                         title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
                         subtitle: Row(
                           children: [
@@ -308,6 +323,30 @@ class ChatsScreenState extends State<ChatsScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The initial of a contact, or a person without a name.
+class PersonAvatar extends StatelessWidget {
+  const PersonAvatar({super.key, required this.name, required this.radius});
+
+  final String? name;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return CircleAvatar(
+      radius: radius,
+      backgroundColor: colors.tertiaryContainer,
+      foregroundColor: colors.tertiary,
+      child: name == null
+          ? Icon(BrandIcons.user, size: radius)
+          : Text(
+              name!.characters.first.toUpperCase(),
+              style: TextStyle(fontSize: radius * 0.8, fontWeight: FontWeight.w700),
+            ),
     );
   }
 }
@@ -392,29 +431,17 @@ class _NodeOffer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final starting = node.state == NodeState.starting;
-    return Card(
-      margin: const EdgeInsets.all(16),
-      color: theme.colorScheme.secondaryContainer,
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(l.nodeOfferTitle, style: theme.textTheme.titleLarge),
-            const SizedBox(height: 8),
-            Text(node.state == NodeState.failed ? l.nodeFailedBody : l.nodeOfferBody),
-            const SizedBox(height: 16),
-            FilledButton.icon(
-              key: const Key('node-offer'),
-              onPressed: starting ? null : node.turnOn,
-              icon: const Icon(BrandIcons.power),
-              label: Text(starting ? l.nodeStarting : l.nodeTurnOn),
-            ),
-          ],
-        ),
-      ),
+    return Notice(
+      icon: BrandIcons.power,
+      title: node.state == NodeState.failed ? l.nodeFailed : l.nodeOfferTitle,
+      line: switch (node.state) {
+        NodeState.failed => l.nodeFailedBody,
+        NodeState.starting => l.nodeStartingBody,
+        _ => l.nodeOfferLine,
+      },
+      details: [Text(l.nodeOfferBody)],
+      working: node.state == NodeState.starting,
+      actions: [NoticeAction(l.nodeTurnOn, node.turnOn, key: const Key('node-offer'))],
     );
   }
 }
@@ -450,16 +477,17 @@ class _Empty extends StatelessWidget {
                 const SizedBox(height: 8),
                 Text(l.chatsEmptyBody, textAlign: TextAlign.center),
                 const SizedBox(height: 24),
-                FilledButton.icon(
-                  onPressed: onInvite,
-                  icon: const Icon(BrandIcons.share2),
-                  label: Text(l.inviteFriends),
-                ),
-                const SizedBox(height: 12),
-                OutlinedButton.icon(
-                  onPressed: onMyCode,
-                  icon: const Icon(BrandIcons.qrCode),
-                  label: Text(l.myCode),
+                ButtonPair(
+                  FilledButton.icon(
+                    onPressed: onInvite,
+                    icon: const Icon(BrandIcons.share2),
+                    label: Text(l.inviteFriends),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: onMyCode,
+                    icon: const Icon(BrandIcons.qrCode),
+                    label: Text(l.myCode),
+                  ),
                 ),
               ],
             ),

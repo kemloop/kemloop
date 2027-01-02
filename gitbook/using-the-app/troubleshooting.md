@@ -35,8 +35,19 @@ From version 0.8.0, this appears after about a minute without a way to send it. 
 * The other person must open the app: it does not receive messages while closed.
 * Both of you need version 0.7.0 or later with **Settings › Global network** on, unless you share a Wi-Fi with a node.
 * A node must be on. If the only one that had the message is off, the message waits until it is back.
-* Messages are deleted after 72 hours without being collected.
+* Before version 0.10.0, one message whose node was off could hold back the ones after it. Update the device that receives.
+* Messages are deleted after 72 hours without being collected. From version 0.10.0, your message then shows a warning and the button **Send again**.
 * Set the date and time of both devices to automatic. Nodes refuse messages from a device whose clock is wrong.
+
+## A photo, a file or a voice note does not arrive
+
+* Both devices need version 0.10.0 or later.
+* Something large takes longer to leave on a slow connection. Its [mark](messages.md#follow-your-message) tells how far it got.
+* To record, allow the microphone to Kemloop in the device's settings.
+
+## The app is in English after an update
+
+From version 0.10.0 the app is in English until you choose another language. Go to **Settings › Language** and choose **Español**.
 
 ## My node is off after an update
 

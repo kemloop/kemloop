@@ -36,7 +36,7 @@ When two documents disagree about the present, the one in this table is right, a
 |---|---|
 | [PLAN.md](../PLAN.md) | The whole plan: technology, architecture, phases and risks |
 | [open-decisions.md](open-decisions.md) | What still has to be decided, and in which phase |
-| [proposals/](proposals/) | Proposals (PRP): [encrypted vault](proposals/PRP-0001-encrypted-vault.md), [mini node](proposals/PRP-0002-mini-node.md), [metadata privacy](proposals/PRP-0003-metadata-privacy.md) (its first step is built), [rewards that follow the need](proposals/PRP-0004-adaptive-rewards.md) |
+| [proposals/](proposals/) | Proposals (PRP): [encrypted vault](proposals/PRP-0001-encrypted-vault.md), [mini node](proposals/PRP-0002-mini-node.md), [metadata privacy](proposals/PRP-0003-metadata-privacy.md) (its first two steps are built), [rewards that follow the need](proposals/PRP-0004-adaptive-rewards.md) |
 | [deployment-and-gaps.md](deployment-and-gaps.md) | What is missing for a complete, scalable and secure network, and what it costs |
 | [android-release-plan.md](android-release-plan.md) | Direct APK (in use, §7), Google Play and F-Droid (pending) |
 | [chain-deployment.md](chain-deployment.md) | Runbook of the chain. Only the local network has been run |

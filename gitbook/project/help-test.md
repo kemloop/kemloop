@@ -4,9 +4,9 @@ description: "Help test Kemloop on real phones and computers: tests still pendin
 
 # Help test Kemloop
 
-Automatic tests run on every change, but they do not replace real phones, routers and people. This page lists what still has to be tried with the published app, **0.9.0**, and the last known result.
+Automatic tests run on every change, but they do not replace real phones, routers and people. This page lists what still has to be tried with the published app, **0.10.0**, and the last known result.
 
-Last updated: 26 December 2026.
+Last updated: 2 January 2027.
 
 {% hint style="warning" %}
 Use test messages only. Kemloop has not been independently audited.
@@ -37,6 +37,12 @@ Use test messages only. Kemloop has not been independently audited.
 | 13. Scan, pay from a chat and name a wallet | Pending |
 | 14. Block someone | Pending |
 | 15. Notifications with the app closed | Pending |
+| 16. A node that stays on | Pending |
+| 17. Photos and files | Pending |
+| 18. Voice notes | Pending |
+| 19. Edit and delete messages | Pending |
+| 20. A node goes off with messages in it | Pending |
+| 21. Update one side first | Pending |
 
 ## The tests
 
@@ -199,6 +205,76 @@ Needs version 0.9.0.
 
 **So far:** passes on an Android 14 emulator and in the automatic tests on Windows.
 
+### 16. A node that stays on
+
+Needs version 0.10.0, on a Windows computer that is plugged in.
+
+1. In **My node**, turn on the node, **Open with Windows** and **Keep the computer awake**.
+2. Restart the computer and sign in, without opening Kemloop. Look for its icon next to the clock.
+3. Leave the computer alone for longer than it usually takes to go to sleep.
+4. From a phone on mobile data, write to another device.
+
+**Expected:** Kemloop opens by itself without a window, the screen turns off but the computer does not go to sleep, and the message arrives.
+
+**So far:** passes in the automatic tests on Windows, without a real restart or a long wait.
+
+### 17. Photos and files
+
+Both devices need version 0.10.0. Use a phone and a computer, and a photo that you do not mind sharing.
+
+1. On the phone, [send a photo](../using-the-app/messages.md#send-photos-files-and-voice-notes) taken with its camera. Use mobile data.
+2. On the computer, open it and save a copy. Look for the place in the details of the copy.
+3. Send a document of several megabytes in the other direction, and open it.
+
+**Expected:** both arrive complete, and the copy of the photo does not say where or with which phone it was taken. Tell us how long each one took.
+
+**So far:** passes in the automatic tests, with two devices and a node on one computer.
+
+### 18. Voice notes
+
+Both devices need version 0.10.0.
+
+1. Record a note on a phone, send it and play it on a computer.
+2. Do the same in the other direction.
+3. Jump to the middle of a note, and try the speeds.
+
+**Expected:** the sound is clear on both, and the device asks for the microphone only the first time.
+
+**So far:** passes in the automatic tests, without a real microphone or speaker.
+
+### 19. Edit and delete messages
+
+Both devices need version 0.10.0.
+
+1. Send three messages. [Edit one and delete another](../using-the-app/messages.md#edit-or-delete-a-message).
+2. Close Kemloop on the other device, edit the third one, and open it again there.
+
+**Expected:** the other device shows the new text with **Edited**, and **Message deleted** in place of the deleted one.
+
+**So far:** passes in the automatic tests.
+
+### 20. A node goes off with messages in it
+
+Use two computers with their nodes on and a phone, all with version 0.10.0.
+
+1. Close Kemloop on the phone and write to it from another device.
+2. Turn off one of the nodes, and write again.
+3. Open Kemloop on the phone. Then turn on the node again.
+
+**Expected:** the messages that the other node has arrive without waiting, and the rest when the first node is back.
+
+**So far:** passes in the automatic tests.
+
+### 21. Update one side first
+
+1. With 0.9.0 on two devices that write to each other, update only one to 0.10.0.
+2. Write in both directions.
+3. Update the other device and the computer with the node, and write again.
+
+**Expected:** the chat goes on at every step, without losing messages or starting a second chat.
+
+**So far:** passes by hand on one computer, in twelve combinations of versions.
+
 ## Tell us the result
 
 Success is useful too. Write in [GitHub Discussions](https://github.com/kemloop/kemloop/discussions), or [open an issue](https://github.com/kemloop/kemloop/issues/new/choose) if something fails, with:
@@ -219,5 +295,6 @@ Leave out addresses, keys, IP addresses and private messages: these pages are pu
 | A phone on mobile data and a computer at home write to each other through the global network | 0.7.0 | Passed. Messages from the phone were slow to leave; 0.8.0 sends them faster |
 | Make a wallet on a phone | 0.8.1 | **Failed**: wallets could not be saved. 0.8.2 corrects it |
 | Get test coins, pay and be paid on a Windows computer | 0.8.2 | Passed |
+| Pay and be paid on a Windows computer, after updating | 0.9.0 | Passed. The coins and payments from 0.8.2 were still there |
 
 The [status report](https://github.com/kemloop/kemloop/blob/main/docs/status-report.md) has the details.
