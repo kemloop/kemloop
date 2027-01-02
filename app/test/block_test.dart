@@ -71,7 +71,8 @@ void main() {
 
     // The notice covers the button for some seconds.
     await tester.pumpAndSettle(const Duration(seconds: 5));
-    await tap(tester, find.text('Add contact'));
+    await tap(tester, find.byKey(const Key('chats-menu')));
+    await tap(tester, find.byKey(const Key('add-contact')));
     await tester.enterText(find.byKey(const Key('contact-link')), FakeCore.bob);
     await tester.enterText(find.byKey(const Key('contact-name')), 'Bob');
     await tap(tester, find.text('Save'));

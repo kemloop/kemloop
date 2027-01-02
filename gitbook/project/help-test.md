@@ -233,5 +233,6 @@ Leave out addresses, keys, IP addresses and private messages: these pages are pu
 | A phone on mobile data and a computer at home write to each other through the global network | 0.7.0 | Passed. Messages from the phone were slow to leave; 0.8.0 sends them faster |
 | Make a wallet on a phone | 0.8.1 | **Failed**: wallets could not be saved. 0.8.2 corrects it |
 | Get test coins, pay and be paid on a Windows computer | 0.8.2 | Passed |
+| Pay and be paid on a Windows computer, after updating | 0.9.0 | Passed. The coins and payments from 0.8.2 were still there |
 
 The [status report](https://github.com/kemloop/kemloop/blob/main/docs/status-report.md) has the details.

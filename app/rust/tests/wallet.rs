@@ -133,13 +133,13 @@ fn pay_through_the_node_that_keeps_the_chain() {
     }
     assert_eq!(code, ErrorCode::OtherChain);
     use_new_chain(d.clone()).unwrap();
-    // A chain that has just started may not read its first block yet.
+    // A chain that just started says which one it is a little before it knows balances.
     let mut view = wallet_view(d.clone());
-    for _ in 0..40 {
+    for _ in 0..20 {
         if !matches!(&view, Err(e) if e.code == ErrorCode::NoChain) {
             break;
         }
-        std::thread::sleep(Duration::from_millis(300));
+        std::thread::sleep(Duration::from_millis(500));
         view = wallet_view(d.clone());
     }
     assert_eq!(view.unwrap().balance, 0);

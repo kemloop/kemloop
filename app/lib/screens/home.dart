@@ -123,6 +123,7 @@ class _HomeScreenState extends State<HomeScreen> {
           WalletScreen(
             wallet: widget.wallet,
             chain: widget.chain,
+            messenger: widget.messenger,
             live: widget.messenger.interval != null,
             visible: _tab == 1,
           ),

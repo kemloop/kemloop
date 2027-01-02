@@ -16,7 +16,7 @@ Finder mark(LineState state) =>
 Future<FakeCore> start(
   WidgetTester tester, {
   bool withAccount = false,
-  Locale locale = const Locale('en'),
+  Locale? locale = const Locale('en'),
   AppSettings? settings,
   FakeCore? core,
 }) async {
@@ -33,6 +33,13 @@ Future<FakeCore> start(
   return core;
 }
 
+/// Chooses something in the menu at the top of Chats.
+Future<void> chooseInChats(WidgetTester tester, String key) async {
+  await tester.tap(find.byKey(const Key('chats-menu')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(Key(key)));
+}
+
 void main() {
   testWidgets('first start creates the account and shows the chats', (tester) async {
     await start(tester);
@@ -42,7 +49,7 @@ void main() {
     await tester.tap(find.text('Create my account'));
     await tester.pumpAndSettle();
     expect(find.text('No contacts yet'), findsOneWidget);
-    expect(find.text('Add contact'), findsOneWidget);
+    expect(find.byKey(const Key('chats-menu')), findsOneWidget);
   });
 
   testWidgets('a failed account creation can be retried', (tester) async {
@@ -59,7 +66,7 @@ void main() {
 
   testWidgets('adding a contact checks the link and the name', (tester) async {
     await start(tester, withAccount: true);
-    await tester.tap(find.text('Add contact'));
+    await chooseInChats(tester, 'add-contact');
     await tester.pumpAndSettle();
 
     Future<void> save(String link, String name) async {
@@ -83,7 +90,7 @@ void main() {
 
   testWidgets('a contact can be renamed and removed', (tester) async {
     await start(tester, withAccount: true);
-    await tester.tap(find.text('Add contact'));
+    await chooseInChats(tester, 'add-contact');
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('contact-link')), FakeCore.bob);
     await tester.enterText(find.byKey(const Key('contact-name')), 'Bob');
@@ -111,7 +118,7 @@ void main() {
 
   testWidgets('my code shows the QR code, the link and the security code', (tester) async {
     await start(tester, withAccount: true);
-    await tester.tap(find.byTooltip('My code'));
+    await chooseInChats(tester, 'my-code');
     await tester.pumpAndSettle();
     final qr = tester.widget<QrImageView>(find.byKey(const Key('my-qr')));
     expect(find.byKey(const Key('my-qr')), findsOneWidget);
@@ -128,6 +135,8 @@ void main() {
     final store = MemoryPreferenceStore();
     await start(tester, withAccount: true, settings: AppSettings(store));
     await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Largest'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Largest'));
     await tester.pumpAndSettle();
@@ -149,6 +158,8 @@ void main() {
     await tester.tap(find.text('Crear mi cuenta'));
     await tester.pumpAndSettle();
     expect(find.text('Ajustes'), findsOneWidget);
+    await tester.tap(find.byTooltip('Más opciones'));
+    await tester.pumpAndSettle();
     expect(find.text('Agregar contacto'), findsOneWidget);
   });
 
@@ -160,7 +171,7 @@ void main() {
   }
 
   Future<void> addBob(WidgetTester tester, [String address = FakeCore.bob]) async {
-    await tester.tap(find.text('Add contact'));
+    await chooseInChats(tester, 'add-contact');
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('contact-link')), address);
     await tester.enterText(find.byKey(const Key('contact-name')), 'Bob');
@@ -494,7 +505,7 @@ void main() {
     expect(find.byKey(const Key('global-connect')), findsNothing);
     expect(store.values['global_network'], 'false');
     expect(core.connectedOutside, isFalse);
-    await tester.tap(find.byTooltip('My code'));
+    await chooseInChats(tester, 'my-code');
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('code-local')), findsOneWidget);
 
@@ -545,5 +556,31 @@ void main() {
     expect(shown(), Brightness.dark);
     expect(store.values['theme_mode'], 'dark');
     expect(AppSettings(store).themeMode, ThemeMode.dark);
+  });
+
+  testWidgets('English unless the user chooses Spanish, whatever the device uses', (tester) async {
+    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+    tester.platformDispatcher.localesTestValue = const [Locale('es', 'VE')];
+    final store = MemoryPreferenceStore();
+    await start(tester, withAccount: true, settings: AppSettings(store), locale: null);
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Español'),
+      100,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Text size'), findsOneWidget);
+    await tester.tap(find.text('Español'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tamaño del texto'), findsOneWidget);
+    expect(find.text('Ajustes'), findsWidgets);
+    expect(AppSettings(store).language, AppLanguage.es);
+
+    await tester.tap(find.text('English'));
+    await tester.pumpAndSettle();
+    expect(find.text('Text size'), findsOneWidget);
+    expect(AppSettings(store).language, AppLanguage.en);
   });
 }

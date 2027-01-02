@@ -149,6 +149,12 @@ abstract class AppLocalizations {
   /// **'No contacts yet'**
   String get chatsEmptyTitle;
 
+  /// No description provided for @moreOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'More options'**
+  String get moreOptions;
+
   /// No description provided for @chatsEmptyBody.
   ///
   /// In en, this message translates to:
@@ -269,12 +275,6 @@ abstract class AppLocalizations {
   /// **'Add me on Kemloop: {link}'**
   String shareText(String link);
 
-  /// No description provided for @invite.
-  ///
-  /// In en, this message translates to:
-  /// **'Invite'**
-  String get invite;
-
   /// No description provided for @inviteFriends.
   ///
   /// In en, this message translates to:
@@ -340,6 +340,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This is how messages will look.'**
   String get textSizePreview;
+
+  /// No description provided for @language.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get language;
 
   /// No description provided for @appearance.
   ///
@@ -1538,8 +1544,20 @@ abstract class AppLocalizations {
   /// No description provided for @walletShare.
   ///
   /// In en, this message translates to:
-  /// **'Share'**
+  /// **'Other apps'**
   String get walletShare;
+
+  /// No description provided for @shareInChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Send in a chat'**
+  String get shareInChat;
+
+  /// No description provided for @shareNoContacts.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a contact in Chats first, and then you can send it here.'**
+  String get shareNoContacts;
 
   /// No description provided for @walletCopy.
   ///
