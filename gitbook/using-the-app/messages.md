@@ -46,7 +46,7 @@ If the app closes while it is reading, the messages appear when you open it agai
 Needs version 0.9.0 or later. Touch **Turn on** in the card above your chats, or in **Settings › Message notifications**. They say how many messages you have, never who wrote or what, and no other company takes part.
 
 * **On Android**, Kemloop looks about every 2 minutes, shows a small fixed icon and uses some battery. To avoid the icon, turn off **Fast notifications**: they can then be 15 minutes late, or hours if the phone is not being used. Some phones close apps in the background; if yours does, allow Kemloop in its battery settings.
-* **On Windows**, closing the window leaves Kemloop next to the clock, with your node working. To close it completely, right-click its icon and choose **Quit Kemloop**. After you restart the computer, open Kemloop once.
+* **On Windows**, closing the window leaves Kemloop next to the clock, with your node working. To close it completely, right-click its icon and choose **Quit Kemloop**. After you restart the computer, open Kemloop once, or let it [open with Windows](../run-a-node/turn-on-my-node.md#keep-it-on).
 
 ## What the notices mean
 

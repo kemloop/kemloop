@@ -15,6 +15,7 @@ import 'chat_file.dart';
 import '../update.dart';
 import '../wallet.dart' show WalletController;
 import 'add_contact.dart';
+import 'button_pair.dart';
 import 'chat.dart';
 import 'global.dart';
 import 'notice.dart';
@@ -153,6 +154,23 @@ class ChatsScreenState extends State<ChatsScreen> {
 
   void _invite() => inviteFriends(context, widget.account);
 
+  PopupMenuItem<VoidCallback> _menuItem(
+    String key,
+    IconData icon,
+    String text,
+    VoidCallback action,
+  ) => PopupMenuItem(
+    key: Key(key),
+    value: action,
+    child: Row(
+      children: [
+        Icon(icon),
+        const SizedBox(width: 16),
+        Flexible(child: Text(text)),
+      ],
+    ),
+  );
+
   Future<void> _open(_Row r) async {
     await Navigator.of(context).push(
       MaterialPageRoute(
@@ -191,19 +209,18 @@ class ChatsScreenState extends State<ChatsScreen> {
       appBar: AppBar(
         title: Text(l.tabChats),
         actions: [
-          TextButton.icon(
-            key: const Key('invite'),
-            onPressed: _invite,
-            icon: const Icon(BrandIcons.share2),
-            label: Text(l.invite),
+          PopupMenuButton<VoidCallback>(
+            key: const Key('chats-menu'),
+            icon: const Icon(BrandIcons.ellipsisVertical),
+            tooltip: l.moreOptions,
+            onSelected: (action) => action(),
+            itemBuilder: (_) => [
+              _menuItem('add-contact', BrandIcons.userPlus, l.addContact, _add),
+              _menuItem('my-code', BrandIcons.qrCode, l.myCode, _myCode),
+              _menuItem('invite', BrandIcons.share2, l.inviteFriends, _invite),
+            ],
           ),
-          IconButton(icon: const Icon(BrandIcons.qrCode), tooltip: l.myCode, onPressed: _myCode),
         ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _add,
-        icon: const Icon(BrandIcons.userPlus),
-        label: Text(l.addContact),
       ),
       body: Column(
         children: [
@@ -254,7 +271,6 @@ class ChatsScreenState extends State<ChatsScreen> {
                   }
                   return ListView.separated(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.only(bottom: 96),
                     itemCount: list.length,
                     separatorBuilder: (_, _) => const Divider(height: 1),
                     itemBuilder: (context, i) {
@@ -461,16 +477,17 @@ class _Empty extends StatelessWidget {
                 const SizedBox(height: 8),
                 Text(l.chatsEmptyBody, textAlign: TextAlign.center),
                 const SizedBox(height: 24),
-                FilledButton.icon(
-                  onPressed: onInvite,
-                  icon: const Icon(BrandIcons.share2),
-                  label: Text(l.inviteFriends),
-                ),
-                const SizedBox(height: 12),
-                OutlinedButton.icon(
-                  onPressed: onMyCode,
-                  icon: const Icon(BrandIcons.qrCode),
-                  label: Text(l.myCode),
+                ButtonPair(
+                  FilledButton.icon(
+                    onPressed: onInvite,
+                    icon: const Icon(BrandIcons.share2),
+                    label: Text(l.inviteFriends),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: onMyCode,
+                    icon: const Icon(BrandIcons.qrCode),
+                    label: Text(l.myCode),
+                  ),
                 ),
               ],
             ),

@@ -10,7 +10,8 @@
 //! * [`receipt`]: the sender's ML-DSA-65-signed statement of what was sent to whom;
 //! * [`attestation`]: signed records that a packet was collected or expired;
 //! * [`challenge`]: proofs of retention, so nodes show they still hold their fragments;
-//! * [`directory`]: one-time keys published for senders, and signed inbox queries.
+//! * [`directory`]: one-time keys published for senders, and signed inbox queries;
+//! * [`sealed`]: receipts and inboxes that do not say who sent a packet or to whom.
 //!
 //! All encodings are fixed binary layouts, big-endian, starting with the common
 //! `magic ‖ version ‖ suite` prefix of `spec/00-conventions.md`.
@@ -35,6 +36,7 @@ pub mod directory;
 pub mod fragment;
 pub mod merkle;
 pub mod receipt;
+pub mod sealed;
 
 use sha3::{Digest, Sha3_256};
 
@@ -43,6 +45,7 @@ pub use challenge::{Challenge, RetentionProof};
 pub use directory::{device_authorized, InboxQuery, Prekey, PrekeyKind, SignedPrekey};
 pub use fragment::{fragment, reassemble, Fragment, FragmentParams, Fragmented};
 pub use receipt::{Receipt, SignedReceipt};
+pub use sealed::{AnyReceipt, Claim, InboxEntry, PacketInfo, PacketReceipt, SealedNotice};
 
 /// A 32-byte digest.
 pub type Digest32 = [u8; 32];

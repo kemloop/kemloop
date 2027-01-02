@@ -5,16 +5,42 @@ set -euo pipefail
 cd "$(dirname "$0")"
 export LC_ALL=C.UTF-8   # tamarin prints Unicode
 
+# Every lemma of a model must be proven.
+prove() {
+  local out summary lemmas verified
+  out=$(tamarin-prover --prove "$1" +RTS -N4 -RTS 2>&1)
+  summary=$(sed -n '/summary of summaries/,$p' <<<"$out")
+  echo "$summary"
+  lemmas=$(grep -cE '\((all-traces|exists-trace)\)' <<<"$summary" || true)
+  verified=$(grep -cE '\((all-traces|exists-trace)\): verified' <<<"$summary" || true)
+  if [ "$lemmas" = 0 ] || [ "$lemmas" != "$verified" ]; then
+    echo "FAIL: $verified of $lemmas lemmas verified"
+    exit 1
+  fi
+}
+
+# Whether an observer can tell two worlds apart: expected result, then flags.
+compare() {
+  local expected=$1 line
+  shift
+  line=$(tamarin-prover --diff "$@" --prove tamarin/sealed_who.spthy +RTS -N4 -RTS 2>&1 |
+    grep 'DiffLemma: ' || true)
+  echo "$*: $line"
+  if ! grep -q "Observational_equivalence : $expected" <<<"$line"; then
+    echo "FAIL: expected $expected"
+    exit 1
+  fi
+}
+
 echo "== Tamarin: send and collect"
-out=$(tamarin-prover --prove tamarin/send_collect.spthy +RTS -N4 -RTS 2>&1)
-summary=$(sed -n '/summary of summaries/,$p' <<<"$out")
-echo "$summary"
-lemmas=$(grep -cE '\((all-traces|exists-trace)\)' <<<"$summary" || true)
-verified=$(grep -cE '\((all-traces|exists-trace)\): verified' <<<"$summary" || true)
-if [ "$lemmas" = 0 ] || [ "$lemmas" != "$verified" ]; then
-  echo "FAIL: $verified of $lemmas lemmas verified"
-  exit 1
-fi
+prove tamarin/send_collect.spthy
+echo "== Tamarin: sealed delivery"
+prove tamarin/sealed_delivery.spthy
+echo "== Tamarin: who writes to whom"
+compare verified -D=MESSAGES
+compare verified -D=FIRST_CONTACT
+# With signed receipts the nodes do know.
+compare falsified -D=MESSAGES -D=SIGNED
 
 echo "== Quint: mailbox life cycle"
 quint test quint/mailbox.qnt

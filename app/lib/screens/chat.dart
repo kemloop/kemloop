@@ -35,6 +35,7 @@ class ChatScreen extends StatefulWidget {
     required this.address,
     this.contact,
     this.chatId,
+    this.draft = '',
   });
 
   final Core core;
@@ -43,6 +44,9 @@ class ChatScreen extends StatefulWidget {
   final String address;
   final Contact? contact;
   final String? chatId;
+
+  /// What is already written, for the user to send.
+  final String draft;
 
   @override
   State<ChatScreen> createState() => _ChatScreenState();
@@ -55,7 +59,7 @@ class _ChatScreenState extends State<ChatScreen> {
   bool _active = true;
   int _seen = 0;
   int _loads = 0;
-  final _text = TextEditingController();
+  late final _text = TextEditingController(text: widget.draft);
   final _focus = FocusNode();
 
   /// The message being edited, and what was written before starting.

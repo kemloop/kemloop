@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'activity.dart';
+import 'always_on.dart';
 import 'app.dart';
 import 'core.dart';
 import 'links.dart';
@@ -16,7 +17,7 @@ import 'src/rust/frb_generated.dart';
 import 'theme.dart';
 import 'update.dart';
 
-Future<void> main() async {
+Future<void> main(List<String> arguments) async {
   WidgetsFlutterBinding.ensureInitialized();
   registerBrandLicenses();
   await RustLib.init();
@@ -36,6 +37,8 @@ Future<void> main() async {
       links: IncomingLinks(),
       updates: DeviceUpdates(),
       notifications: DeviceNotifications(dir.path),
+      computer: WindowsComputer(),
+      background: arguments.contains('--background'),
     ),
   );
 }

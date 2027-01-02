@@ -7,6 +7,7 @@ import '../brand_icons.dart';
 import '../core.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../theme.dart';
+import 'button_pair.dart';
 
 /// The row of Settings that tells when the last backup was made.
 class BackupTile extends StatefulWidget {
@@ -211,24 +212,21 @@ class _BackupScreenState extends State<BackupScreen> {
               hidden: _hidden,
             ),
             const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              children: [
-                TextButton.icon(
-                  key: const Key('backup-suggest'),
-                  onPressed: _busy ? null : _suggest,
-                  icon: const Icon(BrandIcons.keyRound),
-                  label: Text(l.backupSuggest),
+            ButtonPair(
+              TextButton.icon(
+                key: const Key('backup-suggest'),
+                onPressed: _busy ? null : _suggest,
+                icon: const Icon(BrandIcons.keyRound),
+                label: Text(l.backupSuggest),
+              ),
+              ListenableBuilder(
+                listenable: _password,
+                builder: (context, _) => TextButton.icon(
+                  onPressed: _password.text.trim().isEmpty ? null : _copy,
+                  icon: const Icon(BrandIcons.copy),
+                  label: Text(l.copy),
                 ),
-                ListenableBuilder(
-                  listenable: _password,
-                  builder: (context, _) => TextButton.icon(
-                    onPressed: _password.text.trim().isEmpty ? null : _copy,
-                    icon: const Icon(BrandIcons.copy),
-                    label: Text(l.copy),
-                  ),
-                ),
-              ],
+              ),
             ),
             if (_walletCount > 0)
               SwitchListTile(

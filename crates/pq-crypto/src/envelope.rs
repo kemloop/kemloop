@@ -19,8 +19,12 @@
 //! body         = AES-256-GCM(key, nonce, plaintext, aad = header || associated_data)
 //! ```
 //!
+//! An envelope of suite `0x0003` ([`seal_shared`]) is for people who already share
+//! a secret: instead of `c` it has a random 32-byte salt, and
+//! `key || nonce = HKDF-SHA256(salt, ikm = secret, info = "kemloop/pq-crypto/shared-envelope/v1", L = 44)`.
+//!
 //! The nonce can be derived instead of sent because every envelope uses a fresh
-//! ML-KEM shared secret, so a (key, nonce) pair is never reused.
+//! ML-KEM shared secret, or a fresh salt, so a (key, nonce) pair is never reused.
 
 use aes_gcm::aead::{Aead, KeyInit, Nonce, Payload};
 use aes_gcm::{Aes256Gcm, Key};
@@ -161,9 +165,133 @@ pub(crate) fn derive_okm(
     Ok(okm)
 }
 
+/// Domain-separation label for the key derivation of shared-secret envelopes.
+pub const SHARED_KDF_LABEL: &[u8] = b"kemloop/pq-crypto/shared-envelope/v1";
+/// Length of the salt of a shared-secret envelope.
+pub const SALT_LEN: usize = 32;
+/// Bytes a shared-secret envelope adds to the plaintext.
+pub const SHARED_OVERHEAD: usize = PREFIX_LEN + SALT_LEN + TAG_LEN;
+
+/// Derives 32 bytes from a secret, for one purpose (`label`) and `context`:
+/// `HKDF-SHA256(salt = "", ikm = secret, info = label || 0x00 || context, L = 32)`.
+pub fn derive_secret(secret: &[u8; 32], label: &[u8], context: &[u8]) -> Zeroizing<[u8; 32]> {
+    let info = [label, &[0], context].concat();
+    let mut out = Zeroizing::new([0u8; 32]);
+    Hkdf::<Sha256>::new(None, secret)
+        .expand(&info, out.as_mut())
+        .expect("32 bytes is a valid length");
+    out
+}
+
+/// Encrypts `plaintext` for whoever has `secret` (suite `0x0003`).
+/// `associated_data` is as in [`seal`].
+pub fn seal_shared(
+    secret: &[u8; 32],
+    plaintext: &[u8],
+    associated_data: &[u8],
+) -> Result<Vec<u8>, Error> {
+    seal_shared_derandomized(secret, plaintext, associated_data, random_bytes()?)
+}
+
+/// [`seal_shared`] with a caller-supplied salt, which must never be used twice.
+/// Exposed as [`crate::hazmat::seal_shared_derandomized`].
+pub(crate) fn seal_shared_derandomized(
+    secret: &[u8; 32],
+    plaintext: &[u8],
+    associated_data: &[u8],
+    salt: [u8; SALT_LEN],
+) -> Result<Vec<u8>, Error> {
+    if plaintext.len() as u64 > MAX_PLAINTEXT_LEN {
+        return Err(Error::TooLarge);
+    }
+    let mut out = Vec::with_capacity(SHARED_OVERHEAD + plaintext.len());
+    out.extend_from_slice(&prefix(MAGIC, VERSION, Suite::SharedHkdfSha256Aes256Gcm));
+    out.extend_from_slice(&salt);
+    let (cipher, nonce) = derive_shared(secret, &salt)?;
+    let aad = [&out[..], associated_data].concat();
+    let payload = Payload {
+        msg: plaintext,
+        aad: &aad,
+    };
+    let body = cipher
+        .encrypt(&nonce, payload)
+        .map_err(|_| Error::TooLarge)?;
+    out.extend_from_slice(&body);
+    Ok(out)
+}
+
+/// Decrypts an envelope produced by [`seal_shared`].
+pub fn open_shared(
+    secret: &[u8; 32],
+    envelope: &[u8],
+    associated_data: &[u8],
+) -> Result<Vec<u8>, Error> {
+    match parse_prefix(envelope, MAGIC, VERSION)? {
+        Suite::SharedHkdfSha256Aes256Gcm => {}
+        other => return Err(Error::UnsupportedSuite(other.id())),
+    }
+    if envelope.len() < SHARED_OVERHEAD {
+        return Err(Error::BadLength);
+    }
+    let (header, body) = envelope.split_at(PREFIX_LEN + SALT_LEN);
+    let (cipher, nonce) = derive_shared(secret, &header[PREFIX_LEN..])?;
+    let aad = [header, associated_data].concat();
+    let payload = Payload {
+        msg: body,
+        aad: &aad,
+    };
+    cipher
+        .decrypt(&nonce, payload)
+        .map_err(|_| Error::Decryption)
+}
+
+fn derive_shared(secret: &[u8; 32], salt: &[u8]) -> Result<(Aes256Gcm, Nonce<Aes256Gcm>), Error> {
+    let mut okm = Zeroizing::new([0u8; 44]);
+    Hkdf::<Sha256>::new(Some(salt), secret)
+        .expand(SHARED_KDF_LABEL, okm.as_mut())
+        .map_err(|_| Error::BadLength)?;
+    let key = Key::<Aes256Gcm>::try_from(&okm[..32]).map_err(|_| Error::BadLength)?;
+    let nonce = Nonce::<Aes256Gcm>::try_from(&okm[32..]).map_err(|_| Error::BadLength)?;
+    Ok((Aes256Gcm::new(&key), nonce))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn shared_secret_round_trip_and_refusals() {
+        let secret = [7; 32];
+        let env = seal_shared(&secret, b"hello", b"ad").unwrap();
+        assert_eq!(env.len(), 5 + SHARED_OVERHEAD);
+        assert_eq!(open_shared(&secret, &env, b"ad").unwrap(), b"hello");
+        assert_ne!(env, seal_shared(&secret, b"hello", b"ad").unwrap());
+        assert_eq!(open_shared(&[8; 32], &env, b"ad"), Err(Error::Decryption));
+        assert_eq!(open_shared(&secret, &env, b""), Err(Error::Decryption));
+        for pos in [0, 4, 6, 7, 38, 39, env.len() - 1] {
+            let mut bad = env.clone();
+            bad[pos] ^= 1;
+            assert!(open_shared(&secret, &bad, b"ad").is_err(), "{pos}");
+        }
+        let short = &env[..SHARED_OVERHEAD - 1];
+        assert_eq!(open_shared(&secret, short, b"ad"), Err(Error::BadLength));
+        // The two suites are never confused.
+        let sk = SecretKey::generate().unwrap();
+        assert_eq!(open(&sk, &env, b"ad"), Err(Error::UnsupportedSuite(3)));
+        let other = seal(&sk.public_key(), b"x", b"").unwrap();
+        assert_eq!(
+            open_shared(&secret, &other, b""),
+            Err(Error::UnsupportedSuite(1))
+        );
+    }
+
+    #[test]
+    fn derived_secrets_differ_by_purpose_and_context() {
+        let d = |label: &[u8], context: &[u8]| *derive_secret(&[1; 32], label, context);
+        assert_eq!(d(b"a", b"1"), d(b"a", b"1"));
+        assert_ne!(d(b"a", b"1"), d(b"a", b"2"));
+        assert_ne!(d(b"a", b"1"), d(b"b", b"1"));
+    }
 
     #[test]
     fn round_trip() {

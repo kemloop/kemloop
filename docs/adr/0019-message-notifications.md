@@ -34,7 +34,7 @@ Computers are simpler: an app may go on without a window. But closing Kemloop's 
 - Some makers end apps in the background whatever Android's rules say. The job helps, but a user of such a phone may have to allow Kemloop in the maker's own settings.
 - The nodes and the bridge see the device ask at regular times during the whole day, not only while the app is open.
 - Google Play asks to justify two permissions: the foreground service, and leaving the battery limits, which it accepts for messaging apps that cannot use its push service ([Android documentation](https://developer.android.com/training/monitoring-device-state/doze-standby)).
-- Windows does not start Kemloop when the computer starts. After a restart, notifications and the node come back when the user opens the app.
+- Windows does not start Kemloop when the computer starts, unless the user chooses it ([ADR 0024](0024-node-always-on.md)). After a restart, notifications and the node come back when the user opens the app.
 - After a recovery, the earlier device still shows the messages that were written for its own keys. If the user opens the app on it, it publishes keys again. Only revoking a device (phase 3) ends that.
 - iPhone does not allow any of this. It will need its own decision.
 

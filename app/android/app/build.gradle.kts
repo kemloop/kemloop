@@ -55,6 +55,14 @@ android {
         sourceSets.getByName("release").manifest.srcFile("src/store/AndroidManifest.xml")
     }
 
+    // Google Play would leave out the texts in languages that the device does not use,
+    // but the language is chosen in the app.
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
+
     buildTypes {
         release {
             signingConfig = signingConfigs.findByName("release")

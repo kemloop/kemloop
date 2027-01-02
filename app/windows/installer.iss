@@ -36,6 +36,12 @@ Source: "{#Bundle}\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
 Name: "{autoprograms}\Kemloop"; Filename: "{app}\kemloop.exe"
 Name: "{autodesktop}\Kemloop"; Filename: "{app}\kemloop.exe"
 
+; The app writes these when the user asks it to open with Windows
+; (runner/always_on.cpp).
+[Registry]
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "Kemloop"; Flags: dontcreatekey uninsdeletevalue
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"; ValueType: none; ValueName: "Kemloop"; Flags: dontcreatekey uninsdeletevalue
+
 [Run]
 Filename: "{app}\kemloop.exe"; Description: "{cm:LaunchProgram,Kemloop}"; Flags: nowait postinstall skipifsilent
 ; The app updates itself by running this installer with /SILENT /RELAUNCH=1.

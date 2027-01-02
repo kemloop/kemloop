@@ -93,6 +93,7 @@ Flat: layers are separated by tone and thin borders, without shadows or gradient
 |---|---|
 | Main button | `accent` background, white `button` text |
 | Secondary button | `surfaceRaised` background, `borderStrong`, `text` |
+| Two buttons together | Same width and height, side by side, centered under what they act on. Where the texts do not fit, one below the other, still the same width (`ButtonPair` in the app). Send and Receive always share the whole width of their card |
 | Download button (website) | Main or secondary button with the icon of the system above its name; version and size below, in IBM Plex Mono, `textMuted` |
 | Destructive button | `surfaceRaised` background, `error` text and border; asks for confirmation |
 | Sent message | `accentContainer`, on the right, `text` |
@@ -135,13 +136,13 @@ Flat: layers are separated by tone and thin borders, without shadows or gradient
 | Test coins from the chain | `gift` | Test chain | `boxes` |
 | Less | `minus` | Change wallet | `arrow-left-right` |
 | Scan a code | `scan-qr-code` | Block | `ban` |
-| Notifications | `bell` | Send a message | `arrow-up` |
-| Record a voice note | `mic` | Play, pause | `play`, `pause` |
-| More or fewer details | `chevron-down` | | |
+| Notifications | `bell` | More options | `ellipsis-vertical` |
+| Send a message | `arrow-up` | Record a voice note | `mic` |
+| More or fewer details | `chevron-down` | Play, pause | `play`, `pause` |
 
 - Size: 24 px; 20 px next to text; 32 px on an empty screen. The touch target stays at 48 px.
 - Color: `text`, or `textMuted` when inactive. `accent` only for the active item, `info` for verified. State colors only for states.
-- Put a word next to the icon. An icon alone is fine for send, back and search, with a label for screen readers.
+- Put a word next to the icon. An icon alone is fine for send, back, search and more options, with a label for screen readers.
 - Need another one? Take it from Lucide and add it here. Do not mix icon families or use emoji as icons.
 
 ## 7. Images

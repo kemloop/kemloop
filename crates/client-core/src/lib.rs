@@ -17,6 +17,9 @@
 //!   [`Account::encrypt_message`] or [`Account::encrypt_file`], and [`Account::send_frame`]; and one that must not
 //!   lose what arrives, [`Account::receive`] and [`Account::received`].
 //!
+//! What is sent in a conversation is **sealed** (spec/05 §12): the nodes do not see who
+//! writes to whom. With devices and nodes of earlier versions it is not, until they update.
+//!
 //! [`Account::send`] and [`Account::collect`] also work with a receive key and a receipt
 //! carried by hand (the phase 1 flow of the command-line tool).
 
@@ -24,9 +27,11 @@
 
 mod account;
 mod ack;
+mod arrival;
 mod change;
 mod delivery;
 mod file;
+mod inboxes;
 mod incoming;
 mod last_resort;
 mod messenger;

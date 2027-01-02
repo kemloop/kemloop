@@ -1,0 +1,76 @@
+/*
+ * Kemloop sealed delivery (spec/05 §12): who writes to whom.
+ *
+ * Two worlds that differ only in the people. On the left Alice writes to Bob;
+ * on the right Carol writes to Dave. The adversary knows the public keys and
+ * addresses of the four and sees what every node sees: envelopes, notices and
+ * claims. Tamarin proves that it cannot tell one world from the other
+ * (observational equivalence).
+ *
+ * The model is checked in parts, each with -D:
+ *   MESSAGES       messages of a conversation.
+ *   FIRST_CONTACT  first contacts. The recipient is the same in both worlds,
+ *                  because its inbox is that of its account: only the sender is
+ *                  hidden.
+ *   MESSAGES and SIGNED  the nodes also get the signed receipt of spec/03, as from
+ *                  versions up to 0.9.0. Then the worlds can be told apart, which
+ *                  shows that the model would notice.
+ *
+ * Not modelled: the connection on which a packet or a query comes, the times
+ * and the sizes, and how many packets an inbox gets. See spec/05 §12.7.
+ *
+ * Run:  tamarin-prover --diff -D=MESSAGES --prove formal/tamarin/sealed_who.spthy
+ */
+
+theory KemloopSealedWho
+begin
+
+builtins: hashing, signing, asymmetric-encryption, symmetric-encryption
+
+functions: kdf/2
+
+// The adversary has their identity keys from the start: they do not help it.
+rule People:
+    [ Fr(~a), Fr(~b), Fr(~c), Fr(~d), Fr(~s), Fr(~rk) ]
+  --[ Once() ]->
+    [ !Writes(diff(~a, ~c), diff(~b, ~d), ~s), !ReceiveKey(~b, ~rk)
+    , Out(<~a, ~b, ~c, ~d, pk(~rk)>) ]
+
+restriction once: "All #i #j. Once() @ #i & Once() @ #j ==> #i = #j"
+
+#ifdef MESSAGES
+rule Write:
+  let
+    env   = <~salt, senc(<from, ~m>, kdf(kdf(~s, <'envelope', $day>), ~salt))>
+    info  = <h(env), $day>
+    claim = kdf(~s, <'claim', info>)
+  in
+    [ !Writes(from, to, ~s), Fr(~m), Fr(~salt) ]
+  -->
+    [ Out(<env, kdf(~s, <'inbox', $day>), info, h(claim)>), ToClaim(claim), Packet(from, to, info) ]
+#endif
+
+#ifdef SIGNED
+rule Signed_Receipt:
+  let names = <h(pk(from)), h(pk(to)), info> in
+    [ Packet(from, to, info) ] --> [ Out(<names, sign(names, from)>) ]
+#endif
+
+#ifdef FIRST_CONTACT
+rule First:
+  let
+    ct   = aenc(~ss, pk(~rk))
+    env  = <ct, senc(<~claim, $day, from, ~m>, kdf(~ss, ct))>
+    info = <h(env), $day>
+  in
+    [ !Writes(from, to, s), !ReceiveKey(~b, ~rk), Fr(~ss), Fr(~claim), Fr(~m) ]
+  -->
+    // The inbox and the receive key of the notice are of public keys that the
+    // adversary has, so it can add them by itself.
+    [ Out(<env, info, h(~claim)>), ToClaim(~claim) ]
+#endif
+
+rule Claim:
+    [ ToClaim(claim) ] --> [ Out(claim) ]
+
+end

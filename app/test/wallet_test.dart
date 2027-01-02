@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kemloop/brand_icons.dart';
 import 'package:kemloop/app.dart';
 import 'package:kemloop/core.dart';
 import 'package:kemloop/links.dart';
@@ -251,6 +254,113 @@ void main() {
     await tester.pumpAndSettle();
     final field = tester.widget<TextField>(find.byKey(const Key('pay-to')));
     expect(field.controller!.text, FakeCore.shop);
+  });
+
+  testWidgets('what is being sent cannot change until there is an answer', (tester) async {
+    final core = FakeCore(withAccount: true)
+      ..chainAnswers = true
+      ..payFailure = CoreFailure.network
+      ..paying = Completer();
+    await core.createWallet();
+    await core.getTestCoins();
+    await core.nameWallet(FakeCore.shop, 'Ana');
+    await start(tester, core);
+    await tester.tap(find.text('Wallet'));
+    await tester.pumpAndSettle();
+    await tap(tester, 'wallet-send');
+    await pay(tester, FakeCore.shop, '5');
+
+    bool open(String key) => tester.widget<TextField>(find.byKey(Key(key))).enabled!;
+    Iterable<bool> buttons() => [
+      for (final b in tester.widgetList<IconButton>(
+        find.descendant(of: find.byKey(const Key('pay-to')), matching: find.byType(IconButton)),
+      ))
+        b.onPressed != null,
+      tester.widget<ActionChip>(find.byType(ActionChip)).onPressed != null,
+      tester.widget<FilledButton>(find.byKey(const Key('pay-send'))).onPressed != null,
+    ];
+    expect(find.text('Sending…'), findsOneWidget);
+    expect([open('pay-to'), open('pay-amount')], [false, false]);
+    expect(buttons(), everyElement(isFalse));
+
+    core.paying!.complete();
+    await tester.pumpAndSettle();
+    expect([open('pay-to'), open('pay-amount')], [true, true]);
+    expect(buttons(), everyElement(isTrue));
+  });
+
+  testWidgets('the address goes to a contact in a chat, when the user sends it', (tester) async {
+    final core = FakeCore(withAccount: true)..chainAnswers = true;
+    await core.addContact('Bob', FakeCore.bob);
+    await core.createWallet();
+    final address = (await core.wallets()).first.address;
+    await start(tester, core);
+    await tester.tap(find.text('Wallet'));
+    await tester.pumpAndSettle();
+    await tap(tester, 'wallet-receive');
+    await tap(tester, 'wallet-share-chat');
+    await tap(tester, 'share-${FakeCore.bob}');
+    expect(await core.chats(), isEmpty);
+    expect(find.widgetWithText(TextField, address), findsOneWidget);
+    await tester.tap(find.byIcon(BrandIcons.arrowUp));
+    await tester.pumpAndSettle();
+    expect((await core.chats()).single.last!.text, address);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('wallet-qr')), findsOneWidget);
+  });
+
+  testWidgets('without contacts, sharing in a chat says what to do; the blocked are left out', (
+    tester,
+  ) async {
+    final core = FakeCore(withAccount: true)..chainAnswers = true;
+    await core.addContact('Bob', FakeCore.bob);
+    await core.block(FakeCore.bob);
+    await core.createWallet();
+    await start(tester, core);
+    await tester.tap(find.text('Wallet'));
+    await tester.pumpAndSettle();
+    await tap(tester, 'wallet-receive');
+    await tap(tester, 'wallet-share-chat');
+    expect(find.textContaining('Add a contact in Chats first'), findsOneWidget);
+  });
+
+  testWidgets('Send and Receive share the width, also in a narrow window with large text', (
+    tester,
+  ) async {
+    final core = FakeCore(withAccount: true)..chainAnswers = true;
+    await core.createWallet();
+    final settings = AppSettings(MemoryPreferenceStore())
+      ..global = true
+      ..textSize = TextSize.largest;
+    await start(tester, core, settings: settings, locale: const Locale('es'));
+    tester.view.physicalSize = const Size(640, 1600);
+    await tester.tap(find.text('Billetera'));
+    await tester.pumpAndSettle();
+    final send = tester.getRect(find.byKey(const Key('wallet-send')));
+    final receive = tester.getRect(find.byKey(const Key('wallet-receive')));
+    expect(send.size, receive.size);
+    expect(send.top, receive.top);
+    expect(receive.right - send.left, tester.getSize(find.byKey(const Key('wallet-gift'))).width);
+  });
+
+  testWidgets('two buttons have the same size, side by side only if they fit', (tester) async {
+    final core = FakeCore(withAccount: true)..chainAnswers = true;
+    await core.createWallet();
+    await start(tester, core, locale: const Locale('es'));
+    await tester.tap(find.text('Billetera'));
+    await tester.pumpAndSettle();
+    await tap(tester, 'wallet-receive');
+    Rect button(String text) =>
+        tester.getRect(find.ancestor(of: find.text(text), matching: find.byType(OutlinedButton)));
+    for (final (width, together) in [(1200.0, true), (720.0, false)]) {
+      tester.view.physicalSize = Size(width, 2400);
+      await tester.pumpAndSettle();
+      final (share, copy) = (button('Otras apps'), button('Copiar dirección'));
+      expect((share.width, share.top == copy.top), (copy.width, together));
+      // In a column a text may take two lines: the font of the tests is wide.
+      if (together) expect(share.height, copy.height);
+    }
   });
 
   testWidgets('a computer has no scanner', (tester) async {

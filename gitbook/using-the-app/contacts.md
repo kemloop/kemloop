@@ -8,7 +8,7 @@ There is no public directory and the app never reads your phone's address book. 
 
 ## Invite friends
 
-From version 0.8.1, choose **Invite** at the top of **Chats** (or **Settings › Invite friends**) and pick WhatsApp or any other app. On Windows the invitation is also copied, so you can paste it in any chat.
+From version 0.8.1, choose **Invite friends** in the menu **⋮** at the top of **Chats** (or **Settings › Invite friends**) and pick WhatsApp or any other app. On Windows the invitation is also copied, so you can paste it in any chat.
 
 The link opens a page with the downloads. After installing the app and creating an account, the person opens your invitation again to add you. If Kemloop does not open with it, the page has a button to copy the link, to paste in **Add contact**.
 
@@ -16,14 +16,14 @@ The invitation has your address and nothing else about you: whoever receives it 
 
 ## Share your code
 
-1. In **Chats**, tap the QR icon at the top, or open **Settings › My code**.
+1. In **Chats**, open the menu **⋮** at the top and choose **My code**, or open **Settings › My code**.
 2. Show the QR code, or choose **Share link** or **Copy link**.
 
 The link looks like `https://kemloop.com/add#kem1…`. It may also name up to two nodes that you use, without any IP address. If Kemloop does not open with it, the page has the downloads and helps to copy the link. Anyone who has it can write to you, so share it as you would share a phone number.
 
 ## Add someone
 
-1. In **Chats**, choose **Add contact**.
+1. In **Chats**, open the menu **⋮** at the top and choose **Add contact**.
 2. Paste their link or their `kem1…` address.
 3. Write the name you want to see, and choose **Save**.
 

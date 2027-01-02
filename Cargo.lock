@@ -713,6 +713,7 @@ name = "client-core"
 version = "0.0.1"
 dependencies = [
  "conversations",
+ "futures",
  "hex",
  "libp2p",
  "mailbox-node",
@@ -5605,6 +5606,21 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "93fc1dc3aaa9bfed95e02e6eadabb4baf7e3078b0bd1b4d7b6b0b68378900502"
 dependencies = [
  "winapi-util",
+]
+
+[[package]]
+name = "scan"
+version = "0.0.1"
+dependencies = [
+ "hex",
+ "libp2p",
+ "mailbox-node",
+ "payments",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "tokio",
 ]
 
 [[package]]
