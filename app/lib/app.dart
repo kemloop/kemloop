@@ -35,7 +35,7 @@ class KemloopApp extends StatefulWidget {
   final Core core;
   final AppSettings settings;
 
-  /// Fixed locale for tests; the phone's language otherwise.
+  /// Fixed locale for tests; the language chosen in Settings otherwise.
   final Locale? locale;
 
   /// Contact links that open the app (none in tests).
@@ -131,7 +131,7 @@ class _KemloopAppState extends State<KemloopApp> {
       builder: (context, _) => MaterialApp(
         onGenerateTitle: (context) => AppLocalizations.of(context).appName,
         debugShowCheckedModeBanner: false,
-        locale: widget.locale,
+        locale: widget.locale ?? widget.settings.language.locale,
         localizationsDelegates: const [
           AppLocalizations.delegate,
           ...GlobalMaterialLocalizations.delegates,

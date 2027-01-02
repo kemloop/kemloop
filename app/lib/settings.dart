@@ -1,3 +1,5 @@
+import 'dart:ui' show Locale;
+
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart' show ThemeMode;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -10,6 +12,20 @@ enum TextSize {
 
   const TextSize(this.scale);
   final double scale;
+}
+
+/// Languages of the app. English unless the user chooses another, whatever the
+/// device uses.
+enum AppLanguage {
+  en('English'),
+  es('Español');
+
+  const AppLanguage(this.ownName);
+
+  /// Its name in the language itself, so that whoever speaks it finds it.
+  final String ownName;
+
+  Locale get locale => Locale(name);
 }
 
 /// How the app tells about new messages while it is not on screen.
@@ -67,10 +83,15 @@ class AppSettings extends ChangeNotifier {
       _themeMode = ThemeMode.values.firstWhere(
         (m) => m.name == _prefs.getString(_themeModeKey),
         orElse: () => ThemeMode.system,
+      ),
+      _language = AppLanguage.values.firstWhere(
+        (l) => l.name == _prefs.getString(_languageKey),
+        orElse: () => AppLanguage.en,
       );
 
   static const _textSizeKey = 'text_size';
   static const _themeModeKey = 'theme_mode';
+  static const _languageKey = 'language';
   static const _nodesKey = 'network_nodes';
   static const _nodeOnKey = 'node_on';
   static const _chainOnKey = 'test_chain_on';
@@ -84,6 +105,7 @@ class AppSettings extends ChangeNotifier {
   final PreferenceStore _prefs;
   TextSize _textSize;
   ThemeMode _themeMode;
+  AppLanguage _language;
 
   TextSize get textSize => _textSize;
 
@@ -94,6 +116,15 @@ class AppSettings extends ChangeNotifier {
     if (value == _themeMode) return;
     _themeMode = value;
     _prefs.setString(_themeModeKey, value.name);
+    notifyListeners();
+  }
+
+  AppLanguage get language => _language;
+
+  set language(AppLanguage value) {
+    if (value == _language) return;
+    _language = value;
+    _prefs.setString(_languageKey, value.name);
     notifyListeners();
   }
 

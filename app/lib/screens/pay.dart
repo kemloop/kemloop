@@ -77,6 +77,7 @@ class _PayScreenState extends State<PayScreen> {
 
   /// Only the amount is missing now.
   void _choose(String to) {
+    if (_busy) return;
     setState(() {
       _to.text = _address(to);
       _toError = null;
@@ -85,6 +86,7 @@ class _PayScreenState extends State<PayScreen> {
   }
 
   Future<void> _send() async {
+    if (_busy) return;
     final l = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context).toString();
     final amount = parseCoins(_amount.text, locale);
@@ -151,6 +153,8 @@ class _PayScreenState extends State<PayScreen> {
               TextField(
                 key: const Key('pay-to'),
                 controller: _to,
+                // What is being sent does not change until there is an answer.
+                enabled: !_busy,
                 decoration: InputDecoration(
                   labelText: l.walletPayTo,
                   hintText: 'kem1…',
@@ -163,14 +167,14 @@ class _PayScreenState extends State<PayScreen> {
                       IconButton(
                         icon: const Icon(BrandIcons.clipboardPaste),
                         tooltip: l.paste,
-                        onPressed: _paste,
+                        onPressed: _busy ? null : _paste,
                       ),
                       if (ScanScreen.available)
                         IconButton(
                           key: const Key('pay-scan'),
                           icon: const Icon(BrandIcons.scanQrCode),
                           tooltip: l.scanTitle,
-                          onPressed: _scan,
+                          onPressed: _busy ? null : _scan,
                         ),
                     ],
                   ),
@@ -190,13 +194,13 @@ class _PayScreenState extends State<PayScreen> {
                       ActionChip(
                         avatar: const Icon(BrandIcons.user, size: 18),
                         label: Text(name),
-                        onPressed: () => _choose(address),
+                        onPressed: _busy ? null : () => _choose(address),
                       ),
                     for (final w in others)
                       ActionChip(
                         avatar: const Icon(BrandIcons.wallet, size: 18),
                         label: Text(l.walletName(w.number)),
-                        onPressed: () => _choose(w.address),
+                        onPressed: _busy ? null : () => _choose(w.address),
                       ),
                   ],
                 ),
@@ -209,6 +213,7 @@ class _PayScreenState extends State<PayScreen> {
               TextField(
                 key: const Key('pay-amount'),
                 controller: _amount,
+                enabled: !_busy,
                 focusNode: _amountFocus,
                 autofocus: widget.to.isNotEmpty,
                 decoration: InputDecoration(
@@ -218,7 +223,7 @@ class _PayScreenState extends State<PayScreen> {
                   errorMaxLines: 3,
                 ),
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                onSubmitted: (_) => _busy ? null : _send(),
+                onSubmitted: (_) => _send(),
               ),
               if (_error != null) ...[
                 const SizedBox(height: 16),

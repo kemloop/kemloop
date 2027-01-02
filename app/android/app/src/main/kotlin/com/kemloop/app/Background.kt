@@ -17,6 +17,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.ServiceInfo
+import android.content.res.Configuration
 import android.net.ConnectivityManager
 import android.net.Network
 import android.os.Build
@@ -26,6 +27,7 @@ import android.os.IBinder
 import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
@@ -63,15 +65,25 @@ object Background {
 
     fun mode(context: Context): String = settings(context).getString("mode", OFF) ?: OFF
 
+    /** [context] in the language chosen in the app, which the device's does not change. */
+    fun inAppLanguage(context: Context): Context {
+        val language = settings(context).getString("language", null) ?: "en"
+        val configuration = Configuration(context.resources.configuration)
+        configuration.setLocale(Locale.forLanguageTag(language))
+        return context.createConfigurationContext(configuration)
+    }
+
     /** Keeps what Flutter asks for, which also holds after a restart, and starts or stops it. */
-    fun configure(context: Context, mode: String, root: String, nodes: String, outside: Boolean) {
+    fun configure(context: Context, mode: String, root: String, nodes: String, outside: Boolean, language: String) {
         settings(context).edit()
             .putString("mode", mode)
             .putString("root", root)
             .putString("nodes", nodes)
             .putBoolean("outside", outside)
+            .putString("language", language)
             .apply()
         apply(context)
+        if (mode == INSTANT && WatchService.running != null) Notices.refreshWatching(context)
     }
 
     fun apply(context: Context) {
@@ -132,18 +144,19 @@ object Notices {
 
     private fun manager(context: Context): NotificationManager {
         val manager = context.getSystemService(NotificationManager::class.java)
+        val words = Background.inAppLanguage(context)
         // Creating them again only updates their names, for example in another language.
         manager.createNotificationChannel(
             NotificationChannel(
                 MESSAGES,
-                context.getString(R.string.channel_messages),
+                words.getString(R.string.channel_messages),
                 NotificationManager.IMPORTANCE_HIGH,
             ),
         )
         manager.createNotificationChannel(
             NotificationChannel(
                 WATCHING,
-                context.getString(R.string.channel_watching),
+                words.getString(R.string.channel_watching),
                 NotificationManager.IMPORTANCE_LOW,
             ).apply { setShowBadge(false) },
         )
@@ -162,7 +175,7 @@ object Notices {
 
     /** Without the user's permission Android shows nothing, and nothing fails. */
     fun messages(context: Context, unread: Int) {
-        val text = context.resources.getQuantityString(R.plurals.new_messages, unread, unread)
+        val text = Background.inAppLanguage(context).resources.getQuantityString(R.plurals.new_messages, unread, unread)
         val notice = builder(context, MESSAGES)
             .setContentTitle(text)
             .setCategory(Notification.CATEGORY_MESSAGE)
@@ -174,11 +187,15 @@ object Notices {
 
     fun clearMessages(context: Context) = manager(context).cancel(MESSAGES_ID)
 
+    /** Writes the fixed one again, in the language of now. */
+    fun refreshWatching(context: Context) =
+        manager(context).notify(WATCHING_ID, watching(context))
+
     /** Android requires one while [WatchService] runs. */
     fun watching(context: Context): Notification {
         manager(context)
         return builder(context, WATCHING)
-            .setContentTitle(context.getString(R.string.watching))
+            .setContentTitle(Background.inAppLanguage(context).getString(R.string.watching))
             .setCategory(Notification.CATEGORY_SERVICE)
             .setOngoing(true)
             .build()
