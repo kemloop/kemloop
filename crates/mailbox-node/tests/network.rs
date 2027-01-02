@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use mailbox_node::client::{params_for, Client};
 use mailbox_node::{lan, Node, NodeConfig, NodeEvent};
-use packet::{fragment, Attestation, AttestationKind, Receipt};
+use packet::{fragment, Attestation, AttestationKind, PacketReceipt, Receipt};
 use pq_crypto::{envelope, IdentityKey, SecretKey};
 
 const NODES: usize = 5;
@@ -104,7 +104,7 @@ async fn send_collect_with_two_nodes_down() {
 
     // Bob fetches any k fragments from the three remaining nodes and opens the envelope.
     let recipient = client_seeing(&boot, nodes.len()).await;
-    let (got, holders) = recipient.fetch(&receipt).await.unwrap();
+    let (got, holders) = recipient.fetch(&receipt.info()).await.unwrap();
     assert_eq!(envelope::open(&bob_receive, &got, b"").unwrap(), file);
 
     // Bob confirms collection; the live nodes delete everything they held.
@@ -198,7 +198,7 @@ async fn collection_reaches_nodes_not_fetched_from() {
     );
 
     let recipient = client_seeing(&boot, NODES).await;
-    let (got, holders) = recipient.fetch(&receipt).await.unwrap();
+    let (got, holders) = recipient.fetch(&receipt.info()).await.unwrap();
     assert_eq!(got, env);
     assert_eq!(
         holders.len(),
@@ -283,5 +283,5 @@ async fn local_network_without_addresses() {
     .unwrap();
     let placement = client.send(&receipt, &set.fragments).await.unwrap();
     assert_eq!(placement.nodes().len(), 1);
-    assert_eq!(client.fetch(&receipt).await.unwrap().0, env);
+    assert_eq!(client.fetch(&receipt.info()).await.unwrap().0, env);
 }

@@ -17,7 +17,7 @@ import 'my_code.dart';
 import 'notices.dart';
 import 'update_card.dart';
 
-/// Settings: my code, invitations, text size, network, and what this app is.
+/// Settings: my code, invitations, language, text size, network, and what this app is.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({
     super.key,
@@ -126,6 +126,23 @@ class SettingsScreen extends StatelessWidget {
             ),
             const Divider(),
             if (notices.available) ...[NoticesSettings(notices: notices), const Divider()],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              child: Text(l.language, style: theme.textTheme.titleMedium),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: SegmentedButton<AppLanguage>(
+                key: const Key('language'),
+                segments: [
+                  for (final a in AppLanguage.values)
+                    ButtonSegment(value: a, label: Text(a.ownName)),
+                ],
+                selected: {settings.language},
+                onSelectionChanged: (s) => settings.language = s.first,
+              ),
+            ),
+            const Divider(),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
               child: Text(l.textSize, style: theme.textTheme.titleMedium),

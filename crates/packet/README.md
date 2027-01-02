@@ -10,6 +10,7 @@ What a Kemloop delivery is made of, independent of how it travels.
 | `attestation` | Signed collected / expired / release attestations (`KLAT`) | [spec/04](../../spec/04-attestations.md) |
 | `challenge` | Proofs of retention: a challenger who only knows the receipt checks that a node still holds a fragment | [spec/05 §4](../../spec/05-mailbox-protocol.md) |
 | `directory` | One-time keys a device publishes for others to take (`KLPR`), signed inbox queries (`KLIQ`), and the check that a device speaks for its account | [spec/05 §7](../../spec/05-mailbox-protocol.md) |
+| `sealed` | Sealed delivery: receipts, notices, queries and claims that name nobody, what the secret of a conversation derives, and padding | [spec/05 §12](../../spec/05-mailbox-protocol.md#12-sealed-delivery) |
 
 ```rust
 use packet::{fragment, reassemble, FragmentParams};

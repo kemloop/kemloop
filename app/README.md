@@ -22,7 +22,7 @@ Package name: **`com.kemloop.app`** (fixed forever once on Google Play). `minSdk
 - **Who sees what**: the welcome screen says that the public bridge sees the IP address and that nodes see which account writes to which; accounts from earlier versions read it in a card before connecting. Settings › Global network turns it off. The node tab draws the nodes that answer, without places. A node that is on serves the whole network ([ADR 0016](../docs/adr/0016-open-network.md)). Links from "My code" name up to two nodes ([ADR 0014](../docs/adr/0014-chat-between-homes.md)).
 - **My code**: the account's QR code and contact link (share or copy), and the security code (identity key fingerprint) to compare in person.
 - **Notifications**: the app asks once whether to tell about new messages while it is not on screen. On Android a service looks about every 2 minutes, with a fixed icon, or a job every 15 minutes or more; on Windows, closing the window leaves the app next to the clock. They say how many messages there are, never who wrote or what ([ADR 0019](../docs/adr/0019-message-notifications.md)).
-- **Updates**: when there is a new version, a card above the chats and in the node tab offers it with one button. The app looks when it opens, every hour, and when the user comes back to it; Settings has a button to look now and a switch to stop the automatic check ([ADR 0013](../docs/adr/0013-app-updates.md)).
+- **Updates**: when there is a new version, a short notice above the chats and in the node tab offers it with one button, and opens to say what is new (`whats_new.json`). The app looks when it opens, every hour, and when the user comes back to it; Settings has a button to look now and a switch to stop the automatic check ([ADR 0013](../docs/adr/0013-app-updates.md)).
 - **Settings**: text size (normal, large, largest; never smaller than the phone's own setting), network, my code, version.
 
 The look follows [docs/brand.md](../docs/brand.md): colors and text styles in `lib/theme.dart`, icons in `lib/brand_icons.dart`, fonts in `assets/fonts/`. It has a light and a dark mode: it follows the device unless the user picks one in Settings.
@@ -40,6 +40,7 @@ Not yet: starting with Windows, group chats in the app, copies of sent messages 
 | `lib/node.dart` | `NodeController`: turns this computer's node on and off |
 | `lib/notifications.dart` | `NotificationController`: the user's choice and the notifications. `Background.kt` and `Notifications.kt` do the Android part; `windows/runner/tray.cpp` the Windows one |
 | `lib/wallet.dart`, `lib/test_chain.dart` | `WalletController` and `TestChainController`: wallets and rewards, and the chain this computer keeps |
+| `lib/always_on.dart` | `AlwaysOnController`: opens with Windows and keeps the computer awake for its node; `always_on.cpp` does the Windows part |
 | `lib/update.dart` | `UpdateController`: finds, downloads and installs new versions; `Updates.kt` does the Android part |
 | `lib/backup.dart`, `lib/screens/backup_screen.dart`, `lib/screens/restore_screen.dart` | The account backup: the device's dialogs to save and open it, and its screens |
 | `lib/photo.dart`, `lib/screens/attach.dart`, `lib/screens/chat_file.dart` | Photos and files: taking the pixels of a photo, choosing and showing what will be sent, and how it looks in the chat |

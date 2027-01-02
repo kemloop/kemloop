@@ -14,7 +14,12 @@ enum NetworkStatus { noNodes, connecting, online, offline }
 /// often with a chat open. It also sends the messages that wait ([deliver]).
 /// Screens listen to it and reload when [revision] changes.
 class Messenger extends ChangeNotifier with WidgetsBindingObserver {
-  Messenger(this.core, this.settings, {this.interval = const Duration(seconds: 15)}) {
+  Messenger(
+    this.core,
+    this.settings, {
+    this.interval = const Duration(seconds: 15),
+    this.background = false,
+  }) {
     _nodes = settings.networkNodes;
     _outside = settings.global ?? false;
     settings.addListener(_settingsChanged);
@@ -127,10 +132,14 @@ class Messenger extends ChangeNotifier with WidgetsBindingObserver {
     if (every != null) _timer = Timer.periodic(every, (_) => refresh());
   }
 
+  /// Whether the app started next to the clock and nobody has opened its window.
+  bool background;
+
   /// Whether the user can see the app, so that an open chat counts as read.
   bool get visible =>
+      !background &&
       (WidgetsBinding.instance.lifecycleState ?? AppLifecycleState.resumed) ==
-      AppLifecycleState.resumed;
+          AppLifecycleState.resumed;
 
   /// A chat screen opens (or closes).
   void chatOpened() {

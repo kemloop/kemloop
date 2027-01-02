@@ -11,7 +11,19 @@ use kemloop_bridge::api::account::create_account;
 use kemloop_bridge::api::chats::{queue_text, send_next, set_network, sync_chats, SendStep};
 use kemloop_bridge::api::node::{find_nodes, start_node};
 
-fn main() -> Result<(), Box<dyn std::error::Error>> {
+fn main() {
+    // The main thread of Windows has 1 MiB, too little for these keys in a
+    // debug build.
+    let other_side = std::thread::Builder::new()
+        .stack_size(16 << 20)
+        .spawn(|| run().expect("the other side"))
+        .expect("a thread");
+    if other_side.join().is_err() {
+        std::process::exit(1);
+    }
+}
+
+fn run() -> Result<(), Box<dyn std::error::Error>> {
     let phone = std::env::args()
         .nth(1)
         .ok_or("usage: phone_peer ACCOUNT_DIR")?;

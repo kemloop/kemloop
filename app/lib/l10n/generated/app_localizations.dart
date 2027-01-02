@@ -149,6 +149,12 @@ abstract class AppLocalizations {
   /// **'No contacts yet'**
   String get chatsEmptyTitle;
 
+  /// No description provided for @moreOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'More options'**
+  String get moreOptions;
+
   /// No description provided for @chatsEmptyBody.
   ///
   /// In en, this message translates to:
@@ -269,12 +275,6 @@ abstract class AppLocalizations {
   /// **'Add me on Kemloop: {link}'**
   String shareText(String link);
 
-  /// No description provided for @invite.
-  ///
-  /// In en, this message translates to:
-  /// **'Invite'**
-  String get invite;
-
   /// No description provided for @inviteFriends.
   ///
   /// In en, this message translates to:
@@ -340,6 +340,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This is how messages will look.'**
   String get textSizePreview;
+
+  /// No description provided for @language.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get language;
 
   /// No description provided for @appearance.
   ///
@@ -779,10 +785,16 @@ abstract class AppLocalizations {
   /// **'Turn on your node to strengthen the network'**
   String get nodeOfferTitle;
 
+  /// No description provided for @nodeOfferLine.
+  ///
+  /// In en, this message translates to:
+  /// **'It carries other people\'s encrypted messages and keeps up to 5 GB of them.'**
+  String get nodeOfferLine;
+
   /// No description provided for @nodeOfferBody.
   ///
   /// In en, this message translates to:
-  /// **'No other node is answering now. Yours carries encrypted messages for you and for other people, and keeps up to 5 GB of them for a while. It is already in this app. Windows will ask you to allow it: answer Yes.'**
+  /// **'No other node is answering now, so you need yours to chat. It keeps messages only for a while. It is already in this app. Windows will ask you to allow it: answer Yes.'**
   String get nodeOfferBody;
 
   /// No description provided for @nodeTurnOn.
@@ -934,6 +946,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The node stops when you close the app or the computer sleeps. Waiting messages are kept, for up to 72 hours.'**
   String get nodeKeepOpenBody;
+
+  /// No description provided for @startup.
+  ///
+  /// In en, this message translates to:
+  /// **'Open with Windows'**
+  String get startup;
+
+  /// No description provided for @startupOff.
+  ///
+  /// In en, this message translates to:
+  /// **'If you restart the computer or quit Kemloop, your node stays off until you open it again.'**
+  String get startupOff;
+
+  /// No description provided for @startupOn.
+  ///
+  /// In en, this message translates to:
+  /// **'When you sign in to Windows, Kemloop opens next to the clock and turns your node on. Closing its window does not turn the node off.'**
+  String get startupOn;
+
+  /// No description provided for @startupRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Windows did not allow the change. Look for Kemloop in Windows Settings › Apps › Startup.'**
+  String get startupRefused;
+
+  /// No description provided for @keepAwake.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the computer awake'**
+  String get keepAwake;
+
+  /// No description provided for @keepAwakeOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Your node stops when the computer goes to sleep. Waiting messages are kept, for up to 72 hours.'**
+  String get keepAwakeOff;
+
+  /// No description provided for @keepAwakeOn.
+  ///
+  /// In en, this message translates to:
+  /// **'While your node is on and the computer is plugged in, it does not go to sleep by itself. The screen does turn off. It uses more power and data. Closing the lid still puts it to sleep.'**
+  String get keepAwakeOn;
 
   /// No description provided for @nodeAdvanced.
   ///
@@ -1157,11 +1211,23 @@ abstract class AppLocalizations {
   /// **'New version {version}'**
   String updateTitle(String version);
 
+  /// No description provided for @updateLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account and messages stay.'**
+  String get updateLine;
+
   /// No description provided for @updateBody.
   ///
   /// In en, this message translates to:
-  /// **'Your account and messages stay as they are. Kemloop closes for a moment to update.'**
+  /// **'Kemloop closes for a moment to update.'**
   String get updateBody;
+
+  /// No description provided for @updateNews.
+  ///
+  /// In en, this message translates to:
+  /// **'What is new'**
+  String get updateNews;
 
   /// No description provided for @updateNow.
   ///
@@ -1172,7 +1238,7 @@ abstract class AppLocalizations {
   /// No description provided for @updateDownloading.
   ///
   /// In en, this message translates to:
-  /// **'Downloading the new version… {percent}%'**
+  /// **'Downloading… {percent}%'**
   String updateDownloading(int percent);
 
   /// No description provided for @updateInstalling.
@@ -1184,7 +1250,7 @@ abstract class AppLocalizations {
   /// No description provided for @updateAllowBody.
   ///
   /// In en, this message translates to:
-  /// **'Android needs your permission once for Kemloop to update itself. Turn it on for Kemloop, come back here and tap Update.'**
+  /// **'Android needs your permission, only once. Turn it on for Kemloop and come back here.'**
   String get updateAllowBody;
 
   /// No description provided for @updateAllow.
@@ -1196,7 +1262,7 @@ abstract class AppLocalizations {
   /// No description provided for @updateFailed.
   ///
   /// In en, this message translates to:
-  /// **'The new version could not be installed. Your Kemloop has not changed. Try again.'**
+  /// **'It could not be installed. Try again.'**
   String get updateFailed;
 
   /// No description provided for @updateCheck.
@@ -1259,10 +1325,16 @@ abstract class AppLocalizations {
   /// **'Connect to the global network'**
   String get globalTitle;
 
+  /// No description provided for @globalLine.
+  ///
+  /// In en, this message translates to:
+  /// **'A public bridge, run by another company, sees your internet address (IP). Nodes see which account writes to which.'**
+  String get globalLine;
+
   /// No description provided for @globalBody.
   ///
   /// In en, this message translates to:
-  /// **'Kemloop connects by itself to the nodes of the global network, from any internet connection. A public bridge, run by another company, sees your internet address (IP). Nodes and other people do not. Nobody but your contacts can read your messages, but the nodes that carry them can see which account writes to which. If you have a node, it will carry messages for other people.'**
+  /// **'Kemloop connects by itself to the nodes of the global network, from any internet connection. Nodes and other people do not see your IP. Nobody but your contacts can read your messages. If you have a node, it will carry messages for other people.'**
   String get globalBody;
 
   /// No description provided for @globalConnect.
@@ -1574,8 +1646,20 @@ abstract class AppLocalizations {
   /// No description provided for @walletShare.
   ///
   /// In en, this message translates to:
-  /// **'Share'**
+  /// **'Other apps'**
   String get walletShare;
+
+  /// No description provided for @shareInChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Send in a chat'**
+  String get shareInChat;
+
+  /// No description provided for @shareNoContacts.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a contact in Chats first, and then you can send it here.'**
+  String get shareNoContacts;
 
   /// No description provided for @walletCopy.
   ///
@@ -1937,22 +2021,28 @@ abstract class AppLocalizations {
   /// **'Message notifications'**
   String get notices;
 
-  /// No description provided for @noticesTitle.
+  /// No description provided for @noticesLinePhone.
   ///
   /// In en, this message translates to:
-  /// **'Know when a message arrives'**
-  String get noticesTitle;
+  /// **'Uses a fixed icon and some battery.'**
+  String get noticesLinePhone;
+
+  /// No description provided for @noticesLineComputer.
+  ///
+  /// In en, this message translates to:
+  /// **'When you close the window, Kemloop stays next to the clock.'**
+  String get noticesLineComputer;
 
   /// No description provided for @noticesBodyPhone.
   ///
   /// In en, this message translates to:
-  /// **'Kemloop can tell you about new messages while it is closed, without Google or any other company in between. To do that it stays running: you will see a small fixed icon, and it uses some battery. Android will ask for your permission.'**
+  /// **'Kemloop stays running to tell you about new messages while it is closed, so you will see a small fixed icon. It does it without Google or any other company in between. Android will ask for your permission.'**
   String get noticesBodyPhone;
 
   /// No description provided for @noticesBodyComputer.
   ///
   /// In en, this message translates to:
-  /// **'Kemloop can tell you about new messages while you do other things. When you close its window it will stay next to the clock, and your node will keep working. To close it completely, right-click its icon.'**
+  /// **'Kemloop tells you about new messages while you do other things, and your node keeps working. To close it completely, right-click its icon.'**
   String get noticesBodyComputer;
 
   /// No description provided for @noticesTurnOn.
@@ -2014,6 +2104,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Allow'**
   String get noticesAllow;
+
+  /// No description provided for @noticeMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More details'**
+  String get noticeMore;
+
+  /// No description provided for @noticeLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Fewer details'**
+  String get noticeLess;
 
   /// No description provided for @newMessages.
   ///

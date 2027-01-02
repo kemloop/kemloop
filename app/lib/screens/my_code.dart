@@ -8,6 +8,7 @@ import '../core.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../settings.dart';
 import '../theme.dart';
+import 'button_pair.dart';
 
 /// This account's QR code and contact link, and the security code to compare in person.
 class MyCodeScreen extends StatefulWidget {
@@ -72,28 +73,22 @@ class _MyCodeScreenState extends State<MyCodeScreen> {
             ),
           ),
           const SizedBox(height: 24),
-          Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 12,
-            runSpacing: 12,
-            children: [
-              FilledButton.icon(
-                icon: const Icon(BrandIcons.share2),
-                label: Text(l.shareLink),
-                onPressed: () => SharePlus.instance.share(ShareParams(text: l.shareText(_link))),
-              ),
-              OutlinedButton.icon(
-                icon: const Icon(BrandIcons.copy),
-                label: Text(l.copyLink),
-                onPressed: () async {
-                  await Clipboard.setData(ClipboardData(text: _link));
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context)
-                        .showSnackBar(SnackBar(content: Text(l.linkCopied)));
-                  }
-                },
-              ),
-            ],
+          ButtonPair(
+            FilledButton.icon(
+              icon: const Icon(BrandIcons.share2),
+              label: Text(l.shareLink),
+              onPressed: () => SharePlus.instance.share(ShareParams(text: l.shareText(_link))),
+            ),
+            OutlinedButton.icon(
+              icon: const Icon(BrandIcons.copy),
+              label: Text(l.copyLink),
+              onPressed: () async {
+                await Clipboard.setData(ClipboardData(text: _link));
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.linkCopied)));
+                }
+              },
+            ),
           ),
           if (!(widget.settings.global ?? false)) ...[
             const SizedBox(height: 16),

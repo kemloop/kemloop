@@ -38,13 +38,13 @@ The other devices find the node by themselves, within a minute or so. On a phone
 {% step %}
 ### Share your code
 
-On the first device, open **My code** and choose **Share link** or **Copy link**. Send the link to the other person in any way you like.
+On the first device, open **⋮ › My code** in **Chats** and choose **Share link** or **Copy link**. Send the link to the other person in any way you like.
 {% endstep %}
 
 {% step %}
 ### Add each other
 
-On the other device, choose **Add contact**, paste the link, write a name and choose **Save**. Do the same in the other direction so that both see a name.
+On the other device, choose **⋮ › Add contact**, paste the link, write a name and choose **Save**. Do the same in the other direction so that both see a name.
 {% endstep %}
 
 {% step %}

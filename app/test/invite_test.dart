@@ -44,8 +44,10 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('one tap shares the contact link, without the nodes of the user', (tester) async {
+  testWidgets('the menu shares the contact link, without the nodes of the user', (tester) async {
     await start(tester);
+    await tester.tap(find.byKey(const Key('chats-menu')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('invite')));
     await tester.pumpAndSettle();
     expect(shared.single, endsWith(' ${FakeCore.me.contactLink}'));
@@ -56,6 +58,8 @@ void main() {
   testWidgets('without an answer from the system, the invitation is copied too', (tester) async {
     await start(tester);
     answer = 'dev.fluttercommunity.plus/share/unavailable';
+    await tester.tap(find.byKey(const Key('chats-menu')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('invite')));
     await tester.pumpAndSettle();
     expect(clipboard, shared.single);
@@ -74,11 +78,13 @@ void main() {
     expect(shared, hasLength(2));
   });
 
-  testWidgets('the button fits a narrow phone with the largest text', (tester) async {
+  testWidgets('the menu fits a narrow phone with the largest text', (tester) async {
     tester.view.physicalSize = const Size(320, 640);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await start(tester, size: TextSize.largest);
+    await tester.tap(find.byKey(const Key('chats-menu')));
+    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(tester.getRect(find.byKey(const Key('invite'))).left, greaterThan(0));
   });

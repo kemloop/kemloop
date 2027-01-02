@@ -1,0 +1,142 @@
+/*
+ * Kemloop sealed delivery (spec/05 §12): what protects a packet once its
+ * receipt is no longer signed.
+ *
+ * What is modelled
+ *   - The secret of a conversation for one of its devices. Alice and Bob have
+ *     it from MLS (spec/06 §4.1).
+ *   - A message: an envelope under a key derived from the secret and the day,
+ *     and a notice with the inbox of the day, the description of the packet
+ *     and the hash of the claim. The claim is derived from the description.
+ *   - A first contact: an envelope to a receive key, with a random claim and
+ *     the time of the receipt inside.
+ *   - A node that keeps a packet with the receipt that came with it, and
+ *     deletes it for whoever shows the claim.
+ *   - The adversary controls the network and the nodes: it reads every notice
+ *     and envelope, and may steal the secret of a conversation or a receive key.
+ *
+ * Abstractions: as in send_collect.spthy. The description of a packet is its
+ * digest and its time. That the nodes cannot tell who the people are is in
+ * sealed_who.spthy.
+ *
+ * Run:  tamarin-prover --prove formal/tamarin/sealed_delivery.spthy
+ */
+
+theory KemloopSealedDelivery
+begin
+
+builtins: hashing, asymmetric-encryption, symmetric-encryption
+
+functions: kdf/2
+
+/* ---------- Secrets ---------- */
+
+rule New_Conversation:
+    [ Fr(~s) ] --[ Conversation(~s) ]-> [ !Secret(~s) ]
+
+rule Reveal_Secret:
+    [ !Secret(s) ] --[ RevealSecret(s) ]-> [ Out(s) ]
+
+rule New_Receive_Key:
+    [ Fr(~rk) ] --> [ !ReceiveKey(~rk), Out(pk(~rk)) ]
+
+rule Reveal_Receive_Key:
+    [ !ReceiveKey(rk) ] --[ RevealReceiveKey(rk) ]-> [ Out(rk) ]
+
+/* ---------- Messages of a conversation ---------- */
+
+rule Send:
+  let
+    env   = <~salt, senc(~m, kdf(kdf(~s, <'envelope', $day>), ~salt))>
+    info  = <h(env), $day>
+    claim = kdf(~s, <'claim', info>)
+  in
+    [ !Secret(~s), Fr(~m), Fr(~salt) ]
+  --[ Sent(~s, ~m, info), SecretOf(~s, ~m) ]->
+    [ Out(env), Out(<kdf(~s, <'inbox', $day>), info, h(claim)>), Kept(info, h(claim)) ]
+
+// The recipient checks the notice before it asks for the packet, opens it, and
+// sends the claim to the nodes.
+rule Collect:
+  let
+    env   = <salt, senc(m, kdf(kdf(~s, <'envelope', $day>), salt))>
+    info  = <h(env), $day>
+    claim = kdf(~s, <'claim', info>)
+  in
+    [ !Secret(~s), In(<kdf(~s, <'inbox', $day>), info, h(claim)>), In(env) ]
+  --[ Collected(~s, m, info), Claimed(info) ]->
+    [ Out(claim) ]
+
+/* ---------- First contact ---------- */
+
+rule Send_First:
+  let
+    ct   = aenc(~ss, pk(~rk))
+    env  = <ct, senc(<~claim, $day, ~m>, kdf(~ss, ct))>
+    info = <h(env), $day>
+  in
+    [ !ReceiveKey(~rk), Fr(~ss), Fr(~claim), Fr(~m) ]
+  --[ SentFirst(~rk, ~m, info), ClaimMade(~claim) ]->
+    [ Out(env), Out(<h(pk(~rk)), info, h(~claim)>), Kept(info, h(~claim)) ]
+
+rule Collect_First:
+  let
+    ct   = aenc(ss, pk(~rk))
+    env  = <ct, senc(<claim, $day, m>, kdf(ss, ct))>
+    info = <h(env), $day>
+  in
+    [ !ReceiveKey(~rk), In(<h(pk(~rk)), info, h(claim)>), In(env) ]
+  --[ CollectedFirst(~rk, m, info), Claimed(info), ClaimShown(claim) ]->
+    [ Out(claim) ]
+
+/* ---------- An honest node ---------- */
+
+// It has the packet with the receipt that the sender stored.
+rule Node_Delete:
+    [ Kept(info, h(claim)), In(claim) ] --[ Deleted(info) ]-> [ ]
+
+/* ---------- Lemmas ---------- */
+
+// Helps the prover: a claim shown for a first contact is one that a sender made,
+// or one that the adversary already knew.
+lemma claims_shown [sources]:
+  "All c #j. ClaimShown(c) @ #j
+    ==> (Ex #i. ClaimMade(c) @ #i & #i < #j) | (Ex #k. KU(c) @ #k & #k < #j)"
+
+lemma executable:
+  exists-trace
+  "Ex s m i #a #b #c. Sent(s, m, i) @ #a & Collected(s, m, i) @ #b & Deleted(i) @ #c
+    & not (Ex x #r. RevealSecret(x) @ #r)"
+
+lemma executable_first:
+  exists-trace
+  "Ex k m i #a #b #c. SentFirst(k, m, i) @ #a & CollectedFirst(k, m, i) @ #b & Deleted(i) @ #c
+    & not (Ex x #r. RevealReceiveKey(x) @ #r)"
+
+lemma message_secrecy:
+  "All s m #i #k. SecretOf(s, m) @ #i & K(m) @ #k ==> Ex #r. RevealSecret(s) @ #r"
+
+lemma first_contact_secrecy:
+  "All k m i #i #k. SentFirst(k, m, i) @ #i & K(m) @ #k ==> Ex #r. RevealReceiveKey(k) @ #r"
+
+// What is collected from the inbox of a conversation was sent by a member, and
+// nobody changed what the notice says: no signature is missing.
+lemma only_members_deliver:
+  "All s m i #j. Collected(s, m, i) @ #j
+    ==> (Ex #a. Sent(s, m, i) @ #a & #a < #j) | (Ex #r. RevealSecret(s) @ #r & #r < #j)"
+
+// A node deletes a message only after the recipient collected it.
+lemma only_the_recipient_deletes:
+  "All s m i #a #d. Sent(s, m, i) @ #a & Deleted(i) @ #d
+    ==> (Ex #c. Claimed(i) @ #c & #c < #d) | (Ex #r. RevealSecret(s) @ #r & #r < #d)"
+
+lemma only_the_recipient_deletes_a_first_contact:
+  "All k m i #a #d. SentFirst(k, m, i) @ #a & Deleted(i) @ #d
+    ==> (Ex #c. Claimed(i) @ #c & #c < #d) | (Ex #r. RevealReceiveKey(k) @ #r & #r < #d)"
+
+// The conditions are needed: with the secret, the adversary can delete.
+lemma attack_with_a_stolen_secret:
+  exists-trace
+  "Ex s m i #a #d. Sent(s, m, i) @ #a & Deleted(i) @ #d & not (Ex #c. Claimed(i) @ #c)"
+
+end

@@ -14,12 +14,14 @@ abstract final class BrandIcons {
   static const calendarClock = IconData(0xe304, fontFamily: 'Lucide');
   static const check = IconData(0xe06c, fontFamily: 'Lucide');
   static const checkCheck = IconData(0xe38e, fontFamily: 'Lucide');
+  static const chevronDown = IconData(0xe06d, fontFamily: 'Lucide');
   static const circleX = IconData(0xe084, fontFamily: 'Lucide');
   static const clipboardPaste = IconData(0xe3e8, fontFamily: 'Lucide');
   static const clock = IconData(0xe087, fontFamily: 'Lucide');
   static const coins = IconData(0xe097, fontFamily: 'Lucide');
   static const copy = IconData(0xe09e, fontFamily: 'Lucide');
   static const download = IconData(0xe0b2, fontFamily: 'Lucide');
+  static const ellipsisVertical = IconData(0xe0b7, fontFamily: 'Lucide');
   static const file = IconData(0xe0c0, fontFamily: 'Lucide');
   static const gift = IconData(0xe0e1, fontFamily: 'Lucide');
   static const hardDrive = IconData(0xe0ed, fontFamily: 'Lucide');

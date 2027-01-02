@@ -54,6 +54,8 @@ A node accepts a fragment only if it verifies against the `fragment_root` of a v
 
 ## 3. Receipt (`KLRC`, suite `0x0101`)
 
+Devices that support sealed delivery use the receipt of [05 §12](05-mailbox-protocol.md#12-sealed-delivery) instead, which names nobody.
+
 The **receipt** is the sender's signed statement of what was sent, to whom, and what it pays. It contains no content. It carries the sender's public key so anyone can verify it without the chain.
 
 | Field | Size | Meaning |
@@ -76,7 +78,7 @@ Total: 5419 bytes. `receipt_digest = SHA3-256(whole receipt including signature)
 
 ## Open points
 
-- **[O]** Whether `recipient` appears in clear on the chain, or only a commitment to it (metadata privacy, see threat model). In phase 1 it is in clear.
+- **[O]** Whether `recipient` appears in clear on the chain, or only a commitment to it (metadata privacy, see threat model). In phase 1 it is in clear. Sealed receipts are never on the chain.
 - **[O]** Whether the chain stores receipts in full or only `receipt_digest` with the sender's key looked up from `x/identity` (saves 1952 bytes per receipt).
 - **[A]** k/n and fragment size limits, to be set with the phase 1 simulation.
 
