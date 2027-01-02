@@ -1,5 +1,5 @@
 ---
-description: "How Kemloop delivers messages to people who are offline: one-time keys, encrypted fragments, mailbox nodes, inboxes and deletion after 72 hours."
+description: "How Kemloop delivers messages to people who are offline: encrypted pieces on several nodes, inboxes that change every day and deletion after 72 hours."
 ---
 
 # How Kemloop delivers messages
@@ -13,23 +13,29 @@ sequenceDiagram
     participant A as Alice's device
     participant N as Mailbox nodes
     participant B as Bob's device
-    B->>N: Leaves one-time keys
-    A->>N: Takes one of Bob's keys
+    B->>N: Leaves keys in advance
+    A->>N: Takes one, only to start the chat
     A->>A: Encrypts and splits the message
     A->>N: Stores the pieces
-    A->>N: Leaves a receipt in Bob's inbox
-    B->>N: Reads the inbox
+    A->>N: Leaves a notice in the chat's inbox of the day
+    B->>N: Reads that inbox
     B->>N: Collects the pieces
     B->>N: Confirms the collection
     N->>N: Deletes the pieces
 ```
 
-1. **Keys in advance.** When Bob's app connects, it leaves one-time public keys on three nodes chosen from his address. Alice can find them knowing only that address.
+1. **Keys in advance.** When Bob's app connects, it leaves one-time public keys on three nodes chosen from his address. Alice can find them knowing only that address, and she needs one only to start the chat. Two more keys, which are used more than once, stand in when those run out.
 2. **Encryption.** Alice's app encrypts a separate packet for each of Bob's devices.
 3. **Fragments.** Each packet is split with a Reed-Solomon code, which adds spare pieces. Only some of them are needed to rebuild the packet.
 4. **Storage.** The pieces are spread over different nodes, so the packet survives if some fail.
-5. **Inbox.** A signed receipt tells Bob's devices that something is waiting. Only his devices can list his inbox.
-6. **Collection.** Bob's app verifies every piece, rebuilds the packet, decrypts it and signs a confirmation.
+5. **Inbox.** A notice says that something is waiting. It goes to an inbox that only the people in the chat can recognise and that changes every day. It names nobody.
+6. **Collection.** Bob's app verifies every piece, rebuilds the packet, decrypts it and confirms the collection with a secret that only the people in the chat can compute.
+
+## What the nodes learn
+
+The first message to someone goes to an inbox of their account, because there is no shared secret yet. Nodes learn that the account got something, not from whom. From then on, they only see pieces and inboxes without names.
+
+This needs version 0.10.0 on both sides and on a node. With an earlier one, the app leaves a receipt signed by the sender in the recipient's inbox, and the nodes that hold it learn who wrote to whom. What remains visible is in [Privacy](../security/privacy.md#on-the-mailbox-nodes).
 
 ## How many nodes can fail
 

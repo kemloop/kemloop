@@ -30,8 +30,8 @@ A chain keeps everything forever and copies it to every participant. Messages ne
 
 1. The client encrypts the message for each of the recipient's devices.
 2. It splits the encrypted packet into pieces, adding spare ones, and stores them on different nodes.
-3. It leaves a signed receipt in the recipient's inbox.
-4. The recipient's client reads its inbox, collects enough pieces and rebuilds the packet.
+3. It leaves a notice, without names, in an inbox that only the people in the chat can recognise.
+4. The recipient's client reads that inbox, collects enough pieces and rebuilds the packet.
 5. It decrypts the message and confirms the collection, and the nodes delete the pieces.
 
 Details in [Message delivery](message-delivery.md).
