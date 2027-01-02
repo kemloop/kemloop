@@ -7,6 +7,7 @@ All notable changes to this repository are documented here. The format follows [
 ### Added
 - **The node of a Windows computer can stay on** (ADR 0024). "My node" has two switches, off at first: **Open with Windows**, which starts Kemloop next to the clock when the user signs in, and **Keep the computer awake**, which applies while the node is on and the computer is plugged in. Uninstalling removes the first one from Windows.
 - The app starts its node and its connection without waiting for its first screen.
+- **Shorter notices in the app.** The ones above the chats (new version, global network, notifications, turn on the node) have one look, a title and one line, and open with a touch to read the rest. What a person must know before accepting stays in the line. The notice of a new version can say what it brings, from `news` in the signed `update.json` ([ADR 0013](docs/adr/0013-app-updates.md)).
 - After app 0.9.0: **a message whose nodes are off no longer holds back the ones after it** (ADR 0025). The device sets it aside and looks for it again until it expires.
 - After app 0.9.0: **a message that nobody confirmed in 72 hours shows a warning and can be sent again** (ADR 0025). If what starts a chat expired, it goes out again with the next message. The bridge gained `send_again` and `LineState::Expired`.
 - Fixed: **messages were lost if the app closed while it was reading them** (ADR 0022). They now stay on the device until they are stored in the chat, and come back, once, when the app opens again.

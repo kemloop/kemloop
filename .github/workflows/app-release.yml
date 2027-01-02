@@ -358,7 +358,8 @@ jobs:
               --arg sha256 "$(sha256sum "$2" | cut -d' ' -f1)" '{$system, $name, $size, $sha256}'
           }
           { entry android "kemloop-$version.apk"; entry windows "kemloop-$version-windows.exe"; } |
-            jq -s --arg version "$version" '{type: "kemloop-app-update", $version, files: .}' > update.json
+            jq -s --arg version "$version" --slurpfile new app/whats_new.json \
+              '{type: "kemloop-app-update", $version, files: ., news: ($new[0] | del(.version))}' > update.json
           (umask 077; openssl pkcs12 -in "$keystore" -passin env:KEYSTORE_PASSWORD -nocerts -noenc -out "$key")
           openssl dgst -sha256 -sign "$key" -out update.json.sig update.json
           # The apps only accept the key they carry.

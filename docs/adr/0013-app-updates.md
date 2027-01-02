@@ -33,4 +33,5 @@ Two things make this delicate. The Windows installer has no certificate that Win
 - GitHub sees the IP address of the devices that ask, without account or version. Without an account, GitHub answers at most 60 questions an hour from one address, so many users behind one address may find out later.
 - Changed on 2026-12-26: the first version looked every 12 hours. On a computer the app stays open because of the node, and the project lead's laptop did not learn of v0.6.0 while the phone, opened later, did.
 - After an Android update the user opens Kemloop again: Android closes an app to replace it.
+- Changed on 2027-01-01: `update.json` may have `news`, what the version brings, a few short lines in each language, from `app/whats_new.json`. The app shows them when the notice is opened. They are covered by the signature, and a list without them, or with others than expected, still works.
 - A version published by mistake is fixed by publishing a newer one.
