@@ -5,6 +5,7 @@ All notable changes to this repository are documented here. The format follows [
 ## [Unreleased]
 
 ### Added
+- The technical pages of the public documentation explain how messages are delivered since app 0.10.0, without naming who writes to whom.
 - The public documentation describes app 0.10.0: photos, files, voice notes, editing and deleting, what nodes see now, and five new tests on real devices.
 - App v0.10.0: **voice notes** (ADR 0029). One touch on the microphone records, with the time and the volume in sight; then the note is sent or discarded. Play it, jump inside it, and hear it at 1.5× or 2×. The sound carries no date, place or device. New dependencies: `record` and `audioplayers`. Android asks for the microphone the first time.
 - App v0.10.0: **a new look for the chat** (ADR 0029): one rounded box to write, with its buttons below the text; messages grouped by person and by day, with the time next to the text; and the person's initial at the top. On a computer, Enter sends and Shift+Enter starts a new line.
