@@ -4,6 +4,7 @@ import '../brand_icons.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../notifications.dart';
 import '../settings.dart';
+import 'notice.dart';
 import 'state_card.dart';
 
 /// Asks once, above the chats, whether to tell the user about new messages.
@@ -15,38 +16,24 @@ class NoticesCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    return Card(
-      margin: const EdgeInsets.all(16),
-      color: theme.colorScheme.secondaryContainer,
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(l.noticesTitle, style: theme.textTheme.titleLarge),
-            const SizedBox(height: 8),
-            Text(notices.canChoose ? l.noticesBodyPhone : l.noticesBodyComputer),
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 12,
-              runSpacing: 8,
-              children: [
-                FilledButton(
-                  key: const Key('notices-on'),
-                  onPressed: () => notices.choose(NoticeMode.instant),
-                  child: Text(l.noticesTurnOn),
-                ),
-                TextButton(
-                  key: const Key('notices-not-now'),
-                  onPressed: () => notices.choose(NoticeMode.off),
-                  child: Text(l.globalNotNow),
-                ),
-              ],
-            ),
-          ],
+    return Notice(
+      icon: BrandIcons.bell,
+      title: l.notices,
+      line: notices.canChoose ? l.noticesLinePhone : l.noticesLineComputer,
+      details: [Text(notices.canChoose ? l.noticesBodyPhone : l.noticesBodyComputer)],
+      actions: [
+        NoticeAction(
+          l.globalNotNow,
+          () => notices.choose(NoticeMode.off),
+          key: const Key('notices-not-now'),
+          main: false,
         ),
-      ),
+        NoticeAction(
+          l.noticesTurnOn,
+          () => notices.choose(NoticeMode.instant),
+          key: const Key('notices-on'),
+        ),
+      ],
     );
   }
 }

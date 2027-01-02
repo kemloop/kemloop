@@ -16,6 +16,7 @@ import '../wallet.dart' show WalletController;
 import 'add_contact.dart';
 import 'chat.dart';
 import 'global.dart';
+import 'notice.dart';
 import 'notices.dart';
 import 'my_code.dart';
 import 'update_card.dart';
@@ -393,29 +394,17 @@ class _NodeOffer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final starting = node.state == NodeState.starting;
-    return Card(
-      margin: const EdgeInsets.all(16),
-      color: theme.colorScheme.secondaryContainer,
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(l.nodeOfferTitle, style: theme.textTheme.titleLarge),
-            const SizedBox(height: 8),
-            Text(node.state == NodeState.failed ? l.nodeFailedBody : l.nodeOfferBody),
-            const SizedBox(height: 16),
-            FilledButton.icon(
-              key: const Key('node-offer'),
-              onPressed: starting ? null : node.turnOn,
-              icon: const Icon(BrandIcons.power),
-              label: Text(starting ? l.nodeStarting : l.nodeTurnOn),
-            ),
-          ],
-        ),
-      ),
+    return Notice(
+      icon: BrandIcons.power,
+      title: node.state == NodeState.failed ? l.nodeFailed : l.nodeOfferTitle,
+      line: switch (node.state) {
+        NodeState.failed => l.nodeFailedBody,
+        NodeState.starting => l.nodeStartingBody,
+        _ => l.nodeOfferLine,
+      },
+      details: [Text(l.nodeOfferBody)],
+      working: node.state == NodeState.starting,
+      actions: [NoticeAction(l.nodeTurnOn, node.turnOn, key: const Key('node-offer'))],
     );
   }
 }

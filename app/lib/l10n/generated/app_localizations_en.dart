@@ -20,7 +20,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Private chats with your family, protected with post-quantum encryption. Your keys stay on this device: no phone number or email is needed.';
 
   @override
-  String get welcomeTestNotice => 'Test version: do not use it for anything important yet.';
+  String get welcomeTestNotice =>
+      'Test version: do not use it for anything important yet.';
 
   @override
   String get createAccount => 'Create my account';
@@ -88,7 +89,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get myCodeTitle => 'My Kemloop code';
 
   @override
-  String get myCodeBody => 'Show this code to someone, or send them the link, so they can add you.';
+  String get myCodeBody =>
+      'Show this code to someone, or send them the link, so they can add you.';
 
   @override
   String get shareLink => 'Share link';
@@ -119,13 +121,15 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get inviteCopied => 'Invitation copied. You can also paste it in any chat.';
+  String get inviteCopied =>
+      'Invitation copied. You can also paste it in any chat.';
 
   @override
   String get securityCode => 'Security code';
 
   @override
-  String get securityCodeHelp => 'Compare it in person to be sure it is really you.';
+  String get securityCodeHelp =>
+      'Compare it in person to be sure it is really you.';
 
   @override
   String get textSize => 'Text size';
@@ -263,7 +267,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get send => 'Send';
 
   @override
-  String get noticeStarted => 'Chat started. Messages are end-to-end encrypted.';
+  String get noticeStarted =>
+      'Chat started. Messages are end-to-end encrypted.';
 
   @override
   String noticeAdded(String who) {
@@ -350,7 +355,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get networkConnecting => 'Connecting to the network…';
 
   @override
-  String get networkNoNodes => 'No node of the network is answering. Kemloop keeps trying.';
+  String get networkNoNodes =>
+      'No node of the network is answering. Kemloop keeps trying.';
 
   @override
   String get networkOffline => 'Not connected. Pull down to try again.';
@@ -380,8 +386,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nodeOfferTitle => 'Turn on your node to strengthen the network';
 
   @override
+  String get nodeOfferLine =>
+      'It carries other people\'s encrypted messages and keeps up to 5 GB of them.';
+
+  @override
   String get nodeOfferBody =>
-      'No other node is answering now. Yours carries encrypted messages for you and for other people, and keeps up to 5 GB of them for a while. It is already in this app. Windows will ask you to allow it: answer Yes.';
+      'No other node is answering now, so you need yours to chat. It keeps messages only for a while. It is already in this app. Windows will ask you to allow it: answer Yes.';
 
   @override
   String get nodeTurnOn => 'Turn on my node';
@@ -420,10 +430,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nodeStartingBody => 'If Windows asks for permission, answer Yes.';
 
   @override
-  String get nodeFailedBody => 'Check that Kemloop is not open twice, and try again.';
+  String get nodeFailedBody =>
+      'Check that Kemloop is not open twice, and try again.';
 
   @override
-  String get nodeFirewall => 'Windows is not letting other devices reach your node.';
+  String get nodeFirewall =>
+      'Windows is not letting other devices reach your node.';
 
   @override
   String get nodeFirewallAllow => 'Allow';
@@ -454,7 +466,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nodeAddPhone => 'Add a phone';
 
   @override
-  String get nodeAddPhoneBody => 'Install Kemloop on it and open it. There is nothing to set up.';
+  String get nodeAddPhoneBody =>
+      'Install Kemloop on it and open it. There is nothing to set up.';
 
   @override
   String get nodeKeepOpen => 'Keep Kemloop open';
@@ -548,7 +561,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get activityMessageStored => 'Encrypted message received by your node';
 
   @override
-  String get activityMessageDelivered => 'Encrypted message delivered by your node';
+  String get activityMessageDelivered =>
+      'Encrypted message delivered by your node';
 
   @override
   String activityMessagesExpired(int count) {
@@ -596,15 +610,20 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get updateBody =>
-      'Your account and messages stay as they are. Kemloop closes for a moment to update.';
+  String get updateLine => 'Your account and messages stay.';
+
+  @override
+  String get updateBody => 'Kemloop closes for a moment to update.';
+
+  @override
+  String get updateNews => 'What is new';
 
   @override
   String get updateNow => 'Update';
 
   @override
   String updateDownloading(int percent) {
-    return 'Downloading the new version… $percent%';
+    return 'Downloading… $percent%';
   }
 
   @override
@@ -612,14 +631,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get updateAllowBody =>
-      'Android needs your permission once for Kemloop to update itself. Turn it on for Kemloop, come back here and tap Update.';
+      'Android needs your permission, only once. Turn it on for Kemloop and come back here.';
 
   @override
   String get updateAllow => 'Give permission';
 
   @override
-  String get updateFailed =>
-      'The new version could not be installed. Your Kemloop has not changed. Try again.';
+  String get updateFailed => 'It could not be installed. Try again.';
 
   @override
   String get updateCheck => 'Look for a new version';
@@ -631,7 +649,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get updateUpToDate => 'You have the newest version';
 
   @override
-  String get updateCheckFailed => 'Could not check. Is there an internet connection?';
+  String get updateCheckFailed =>
+      'Could not check. Is there an internet connection?';
 
   @override
   String get updateAuto => 'Tell me about new versions';
@@ -656,8 +675,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get globalTitle => 'Connect to the global network';
 
   @override
+  String get globalLine =>
+      'A public bridge, run by another company, sees your internet address (IP). Nodes see which account writes to which.';
+
+  @override
   String get globalBody =>
-      'Kemloop connects by itself to the nodes of the global network, from any internet connection. A public bridge, run by another company, sees your internet address (IP). Nodes and other people do not. Nobody but your contacts can read your messages, but the nodes that carry them can see which account writes to which. If you have a node, it will carry messages for other people.';
+      'Kemloop connects by itself to the nodes of the global network, from any internet connection. Nodes and other people do not see your IP. Nobody but your contacts can read your messages. If you have a node, it will carry messages for other people.';
 
   @override
   String get globalConnect => 'Connect';
@@ -710,7 +733,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mapOthers => 'Other nodes';
 
   @override
-  String get mapPrivacy => 'The drawing does not show where nodes are: Kemloop does not know.';
+  String get mapPrivacy =>
+      'The drawing does not show where nodes are: Kemloop does not know.';
 
   @override
   String get mapOnlyOne =>
@@ -765,7 +789,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get walletReceive => 'Receive';
 
   @override
-  String get walletReceiveBody => 'Show this code or share the address to be paid with test coins.';
+  String get walletReceiveBody =>
+      'Show this code or share the address to be paid with test coins.';
 
   @override
   String get walletGift => 'Get 100 test coins';
@@ -856,7 +881,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get walletNameTitle => 'Name this wallet';
 
   @override
-  String get walletNameHelp => 'Only you see it, on this device. Leave it empty to remove it.';
+  String get walletNameHelp =>
+      'Only you see it, on this device. Leave it empty to remove it.';
 
   @override
   String get walletPayFromChat => 'Send TKEM';
@@ -870,7 +896,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scanTitle => 'Scan a code';
 
   @override
-  String get scanWalletBody => 'Point the camera at the code of the wallet to pay.';
+  String get scanWalletBody =>
+      'Point the camera at the code of the wallet to pay.';
 
   @override
   String get scanNotWallet => 'That code is not of a wallet.';
@@ -928,10 +955,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rewardsNodeOff => 'Turn on your node to earn.';
 
   @override
-  String get rewardsCounted => 'Your node was counted. The reward arrives when the period ends.';
+  String get rewardsCounted =>
+      'Your node was counted. The reward arrives when the period ends.';
 
   @override
-  String get rewardsNotCounted => 'Your node has not been counted in this period yet.';
+  String get rewardsNotCounted =>
+      'Your node has not been counted in this period yet.';
 
   @override
   String get rewardsCollect => 'Collect in my wallet';
@@ -950,14 +979,16 @@ class AppLocalizationsEn extends AppLocalizations {
       'Turn it on to try out payments and rewards. This computer keeps the chain, and your other devices use it through your node.';
 
   @override
-  String get chainStartingBody => 'The test chain is starting. It takes a few seconds.';
+  String get chainStartingBody =>
+      'The test chain is starting. It takes a few seconds.';
 
   @override
   String get chainOnBody =>
       'Payments and rewards work while this computer is on with Kemloop open. Balances are kept when you close it.';
 
   @override
-  String get chainFailedBody => 'Try again. If it keeps failing, Recent activity says why.';
+  String get chainFailedBody =>
+      'Try again. If it keeps failing, Recent activity says why.';
 
   @override
   String get chainTurnOn => 'Turn on the test chain';
@@ -1032,7 +1063,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get activityPaymentFailed => 'A payment failed';
 
   @override
-  String get activityRewardFailed => 'The node could not be counted for its reward';
+  String get activityRewardFailed =>
+      'The node could not be counted for its reward';
 
   @override
   String get chainOn => 'On';
@@ -1047,21 +1079,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notices => 'Message notifications';
 
   @override
-  String get noticesTitle => 'Know when a message arrives';
+  String get noticesLinePhone => 'Uses a fixed icon and some battery.';
+
+  @override
+  String get noticesLineComputer =>
+      'When you close the window, Kemloop stays next to the clock.';
 
   @override
   String get noticesBodyPhone =>
-      'Kemloop can tell you about new messages while it is closed, without Google or any other company in between. To do that it stays running: you will see a small fixed icon, and it uses some battery. Android will ask for your permission.';
+      'Kemloop stays running to tell you about new messages while it is closed, so you will see a small fixed icon. It does it without Google or any other company in between. Android will ask for your permission.';
 
   @override
   String get noticesBodyComputer =>
-      'Kemloop can tell you about new messages while you do other things. When you close its window it will stay next to the clock, and your node will keep working. To close it completely, right-click its icon.';
+      'Kemloop tells you about new messages while you do other things, and your node keeps working. To close it completely, right-click its icon.';
 
   @override
   String get noticesTurnOn => 'Turn on';
 
   @override
-  String get noticesOff => 'Off: you only see new messages when you open Kemloop.';
+  String get noticesOff =>
+      'Off: you only see new messages when you open Kemloop.';
 
   @override
   String get noticesOnPhone => 'On. They never say who wrote or what.';
@@ -1082,7 +1119,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Without the fixed icon and with less battery, but they can be 15 minutes late, or hours if the phone is not being used.';
 
   @override
-  String get noticesBlocked => 'Your phone is not showing Kemloop\'s notifications.';
+  String get noticesBlocked =>
+      'Your phone is not showing Kemloop\'s notifications.';
 
   @override
   String get noticesLimited =>
@@ -1090,6 +1128,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noticesAllow => 'Allow';
+
+  @override
+  String get noticeMore => 'More details';
+
+  @override
+  String get noticeLess => 'Fewer details';
 
   @override
   String newMessages(int count) {
@@ -1118,7 +1162,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupHelp => 'To go on with your account on another device';
 
   @override
-  String get backupNone => 'You have no backup: if you lose this device, you lose the account';
+  String get backupNone =>
+      'You have no backup: if you lose this device, you lose the account';
 
   @override
   String backupLast(String date) {
@@ -1135,7 +1180,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Save a file with your account and your contacts, locked with a password. If you lose or change this device, you open it on the new one and go on with the same account.';
 
   @override
-  String get backupNoMessages => 'Messages are not in it: they stay only on this device.';
+  String get backupNoMessages =>
+      'Messages are not in it: they stay only on this device.';
 
   @override
   String get backupPassword => 'Backup password';
@@ -1156,7 +1202,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupPasswordDifferent => 'The two passwords are different.';
 
   @override
-  String get backupPasswordShort => 'Use at least 12 characters. Several words together work well.';
+  String get backupPasswordShort =>
+      'Use at least 12 characters. Several words together work well.';
 
   @override
   String backupWallets(int count) {
@@ -1187,13 +1234,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupSaved => 'Backup saved. Keep a copy outside this device.';
 
   @override
-  String get backupNotSaved => 'It could not be saved there. Try another folder.';
+  String get backupNotSaved =>
+      'It could not be saved there. Try another folder.';
 
   @override
   String get restoreTitle => 'Recover my account';
 
   @override
-  String get restoreBody => 'Choose the backup file you saved and write its password.';
+  String get restoreBody =>
+      'Choose the backup file you saved and write its password.';
 
   @override
   String get restorePick => 'Choose the file';
@@ -1206,7 +1255,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'That file is not a Kemloop backup, or it was made by a newer version of the app.';
 
   @override
-  String get restoreWrongPassword => 'The password is not the one of this backup.';
+  String get restoreWrongPassword =>
+      'The password is not the one of this backup.';
 
   @override
   String get restoreOneDevice =>
