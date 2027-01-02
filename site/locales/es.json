@@ -58,7 +58,7 @@
   "scan_more": "Se muestran {shown} de {count}. Busca para encontrar el resto.",
   "scan_payment": "Pago",
   "scan_gift": "Monedas de prueba",
-  "scan_nodes": "Nodos encendidos",
+  "scan_nodes": "Nodos con recompensa",
   "scan_ok": "Hecho",
   "scan_bad": "Fallido",
   "scan_no_github": "GitHub no respondió. Inténtalo más tarde.",

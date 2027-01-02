@@ -30,7 +30,7 @@ pub struct Summary {
     pub time: u64,
     /// Its last block.
     pub height: u64,
-    /// Nodes that were on in the last finished reward period.
+    /// Nodes that earned in the last finished reward period.
     pub nodes: u64,
     /// Newest first.
     pub transactions: Vec<Transaction>,
