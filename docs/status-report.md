@@ -14,6 +14,18 @@ Written, not released ([ADR 0028](adr/0028-sealed-delivery.md)): step 2 of [PRP-
 
 Not checked yet: real phones.
 
+## 2027-01-01: a node that stays on
+
+Written, not released ([ADR 0024](adr/0024-node-always-on.md)). The Windows app can open by itself when the user signs in and keep the computer awake, if the user chooses it. The checks are listed there.
+
+Not checked yet: a real restart, a real computer left alone for hours, and how much power it uses.
+
+## 2027-01-01: payments with app v0.9.0
+
+The project lead received 3 TKEM and paid 2 TKEM with v0.9.0 on a Windows computer. The balance, 97 TKEM, matches the list of payments, which kept those made with v0.8.2. The names, the scanner and the button in chats were not mentioned, so they stay as not checked.
+
+Found in that test: the wallet and the amount could be changed while the app said "Sending…". The payment itself used what was there when it started. The next version closes those fields until there is an answer.
+
 ## 2027-01-01: late and expired messages
 
 Written, not released ([ADR 0025](adr/0025-late-and-expired-messages.md)). A packet whose nodes are off does not hold back the others, and a message that nobody confirmed in 72 hours can be sent again. A test with the earlier code received none of the nine messages that came after a missing one; now all arrive. Not checked yet: real phones, and nodes that really go off and come back.

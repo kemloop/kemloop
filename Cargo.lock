@@ -5601,6 +5601,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "scan"
+version = "0.0.1"
+dependencies = [
+ "hex",
+ "libp2p",
+ "mailbox-node",
+ "payments",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "tokio",
+]
+
+[[package]]
 name = "schannel"
 version = "0.1.31"
 source = "registry+https://github.com/rust-lang/crates.io-index"

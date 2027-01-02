@@ -5,6 +5,10 @@ UINT ShowMessage() {
   return message;
 }
 
+bool IsAppRunning() {
+  return FindWindow(kWindowClassName, nullptr) != nullptr;
+}
+
 bool ShowRunningApp() {
   HWND window = FindWindow(kWindowClassName, nullptr);
   if (!window) {

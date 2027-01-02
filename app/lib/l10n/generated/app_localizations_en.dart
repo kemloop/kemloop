@@ -39,6 +39,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatsEmptyTitle => 'No contacts yet';
 
   @override
+  String get moreOptions => 'More options';
+
+  @override
   String get chatsEmptyBody =>
       'Invite someone to chat with you, or add them with their Kemloop link or code.';
 
@@ -107,9 +110,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get invite => 'Invite';
-
-  @override
   String get inviteFriends => 'Invite friends';
 
   @override
@@ -145,6 +145,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get textSizePreview => 'This is how messages will look.';
+
+  @override
+  String get language => 'Language';
 
   @override
   String get appearance => 'Appearance';
@@ -449,6 +452,32 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get nodeKeepOpenBody =>
       'The node stops when you close the app or the computer sleeps. Waiting messages are kept, for up to 72 hours.';
+
+  @override
+  String get startup => 'Open with Windows';
+
+  @override
+  String get startupOff =>
+      'If you restart the computer or quit Kemloop, your node stays off until you open it again.';
+
+  @override
+  String get startupOn =>
+      'When you sign in to Windows, Kemloop opens next to the clock and turns your node on. Closing its window does not turn the node off.';
+
+  @override
+  String get startupRefused =>
+      'Windows did not allow the change. Look for Kemloop in Windows Settings › Apps › Startup.';
+
+  @override
+  String get keepAwake => 'Keep the computer awake';
+
+  @override
+  String get keepAwakeOff =>
+      'Your node stops when the computer goes to sleep. Waiting messages are kept, for up to 72 hours.';
+
+  @override
+  String get keepAwakeOn =>
+      'While your node is on and the computer is plugged in, it does not go to sleep by itself. The screen does turn off. It uses more power and data. Closing the lid still puts it to sleep.';
 
   @override
   String get nodeAdvanced => 'Address of the node';
@@ -843,7 +872,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'The wallets could not be read or saved on this device. Recent activity says why.';
 
   @override
-  String get walletShare => 'Share';
+  String get walletShare => 'Other apps';
+
+  @override
+  String get shareInChat => 'Send in a chat';
+
+  @override
+  String get shareNoContacts =>
+      'Add a contact in Chats first, and then you can send it here.';
 
   @override
   String get walletCopy => 'Copy address';

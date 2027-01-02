@@ -1,14 +1,14 @@
-// The network explorer. The chain part comes from scan-data.json, a summary
-// written next to a node by chain/scripts/scan.py: the page never talks to a
-// node. Without that file there is no public chain, and the page says so. The
-// app part comes from GitHub. A search stays in the browser, after the # of
-// the address, so no server learns what a visitor looks for.
+// The network explorer. The chain part comes from a summary that a scheduled
+// task of the repository keeps in its branch scan-data (crates/scan): the page
+// never talks to a node. The app part comes from GitHub too. A search stays in
+// the browser, after the # of the address, so no server learns what a visitor
+// looks for.
 'use strict';
 
-const DATA = 'scan-data.json';
+const DATA = 'https://raw.githubusercontent.com/kemloop/kemloop/scan-data/scan-data.json';
 const REPOSITORY = 'https://api.github.com/repos/kemloop/kemloop';
-const REFRESH = 15_000;
-const LATE = 10 * 60_000; // without blocks for this long, the chain has stopped
+const REFRESH = 5 * 60_000; // GitHub keeps a copy of the file for this long
+const LATE = 2 * 3600_000; // the task runs every 15 minutes, when GitHub has room
 const SHOWN = 25;
 
 let chain = null;
@@ -31,8 +31,7 @@ function make(tag, className, ...children) {
 
 // Amounts are whole numbers of utkem; 1 TKEM is 10^6. They can be larger than
 // what a JavaScript number holds, so the point is placed in the text.
-function money({ amount, denom }) {
-  if (denom !== 'utkem') return `${amount} ${denom}`;
+function money({ amount }) {
   const digits = amount.padStart(7, '0');
   const decimals = digits.slice(-6).replace(/0+$/, '');
   const point = (1.5).toLocaleString(lang).charAt(1);
@@ -47,17 +46,17 @@ function wallet(address) {
 }
 
 function transactionRow(tx) {
-  const label = strings[`scan_${tx.kind}`] ?? strings.scan_other;
-  const hash = make('span', 'muted mono', `${tx.hash.slice(0, 10)}… · ${fill(strings.scan_block, { height: number(tx.height) })}`);
+  const hash = make('span', 'muted mono', `${tx.hash.slice(0, 10)}…`);
   hash.title = tx.hash;
-  const row = make('li', '', make('div', 'what', make('b', '', label), make('span', 'muted', when(tx.time)), hash));
+  const label = make('b', '', tx.gift ? strings.scan_gift : strings.scan_payment);
+  const row = make('li', '', make('div', 'what', label, make('span', 'muted', when(tx.time)), hash));
   const who = make('div', 'who');
   for (const payment of tx.payments) {
     who.append(make('div', '', wallet(payment.from), ' → ', wallet(payment.to), make('b', 'amount', money(payment))));
   }
-  row.append(who, tx.failure
-    ? make('span', 'state icon failed', strings.scan_bad)
-    : make('span', 'state icon on', strings.scan_ok));
+  row.append(who, tx.ok
+    ? make('span', 'state icon on', strings.scan_ok)
+    : make('span', 'state icon failed', strings.scan_bad));
   return row;
 }
 
@@ -80,20 +79,14 @@ function renderChain() {
   byId('chain-error').textContent = strings.scan_error;
   byId('chain').hidden = !chain;
   if (!chain) return;
-  const late = Date.now() - new Date(chain.time) > LATE;
+  const late = Date.now() - chain.time > LATE;
   byId('chain-state').className = `icon ${late ? 'late' : 'on'}`;
   byId('chain-state').textContent = fill(late ? strings.scan_late : strings.scan_on, { time: when(chain.time) });
-  byId('total').textContent = number(chain.total);
-  byId('failed').textContent = number(chain.failures.reduce((sum, failure) => sum + failure.count, 0));
+  const all = chain.transactions;
+  byId('total').textContent = number(all.length);
+  byId('failed').textContent = number(all.filter((tx) => !tx.ok).length);
   byId('height').textContent = number(chain.height);
-  byId('validators').textContent = number(chain.validators);
-  byId('counted').textContent = chain.counted < chain.total ? fill(strings.scan_counted, { count: number(chain.counted) }) : '';
-  byId('failures').replaceChildren(...chain.failures.map(({ code, reason, count }) => make('li', '',
-    make('span', '', reason || code, make('span', 'muted', code)), make('b', '', number(count)))));
-  byId('failures').parentElement.hidden = !chain.failures.length;
-  byId('blocks').replaceChildren(...chain.blocks.map(({ height, time, transactions }) => make('li', '',
-    make('span', '', make('b', '', number(height)), make('span', 'muted', when(time))),
-    make('span', '', fill(strings.scan_block_count, { count: number(transactions) })))));
+  byId('nodes').textContent = number(chain.nodes);
   renderTransactions();
 }
 

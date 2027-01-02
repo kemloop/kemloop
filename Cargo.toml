@@ -10,6 +10,7 @@ members = [
     "crates/roots",
     "crates/recovery",
     "crates/payments",
+    "crates/scan",
     "crates/cli",
     "app/rust",
 ]
@@ -24,6 +25,7 @@ default-members = [
     "crates/roots",
     "crates/recovery",
     "crates/payments",
+    "crates/scan",
     "crates/cli",
 ]
 

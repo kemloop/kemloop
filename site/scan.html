@@ -3,16 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self' https://api.github.com https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-  <meta name="description" content="Payments, blocks and failures of the Kemloop chain, and how the app is doing.">
+  <meta name="description" content="Payments of the Kemloop test chain, and how the app is doing.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Kemloop">
   <meta property="og:title" content="Kemloop network explorer">
-  <meta property="og:description" content="Payments, blocks and failures of the Kemloop chain, and how the app is doing.">
+  <meta property="og:description" content="Payments of the Kemloop test chain, and how the app is doing.">
   <meta property="og:url" content="https://kemloop.com/scan">
   <meta property="og:image" content="https://kemloop.com/cover.png">
   <meta property="og:image:width" content="1200">
@@ -36,39 +36,28 @@
 
   <main class="scan">
     <h1><span data-i18n="scan_title">The network,</span> <em data-i18n="scan_title_accent">in the open.</em></h1>
-    <p class="lead" data-i18n="scan_lead">Payments, blocks and failures of the Kemloop chain, and how the app is doing.</p>
+    <p class="lead" data-i18n="scan_lead">Payments of the Kemloop test chain, and how the app is doing.</p>
 
     <section>
-      <h2 data-i18n="scan_chain">Chain</h2>
+      <h2 data-i18n="scan_chain">Test chain</h2>
       <div class="card" id="chain-none">
-        <h3 class="icon later" data-i18n="scan_none_title">The chain is not public yet</h3>
-        <p data-i18n="scan_none">It runs only in our own tests, so there are no transactions to show. They will appear here when it opens.</p>
+        <h3 class="icon later" data-i18n="scan_none_title">Nothing to show yet</h3>
+        <p data-i18n="scan_none">The payments will appear here when the computer that keeps the test chain is on.</p>
       </div>
       <p class="icon failed" id="chain-error" role="status" hidden></p>
       <div id="chain" hidden>
         <p class="icon" id="chain-state" role="status"></p>
         <dl class="stats">
-          <div><dt data-i18n="scan_total">Transactions</dt><dd id="total"></dd></div>
+          <div><dt data-i18n="scan_total">Payments</dt><dd id="total"></dd></div>
           <div><dt data-i18n="scan_failed">Failed</dt><dd id="failed"></dd></div>
           <div><dt data-i18n="scan_height">Blocks</dt><dd id="height"></dd></div>
-          <div><dt data-i18n="scan_validators">Validators</dt><dd id="validators"></dd></div>
+          <div><dt data-i18n="scan_nodes">Nodes on</dt><dd id="nodes"></dd></div>
         </dl>
-        <p class="muted" id="counted"></p>
-        <label class="icon find"><span data-i18n="scan_search">Search by wallet or transaction</span> <input id="search" type="search" autocomplete="off" spellcheck="false" maxlength="100"></label>
-        <h3 data-i18n="scan_transactions">Latest transactions</h3>
+        <label class="icon find"><span data-i18n="scan_search">Search by wallet or payment</span> <input id="search" type="search" autocomplete="off" spellcheck="false" maxlength="100"></label>
+        <h3 data-i18n="scan_transactions">Latest payments</h3>
         <ul class="rows" id="transactions"></ul>
         <p class="muted" id="more" role="status"></p>
         <p class="muted" data-i18n="scan_public">Payments are public: the wallets, the amount and the time. The IP address and the location of a person are never here. TKEM are test coins without value.</p>
-        <div class="halves">
-          <div>
-            <h3 data-i18n="scan_failures">Why they fail</h3>
-            <ul class="rows" id="failures"></ul>
-          </div>
-          <div>
-            <h3 data-i18n="scan_blocks">Latest blocks</h3>
-            <ul class="rows" id="blocks"></ul>
-          </div>
-        </div>
       </div>
     </section>
 
@@ -90,7 +79,7 @@
       <a href="./" data-i18n="scan_home">Download Kemloop</a>
       <a href="https://github.com/kemloop/kemloop" data-i18n="source">Source code</a>
     </nav>
-    <p data-i18n="scan_privacy">This page has no cookies and no analytics. It asks GitHub for the downloads and the reports. Downloads include updates.</p>
+    <p data-i18n="scan_privacy">This page has no cookies and no analytics. It asks GitHub for the payments, the downloads and the reports. Downloads include updates.</p>
   </footer>
 </body>
 </html>

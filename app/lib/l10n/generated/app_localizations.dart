@@ -149,6 +149,12 @@ abstract class AppLocalizations {
   /// **'No contacts yet'**
   String get chatsEmptyTitle;
 
+  /// No description provided for @moreOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'More options'**
+  String get moreOptions;
+
   /// No description provided for @chatsEmptyBody.
   ///
   /// In en, this message translates to:
@@ -269,12 +275,6 @@ abstract class AppLocalizations {
   /// **'Add me on Kemloop: {link}'**
   String shareText(String link);
 
-  /// No description provided for @invite.
-  ///
-  /// In en, this message translates to:
-  /// **'Invite'**
-  String get invite;
-
   /// No description provided for @inviteFriends.
   ///
   /// In en, this message translates to:
@@ -340,6 +340,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This is how messages will look.'**
   String get textSizePreview;
+
+  /// No description provided for @language.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get language;
 
   /// No description provided for @appearance.
   ///
@@ -838,6 +844,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The node stops when you close the app or the computer sleeps. Waiting messages are kept, for up to 72 hours.'**
   String get nodeKeepOpenBody;
+
+  /// No description provided for @startup.
+  ///
+  /// In en, this message translates to:
+  /// **'Open with Windows'**
+  String get startup;
+
+  /// No description provided for @startupOff.
+  ///
+  /// In en, this message translates to:
+  /// **'If you restart the computer or quit Kemloop, your node stays off until you open it again.'**
+  String get startupOff;
+
+  /// No description provided for @startupOn.
+  ///
+  /// In en, this message translates to:
+  /// **'When you sign in to Windows, Kemloop opens next to the clock and turns your node on. Closing its window does not turn the node off.'**
+  String get startupOn;
+
+  /// No description provided for @startupRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Windows did not allow the change. Look for Kemloop in Windows Settings › Apps › Startup.'**
+  String get startupRefused;
+
+  /// No description provided for @keepAwake.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the computer awake'**
+  String get keepAwake;
+
+  /// No description provided for @keepAwakeOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Your node stops when the computer goes to sleep. Waiting messages are kept, for up to 72 hours.'**
+  String get keepAwakeOff;
+
+  /// No description provided for @keepAwakeOn.
+  ///
+  /// In en, this message translates to:
+  /// **'While your node is on and the computer is plugged in, it does not go to sleep by itself. The screen does turn off. It uses more power and data. Closing the lid still puts it to sleep.'**
+  String get keepAwakeOn;
 
   /// No description provided for @nodeAdvanced.
   ///
@@ -1496,8 +1544,20 @@ abstract class AppLocalizations {
   /// No description provided for @walletShare.
   ///
   /// In en, this message translates to:
-  /// **'Share'**
+  /// **'Other apps'**
   String get walletShare;
+
+  /// No description provided for @shareInChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Send in a chat'**
+  String get shareInChat;
+
+  /// No description provided for @shareNoContacts.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a contact in Chats first, and then you can send it here.'**
+  String get shareNoContacts;
 
   /// No description provided for @walletCopy.
   ///
