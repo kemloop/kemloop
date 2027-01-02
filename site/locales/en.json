@@ -58,7 +58,7 @@
   "scan_more": "Showing {shown} of {count}. Search to find the rest.",
   "scan_payment": "Payment",
   "scan_gift": "Test coins",
-  "scan_nodes": "Nodes on",
+  "scan_nodes": "Nodes earning",
   "scan_ok": "Done",
   "scan_bad": "Failed",
   "scan_no_github": "GitHub did not answer. Try again later.",

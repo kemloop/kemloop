@@ -52,7 +52,7 @@ The test chain now lives in the Windows app ([ADR 0017](0017-test-chain-in-the-a
 2. **It asks as a phone does**, through the public bridges ([ADR 0016](0016-open-network.md)), with the questions that the app already uses. Each answer lists the payments of one wallet. Every test coin comes from the account that gives them, so following the payments from that account reaches every wallet. This works with the published app 0.9.0.
 3. **The file goes to the branch `scan-data`**, one commit that is replaced each time, and the page reads it from `raw.githubusercontent.com`. If the computer is off, the file stays as it was and the page says when the last answer was.
 4. **Only the node of the project counts.** Anyone can keep a test chain and give it any id, so the task has the SHA-256 of the peer id of that node (`SCAN_NODE`) and ignores the rest.
-5. **What the file has:** the chain's id, its height, the nodes that were on in the last reward period, and the latest 1,000 transactions with payments: hash, time, wallets, amount and whether they worked. No peer id, IP address or location; the task does not write them in its log either.
+5. **What the file has:** the chain's id, its height, the nodes that earned in the last reward period (a node that does not collect rewards is not counted), and the latest 1,000 transactions with payments: hash, time, wallets, amount and whether they worked. No peer id, IP address or location; the task does not write them in its log either.
 
 This replaces `chain/scripts/scan.py`, which read the RPC of a node next to it. The app keeps that port closed and different each time, so the script could not be used with it.
 
