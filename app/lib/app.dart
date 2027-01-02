@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'always_on.dart';
 import 'backup.dart';
 import 'core.dart';
 import 'links.dart';
@@ -27,6 +29,8 @@ class KemloopApp extends StatefulWidget {
     this.links,
     this.updates = const NoUpdates(),
     this.notifications = const NoNotifications(),
+    this.computer = const NoComputer(),
+    this.background = false,
     this.files = const DeviceBackupFiles(),
     this.now = DateTime.now,
     this.syncInterval = const Duration(seconds: 15),
@@ -47,6 +51,12 @@ class KemloopApp extends StatefulWidget {
   /// How the device shows notifications (none in tests).
   final NotificationSystem notifications;
 
+  /// What keeps a computer's node on (nothing on phones and in tests).
+  final ComputerSystem computer;
+
+  /// Windows opened the app, next to the clock and without showing its window.
+  final bool background;
+
   /// Where backups of the account are saved (memory in tests).
   final BackupFiles files;
 
@@ -66,8 +76,15 @@ class _KemloopAppState extends State<KemloopApp> {
     widget.core,
     widget.settings,
     interval: widget.syncInterval,
+    background: widget.background,
   );
   late final NodeController _node = NodeController(widget.core, widget.settings);
+  late final AlwaysOnController _alwaysOn = AlwaysOnController(
+    widget.computer,
+    widget.settings,
+    _node,
+    onShown: () => _messenger.background = false,
+  );
 
   late final NotificationController _notices = NotificationController(
     widget.notifications,
@@ -103,10 +120,13 @@ class _KemloopAppState extends State<KemloopApp> {
     _account = _load();
     _updates.start();
     _notices.start();
+    _alwaysOn.start();
   }
 
   @override
   void dispose() {
+    _node.removeListener(_nodeChanged);
+    _alwaysOn.dispose();
     _notices.dispose();
     _messenger.dispose();
     _node.dispose();
@@ -116,9 +136,40 @@ class _KemloopAppState extends State<KemloopApp> {
     super.dispose();
   }
 
-  Future<AccountInfo?> _load() async => widget.core.hasAccount ? widget.core.loadAccount() : null;
+  Future<AccountInfo?> _load() async {
+    if (!widget.core.hasAccount) return null;
+    final info = await widget.core.loadAccount();
+    unawaited(_run());
+    return info;
+  }
+
+  bool _running = false;
+  late NodeState _nodeWas;
+
+  /// Starts what works for the account. It does not wait for a screen, because
+  /// Flutter may draw none while the window is hidden. The node goes first, so
+  /// that this computer connects to it right away.
+  Future<void> _run() async {
+    if (_running || !mounted) return;
+    _running = true;
+    _nodeWas = _node.state;
+    _node.addListener(_nodeChanged);
+    unawaited(_chain.start());
+    unawaited(_wallet.start());
+    await _node.start();
+    await _messenger.start();
+  }
+
+  void _nodeChanged() {
+    final now = _node.state;
+    if (now == _nodeWas) return;
+    final was = _nodeWas;
+    _nodeWas = now;
+    if (now == NodeState.on || was == NodeState.on) _messenger.reconnect();
+  }
 
   void _created(AccountInfo info) {
+    unawaited(_run());
     setState(() {
       _account = Future.value(info);
     });
@@ -178,6 +229,7 @@ class _KemloopAppState extends State<KemloopApp> {
                     settings: widget.settings,
                     messenger: _messenger,
                     node: _node,
+                    alwaysOn: _alwaysOn,
                     updates: _updates,
                     notices: _notices,
                     wallet: _wallet,

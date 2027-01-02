@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../activity.dart';
+import '../always_on.dart';
 import '../brand_icons.dart';
 import '../core.dart';
 import '../l10n/generated/app_localizations.dart';
@@ -27,6 +28,7 @@ class NodeScreen extends StatefulWidget {
   const NodeScreen({
     super.key,
     required this.node,
+    required this.alwaysOn,
     required this.messenger,
     required this.updates,
     required this.wallet,
@@ -35,6 +37,7 @@ class NodeScreen extends StatefulWidget {
   });
 
   final NodeController node;
+  final AlwaysOnController alwaysOn;
   final Messenger messenger;
   final UpdateController updates;
   final WalletController wallet;
@@ -70,6 +73,7 @@ class _NodeScreenState extends State<NodeScreen> {
     _timer?.cancel();
     if (!widget.visible) return;
     _ticks = 0;
+    widget.alwaysOn.look();
     _refresh();
     // Follows the messenger, which has no timer in tests.
     if (_live) {
@@ -98,7 +102,12 @@ class _NodeScreenState extends State<NodeScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(own ? l.tabMyNode : l.tabNode)),
       body: ListenableBuilder(
-        listenable: Listenable.merge([widget.node, widget.messenger, widget.node.settings]),
+        listenable: Listenable.merge([
+          widget.node,
+          widget.messenger,
+          widget.node.settings,
+          widget.alwaysOn,
+        ]),
         builder: (context, _) => Align(
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
@@ -158,14 +167,16 @@ class _NodeScreenState extends State<NodeScreen> {
         ),
       },
       const SizedBox(height: 16),
-      if (node.state != NodeState.on)
+      if (node.state != NodeState.on) ...[
         FilledButton.icon(
           key: const Key('node-on'),
           onPressed: node.state == NodeState.starting ? null : node.turnOn,
           icon: const Icon(BrandIcons.power),
           label: Text(l.nodeTurnOn),
-        )
-      else ...[
+        ),
+        // Whoever turned it on must be able to undo it here.
+        if (widget.alwaysOn.startsWithWindows) _startup(l),
+      ] else ...[
         if (!node.firewallOpen)
           NoticeCard(
             text: l.nodeFirewall,
@@ -184,11 +195,14 @@ class _NodeScreenState extends State<NodeScreen> {
           title: Text(l.nodeAddPhone),
           subtitle: Text(l.nodeAddPhoneBody),
         ),
-        ListTile(
-          leading: const Icon(BrandIcons.laptop),
-          title: Text(l.nodeKeepOpen),
-          subtitle: Text(l.nodeKeepOpenBody),
-        ),
+        if (widget.alwaysOn.available)
+          ..._alwaysOn(l)
+        else
+          ListTile(
+            leading: const Icon(BrandIcons.laptop),
+            title: Text(l.nodeKeepOpen),
+            subtitle: Text(l.nodeKeepOpenBody),
+          ),
         if (status != null && status.addresses.isNotEmpty) _Addresses(addresses: status.addresses),
         const SizedBox(height: 16),
         OutlinedButton(
@@ -199,6 +213,34 @@ class _NodeScreenState extends State<NodeScreen> {
       ],
     ];
   }
+
+  /// The choices that keep the node on, off until the user makes them.
+  List<Widget> _alwaysOn(AppLocalizations l) {
+    final alwaysOn = widget.alwaysOn;
+    return [
+      _startup(l),
+      SwitchListTile(
+        key: const Key('keep-awake'),
+        secondary: const Icon(BrandIcons.laptop),
+        title: Text(l.keepAwake),
+        subtitle: Text(alwaysOn.keepAwake ? l.keepAwakeOn : l.keepAwakeOff),
+        value: alwaysOn.keepAwake,
+        onChanged: (on) => alwaysOn.keepAwake = on,
+      ),
+    ];
+  }
+
+  Widget _startup(AppLocalizations l) => SwitchListTile(
+    key: const Key('starts-with-windows'),
+    secondary: const Icon(BrandIcons.power),
+    title: Text(l.startup),
+    subtitle: Text(widget.alwaysOn.startsWithWindows ? l.startupOn : l.startupOff),
+    value: widget.alwaysOn.startsWithWindows,
+    onChanged: (on) async {
+      if (await widget.alwaysOn.setStartsWithWindows(on) || !mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.startupRefused)));
+    },
+  );
 
   List<Widget> _numbers(BuildContext context, AppLocalizations l, NodeStatus s) {
     final locale = Localizations.localeOf(context).toString();

@@ -4,6 +4,7 @@ Chronological record of project-level decisions. Newest first. Each entry states
 
 | Date | Decision | Decided by | Rationale | Details |
 |---|---|---|---|---|
+| 2027-01-01 | **Accepted:** two switches in "My node", off at first, keep the node on: open with Windows, next to the clock, and keep the computer awake while it is plugged in | Project lead (approval); maintainers (design) | A restart or an idle computer turned the node off, and there are few nodes. It uses power and data, so the user chooses | [ADR 0024](adr/0024-node-always-on.md) |
 | 2027-01-01 | The app is in **English by default, and in Spanish only if the user chooses it** in Settings. It no longer follows the language of the device | Project lead | One language for everybody at the start, and a choice that does not depend on how the phone is set. The cost: whoever used the app in Spanish has to choose it once after updating | [create-account.md](../gitbook/using-the-app/create-account.md) |
 | 2027-01-01 | The top of Chats has **one menu** with Add contact, My code and Invite friends. The large button over the list and the separate icons go away | Project lead (a menu with everything) | With no contacts, the screen offered the same twice. With large text, the icons cut the title | [CHANGELOG.md](../CHANGELOG.md) |
 | 2027-01-01 | **Buttons that go together have the same size**, side by side and centered, or one below the other where they do not fit. Send and Receive take the whole width of the wallet card, half each | Project lead | It looks tidy | [brand.md §5](brand.md) |

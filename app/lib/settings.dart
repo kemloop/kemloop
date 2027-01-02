@@ -94,6 +94,7 @@ class AppSettings extends ChangeNotifier {
   static const _languageKey = 'language';
   static const _nodesKey = 'network_nodes';
   static const _nodeOnKey = 'node_on';
+  static const _keepAwakeKey = 'keep_awake';
   static const _chainOnKey = 'test_chain_on';
   static const _noticesKey = 'notices';
   static const _globalKey = 'global_network';
@@ -132,6 +133,15 @@ class AppSettings extends ChangeNotifier {
   bool get nodeOn => _prefs.getString(_nodeOnKey) == 'true';
 
   set nodeOn(bool value) => _prefs.setString(_nodeOnKey, '$value');
+
+  /// Whether this computer stays awake while its node is on.
+  bool get keepAwake => _prefs.getString(_keepAwakeKey) == 'true';
+
+  set keepAwake(bool value) {
+    if (value == keepAwake) return;
+    _prefs.setString(_keepAwakeKey, '$value');
+    notifyListeners();
+  }
 
   /// Whether this computer's test chain starts with the app.
   bool get chainOn => _prefs.getString(_chainOnKey) == 'true';

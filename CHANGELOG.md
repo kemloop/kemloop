@@ -5,6 +5,8 @@ All notable changes to this repository are documented here. The format follows [
 ## [Unreleased]
 
 ### Added
+- **The node of a Windows computer can stay on** (ADR 0024). "My node" has two switches, off at first: **Open with Windows**, which starts Kemloop next to the clock when the user signs in, and **Keep the computer awake**, which applies while the node is on and the computer is plugged in. Uninstalling removes the first one from Windows.
+- The app starts its node and its connection without waiting for its first screen.
 - After app 0.9.0: **Settings › Language** chooses between English and Spanish. The app starts in English and no longer follows the language of the device, so whoever used it in Spanish has to choose it once. Notifications, also with the app closed, use the chosen language.
 - After app 0.9.0: the address of a wallet can be **sent in a Kemloop chat**: the first button in Receive chooses a contact and opens the chat with the address written, for the user to send. The other apps come after it.
 - After app 0.9.0: Chats has one menu at the top, with adding a contact, the user's code and inviting friends, instead of several buttons.

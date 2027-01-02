@@ -2,6 +2,12 @@
 
 A dated summary of where the project stands: what is done, how it was checked, and what comes next. It complements the [changelog](../CHANGELOG.md) (what changed), the [decision log](decision-log.md) and [ADRs](adr/README.md) (why), and the [milestones](milestones.md) (the plan). Newest report first.
 
+## 2027-01-01: a node that stays on
+
+Written, not released ([ADR 0024](adr/0024-node-always-on.md)). The Windows app can open by itself when the user signs in and keep the computer awake, if the user chooses it. The checks are listed there.
+
+Not checked yet: a real restart, a real computer left alone for hours, and how much power it uses.
+
 ## 2027-01-01: payments with app v0.9.0
 
 The project lead received 3 TKEM and paid 2 TKEM with v0.9.0 on a Windows computer. The balance, 97 TKEM, matches the list of payments, which kept those made with v0.8.2. The names, the scanner and the button in chats were not mentioned, so they stay as not checked.

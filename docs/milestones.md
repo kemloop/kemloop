@@ -61,7 +61,7 @@ The network runs on computers of volunteers, without rented servers (decision lo
 
 **Next, in this order**
 1. A network that does not depend on one computer
-   - [ ] Three or more nodes in different homes, some always on (#48). Today there is one, and while it is off nobody can send or receive
+   - [ ] Three or more nodes in different homes, some always on (#48). Today there is one, and while it is off nobody can send or receive. The app can keep it on ([ADR 0024](adr/0024-node-always-on.md)), still to be tried on a real computer
    - [ ] Test between two homes and with two phones (#41)
    - [ ] Who runs the bridges for a public launch (#109, [open decision 17](open-decisions.md))
 2. What the app still lacks for a family

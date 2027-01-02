@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../always_on.dart';
 import '../backup.dart';
 import '../brand_icons.dart';
 import '../core.dart';
@@ -29,6 +30,7 @@ class HomeScreen extends StatefulWidget {
     required this.settings,
     required this.messenger,
     required this.node,
+    required this.alwaysOn,
     required this.updates,
     required this.notices,
     required this.wallet,
@@ -42,6 +44,7 @@ class HomeScreen extends StatefulWidget {
   final AppSettings settings;
   final Messenger messenger;
   final NodeController node;
+  final AlwaysOnController alwaysOn;
   final UpdateController updates;
   final NotificationController notices;
   final WalletController wallet;
@@ -56,16 +59,12 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _tab = 0;
-  late NodeState _nodeWas;
   StreamSubscription<String>? _sub;
   final _chatsKey = GlobalKey<ChatsScreenState>();
 
   @override
   void initState() {
     super.initState();
-    _nodeWas = widget.node.state;
-    widget.node.addListener(_nodeChanged);
-    _start();
     final links = widget.links;
     if (links != null) {
       _sub = links.links.listen(_openLink);
@@ -75,25 +74,8 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  /// The node first, so that this computer connects to it right away.
-  Future<void> _start() async {
-    unawaited(widget.chain.start());
-    unawaited(widget.wallet.start());
-    await widget.node.start();
-    await widget.messenger.start();
-  }
-
-  void _nodeChanged() {
-    final now = widget.node.state;
-    if (now == _nodeWas) return;
-    final was = _nodeWas;
-    _nodeWas = now;
-    if (now == NodeState.on || was == NodeState.on) widget.messenger.reconnect();
-  }
-
   @override
   void dispose() {
-    widget.node.removeListener(_nodeChanged);
     _sub?.cancel();
     super.dispose();
   }
@@ -147,6 +129,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           NodeScreen(
             node: widget.node,
+            alwaysOn: widget.alwaysOn,
             messenger: widget.messenger,
             updates: widget.updates,
             wallet: widget.wallet,
