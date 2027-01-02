@@ -90,7 +90,8 @@ The network runs on computers of volunteers, without rented servers (decision lo
 
 **When there is a reason**
 - [ ] Public test chain, at first with one validator on a computer of the project ([open decision 19](open-decisions.md)); `networks/kemloop-testnet-1/` with several validators when there are people to run them (#48)
-- [ ] Live data in the explorer (its page, kemloop.com/scan, is done), status page, public metrics, faucet (#49): with the public test chain
+- [x] Real payments of the test chain in the explorer, kemloop.com/scan
+- [ ] Status page, public metrics, faucet (#49): with the public test chain
 - [ ] Prometheus/Grafana dashboards (#51) and infrastructure as code in `infra/` (#47): only if the project comes to run servers
 - [ ] Two hops for every request (PRP-0003): when there are several independent operators
 - [ ] Measure phones as mini nodes, opt-in and without rewards ([PRP-0002](proposals/PRP-0002-mini-node.md) §7)

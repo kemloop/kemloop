@@ -52,7 +52,7 @@ The address of a chat account looks like the address of a wallet, and coins sent
 Tap a payment and write a name for the other wallet. From then on you see it in your payments, and you can choose it in **Send**. Only you see the names: they stay on your device and, if you include your wallets, in your [account backup](protect-your-account.md#make-a-backup).
 
 {% hint style="info" %}
-**Payments are public**: which wallet paid which, when and how much. They never say who or where you are. If you move coins between your own wallets, anyone can see that they are related.
+**Payments are public**: which wallet paid which, when and how much. [kemloop.com/scan](https://kemloop.com/scan) shows those of the project's test chain. They never say who or where you are. If you move coins between your own wallets, anyone can see that they are related.
 {% endhint %}
 
 If you delete the app's data, its wallets are lost, unless they are in your [account backup](protect-your-account.md#make-a-backup).
