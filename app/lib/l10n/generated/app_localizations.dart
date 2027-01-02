@@ -683,10 +683,16 @@ abstract class AppLocalizations {
   /// **'Turn on your node to strengthen the network'**
   String get nodeOfferTitle;
 
+  /// No description provided for @nodeOfferLine.
+  ///
+  /// In en, this message translates to:
+  /// **'It carries other people\'s encrypted messages and keeps up to 5 GB of them.'**
+  String get nodeOfferLine;
+
   /// No description provided for @nodeOfferBody.
   ///
   /// In en, this message translates to:
-  /// **'No other node is answering now. Yours carries encrypted messages for you and for other people, and keeps up to 5 GB of them for a while. It is already in this app. Windows will ask you to allow it: answer Yes.'**
+  /// **'No other node is answering now, so you need yours to chat. It keeps messages only for a while. It is already in this app. Windows will ask you to allow it: answer Yes.'**
   String get nodeOfferBody;
 
   /// No description provided for @nodeTurnOn.
@@ -1061,11 +1067,23 @@ abstract class AppLocalizations {
   /// **'New version {version}'**
   String updateTitle(String version);
 
+  /// No description provided for @updateLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account and messages stay.'**
+  String get updateLine;
+
   /// No description provided for @updateBody.
   ///
   /// In en, this message translates to:
-  /// **'Your account and messages stay as they are. Kemloop closes for a moment to update.'**
+  /// **'Kemloop closes for a moment to update.'**
   String get updateBody;
+
+  /// No description provided for @updateNews.
+  ///
+  /// In en, this message translates to:
+  /// **'What is new'**
+  String get updateNews;
 
   /// No description provided for @updateNow.
   ///
@@ -1076,7 +1094,7 @@ abstract class AppLocalizations {
   /// No description provided for @updateDownloading.
   ///
   /// In en, this message translates to:
-  /// **'Downloading the new version… {percent}%'**
+  /// **'Downloading… {percent}%'**
   String updateDownloading(int percent);
 
   /// No description provided for @updateInstalling.
@@ -1088,7 +1106,7 @@ abstract class AppLocalizations {
   /// No description provided for @updateAllowBody.
   ///
   /// In en, this message translates to:
-  /// **'Android needs your permission once for Kemloop to update itself. Turn it on for Kemloop, come back here and tap Update.'**
+  /// **'Android needs your permission, only once. Turn it on for Kemloop and come back here.'**
   String get updateAllowBody;
 
   /// No description provided for @updateAllow.
@@ -1100,7 +1118,7 @@ abstract class AppLocalizations {
   /// No description provided for @updateFailed.
   ///
   /// In en, this message translates to:
-  /// **'The new version could not be installed. Your Kemloop has not changed. Try again.'**
+  /// **'It could not be installed. Try again.'**
   String get updateFailed;
 
   /// No description provided for @updateCheck.
@@ -1163,10 +1181,16 @@ abstract class AppLocalizations {
   /// **'Connect to the global network'**
   String get globalTitle;
 
+  /// No description provided for @globalLine.
+  ///
+  /// In en, this message translates to:
+  /// **'A public bridge, run by another company, sees your internet address (IP). Nodes see which account writes to which.'**
+  String get globalLine;
+
   /// No description provided for @globalBody.
   ///
   /// In en, this message translates to:
-  /// **'Kemloop connects by itself to the nodes of the global network, from any internet connection. A public bridge, run by another company, sees your internet address (IP). Nodes and other people do not. Nobody but your contacts can read your messages, but the nodes that carry them can see which account writes to which. If you have a node, it will carry messages for other people.'**
+  /// **'Kemloop connects by itself to the nodes of the global network, from any internet connection. Nodes and other people do not see your IP. Nobody but your contacts can read your messages. If you have a node, it will carry messages for other people.'**
   String get globalBody;
 
   /// No description provided for @globalConnect.
@@ -1853,22 +1877,28 @@ abstract class AppLocalizations {
   /// **'Message notifications'**
   String get notices;
 
-  /// No description provided for @noticesTitle.
+  /// No description provided for @noticesLinePhone.
   ///
   /// In en, this message translates to:
-  /// **'Know when a message arrives'**
-  String get noticesTitle;
+  /// **'Uses a fixed icon and some battery.'**
+  String get noticesLinePhone;
+
+  /// No description provided for @noticesLineComputer.
+  ///
+  /// In en, this message translates to:
+  /// **'When you close the window, Kemloop stays next to the clock.'**
+  String get noticesLineComputer;
 
   /// No description provided for @noticesBodyPhone.
   ///
   /// In en, this message translates to:
-  /// **'Kemloop can tell you about new messages while it is closed, without Google or any other company in between. To do that it stays running: you will see a small fixed icon, and it uses some battery. Android will ask for your permission.'**
+  /// **'Kemloop stays running to tell you about new messages while it is closed, so you will see a small fixed icon. It does it without Google or any other company in between. Android will ask for your permission.'**
   String get noticesBodyPhone;
 
   /// No description provided for @noticesBodyComputer.
   ///
   /// In en, this message translates to:
-  /// **'Kemloop can tell you about new messages while you do other things. When you close its window it will stay next to the clock, and your node will keep working. To close it completely, right-click its icon.'**
+  /// **'Kemloop tells you about new messages while you do other things, and your node keeps working. To close it completely, right-click its icon.'**
   String get noticesBodyComputer;
 
   /// No description provided for @noticesTurnOn.
@@ -1930,6 +1960,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Allow'**
   String get noticesAllow;
+
+  /// No description provided for @noticeMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More details'**
+  String get noticeMore;
+
+  /// No description provided for @noticeLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Fewer details'**
+  String get noticeLess;
 
   /// No description provided for @newMessages.
   ///

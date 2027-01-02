@@ -363,8 +363,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nodeOfferTitle => 'Turn on your node to strengthen the network';
 
   @override
+  String get nodeOfferLine =>
+      'It carries other people\'s encrypted messages and keeps up to 5 GB of them.';
+
+  @override
   String get nodeOfferBody =>
-      'No other node is answering now. Yours carries encrypted messages for you and for other people, and keeps up to 5 GB of them for a while. It is already in this app. Windows will ask you to allow it: answer Yes.';
+      'No other node is answering now, so you need yours to chat. It keeps messages only for a while. It is already in this app. Windows will ask you to allow it: answer Yes.';
 
   @override
   String get nodeTurnOn => 'Turn on my node';
@@ -583,15 +587,20 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get updateBody =>
-      'Your account and messages stay as they are. Kemloop closes for a moment to update.';
+  String get updateLine => 'Your account and messages stay.';
+
+  @override
+  String get updateBody => 'Kemloop closes for a moment to update.';
+
+  @override
+  String get updateNews => 'What is new';
 
   @override
   String get updateNow => 'Update';
 
   @override
   String updateDownloading(int percent) {
-    return 'Downloading the new version… $percent%';
+    return 'Downloading… $percent%';
   }
 
   @override
@@ -599,14 +608,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get updateAllowBody =>
-      'Android needs your permission once for Kemloop to update itself. Turn it on for Kemloop, come back here and tap Update.';
+      'Android needs your permission, only once. Turn it on for Kemloop and come back here.';
 
   @override
   String get updateAllow => 'Give permission';
 
   @override
-  String get updateFailed =>
-      'The new version could not be installed. Your Kemloop has not changed. Try again.';
+  String get updateFailed => 'It could not be installed. Try again.';
 
   @override
   String get updateCheck => 'Look for a new version';
@@ -644,8 +652,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get globalTitle => 'Connect to the global network';
 
   @override
+  String get globalLine =>
+      'A public bridge, run by another company, sees your internet address (IP). Nodes see which account writes to which.';
+
+  @override
   String get globalBody =>
-      'Kemloop connects by itself to the nodes of the global network, from any internet connection. A public bridge, run by another company, sees your internet address (IP). Nodes and other people do not. Nobody but your contacts can read your messages, but the nodes that carry them can see which account writes to which. If you have a node, it will carry messages for other people.';
+      'Kemloop connects by itself to the nodes of the global network, from any internet connection. Nodes and other people do not see your IP. Nobody but your contacts can read your messages. If you have a node, it will carry messages for other people.';
 
   @override
   String get globalConnect => 'Connect';
@@ -1051,15 +1063,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notices => 'Message notifications';
 
   @override
-  String get noticesTitle => 'Know when a message arrives';
+  String get noticesLinePhone => 'Uses a fixed icon and some battery.';
+
+  @override
+  String get noticesLineComputer =>
+      'When you close the window, Kemloop stays next to the clock.';
 
   @override
   String get noticesBodyPhone =>
-      'Kemloop can tell you about new messages while it is closed, without Google or any other company in between. To do that it stays running: you will see a small fixed icon, and it uses some battery. Android will ask for your permission.';
+      'Kemloop stays running to tell you about new messages while it is closed, so you will see a small fixed icon. It does it without Google or any other company in between. Android will ask for your permission.';
 
   @override
   String get noticesBodyComputer =>
-      'Kemloop can tell you about new messages while you do other things. When you close its window it will stay next to the clock, and your node will keep working. To close it completely, right-click its icon.';
+      'Kemloop tells you about new messages while you do other things, and your node keeps working. To close it completely, right-click its icon.';
 
   @override
   String get noticesTurnOn => 'Turn on';
@@ -1096,6 +1112,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noticesAllow => 'Allow';
+
+  @override
+  String get noticeMore => 'More details';
+
+  @override
+  String get noticeLess => 'Fewer details';
 
   @override
   String newMessages(int count) {

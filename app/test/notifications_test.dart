@@ -116,7 +116,7 @@ void main() {
     expect(settings.notices, NoticeMode.instant);
     expect(system.modes.last, NoticeMode.instant);
     expect((system.permission, system.free), (true, true));
-    expect(find.text('Know when a message arrives'), findsNothing);
+    expect(find.byKey(const Key('notices-on')), findsNothing);
 
     await openSettings(tester);
     await tester.tap(find.byKey(const Key('notices-fast')));
@@ -164,7 +164,24 @@ void main() {
     await tester.pumpAndSettle();
     expect(settings.notices, NoticeMode.off);
     expect(system.permission, isFalse);
-    expect(find.text('Know when a message arrives'), findsNothing);
+    expect(find.byKey(const Key('notices-on')), findsNothing);
+  });
+
+  testWidgets('what it costs shows before the details, and all fits with the largest text', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 640);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    await start(tester, FakeNotifications());
+    expect(find.textContaining('some battery'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('notice-more')));
+    await tester.tap(find.byKey(const Key('notice-more')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('without Google'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('notices-on')));
   });
 
   testWidgets('Settings says when the phone does not show them', (tester) async {

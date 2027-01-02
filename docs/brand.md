@@ -99,6 +99,7 @@ Flat: layers are separated by tone and thin borders, without shadows or gradient
 | Sent message | `accentContainer`, on the right, `text` |
 | Received message | `surfaceRaised`, on the left, `text` |
 | Unread counter | `accent` background, black number |
+| Notice above the content (`Notice` in the app) | `surface` card with `border`; icon on `accentContainer`; a `body` title in bold and one short line in `textMuted`. An arrow opens the details. Buttons of the same size, `accentText` on `accentContainer` for the one that accepts, so that the screen keeps a single full orange action. What a person must know before accepting, such as who sees what, is always in the line, never only in the details |
 | Node status | Colored dot, a word (On, Connecting, Off) and one line that explains it |
 
 ## 6. Icons
@@ -132,6 +133,7 @@ Flat: layers are separated by tone and thin borders, without shadows or gradient
 | Less | `minus` | Change wallet | `arrow-left-right` |
 | Scan a code | `scan-qr-code` | Block | `ban` |
 | Notifications | `bell` | More options | `ellipsis-vertical` |
+| More or fewer details | `chevron-down` | | |
 
 - Size: 24 px; 20 px next to text; 32 px on an empty screen. The touch target stays at 48 px.
 - Color: `text`, or `textMuted` when inactive. `accent` only for the active item, `info` for verified. State colors only for states.

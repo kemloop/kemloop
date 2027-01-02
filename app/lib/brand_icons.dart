@@ -14,6 +14,7 @@ abstract final class BrandIcons {
   static const calendarClock = IconData(0xe304, fontFamily: 'Lucide');
   static const check = IconData(0xe06c, fontFamily: 'Lucide');
   static const checkCheck = IconData(0xe38e, fontFamily: 'Lucide');
+  static const chevronDown = IconData(0xe06d, fontFamily: 'Lucide');
   static const circleX = IconData(0xe084, fontFamily: 'Lucide');
   static const clipboardPaste = IconData(0xe3e8, fontFamily: 'Lucide');
   static const clock = IconData(0xe087, fontFamily: 'Lucide');
